@@ -19,7 +19,7 @@ const els = {
   newChannel: $('newChannelInput'), addChannel: $('addChannelBtn'),
   newVoice: $('newVoiceInput'), addVoice: $('addVoiceBtn'),
   invite: $('inviteBtn'), announce: $('announceBtn'), unpin: $('unpinBtn'),
-  lock: $('lockBtn'), deleteRoom: $('deleteRoomBtn'), leaveRoom: $('leaveRoomBtn'),
+  lock: $('lockBtn'), privateToggle: $('privateToggleBtn'), deleteRoom: $('deleteRoomBtn'), leaveRoom: $('leaveRoomBtn'),
   roomSettings: $('roomSettingsBtn'), feature: $('featureBtn'), clearQueue: $('clearQueueBtn'),
   roomTitle: $('roomTitle'), channelTitle: $('channelTitle'), roomTopic: $('roomTopic'), connStatus: $('connStatus'),
   pinnedBox: $('pinnedBox'), messages: $('messages'), noRoomHint: $('noRoomHint'),
@@ -465,6 +465,7 @@ function renderRoom() {
   document.querySelectorAll('[data-admin-only]').forEach((el) => { el.hidden = !canAdmin(); });
   document.querySelectorAll('[data-mod-only]').forEach((el) => { el.hidden = !canMod(); });
   els.lock.textContent = room.locked ? 'فتح الغرفة' : 'قفل الغرفة';
+  els.privateToggle.textContent = room.privateEnabled ? '🔒 قفل الرسائل الخاصة' : '🔓 فتح الرسائل الخاصة';
 
   if (room.pinned) {
     els.pinnedBox.hidden = false;
@@ -1000,6 +1001,7 @@ els.deleteRoom.addEventListener('click', () => {
   if (room && confirm(`حذف غرفة «${room.name}» نهائيًا؟`)) admin('deleteRoom');
 });
 els.lock.addEventListener('click', () => { if (room) admin(room.locked ? 'unlock' : 'lock'); });
+els.privateToggle.addEventListener('click', () => { if (room) send({ type: 'privateToggle', enabled: !room.privateEnabled }); });
 els.feature.addEventListener('click', () => { if (room) admin(room.featured ? 'unfeature' : 'feature'); });
 els.clearQueue.addEventListener('click', () => admin('clearMicQueue'));
 els.roomSettings.addEventListener('click', () => {
@@ -1640,6 +1642,6 @@ els.requestMic2.addEventListener('click', () => els.requestMic.click());
 updateMediaButtons();
 
 if ('serviceWorker' in navigator) {
-  navigator.serviceWorker.register('/sw.js?v=13').catch(() => { /* اختياري */ });
+  navigator.serviceWorker.register('/sw.js?v=14').catch(() => { /* اختياري */ });
 }
 boot();

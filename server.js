@@ -83,7 +83,7 @@ function makeRoom({ name, ownerUsername, category = 'general', topic = '', capac
     category: cleanCategory(category), topic: String(topic || '').slice(0, 160),
     capacity: cleanCapacity(capacity), featured: Boolean(featured), passwordHash,
     premiumUntil: Number(premiumUntil) || 0, promotedUntil: Number(promotedUntil) || 0,
-    vipOnly: Boolean(vipOnly), safeMode: false, events: [], poll: null, quiz: null,
+    vipOnly: Boolean(vipOnly), safeMode: false, privateEnabled: false, events: [], poll: null, quiz: null,
     nowPlaying: null, quizScores: {},
     stats: { joins: 0, messages: 0, peak: 0, visitors: {}, gifts: 0, tipsCoins: 0 },
     locked: false, pinned: null, mods: {}, bans: {},
@@ -1173,7 +1173,7 @@ function roomSnapshot(conn, room) {
       .map((c) => publicMember(c, room)),
     listeners: roomMembers(room.id).filter((c) => c.voiceRoomId && !c.micGranted)
       .map((c) => publicMember(c, room)),
-    safeMode: Boolean(room.safeMode), events: room.events || [],
+    safeMode: Boolean(room.safeMode), privateEnabled: Boolean(room.privateEnabled), events: room.events || [],
     poll: room.poll ? {
       id: room.poll.id, question: room.poll.question, options: room.poll.options,
       counts: room.poll.options.map((_, i) =>
@@ -1915,6 +1915,13 @@ function handleMessage(conn, msg) {
       saveState(); broadcastRoom(room);
       return;
     }
+    case 'privateToggle': {
+      const room = state.rooms[conn.roomId];
+      if (!room || !canModerate(conn, room)) return fail(conn, 'فتح وقفل الخاص لصاحب الغرفة والمشرفين ومالك المنصة.');
+      room.privateEnabled = Boolean(msg.enabled);
+      saveState(); broadcastRoom(room);
+      return;
+    }
     case 'safetyAdmin': {
       if (!isPlatformOwner(conn)) return fail(conn, 'إعدادات الأمان لمالك المنصة فقط.');
       if (Array.isArray(msg.blockedWords)) {
@@ -2121,6 +2128,10 @@ function handleMessage(conn, msg) {
         ? [...connections].find((c) => c.id === String(msg.toId))
         : connsOfUsername(cleanText(msg.targetUsername, 64))[0];
       if (!target || target.id === conn.id) return fail(conn, 'المستخدم غير متصل الآن.');
+      const pmRoom = state.rooms[conn.roomId];
+      const pmAllowed = isPlatformOwner(conn) || isPlatformOwner(target) ||
+        (pmRoom && target.roomId === pmRoom.id && (pmRoom.privateEnabled || canModerate(conn, pmRoom)));
+      if (!pmAllowed) return fail(conn, 'الرسائل الخاصة مقفلة. صاحب الغرفة يقدر يفتحها من إدارة الغرفة.');
       if (state.globalBans[lower(target.account.username)]) return fail(conn, 'المستخدم غير متاح.');
       const now = Date.now();
       conn.msgTimes = conn.msgTimes.filter((t) => now - t < 10000);
