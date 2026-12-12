@@ -153,3 +153,5 @@ summary { cursor: pointer; font-weight: 700; }
 textarea { width:100%; background:#0d1430; color:var(--text); border:1px solid var(--border); border-radius:10px; padding:.65rem .7rem; font:inherit; resize:vertical; }
 .post-card { background:var(--panel2); border:1px solid var(--border); border-radius:14px; padding:.75rem; }
 .post-text { white-space:pre-wrap; overflow-wrap:anywhere; line-height:1.75; }
+
+.voice-bar{display:flex;gap:.5rem;padding:.6rem 1rem;background:#141b33;border-top:1px solid var(--border);position:sticky;bottom:0;z-index:6}.voice-bar button{flex:1;min-height:52px;font-size:1.05rem;font-weight:800}

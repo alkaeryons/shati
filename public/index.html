@@ -11,7 +11,7 @@
   <meta name="apple-mobile-web-app-capable" content="yes">
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
   <meta name="apple-mobile-web-app-title" content="شاتي">
-  <link rel="stylesheet" href="/styles.css?v=17">
+  <link rel="stylesheet" href="/styles.css?v=18">
 </head>
 <body>
   <main id="auth" class="landing">
@@ -227,6 +227,11 @@
       <div id="messages" class="messages" aria-live="polite">
         <p class="muted" id="noRoomHint">اختر غرفة من القائمة أو أنشئ غرفة جديدة.</p>
       </div>
+      <div id="voiceBar" class="voice-bar">
+        <button id="requestMicBtn3" class="primary" type="button">✋ طلب المايك</button>
+        <button id="micBtn3" type="button">🎙️ المايك</button>
+        <button id="camBtn3" type="button">📷 الكاميرا</button>
+      </div>
       <form id="sendForm" class="send-form">
         <button id="imageBtn" type="button" title="إرسال صورة" disabled>🖼️</button>
         <input id="imageInput" type="file" accept="image/*" hidden>
@@ -238,6 +243,6 @@
   </main>
 
   <!-- مكتبة LiveKit مضمّنة محليًا وتُحمّل عند الحاجة في وضع SFU فقط -->
-  <script src="/app.js?v=17"></script>
+  <script src="/app.js?v=18"></script>
 </body>
 </html>

@@ -30,6 +30,7 @@ const els = {
   requestMic: $('requestMicBtn'), micStatus: $('micStatus'),
   voiceControls: $('voiceControls'), voiceHint: $('voiceHint'),
   requestMic2: $('requestMicBtn2'), micBtn2: $('micBtn2'), camBtn2: $('camBtn2'),
+  requestMic3: $('requestMicBtn3'), micBtn3: $('micBtn3'), camBtn3: $('camBtn3'),
   commerceBox: $('commerceBox'), adsBox: $('adsBox'), pricingBox: $('pricingBox'),
   profileBox: $('profileBox'), notificationList: $('notificationList'),
   editProfile: $('editProfileBtn'), payout: $('payoutBtn'), nearbyBtn: $('nearbyBtn'), nearbyList: $('nearbyList'),
@@ -562,6 +563,8 @@ function renderStage() {
   els.requestMic.disabled = Boolean(me && me.micGranted);
   els.requestMic2.textContent = els.requestMic.textContent;
   els.requestMic2.disabled = els.requestMic.disabled;
+  els.requestMic3.textContent = els.requestMic.textContent;
+  els.requestMic3.disabled = els.requestMic.disabled;
   updateMediaButtons();
 }
 function renderPrivateMessages() {
@@ -1637,15 +1640,22 @@ function updateMediaButtons() {
   els.camBtn2.textContent = els.camBtn.textContent;
   els.micBtn2.disabled = els.micBtn.disabled;
   els.camBtn2.disabled = els.camBtn.disabled;
+  els.micBtn3.textContent = els.micBtn.textContent;
+  els.camBtn3.textContent = els.camBtn.textContent;
+  els.micBtn3.disabled = els.micBtn.disabled;
+  els.camBtn3.disabled = els.camBtn.disabled;
 }
 els.micBtn.addEventListener('click', () => setMic(!micOn));
 els.camBtn.addEventListener('click', () => setCam(!camOn));
 els.micBtn2.addEventListener('click', () => setMic(!micOn));
 els.camBtn2.addEventListener('click', () => setCam(!camOn));
 els.requestMic2.addEventListener('click', () => els.requestMic.click());
+els.micBtn3.addEventListener('click', () => setMic(!micOn));
+els.camBtn3.addEventListener('click', () => setCam(!camOn));
+els.requestMic3.addEventListener('click', () => els.requestMic.click());
 updateMediaButtons();
 
 if ('serviceWorker' in navigator) {
-  navigator.serviceWorker.register('/sw.js?v=17').catch(() => { /* اختياري */ });
+  navigator.serviceWorker.register('/sw.js?v=18').catch(() => { /* اختياري */ });
 }
 boot();
