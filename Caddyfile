@@ -1,0 +1,9 @@
+{$DOMAIN} {
+	# إشارة LiveKit (WebSocket + API) تحت نفس الدومين والشهادة
+	handle_path /livekit/* {
+		reverse_proxy livekit:7880
+	}
+	handle {
+		reverse_proxy app:3000
+	}
+}

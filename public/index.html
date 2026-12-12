@@ -1,0 +1,214 @@
+<!doctype html>
+<html lang="ar" dir="rtl">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="theme-color" content="#0b1020">
+  <title>شاتي</title>
+  <link rel="manifest" href="/manifest.webmanifest">
+  <link rel="icon" href="/icon.svg" type="image/svg+xml">
+  <link rel="apple-touch-icon" href="/icon-192.png">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+  <meta name="apple-mobile-web-app-title" content="شاتي">
+  <link rel="stylesheet" href="/styles.css">
+</head>
+<body>
+  <main id="auth" class="landing">
+    <section class="card">
+      <div class="logo" aria-hidden="true">💬</div>
+      <h1>شاتي</h1>
+      <p class="muted">ملتقى غرف صوتية عربية على سيرفر صاحبها: غرف عامة ودول ومناطق، متحدثون على المايك ومستمعون، وصاحب المنصة مشرف عام على كل الغرف.</p>
+      <div class="row wrap">
+        <button id="tabLogin" class="primary">تسجيل الدخول</button>
+        <button id="tabRegister">حساب جديد</button>
+        <button id="tabGuest">دخول زائر</button>
+      </div>
+      <form id="authForm">
+        <label id="usernameLabel">اسم المستخدم
+          <input id="usernameInput" autocomplete="username" maxlength="24" placeholder="مثال: Yons">
+        </label>
+        <label id="passwordLabel">كلمة السر
+          <input id="passwordInput" type="password" autocomplete="current-password" placeholder="كلمة السر">
+        </label>
+        <button id="authSubmit" class="primary big" type="submit">دخول</button>
+      </form>
+      <p class="muted small">الزائر يدخل باسم مستعار بسرعة ويقدر يسمع ويطلب المايك، بس إنشاء الغرف والإشراف للحسابات المسجلة. 👑 مالك المنصة يسجّل دخوله باسمه وكلمة سره من إعدادات السيرفر.</p>
+      <p id="authError" class="error" role="alert"></p>
+    </section>
+  </main>
+
+  <main id="app" class="app" hidden>
+    <aside class="sidebar" id="sidebar">
+      <header class="room-head">
+        <div>
+          <strong id="selfName">—</strong>
+          <div id="selfRole" class="muted small"></div>
+        </div>
+        <button id="logoutBtn">خروج</button>
+      </header>
+
+      <h3>لوبي الغرف الصوتية</h3>
+      <input id="roomSearchInput" maxlength="60" placeholder="ابحث عن غرفة…">
+      <div id="categoryFilters" class="row wrap category-filters"></div>
+      <nav id="roomList" class="list room-lobby"></nav>
+      <details id="createRoomBox">
+        <summary>إنشاء غرفة جديدة</summary>
+        <div class="stack">
+          <input id="newRoomInput" maxlength="48" placeholder="اسم الغرفة">
+          <select id="newRoomCategory">
+            <option value="general">عام</option>
+            <option value="countries">دول</option>
+            <option value="regions">مناطق</option>
+          </select>
+          <input id="newRoomTopic" maxlength="160" placeholder="موضوع/وصف الغرفة">
+          <input id="newRoomCapacity" type="number" min="2" max="1000" value="200" aria-label="سعة الغرفة">
+          <input id="newRoomPassword" type="password" maxlength="64" placeholder="كلمة سر الغرفة (اختيارية)">
+          <button id="createRoomBtn" class="primary">إنشاء الغرفة</button>
+        </div>
+      </details>
+      <p class="muted small">من ينشئ غرفة يصير مشرفها، ومالك المنصة مشرف عام فوق كل الغرف حتى التي ينشئها غيره.</p>
+
+      <section class="owner-panel">
+        <h3>✉️ الرسائل الخاصة</h3>
+        <div id="privateList" class="list small"><p class="muted small">لا رسائل خاصة بعد. اضغط «رسالة خاصة» بجانب أي حاضر.</p></div>
+      </section>
+
+      <section class="owner-panel">
+        <h3>💎 VIP والعملات والغرف المميزة</h3>
+        <div id="commerceBox" class="list small"></div>
+        <div id="adsBox" class="list small"></div>
+        <details><summary>الأسعار والشروط والاسترداد</summary>
+          <div id="pricingBox" class="small muted"></div>
+        </details>
+      </section>
+
+      <section class="owner-panel">
+        <h3>👤 ملفي وإشعاراتي</h3>
+        <div id="profileBox" class="list small"></div>
+        <div class="row wrap">
+          <button id="editProfileBtn">تعديل الملف</button>
+          <button id="payoutBtn">طلب سحب أرباح</button>
+        </div>
+        <div id="notificationList" class="list small"></div>
+      </section>
+
+      <section id="ownerPanel" class="owner-panel" hidden>
+        <h3>👑 لوحة مالك المنصة</h3>
+        <p class="muted small">أنت مشرف عام على كل الغرف، حتى التي أنشأها غيرك.</p>
+        <h4>المتصلون الآن</h4>
+        <div id="onlineList" class="list small"></div>
+        <h4>المحظورون عالميًا</h4>
+        <div id="globalBanList" class="list small"></div>
+        <h4>💰 لوحة الربح</h4>
+        <div id="commerceAdminBox" class="list small"></div>
+        <div class="row wrap">
+          <button id="commerceSettingsBtn">ضبط الأسعار والعملة</button>
+          <button id="grantCoinsBtn">منح/خصم عملات</button>
+          <button id="adBtn">إعلان مالك</button>
+          <button id="safetyBtn">فلتر كلمات ونسبة مضيف</button>
+        </div>
+        <h4>📊 تحليلات وبلاغات</h4>
+        <div id="analyticsBox" class="list small"></div>
+      </section>
+
+      <div id="roomTools" hidden>
+        <h3>القنوات النصية</h3>
+        <nav id="channelList" class="list"></nav>
+        <div class="row" data-admin-only hidden>
+          <input id="newChannelInput" maxlength="40" placeholder="قناة جديدة">
+          <button id="addChannelBtn">إضافة</button>
+        </div>
+
+        <h3>الغرف الصوتية</h3>
+        <nav id="voiceList" class="list"></nav>
+        <div class="row" data-admin-only hidden>
+          <input id="newVoiceInput" maxlength="40" placeholder="غرفة صوتية جديدة">
+          <button id="addVoiceBtn">إضافة</button>
+        </div>
+
+        <section class="owner-panel">
+          <h3>🎉 مسرح الفعاليات</h3>
+          <div id="stageBox" class="list small"></div>
+          <div class="row wrap">
+            <button id="eventBtn" data-mod-only hidden>فعالية مجدولة</button>
+            <button id="pollBtn" data-mod-only hidden>استطلاع حي</button>
+            <button id="quizBtn" data-mod-only hidden>مسابقة أسئلة</button>
+            <button id="musicBtn" data-mod-only hidden>موسيقى/كاريوكي</button>
+            <button id="safeModeBtn" data-mod-only hidden>الوضع الآمن</button>
+            <button id="tipBtn">💛 دعم المضيف</button>
+          </div>
+        </section>
+        <h3>🎙️ المتحدثون على المايك</h3>
+        <div id="speakerList" class="list"></div>
+        <h3>✋ طابور طلب المايك</h3>
+        <div id="micQueueList" class="list"></div>
+        <h3>🎧 المستمعون</h3>
+        <div id="listenerList" class="list"></div>
+        <h3>الحاضرون في الغرفة</h3>
+        <div id="userList" class="list"></div>
+
+        <section class="owner-panel" data-mod-only hidden>
+          <h3>إدارة الغرفة</h3>
+          <div class="row wrap">
+            <button id="inviteBtn">📣 دعوة الأصدقاء</button>
+            <button id="announceBtn" data-mod-only hidden>📌 إعلان مثبت</button>
+            <button id="unpinBtn" data-mod-only hidden>إلغاء التثبيت</button>
+            <button id="roomSettingsBtn" data-admin-only hidden>إعدادات الغرفة</button>
+            <button id="featureBtn" hidden>⭐ تمييز الغرفة</button>
+            <button id="clearQueueBtn" data-mod-only hidden>تفريغ طابور المايك</button>
+            <button id="lockBtn" data-admin-only hidden>قفل الغرفة</button>
+            <button id="deleteRoomBtn" class="danger" data-admin-only hidden>حذف الغرفة</button>
+            <button id="leaveRoomBtn">مغادرة الغرفة</button>
+          </div>
+          <h4>المحظورون من الغرفة</h4>
+          <div id="banList" class="list small"></div>
+        </section>
+      </div>
+    </aside>
+
+    <section class="chat-pane">
+      <header class="chat-head">
+        <button id="menuBtn" class="menu-btn" aria-label="القائمة">☰</button>
+        <div class="grow">
+          <strong id="roomTitle">اختر غرفة</strong>
+          <span id="channelTitle" class="muted small"></span>
+          <div id="roomTopic" class="muted small"></div>
+        </div>
+        <span id="connStatus" class="muted small">متصل</span>
+      </header>
+      <div id="pinnedBox" class="pinned" hidden></div>
+
+      <section id="videoSection" class="video-section" hidden>
+        <div class="video-head">
+          <strong id="activeVoiceName">غرفة صوتية</strong>
+          <div class="row wrap">
+            <button id="requestMicBtn">✋ طلب المايك</button>
+            <button id="captionBtn">💬 تعليقات/ترجمة</button>
+            <button id="lowDataBtn">📉 بيانات منخفضة</button>
+            <button id="micBtn">🎙️ المايك</button>
+            <button id="camBtn">📷 الكاميرا</button>
+            <button id="leaveVoiceBtn" class="danger">مغادرة الصوت</button>
+          </div>
+        </div>
+        <div id="videoGrid" class="video-grid"></div>
+        <p id="micStatus" class="muted small"></p>
+        <div id="captionBox" class="caption-box" hidden></div>
+        <p id="mediaError" class="error small"></p>
+      </section>
+
+      <div id="messages" class="messages" aria-live="polite">
+        <p class="muted" id="noRoomHint">اختر غرفة من القائمة أو أنشئ غرفة جديدة.</p>
+      </div>
+      <form id="sendForm" class="send-form">
+        <input id="messageInput" maxlength="1000" autocomplete="off" placeholder="اكتب رسالتك…" disabled>
+        <button class="primary" type="submit" id="sendBtn" disabled>إرسال</button>
+      </form>
+      <p id="appError" class="error small" role="alert"></p>
+    </section>
+  </main>
+
+  <!-- مكتبة LiveKit مضمّنة محليًا وتُحمّل عند الحاجة في وضع SFU فقط -->
+  <script src="/app.js"></script>
+</body>
+</html>

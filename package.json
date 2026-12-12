@@ -1,0 +1,14 @@
+{
+  "description": "شاتي: ملتقى غرف صوتية عربية على سيرفر صاحبها، لوبي وتصنيفات وزوار وطابور مايك وVIP وغرف مميزة وعملات وهدايا وفعاليات ومسابقات، ومالك منصة مشرف عام فوق كل الغرف.",
+  "engines": {
+    "node": ">=18"
+  },
+  "main": "server.js",
+  "name": "own-chat-server",
+  "private": true,
+  "scripts": {
+    "start": "node server.js",
+    "test": "node test/smoke.js && node test/render-mesh.js && node test/lobby-commerce-advanced.js"
+  },
+  "version": "4.0.0"
+}

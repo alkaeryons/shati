@@ -1,0 +1,2134 @@
+'use strict';
+/*
+ * Own Chat Server — منصة شات مركزية مستقلة.
+ * مالك المنصة واحد فقط (OWNER_USERNAME / OWNER_PASSWORD) وهو مشرف عام
+ * فوق كل الغرف، حتى التي ينشئها غيره. لا CDN ولا خدمات سحابية خارجية:
+ * الشات على هذا الخادم. الصوت/الفيديو عبر LiveKit SFU ذاتي الاستضافة
+ * عند ضبط متغيراته (انظر docker-compose.yml)، أو WebRTC mesh لمجموعات
+ * صغيرة بإشارات WebSocket على هذا الخادم عند غيابها (وضع Render).
+ * الغرف محفوظة على السيرفر وتبقى حتى لو خرج منشئها أو المالك.
+ */
+const http = require('node:http');
+const fs = require('node:fs');
+const path = require('node:path');
+const crypto = require('node:crypto');
+
+const PORT = Number(process.env.PORT || 3000);
+const HOST = process.env.HOST || '0.0.0.0';
+const OWNER_USERNAME = (process.env.OWNER_USERNAME || 'Yons').trim();
+const OWNER_PASSWORD = process.env.OWNER_PASSWORD || '';
+const DATA_FILE = process.env.DATA_FILE || path.join(__dirname, 'data', 'state.json');
+const PUBLIC_DIR = path.join(__dirname, 'public');
+const TRUST_PROXY = process.env.TRUST_PROXY === '1';
+const ALLOW_REGISTRATION = process.env.ALLOW_REGISTRATION !== '0';
+const ALLOW_GUESTS = process.env.ALLOW_GUESTS !== '0';
+/* دفع حقيقي اختياري: مفاتيح Stripe من البيئة فقط، لا أسرار في الحزمة.
+ * بلا مفاتيح تصير الطلبات طلبات تفعيل يدوي يراجعها المالك. */
+const STRIPE_SECRET_KEY = process.env.STRIPE_SECRET_KEY || '';
+const STRIPE_WEBHOOK_SECRET = process.env.STRIPE_WEBHOOK_SECRET || '';
+const PUBLIC_BASE_URL = (process.env.PUBLIC_BASE_URL || '').replace(/\/$/, '');
+const paymentConfigured = () => Boolean(STRIPE_SECRET_KEY && STRIPE_WEBHOOK_SECRET);
+/* LiveKit SFU ذاتي الاستضافة: المفاتيح من البيئة فقط، لا أسرار في الكود. */
+const LIVEKIT_API_KEY = process.env.LIVEKIT_API_KEY || '';
+const LIVEKIT_API_SECRET = process.env.LIVEKIT_API_SECRET || '';
+const LIVEKIT_INTERNAL_URL = (process.env.LIVEKIT_INTERNAL_URL || 'http://livekit:7880').replace(/\/$/, '');
+const LIVEKIT_PUBLIC_URL = process.env.LIVEKIT_PUBLIC_URL || ''; // مثال: wss://chat.example.com/livekit
+const LIVEKIT_TOKEN_TTL_SEC = Math.min(6 * 3600, Math.max(300, Number(process.env.LIVEKIT_TOKEN_TTL_SEC || 3600)));
+const sfuConfigured = () => Boolean(LIVEKIT_API_KEY && LIVEKIT_API_SECRET);
+const mediaMode = () => (sfuConfigured() ? 'sfu' : 'mesh');
+/* خوادم ICE لوضع mesh فقط (Render): STUN لاكتشاف العنوان العام، وTURN
+ * اختياري إن وفّره صاحب الشات. الإشارات نفسها عبر WebSocket هنا،
+ * والوسائط مباشرة بين الأجهزة. بلا STUN قد يفشل الاتصال عبر NAT. */
+const splitUrls = (v) => String(v || '').split(',').map((u) => u.trim()).filter(Boolean);
+function iceServers() {
+  const servers = [];
+  const stun = splitUrls(process.env.STUN_URLS);
+  if (stun.length) servers.push({ urls: stun });
+  const turn = splitUrls(process.env.TURN_URLS);
+  if (turn.length) {
+    servers.push({
+      urls: turn,
+      username: process.env.TURN_USERNAME || '',
+      credential: process.env.TURN_CREDENTIAL || '',
+    });
+  }
+  return servers;
+}
+const MESH_VOICE_LIMIT = Math.min(20, Math.max(2, Number(process.env.MESH_VOICE_LIMIT || 12)));
+const MAX_MESSAGE_CHARS = 1000;
+const MAX_WS_PAYLOAD = 64 * 1024;
+const SESSION_MS = 30 * 24 * 60 * 60 * 1000;
+
+if (!OWNER_PASSWORD) console.warn('[تنبيه] OWNER_PASSWORD غير مضبوطة: دخول مالك المنصة معطّل حتى تضبطها.');
+else if (OWNER_PASSWORD.length < 10) console.warn('[تحذير] OWNER_PASSWORD قصيرة. استخدم كلمة سر طويلة وقوية.');
+
+/* ---------------- الحالة المحفوظة ---------------- */
+const lowerEarly = (s) => String(s || '').trim().toLowerCase();
+const newId = () => crypto.randomUUID();
+const DEFAULT_CATEGORIES = [
+  { id: 'general', label: 'عام' },
+  { id: 'countries', label: 'دول' },
+  { id: 'regions', label: 'مناطق' },
+];
+const CATEGORY_IDS = new Set(DEFAULT_CATEGORIES.map((c) => c.id));
+const cleanCategory = (v) => (CATEGORY_IDS.has(String(v || '')) ? String(v) : 'general');
+const cleanCapacity = (v, fallback = 200) => {
+  const n = Math.floor(Number(v));
+  return Number.isFinite(n) ? Math.min(1000, Math.max(2, n)) : fallback;
+};
+function makeRoom({ name, ownerUsername, category = 'general', topic = '', capacity = 200,
+  featured = false, passwordHash = null, premiumUntil = 0, promotedUntil = 0, vipOnly = false }) {
+  return {
+    id: newId(), name, ownerUsername, createdAt: Date.now(),
+    category: cleanCategory(category), topic: String(topic || '').slice(0, 160),
+    capacity: cleanCapacity(capacity), featured: Boolean(featured), passwordHash,
+    premiumUntil: Number(premiumUntil) || 0, promotedUntil: Number(promotedUntil) || 0,
+    vipOnly: Boolean(vipOnly), safeMode: false, events: [], poll: null, quiz: null,
+    nowPlaying: null, quizScores: {},
+    stats: { joins: 0, messages: 0, peak: 0, visitors: {}, gifts: 0, tipsCoins: 0 },
+    locked: false, pinned: null, mods: {}, bans: {},
+    channels: [{ id: newId(), name: 'عام', messages: [] }],
+    voiceRooms: [{ id: newId(), name: 'المجلس الصوتي' }],
+  };
+}
+const SEED_ROOMS = [
+  { name: 'المجلس العام', category: 'general', topic: 'ملتقى عام للدردشة الصوتية والكتابة', featured: true, capacity: 300 },
+  { name: 'سهرة عربية', category: 'general', topic: 'سهرة وسوالف عربية', featured: true, capacity: 200 },
+  { name: 'العراق', category: 'countries', topic: 'غرفة أهل العراق', capacity: 200 },
+  { name: 'سوريا', category: 'countries', topic: 'غرفة أهل سوريا', capacity: 200 },
+  { name: 'مصر', category: 'countries', topic: 'غرفة أهل مصر', capacity: 200 },
+  { name: 'السعودية', category: 'countries', topic: 'غرفة أهل السعودية', capacity: 200 },
+  { name: 'الخليج', category: 'regions', topic: 'غرفة أهل الخليج', capacity: 200 },
+  { name: 'المغرب العربي', category: 'regions', topic: 'غرفة أهل المغرب العربي', capacity: 200 },
+  { name: 'بلاد الشام', category: 'regions', topic: 'غرفة أهل الشام', capacity: 200 },
+];
+function defaultCommerce() {
+  return {
+    settings: {
+      currency: 'EUR',
+      plans: {
+        vip30: { id: 'vip30', type: 'vip', label: 'VIP شهر', priceCents: 499, days: 30, coins: 500 },
+        vip90: { id: 'vip90', type: 'vip', label: 'VIP ٣ أشهر', priceCents: 1199, days: 90, coins: 1800 },
+        room30: { id: 'room30', type: 'premiumRoom', label: 'غرفة مميزة شهر', priceCents: 999, days: 30, capacity: 500 },
+        promotion7: { id: 'promotion7', type: 'promotion', label: 'ترويج غرفة أسبوع', priceCents: 299, days: 7 },
+        coins100: { id: 'coins100', type: 'coins', label: '١٠٠ عملة', priceCents: 199, coins: 100 },
+        coins550: { id: 'coins550', type: 'coins', label: '٥٥٠ عملة', priceCents: 799, coins: 550 },
+      },
+      gifts: [
+        { id: 'rose', name: 'وردة', icon: '🌹', cost: 10 },
+        { id: 'star', name: 'نجمة', icon: '⭐', cost: 25 },
+        { id: 'coffee', name: 'قهوة', icon: '☕', cost: 50 },
+        { id: 'crown', name: 'تاج', icon: '👑', cost: 200 },
+        { id: 'rocket', name: 'صاروخ', icon: '🚀', cost: 500 },
+      ],
+      ads: [], creatorSharePercent: 70,
+      terms: 'العضوية والغرف المميزة والعملات منتجات رقمية داخل شاتي. التفعيل بعد تأكيد الدفع أو موافقة المالك على الطلب اليدوي. الأسعار والمدد يضبطها صاحب الشات.',
+      refund: 'الاسترداد يراجعه صاحب الشات حسب القانون المطبق وحالة استخدام المنتج الرقمي. العملات والهدايا المستعملة لا تُسترد عادة.',
+    },
+    orders: {}, transactions: [], audit: [], payoutRequests: {},
+  };
+}
+function normalizeCommerce(input) {
+  const base = defaultCommerce();
+  if (!input || typeof input !== 'object') return base;
+  const settings = { ...base.settings, ...(input.settings || {}) };
+  settings.plans = { ...base.settings.plans, ...((input.settings && input.settings.plans) || {}) };
+  if (!Array.isArray(settings.gifts) || !settings.gifts.length) settings.gifts = base.settings.gifts;
+  if (!Array.isArray(settings.ads)) settings.ads = [];
+  settings.creatorSharePercent = Math.min(100, Math.max(0, Number(settings.creatorSharePercent ?? 70)));
+  return {
+    settings,
+    orders: input.orders || {},
+    transactions: Array.isArray(input.transactions) ? input.transactions : [],
+    audit: Array.isArray(input.audit) ? input.audit : [],
+    payoutRequests: input.payoutRequests || {},
+  };
+}
+function defaultState() {
+  const rooms = {};
+  for (const seed of SEED_ROOMS) {
+    const room = makeRoom({ ...seed, ownerUsername: OWNER_USERNAME });
+    rooms[room.id] = room;
+  }
+  return {
+    users: {},        // usernameLower -> {username, passHash, createdAt}
+    globalBans: {},   // usernameLower -> {username, displayName, at}
+    sessions: {},     // tokenHash -> {username, displayName, role, expires}
+    categories: DEFAULT_CATEGORIES,
+    commerce: defaultCommerce(),
+    safety: { blockedWords: [] },
+    reports: [], moderationLog: [],
+    analytics: { joins: 0, messages: 0, peakOnline: 0, days: {} },
+    rooms,
+  };
+}
+function normalizeRoom(room) {
+  room.category = cleanCategory(room.category);
+  room.topic = typeof room.topic === 'string' ? room.topic.slice(0, 160) : '';
+  room.capacity = cleanCapacity(room.capacity);
+  room.featured = Boolean(room.featured);
+  room.premiumUntil = Number(room.premiumUntil) || 0;
+  room.promotedUntil = Number(room.promotedUntil) || 0;
+  room.vipOnly = Boolean(room.vipOnly);
+  room.safeMode = Boolean(room.safeMode);
+  if (!Array.isArray(room.events)) room.events = [];
+  if (!('poll' in room)) room.poll = null;
+  if (!('quiz' in room)) room.quiz = null;
+  if (!('nowPlaying' in room)) room.nowPlaying = null;
+  room.quizScores = room.quizScores || {};
+  room.stats = room.stats || { joins: 0, messages: 0, peak: 0, visitors: {}, gifts: 0, tipsCoins: 0 };
+  room.stats.visitors = room.stats.visitors || {};
+  if (!('passwordHash' in room)) room.passwordHash = null;
+  room.locked = Boolean(room.locked);
+  room.pinned = room.pinned || null;
+  room.mods = room.mods || {};
+  room.bans = room.bans || {};
+  if (!Array.isArray(room.channels) || !room.channels.length) {
+    room.channels = [{ id: newId(), name: 'عام', messages: [] }];
+  }
+  if (!Array.isArray(room.voiceRooms) || !room.voiceRooms.length) {
+    room.voiceRooms = [{ id: newId(), name: 'المجلس الصوتي' }];
+  }
+  return room;
+}
+let state = defaultState();
+try {
+  if (fs.existsSync(DATA_FILE)) {
+    const parsed = JSON.parse(fs.readFileSync(DATA_FILE, 'utf8'));
+    if (parsed && parsed.users && parsed.rooms) {
+      state = {
+        users: parsed.users || {}, globalBans: parsed.globalBans || {},
+        sessions: parsed.sessions || {}, rooms: parsed.rooms || {},
+        categories: Array.isArray(parsed.categories) && parsed.categories.length
+          ? parsed.categories.filter((c) => c && CATEGORY_IDS.has(c.id))
+          : DEFAULT_CATEGORIES,
+        commerce: normalizeCommerce(parsed.commerce),
+        safety: parsed.safety && Array.isArray(parsed.safety.blockedWords) ? parsed.safety : { blockedWords: [] },
+        reports: Array.isArray(parsed.reports) ? parsed.reports : [],
+        moderationLog: Array.isArray(parsed.moderationLog) ? parsed.moderationLog : [],
+        analytics: parsed.analytics || { joins: 0, messages: 0, peakOnline: 0, days: {} },
+      };
+      if (!state.categories.length) state.categories = DEFAULT_CATEGORIES;
+      for (const room of Object.values(state.rooms)) normalizeRoom(room);
+      // غرف عربية أولية إن غابت (ترقية من نسخة أقدم)، بلا تكرار بالاسم
+      const names = new Set(Object.values(state.rooms).map((r) => lowerEarly(r.name)));
+      for (const seed of SEED_ROOMS) {
+        if (!names.has(lowerEarly(seed.name))) {
+          const room = makeRoom({ ...seed, ownerUsername: OWNER_USERNAME });
+          state.rooms[room.id] = room;
+        }
+      }
+    }
+  }
+} catch (err) {
+  console.error('تعذّرت قراءة ملف البيانات، سيبدأ الخادم بحالة جديدة:', err.message);
+}
+let saveTimer = null;
+function saveState() {
+  clearTimeout(saveTimer);
+  saveTimer = setTimeout(() => {
+    try {
+      fs.mkdirSync(path.dirname(DATA_FILE), { recursive: true });
+      const tmp = DATA_FILE + '.tmp';
+      fs.writeFileSync(tmp, JSON.stringify(state, null, 2), { mode: 0o600 });
+      fs.renameSync(tmp, DATA_FILE);
+    } catch (err) { console.error('تعذّر حفظ البيانات:', err.message); }
+  }, 200);
+}
+
+/* ---------------- أدوات ---------------- */
+const sha256 = (s) => crypto.createHash('sha256').update(String(s)).digest('hex');
+const lower = (s) => String(s || '').trim().toLowerCase();
+function cleanText(value, max) {
+  if (typeof value !== 'string') return '';
+  return value.replace(/[\u0000-\u0008\u000B\u000C\u000E-\u001F\u007F]/g, '').trim().slice(0, max);
+}
+function timingSafeEqualStr(a, b) {
+  return crypto.timingSafeEqual(Buffer.from(sha256(a)), Buffer.from(sha256(b)));
+}
+function hashPassword(password) {
+  const salt = crypto.randomBytes(16).toString('hex');
+  const hash = crypto.scryptSync(password, salt, 64).toString('hex');
+  return `scrypt:${salt}:${hash}`;
+}
+function verifyPassword(password, stored) {
+  const parts = String(stored || '').split(':');
+  if (parts.length !== 3 || parts[0] !== 'scrypt') return false;
+  const hash = crypto.scryptSync(password, parts[1], 64);
+  const expected = Buffer.from(parts[2], 'hex');
+  return hash.length === expected.length && crypto.timingSafeEqual(hash, expected);
+}
+function validUsername(name) {
+  return /^[\p{L}\p{N}_.-]{3,24}$/u.test(name);
+}
+/* ---------------- LiveKit SFU: رموز وAPI إدارة ----------------
+ * رمز الدخول JWT موقّع HS256 بسرّ LiveKit، يولّده هذا السيرفر فقط بعد
+ * التحقق من جلسة المستخدم وعضويته وصلاحياته في الغرفة. رموز الإدارة
+ * (roomAdmin/roomCreate) لا تصل إلى المتصفح أبدًا؛ تُستخدم هنا فقط
+ * لاستدعاء RoomService API على شبكة Docker الداخلية. */
+const b64url = (input) => Buffer.from(input).toString('base64url');
+function livekitToken({ identity, name, ttlSec, video, metadata }) {
+  const now = Math.floor(Date.now() / 1000);
+  const header = { alg: 'HS256', typ: 'JWT' };
+  const payload = {
+    iss: LIVEKIT_API_KEY, sub: identity, name: name || identity,
+    iat: now, nbf: now, exp: now + ttlSec, jti: newId(), video,
+  };
+  if (metadata) payload.metadata = metadata;
+  const unsigned = `${b64url(JSON.stringify(header))}.${b64url(JSON.stringify(payload))}`;
+  const signature = crypto.createHmac('sha256', LIVEKIT_API_SECRET).update(unsigned).digest('base64url');
+  return `${unsigned}.${signature}`;
+}
+function sfuRoomName(roomId, voiceRoomId) {
+  return `chat:${roomId}:voice:${voiceRoomId}`;
+}
+async function livekitApi(method, body, videoGrant) {
+  if (!sfuConfigured()) return null;
+  const token = livekitToken({
+    identity: 'chat-server', name: 'chat-server', ttlSec: 300, video: videoGrant,
+  });
+  const res = await fetch(`${LIVEKIT_INTERNAL_URL}/twirp/livekit.RoomService/${method}`, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${token}` },
+    body: JSON.stringify(body || {}),
+    signal: AbortSignal.timeout(5000),
+  });
+  const text = await res.text();
+  let json = null;
+  try { json = text ? JSON.parse(text) : {}; } catch { /* ignore */ }
+  if (!res.ok) throw new Error(`LiveKit ${method} HTTP ${res.status}: ${text.slice(0, 200)}`);
+  return json;
+}
+function sfuBestEffort(label, promise) {
+  Promise.resolve(promise).catch((err) => console.error(`[LiveKit] ${label}:`, err.message));
+}
+/* كتم/فك كتم مايك مشارك في كل غرف الصوت التابعة لغرفة الشات، من جهة SFU. */
+async function sfuSetMuted(room, username, muted) {
+  if (!sfuConfigured()) return;
+  for (const voice of room.voiceRooms) {
+    const sfuRoom = sfuRoomName(room.id, voice.id);
+    let participants = [];
+    try {
+      const listed = await livekitApi('ListParticipants', { room: sfuRoom },
+        { roomAdmin: true, room: sfuRoom });
+      participants = (listed && listed.participants) || [];
+    } catch { continue; } // الغرفة الصوتية فارغة/غير منشأة بعد في SFU
+    const participant = participants.find((p) => lower(p.identity) === lower(username));
+    if (!participant) continue;
+    for (const track of participant.tracks || []) {
+      const isAudio = track.type === 0 || track.type === 'AUDIO' || track.source === 2 || track.source === 'MICROPHONE';
+      if (!isAudio || !track.sid) continue;
+      await livekitApi('MutePublishedTrack',
+        { room: sfuRoom, identity: participant.identity, track_sid: track.sid, muted },
+        { roomAdmin: true, room: sfuRoom });
+    }
+  }
+}
+async function sfuSetPublish(room, username, canPublish) {
+  if (!sfuConfigured()) return;
+  for (const voice of room.voiceRooms) {
+    const sfuRoom = sfuRoomName(room.id, voice.id);
+    try {
+      await livekitApi('UpdateParticipant', {
+        room: sfuRoom, identity: username,
+        permission: {
+          canSubscribe: true, canPublish: Boolean(canPublish), canPublishData: false,
+          canPublishSources: canPublish ? ['microphone', 'camera'] : [],
+        },
+      }, { roomAdmin: true, room: sfuRoom });
+    } catch { /* غير حاضر في SFU بعد؛ رمز الدخول التالي يعكس الصلاحية */ }
+  }
+}
+async function sfuRemoveFromRoom(room, username) {
+  if (!sfuConfigured()) return;
+  for (const voice of room.voiceRooms) {
+    const sfuRoom = sfuRoomName(room.id, voice.id);
+    try {
+      await livekitApi('RemoveParticipant', { room: sfuRoom, identity: username },
+        { roomAdmin: true, room: sfuRoom });
+    } catch { /* غير حاضر في هذه الغرفة الصوتية */ }
+  }
+}
+async function sfuRemoveEverywhere(username) {
+  if (!sfuConfigured()) return;
+  for (const room of Object.values(state.rooms)) await sfuRemoveFromRoom(room, username);
+}
+async function sfuDeleteVoiceRoom(room, voiceRoomId) {
+  if (!sfuConfigured()) return;
+  const sfuRoom = sfuRoomName(room.id, voiceRoomId);
+  try {
+    await livekitApi('DeleteRoom', { room: sfuRoom }, { roomCreate: true });
+  } catch { /* غير موجودة في SFU بعد */ }
+}
+async function sfuDeleteChatRoom(room) {
+  for (const voice of room.voiceRooms) await sfuDeleteVoiceRoom(room, voice.id);
+}
+
+/* ---------------- الجلسات ---------------- */
+function createSession(username, role, displayName) {
+  const token = crypto.randomBytes(32).toString('hex');
+  const ttl = role === 'guest' ? 24 * 60 * 60 * 1000 : SESSION_MS;
+  state.sessions[sha256(token)] = {
+    username, displayName: displayName || username, role, expires: Date.now() + ttl,
+  };
+  saveState();
+  return token;
+}
+function sessionFromRequest(req) {
+  const cookie = req.headers.cookie || '';
+  const match = cookie.match(/(?:^|;\s*)session=([a-f0-9]{64})/);
+  if (!match) return null;
+  const sess = state.sessions[sha256(match[1])];
+  if (!sess || sess.expires < Date.now()) {
+    if (sess) { delete state.sessions[sha256(match[1])]; saveState(); }
+    return null;
+  }
+  if (sess.role !== 'owner' && state.globalBans[lower(sess.username)]) return null;
+  return sess;
+}
+function isSecureRequest(req) {
+  return Boolean(req.socket.encrypted) ||
+    (TRUST_PROXY && String(req.headers['x-forwarded-proto'] || '').split(',')[0].trim() === 'https');
+}
+function sessionCookie(req, token) {
+  const secure = isSecureRequest(req) ? '; Secure' : '';
+  return `session=${token}; HttpOnly; SameSite=Lax; Path=/; Max-Age=${SESSION_MS / 1000}${secure}`;
+}
+
+/* ---------------- ملفات وأمان وتحليلات ---------------- */
+function ensureUserFields(user) {
+  if (!user) return user;
+  user.coins = Math.max(0, Math.floor(user.coins || 0));
+  user.vipUntil = user.vipUntil || 0;
+  user.bio = user.bio || '';
+  user.frame = user.frame || 'none';
+  user.points = Math.max(0, Math.floor(user.points || 0));
+  user.earningsCoins = Math.max(0, Math.floor(user.earningsCoins || 0));
+  for (const key of ['followers', 'following', 'friends', 'friendRequests', 'notifications']) {
+    if (!Array.isArray(user[key])) user[key] = [];
+  }
+  user.stats = user.stats || { messages: 0, giftsSent: 0, giftsReceived: 0, quizCorrect: 0, tipsReceived: 0 };
+  return user;
+}
+function notifyUser(username, text, kind = 'info') {
+  const user = ensureUserFields(state.users[lower(username)]);
+  if (!user) return;
+  user.notifications.push({ id: newId(), text: cleanText(text, 300), kind, at: Date.now(), read: false });
+  if (user.notifications.length > 100) user.notifications = user.notifications.slice(-100);
+  saveState();
+  for (const c of connsOfUsername(username)) {
+    c.send({ type: 'notification', notification: user.notifications[user.notifications.length - 1] });
+  }
+}
+function achievementsOf(user) {
+  if (!user) return [];
+  ensureUserFields(user);
+  const out = [];
+  if (user.vipUntil > Date.now()) out.push('💎 VIP');
+  if (user.points >= 100) out.push('🏆 نجم المسابقات');
+  if (user.stats.giftsSent >= 10) out.push('🎁 كريم الهدايا');
+  if (user.stats.messages >= 100) out.push('💬 صوت المجلس');
+  if (user.followers.length >= 10) out.push('🌟 مضيف محبوب');
+  return out;
+}
+function levelOf(user) {
+  if (!user) return 1;
+  ensureUserFields(user);
+  return Math.min(50, 1 + Math.floor((user.points + user.stats.messages + user.stats.giftsSent * 5) / 100));
+}
+function publicProfile(username) {
+  const user = ensureUserFields(state.users[lower(username)]);
+  if (!user) return null;
+  return {
+    username: user.username, bio: user.bio, frame: user.frame, vip: user.vipUntil > Date.now(),
+    vipUntil: user.vipUntil, level: levelOf(user), points: user.points,
+    followers: user.followers.length, following: user.following.length, friends: user.friends.length,
+    achievements: achievementsOf(user), stats: user.stats,
+  };
+}
+function moderationLog(actor, action, details) {
+  state.moderationLog.push({ id: newId(), at: Date.now(), actor, action, details: details || {} });
+  if (state.moderationLog.length > 1000) state.moderationLog = state.moderationLog.slice(-1000);
+}
+function filterBlockedWords(text) {
+  let out = text;
+  for (const word of state.safety.blockedWords || []) {
+    if (!word) continue;
+    out = out.split(word).join('***');
+  }
+  return out;
+}
+function analyticsDay() {
+  const day = new Date().toISOString().slice(0, 10);
+  state.analytics.days = state.analytics.days || {};
+  if (!state.analytics.days[day]) state.analytics.days[day] = { joins: 0, messages: 0, users: {} };
+  return state.analytics.days[day];
+}
+
+/* ---------------- التجارة والربح ---------------- */
+function userRecord(username) { return state.users[lower(username)] || null; }
+function refreshExpiries() {
+  const now = Date.now();
+  let changed = false;
+  for (const user of Object.values(state.users)) {
+    if (user.vipUntil && user.vipUntil <= now) { user.vipUntil = 0; changed = true; }
+    if (!Number.isFinite(user.coins)) user.coins = 0;
+  }
+  for (const room of Object.values(state.rooms)) {
+    if (room.premiumUntil && room.premiumUntil <= now) {
+      room.premiumUntil = 0;
+      if (!room.promotedUntil || room.promotedUntil <= now) room.featured = false;
+      if (room.capacity > 200) room.capacity = 200;
+      changed = true;
+    }
+    if (room.promotedUntil && room.promotedUntil <= now) { room.promotedUntil = 0; changed = true; }
+  }
+  if (changed) saveState();
+}
+const isVip = (username) => {
+  const user = userRecord(username);
+  return Boolean(user && user.vipUntil && user.vipUntil > Date.now());
+};
+function audit(actor, action, details) {
+  state.commerce.audit.push({ id: newId(), at: Date.now(), actor, action, details: details || {} });
+  if (state.commerce.audit.length > 1000) state.commerce.audit = state.commerce.audit.slice(-1000);
+}
+function addTransaction(entry) {
+  state.commerce.transactions.push({ id: newId(), at: Date.now(), ...entry });
+  if (state.commerce.transactions.length > 5000) {
+    state.commerce.transactions = state.commerce.transactions.slice(-5000);
+  }
+}
+function publicOrder(order) {
+  if (!order) return null;
+  const { roomPasswordHash, ...rest } = order;
+  return rest;
+}
+function commercePublic(username) {
+  refreshExpiries();
+  const user = username ? userRecord(username) : null;
+  return {
+    settings: state.commerce.settings,
+    paymentConfigured: paymentConfigured(),
+    paymentProvider: paymentConfigured() ? 'stripe' : null,
+    balance: user ? Math.max(0, Math.floor(user.coins || 0)) : 0,
+    vipUntil: user ? user.vipUntil || 0 : 0,
+    vip: username ? isVip(username) : false,
+    earningsCoins: user ? ensureUserFields(user).earningsCoins : 0,
+    payoutRequests: username ? Object.values(state.commerce.payoutRequests || {})
+      .filter((r) => lower(r.username) === lower(username)).slice(-20).reverse() : [],
+    orders: username ? Object.values(state.commerce.orders)
+      .filter((o) => lower(o.username) === lower(username))
+      .sort((a, b) => b.createdAt - a.createdAt).slice(0, 30).map(publicOrder) : [],
+    transactions: username ? state.commerce.transactions
+      .filter((t) => lower(t.username || '') === lower(username)).slice(-30).reverse() : [],
+  };
+}
+function activateOrder(order, actor, provider) {
+  if (!order || order.status === 'activated') return order;
+  if (!['pending_manual', 'pending_payment', 'paid'].includes(order.status)) {
+    throw new Error('الطلب غير قابل للتفعيل.');
+  }
+  const plan = state.commerce.settings.plans[order.planId] || order.planSnapshot;
+  if (!plan) throw new Error('الباقة غير موجودة.');
+  const user = userRecord(order.username);
+  if (!user) throw new Error('حساب المشتري غير موجود.');
+  const now = Date.now();
+  const daysMs = Number(plan.days || 0) * 24 * 60 * 60 * 1000;
+  let result = {};
+  if (plan.type === 'vip') {
+    user.vipUntil = Math.max(now, user.vipUntil || 0) + daysMs;
+    user.coins = Math.max(0, Math.floor(user.coins || 0)) + Math.floor(plan.coins || 0);
+    result = { vipUntil: user.vipUntil, coinsGranted: Math.floor(plan.coins || 0) };
+  } else if (plan.type === 'coins') {
+    user.coins = Math.max(0, Math.floor(user.coins || 0)) + Math.floor(plan.coins || 0);
+    result = { coinsGranted: Math.floor(plan.coins || 0), balance: user.coins };
+  } else if (plan.type === 'premiumRoom') {
+    let room = order.roomId ? state.rooms[order.roomId] : null;
+    if (!room && order.newRoom) {
+      room = makeRoom({
+        name: order.newRoom.name, ownerUsername: order.username,
+        category: order.newRoom.category, topic: order.newRoom.topic,
+        capacity: plan.capacity || order.newRoom.capacity || 500,
+        passwordHash: order.roomPasswordHash || null, vipOnly: Boolean(order.newRoom.vipOnly),
+      });
+      state.rooms[room.id] = room;
+      order.roomId = room.id;
+    }
+    if (!room) throw new Error('الغرفة غير موجودة.');
+    room.premiumUntil = Math.max(now, room.premiumUntil || 0) + daysMs;
+    room.featured = true;
+    room.capacity = Math.max(room.capacity, cleanCapacity(plan.capacity || 500));
+    result = { roomId: room.id, premiumUntil: room.premiumUntil, capacity: room.capacity };
+  } else if (plan.type === 'promotion') {
+    const room = state.rooms[order.roomId];
+    if (!room) throw new Error('الغرفة غير موجودة.');
+    room.promotedUntil = Math.max(now, room.promotedUntil || 0) + daysMs;
+    result = { roomId: room.id, promotedUntil: room.promotedUntil };
+  } else throw new Error('نوع باقة غير معروف.');
+  order.status = 'activated';
+  order.activatedAt = now;
+  order.activatedBy = actor;
+  order.provider = provider || order.provider || 'manual';
+  order.result = result;
+  addTransaction({
+    type: 'purchase', username: order.username, orderId: order.id, planId: order.planId,
+    amountCents: order.amountCents, currency: order.currency, provider: order.provider,
+  });
+  audit(actor, 'order.activated', { orderId: order.id, username: order.username, planId: order.planId, provider: order.provider });
+  saveState();
+  broadcastPresence();
+  return order;
+}
+function commerceDashboard() {
+  refreshExpiries();
+  const orders = Object.values(state.commerce.orders).sort((a, b) => b.createdAt - a.createdAt);
+  const purchases = state.commerce.transactions.filter((t) => t.type === 'purchase');
+  const now = Date.now();
+  const soon = now + 7 * 24 * 60 * 60 * 1000;
+  return {
+    settings: state.commerce.settings,
+    paymentConfigured: paymentConfigured(),
+    orders: orders.slice(0, 100).map(publicOrder),
+    pendingOrders: orders.filter((o) => o.status.startsWith('pending')).length,
+    revenueCents: purchases.reduce((n, t) => n + (t.amountCents || 0), 0),
+    revenueByCurrency: purchases.reduce((acc, t) => {
+      acc[t.currency] = (acc[t.currency] || 0) + (t.amountCents || 0); return acc;
+    }, {}),
+    vipUsers: Object.values(state.users).filter((u) => u.vipUntil > now)
+      .map((u) => ({ username: u.username, vipUntil: u.vipUntil, coins: u.coins || 0 })),
+    expiringVip: Object.values(state.users).filter((u) => u.vipUntil > now && u.vipUntil <= soon)
+      .map((u) => ({ username: u.username, vipUntil: u.vipUntil })),
+    paidRooms: Object.values(state.rooms).filter((r) => r.premiumUntil > now || r.promotedUntil > now)
+      .map((r) => ({ id: r.id, name: r.name, ownerUsername: r.ownerUsername,
+        premiumUntil: r.premiumUntil, promotedUntil: r.promotedUntil })),
+    expiringRooms: Object.values(state.rooms)
+      .filter((r) => (r.premiumUntil > now && r.premiumUntil <= soon) ||
+        (r.promotedUntil > now && r.promotedUntil <= soon))
+      .map((r) => ({ id: r.id, name: r.name, premiumUntil: r.premiumUntil, promotedUntil: r.promotedUntil })),
+    transactions: state.commerce.transactions.slice(-100).reverse(),
+    audit: state.commerce.audit.slice(-100).reverse(),
+    payoutRequests: Object.values(state.commerce.payoutRequests || {})
+      .sort((a, b) => b.createdAt - a.createdAt).slice(0, 100),
+  };
+}
+async function createStripeCheckout(req, order) {
+  const base = PUBLIC_BASE_URL || `${isSecureRequest(req) ? 'https' : 'http'}://${req.headers.host}`;
+  const form = new URLSearchParams();
+  form.set('mode', 'payment');
+  form.set('success_url', `${base}/?payment=success&order=${encodeURIComponent(order.id)}`);
+  form.set('cancel_url', `${base}/?payment=cancelled&order=${encodeURIComponent(order.id)}`);
+  form.set('client_reference_id', order.id);
+  form.set('metadata[orderId]', order.id);
+  form.set('metadata[username]', order.username);
+  form.set('line_items[0][quantity]', '1');
+  form.set('line_items[0][price_data][currency]', order.currency.toLowerCase());
+  form.set('line_items[0][price_data][unit_amount]', String(order.amountCents));
+  form.set('line_items[0][price_data][product_data][name]', order.planSnapshot.label);
+  const res = await fetch('https://api.stripe.com/v1/checkout/sessions', {
+    method: 'POST',
+    headers: {
+      Authorization: `Bearer ${STRIPE_SECRET_KEY}`,
+      'Content-Type': 'application/x-www-form-urlencoded',
+    },
+    body: form.toString(), signal: AbortSignal.timeout(10000),
+  });
+  const data = await res.json().catch(() => ({}));
+  if (!res.ok || !data.url) throw new Error('تعذّر إنشاء جلسة الدفع عند المزود.');
+  order.providerSessionId = data.id;
+  return data.url;
+}
+function readRawBody(req, limit = 256 * 1024) {
+  return new Promise((resolve, reject) => {
+    let size = 0; const chunks = [];
+    req.on('data', (chunk) => {
+      size += chunk.length;
+      if (size > limit) { reject(new Error('too-large')); req.destroy(); return; }
+      chunks.push(chunk);
+    });
+    req.on('end', () => resolve(Buffer.concat(chunks)));
+    req.on('error', reject);
+  });
+}
+
+/* ---------------- HTTP ---------------- */
+const MIME = {
+  '.html': 'text/html; charset=utf-8', '.css': 'text/css; charset=utf-8',
+  '.js': 'text/javascript; charset=utf-8', '.json': 'application/json; charset=utf-8',
+  '.webmanifest': 'application/manifest+json; charset=utf-8', '.svg': 'image/svg+xml',
+  '.png': 'image/png', '.ico': 'image/x-icon',
+};
+function securityHeaders(res) {
+  res.setHeader('X-Content-Type-Options', 'nosniff');
+  res.setHeader('X-Frame-Options', 'DENY');
+  res.setHeader('Referrer-Policy', 'no-referrer');
+  res.setHeader('Permissions-Policy', 'camera=(self), microphone=(self), display-capture=(self)');
+  res.setHeader('Content-Security-Policy',
+    "default-src 'self'; script-src 'self'; style-src 'self'; img-src 'self' data: blob:; " +
+    "media-src 'self' blob:; connect-src 'self' ws: wss:; worker-src 'self'; manifest-src 'self'; " +
+    "base-uri 'none'; form-action 'self'; frame-ancestors 'none'");
+}
+function sendJson(res, status, obj, extraHeaders) {
+  securityHeaders(res);
+  const body = JSON.stringify(obj);
+  res.writeHead(status, { 'Content-Type': 'application/json; charset=utf-8', 'Content-Length': Buffer.byteLength(body), ...(extraHeaders || {}) });
+  res.end(body);
+}
+function readJsonBody(req) {
+  return new Promise((resolve, reject) => {
+    let size = 0; const chunks = [];
+    req.on('data', (chunk) => {
+      size += chunk.length;
+      if (size > 16 * 1024) { reject(new Error('too-large')); req.destroy(); return; }
+      chunks.push(chunk);
+    });
+    req.on('end', () => {
+      try { resolve(chunks.length ? JSON.parse(Buffer.concat(chunks).toString('utf8')) : {}); }
+      catch { reject(new Error('bad-json')); }
+    });
+    req.on('error', reject);
+  });
+}
+const authAttempts = new Map();
+function authRateLimited(ip) {
+  const now = Date.now();
+  const list = (authAttempts.get(ip) || []).filter((t) => now - t < 10 * 60 * 1000);
+  authAttempts.set(ip, list);
+  return list.length >= 20;
+}
+function noteAuthFailure(ip) {
+  const list = authAttempts.get(ip) || [];
+  list.push(Date.now());
+  authAttempts.set(ip, list);
+}
+
+const server = http.createServer(async (req, res) => {
+  const url = new URL(req.url, 'http://localhost');
+  try {
+    if (url.pathname === '/healthz') {
+      return sendJson(res, 200, {
+        ok: true, rooms: Object.keys(state.rooms).length,
+        users: Object.keys(state.users).length, ownerConfigured: Boolean(OWNER_PASSWORD),
+        sfuConfigured: sfuConfigured(), mediaMode: mediaMode(),
+      });
+    }
+    if (url.pathname === '/api/me') {
+      const sess = sessionFromRequest(req);
+      return sendJson(res, 200, {
+        user: sess ? { username: sess.username, displayName: sess.displayName || sess.username, role: sess.role } : null,
+        ownerConfigured: Boolean(OWNER_PASSWORD), registrationOpen: ALLOW_REGISTRATION,
+        guestsOpen: ALLOW_GUESTS, categories: state.categories,
+        mediaMode: mediaMode(),
+      });
+    }
+    if (url.pathname === '/api/guest' && req.method === 'POST') {
+      if (!ALLOW_GUESTS) return sendJson(res, 403, { error: 'دخول الزوار مغلق حاليًا من صاحب الشات.' });
+      const ip = req.socket.remoteAddress || 'unknown';
+      if (authRateLimited(ip)) return sendJson(res, 429, { error: 'محاولات كثيرة. انتظر قليلًا ثم حاول مجددًا.' });
+      const body = await readJsonBody(req);
+      const displayName = cleanText(body.username || body.displayName, 24);
+      if (!/^[\p{L}\p{N}_ .-]{2,24}$/u.test(displayName)) {
+        return sendJson(res, 400, { error: 'اكتب اسمًا مستعارًا من حرفين إلى ٢٤ حرفًا.' });
+      }
+      if (lower(displayName) === lower(OWNER_USERNAME) || state.users[lower(displayName)]) {
+        return sendJson(res, 409, { error: 'هذا الاسم محجوز لحساب مسجل. اختر اسمًا آخر أو سجّل دخولك.' });
+      }
+      if (state.globalBans[lower(displayName)]) return sendJson(res, 403, { error: 'هذا الاسم محظور من المنصة.' });
+      const username = `guest-${crypto.randomBytes(6).toString('hex')}`;
+      const token = createSession(username, 'guest', displayName);
+      return sendJson(res, 201, { ok: true, user: { username, displayName, role: 'guest' } },
+        { 'Set-Cookie': sessionCookie(req, token) });
+    }
+    if ((url.pathname === '/api/register' || url.pathname === '/api/login') && req.method === 'POST') {
+      const ip = req.socket.remoteAddress || 'unknown';
+      if (authRateLimited(ip)) return sendJson(res, 429, { error: 'محاولات كثيرة. انتظر قليلًا ثم حاول مجددًا.' });
+      const body = await readJsonBody(req);
+      const username = cleanText(body.username, 24);
+      const password = typeof body.password === 'string' ? body.password : '';
+      if (!validUsername(username)) return sendJson(res, 400, { error: 'اسم المستخدم من ٣ إلى ٢٤ حرفًا أو رقمًا، بدون مسافات.' });
+      const key = lower(username);
+
+      if (url.pathname === '/api/register') {
+        if (!ALLOW_REGISTRATION) return sendJson(res, 403, { error: 'التسجيل مغلق حاليًا من صاحب الشات.' });
+        if (key === lower(OWNER_USERNAME)) return sendJson(res, 403, { error: 'هذا الاسم محجوز لصاحب الشات.' });
+        if (password.length < 8) return sendJson(res, 400, { error: 'كلمة السر ٨ أحرف على الأقل.' });
+        if (state.users[key]) return sendJson(res, 409, { error: 'اسم المستخدم مستخدم من قبل.' });
+        if (state.globalBans[key]) return sendJson(res, 403, { error: 'هذا الاسم محظور من المنصة.' });
+        state.users[key] = ensureUserFields({ username, passHash: hashPassword(password), createdAt: Date.now(), coins: 0, vipUntil: 0 });
+        saveState();
+        const token = createSession(username, 'user');
+        return sendJson(res, 201, { ok: true, user: { username, role: 'user' } }, { 'Set-Cookie': sessionCookie(req, token) });
+      }
+
+      // تسجيل الدخول: المالك أولًا، ثم المستخدمون
+      if (key === lower(OWNER_USERNAME)) {
+        if (!OWNER_PASSWORD) return sendJson(res, 503, { error: 'دخول مالك المنصة غير مضبوط على السيرفر بعد (OWNER_PASSWORD).' });
+        if (!timingSafeEqualStr(password, OWNER_PASSWORD)) {
+          noteAuthFailure(ip);
+          return sendJson(res, 401, { error: 'اسم المستخدم أو كلمة السر غير صحيحة.' });
+        }
+        const token = createSession(OWNER_USERNAME, 'owner');
+        return sendJson(res, 200, { ok: true, user: { username: OWNER_USERNAME, role: 'owner' } }, { 'Set-Cookie': sessionCookie(req, token) });
+      }
+      const account = state.users[key];
+      if (!account || !verifyPassword(password, account.passHash)) {
+        noteAuthFailure(ip);
+        return sendJson(res, 401, { error: 'اسم المستخدم أو كلمة السر غير صحيحة.' });
+      }
+      if (state.globalBans[key]) return sendJson(res, 403, { error: 'حسابك محظور من المنصة من صاحب الشات.' });
+      const token = createSession(account.username, 'user');
+      return sendJson(res, 200, { ok: true, user: { username: account.username, role: 'user' } }, { 'Set-Cookie': sessionCookie(req, token) });
+    }
+    if (url.pathname === '/api/commerce' && req.method === 'GET') {
+      const sess = sessionFromRequest(req);
+      return sendJson(res, 200, commercePublic(sess && sess.role !== 'guest' ? sess.username : null));
+    }
+    if (url.pathname === '/api/orders' && req.method === 'POST') {
+      const sess = sessionFromRequest(req);
+      if (!sess || sess.role === 'guest') return sendJson(res, 401, { error: 'الشراء يحتاج حسابًا مسجلًا، لا زائر.' });
+      const body = await readJsonBody(req);
+      const plan = state.commerce.settings.plans[String(body.planId || '')];
+      if (!plan) return sendJson(res, 400, { error: 'الباقة غير موجودة.' });
+      const order = {
+        id: newId(), username: sess.username, planId: plan.id,
+        planSnapshot: { ...plan }, amountCents: Math.max(0, Math.floor(plan.priceCents || 0)),
+        currency: state.commerce.settings.currency || 'EUR',
+        status: paymentConfigured() ? 'pending_payment' : 'pending_manual',
+        provider: paymentConfigured() ? 'stripe' : 'manual', createdAt: Date.now(),
+      };
+      if (plan.type === 'premiumRoom' || plan.type === 'promotion') {
+        if (body.roomId) {
+          const room = state.rooms[String(body.roomId)];
+          if (!room) return sendJson(res, 404, { error: 'الغرفة غير موجودة.' });
+          if (sess.role !== 'owner' && lower(room.ownerUsername) !== lower(sess.username)) {
+            return sendJson(res, 403, { error: 'تقدر ترقّي أو تروّج غرفتك فقط.' });
+          }
+          order.roomId = room.id;
+        } else if (plan.type === 'premiumRoom' && body.newRoom) {
+          const name = cleanText(body.newRoom.name, 48);
+          if (!name) return sendJson(res, 400, { error: 'اكتب اسم الغرفة المميزة.' });
+          const pw = typeof body.newRoom.password === 'string' ? body.newRoom.password : '';
+          if (pw && pw.length < 4) return sendJson(res, 400, { error: 'كلمة سر الغرفة ٤ أحرف على الأقل.' });
+          order.newRoom = {
+            name, category: cleanCategory(body.newRoom.category),
+            topic: cleanText(body.newRoom.topic, 160),
+            capacity: cleanCapacity(body.newRoom.capacity, plan.capacity || 500),
+            vipOnly: Boolean(body.newRoom.vipOnly),
+          };
+          order.roomPasswordHash = pw ? hashPassword(pw) : null;
+        } else return sendJson(res, 400, { error: 'اختر غرفة أو اكتب بيانات غرفة مميزة جديدة.' });
+      }
+      state.commerce.orders[order.id] = order;
+      audit(sess.username, 'order.created', { orderId: order.id, planId: order.planId, provider: order.provider });
+      saveState();
+      broadcastPresence();
+      let checkoutUrl = null;
+      if (paymentConfigured()) {
+        try { checkoutUrl = await createStripeCheckout(req, order); saveState(); }
+        catch (err) {
+          return sendJson(res, 502, { error: err.message, order: publicOrder(order) });
+        }
+      }
+      return sendJson(res, 201, {
+        ok: true, order: publicOrder(order), checkoutUrl,
+        manual: !paymentConfigured(),
+        message: paymentConfigured() ? 'أكمل الدفع عند المزود، ويُفعَّل الطلب بعد تأكيد Webhook.'
+          : 'طلبك وصل للمالك كطلب تفعيل يدوي، ولن يُفعَّل قبل مراجعته.',
+      });
+    }
+    if (url.pathname === '/api/payments/stripe/webhook' && req.method === 'POST') {
+      if (!STRIPE_WEBHOOK_SECRET) return sendJson(res, 503, { error: 'Webhook غير مضبوط.' });
+      const raw = await readRawBody(req);
+      const header = String(req.headers['stripe-signature'] || '');
+      const parts = Object.fromEntries(header.split(',').map((part) => {
+        const i = part.indexOf('='); return [part.slice(0, i), part.slice(i + 1)];
+      }));
+      const timestamp = Number(parts.t);
+      if (!timestamp || Math.abs(Date.now() / 1000 - timestamp) > 300 || !parts.v1) {
+        return sendJson(res, 400, { error: 'توقيع Webhook غير صالح.' });
+      }
+      const expected = crypto.createHmac('sha256', STRIPE_WEBHOOK_SECRET)
+        .update(`${parts.t}.${raw.toString('utf8')}`).digest('hex');
+      const given = Buffer.from(parts.v1, 'hex');
+      const exp = Buffer.from(expected, 'hex');
+      if (given.length !== exp.length || !crypto.timingSafeEqual(given, exp)) {
+        return sendJson(res, 400, { error: 'توقيع Webhook غير صالح.' });
+      }
+      let event;
+      try { event = JSON.parse(raw.toString('utf8')); } catch { return sendJson(res, 400, { error: 'حدث غير صالح.' }); }
+      if (event.type === 'checkout.session.completed') {
+        const session = event.data && event.data.object;
+        const order = session && session.metadata && state.commerce.orders[session.metadata.orderId];
+        if (!order) return sendJson(res, 404, { error: 'الطلب غير موجود.' });
+        if (session.payment_status !== 'paid' || session.amount_total !== order.amountCents ||
+            String(session.currency || '').toUpperCase() !== order.currency) {
+          audit('stripe-webhook', 'order.payment_mismatch', { orderId: order.id });
+          saveState();
+          return sendJson(res, 400, { error: 'بيانات الدفع لا تطابق الطلب.' });
+        }
+        if (order.status !== 'activated') {
+          order.status = 'paid';
+          activateOrder(order, 'stripe-webhook', 'stripe');
+        }
+      }
+      return sendJson(res, 200, { received: true });
+    }
+    if (url.pathname === '/api/livekit/token' && req.method === 'POST') {
+      const sess = sessionFromRequest(req);
+      if (!sess) return sendJson(res, 401, { error: 'سجّل دخولك أولًا.' });
+      if (!sfuConfigured()) {
+        return sendJson(res, 409, { error: 'وضع mesh مفعّل: الصوت/الفيديو بإشارات WebSocket على هذا السيرفر، ولا حاجة لرمز LiveKit.' });
+      }
+      const body = await readJsonBody(req);
+      const room = state.rooms[String(body.roomId || '')];
+      if (!room) return sendJson(res, 404, { error: 'الغرفة غير موجودة.' });
+      const voice = room.voiceRooms.find((v) => v.id === String(body.voiceRoomId || ''));
+      if (!voice) return sendJson(res, 404, { error: 'الغرفة الصوتية غير موجودة.' });
+      const account = { username: sess.username, displayName: sess.displayName || sess.username, role: sess.role };
+      const role = roomRole({ account }, room);
+      if (room.bans[lower(sess.username)] && role !== 'owner') {
+        return sendJson(res, 403, { error: 'أنت محظور من هذه الغرفة.' });
+      }
+      if (room.locked && !['owner', 'roomOwner', 'mod'].includes(role)) {
+        return sendJson(res, 403, { error: 'الغرفة مقفلة حاليًا.' });
+      }
+      const myConns = [...connections].filter((c) =>
+        lower(c.account.username) === lower(sess.username) && c.roomId === room.id);
+      if (!myConns.length && role !== 'owner') {
+        return sendJson(res, 403, { error: 'ادخل الغرفة أولًا ثم ادخل الصوت.' });
+      }
+      const muted = myConns.some((c) => c.mutedByAdmin);
+      const micGranted = ['owner', 'roomOwner', 'mod'].includes(role) ||
+        myConns.some((c) => c.voiceRoomId === voice.id && c.micGranted && !c.mutedByAdmin);
+      const sfuRoom = sfuRoomName(room.id, voice.id);
+      const token = livekitToken({
+        identity: sess.username, name: sess.displayName || sess.username, ttlSec: LIVEKIT_TOKEN_TTL_SEC,
+        metadata: JSON.stringify({ chatRoomId: room.id, voiceRoomId: voice.id, role }),
+        video: {
+          roomJoin: true, room: sfuRoom,
+          canPublish: micGranted && !muted, canPublishData: false, canSubscribe: true,
+          canPublishSources: micGranted && !muted ? ['microphone', 'camera'] : [],
+          // لا roomAdmin ولا roomCreate في رمز المتصفح أبدًا
+        },
+      });
+      const proto = isSecureRequest(req) ? 'wss' : 'ws';
+      const publicUrl = LIVEKIT_PUBLIC_URL || `${proto}://${req.headers.host}/livekit`;
+      return sendJson(res, 200, { ok: true, url: publicUrl, token, room: sfuRoom, identity: sess.username, muted, micGranted });
+    }
+    if (url.pathname === '/api/logout' && req.method === 'POST') {
+      const cookie = req.headers.cookie || '';
+      const match = cookie.match(/(?:^|;\s*)session=([a-f0-9]{64})/);
+      if (match) { delete state.sessions[sha256(match[1])]; saveState(); }
+      return sendJson(res, 200, { ok: true }, { 'Set-Cookie': 'session=; HttpOnly; SameSite=Lax; Path=/; Max-Age=0' });
+    }
+    if (url.pathname.startsWith('/api/')) return sendJson(res, 404, { error: 'غير موجود.' });
+
+    let rel = decodeURIComponent(url.pathname);
+    if (rel === '/') rel = '/index.html';
+    const filePath = path.normalize(path.join(PUBLIC_DIR, rel));
+    if (!filePath.startsWith(PUBLIC_DIR + path.sep) || !fs.existsSync(filePath) || !fs.statSync(filePath).isFile()) {
+      securityHeaders(res);
+      res.writeHead(404, { 'Content-Type': 'text/plain; charset=utf-8' });
+      return res.end('غير موجود');
+    }
+    securityHeaders(res);
+    const ext = path.extname(filePath).toLowerCase();
+    res.writeHead(200, {
+      'Content-Type': MIME[ext] || 'application/octet-stream',
+      'Cache-Control': ext === '.html' ? 'no-cache' : 'public, max-age=3600',
+    });
+    fs.createReadStream(filePath).pipe(res);
+  } catch (err) {
+    if (!res.headersSent) sendJson(res, 400, { error: 'طلب غير صالح.' });
+  }
+});
+
+/* ---------------- WebSocket (تنفيذ مدمج، بلا مكتبات) ---------------- */
+const WS_GUID = '258EAFA5-E914-47DA-95CA-C5AB0DC85B11';
+function encodeFrame(opcode, payload) {
+  const data = Buffer.isBuffer(payload) ? payload : Buffer.from(String(payload));
+  let header;
+  if (data.length < 126) { header = Buffer.alloc(2); header[1] = data.length; }
+  else if (data.length < 65536) { header = Buffer.alloc(4); header[1] = 126; header.writeUInt16BE(data.length, 2); }
+  else { header = Buffer.alloc(10); header[1] = 127; header.writeBigUInt64BE(BigInt(data.length), 2); }
+  header[0] = 0x80 | opcode;
+  return Buffer.concat([header, data]);
+}
+class WsConnection {
+  constructor(socket, account) {
+    this.socket = socket;
+    this.account = account; // {username, displayName, role: 'owner'|'user'|'guest'}
+    this.id = newId();
+    this.roomId = null;
+    this.voiceRoomId = null;
+    this.mic = false; this.cam = false; this.mutedByAdmin = false;
+    this.handRaised = false; this.handRaisedAt = 0; this.micGranted = false;
+    this.msgTimes = [];
+    this.signalTimes = [];
+    this.buffer = Buffer.alloc(0);
+    this.fragments = [];
+    this.alive = true;
+    socket.on('data', (chunk) => this.onData(chunk));
+    socket.on('close', () => this.onClose());
+    socket.on('error', () => this.onClose());
+  }
+  send(obj) {
+    if (this.socket.destroyed) return;
+    try { this.socket.write(encodeFrame(0x1, JSON.stringify(obj))); } catch { /* ignore */ }
+  }
+  ping() {
+    if (this.socket.destroyed) return;
+    try { this.socket.write(encodeFrame(0x9, '')); } catch { /* ignore */ }
+  }
+  close(code = 1000, reason = '') {
+    if (this.socket.destroyed) return;
+    const payload = Buffer.alloc(2 + Buffer.byteLength(reason));
+    payload.writeUInt16BE(code, 0);
+    payload.write(reason, 2);
+    try { this.socket.write(encodeFrame(0x8, payload)); } catch { /* ignore */ }
+    this.socket.end();
+    this.onClose();
+  }
+  onClose() {
+    if (this.closed) return;
+    this.closed = true;
+    handleDisconnect(this);
+  }
+  onData(chunk) {
+    this.buffer = Buffer.concat([this.buffer, chunk]);
+    while (true) {
+      if (this.buffer.length < 2) return;
+      const b0 = this.buffer[0]; const b1 = this.buffer[1];
+      const fin = (b0 & 0x80) !== 0;
+      const opcode = b0 & 0x0f;
+      const masked = (b1 & 0x80) !== 0;
+      let length = b1 & 0x7f; let offset = 2;
+      if (length === 126) {
+        if (this.buffer.length < offset + 2) return;
+        length = this.buffer.readUInt16BE(offset); offset += 2;
+      } else if (length === 127) {
+        if (this.buffer.length < offset + 8) return;
+        const big = this.buffer.readBigUInt64BE(offset);
+        if (big > BigInt(MAX_WS_PAYLOAD)) return this.close(1009, 'too large');
+        length = Number(big); offset += 8;
+      }
+      if (length > MAX_WS_PAYLOAD) return this.close(1009, 'too large');
+      let maskKey = null;
+      if (masked) {
+        if (this.buffer.length < offset + 4) return;
+        maskKey = this.buffer.subarray(offset, offset + 4); offset += 4;
+      }
+      if (this.buffer.length < offset + length) return;
+      let payload = this.buffer.subarray(offset, offset + length);
+      this.buffer = this.buffer.subarray(offset + length);
+      if (masked) {
+        payload = Buffer.from(payload);
+        for (let i = 0; i < payload.length; i++) payload[i] ^= maskKey[i % 4];
+      }
+      this.alive = true;
+      if (opcode === 0x8) return this.close(1000);
+      if (opcode === 0x9) { try { this.socket.write(encodeFrame(0xA, payload)); } catch { /* ignore */ } continue; }
+      if (opcode === 0xA) continue;
+      if (opcode === 0x1 || opcode === 0x0) {
+        this.fragments.push(payload);
+        if (this.fragments.reduce((n, f) => n + f.length, 0) > MAX_WS_PAYLOAD) return this.close(1009, 'too large');
+        if (!fin) continue;
+        const text = Buffer.concat(this.fragments).toString('utf8');
+        this.fragments = [];
+        let msg;
+        try { msg = JSON.parse(text); } catch { this.send({ type: 'error', error: 'رسالة غير صالحة.' }); continue; }
+        try { handleMessage(this, msg); }
+        catch (err) { console.error('خطأ في معالجة رسالة:', err); this.send({ type: 'error', error: 'حدث خطأ في السيرفر.' }); }
+      }
+    }
+  }
+}
+
+const connections = new Set();
+server.on('upgrade', (req, socket) => {
+  const url = new URL(req.url, 'http://localhost');
+  if (url.pathname !== '/ws') { socket.destroy(); return; }
+  const sess = sessionFromRequest(req);
+  if (!sess) {
+    socket.write('HTTP/1.1 401 Unauthorized\r\n\r\n');
+    socket.destroy();
+    return;
+  }
+  const key = req.headers['sec-websocket-key'];
+  if (!key) { socket.destroy(); return; }
+  const accept = crypto.createHash('sha1').update(key + WS_GUID).digest('base64');
+  socket.write('HTTP/1.1 101 Switching Protocols\r\nUpgrade: websocket\r\nConnection: Upgrade\r\n' +
+    `Sec-WebSocket-Accept: ${accept}\r\n\r\n`);
+  const conn = new WsConnection(socket, { username: sess.username, displayName: sess.displayName || sess.username, role: sess.role });
+  connections.add(conn);
+  state.analytics.peakOnline = Math.max(state.analytics.peakOnline || 0, connections.size);
+  conn.send({
+    type: 'hello',
+    self: { id: conn.id, username: conn.account.username, displayName: conn.account.displayName, role: conn.account.role },
+    rooms: roomSummaries(), categories: state.categories,
+    commerce: commercePublic(conn.account.role === 'guest' ? null : conn.account.username),
+    profile: publicProfile(conn.account.username),
+    notifications: (ensureUserFields(userRecord(conn.account.username)) || { notifications: [] }).notifications.slice(-30),
+    sfuConfigured: sfuConfigured(),
+    mediaMode: mediaMode(),
+    iceServers: mediaMode() === 'mesh' ? iceServers() : [],
+    meshVoiceLimit: MESH_VOICE_LIMIT,
+  });
+  if (conn.account.role === 'owner') conn.send(dashboardMessage());
+  broadcastPresence();
+});
+setInterval(() => {
+  for (const conn of [...connections]) {
+    if (!conn.alive) { conn.close(1001, 'timeout'); continue; }
+    conn.alive = false;
+    conn.ping();
+  }
+}, 30000).unref();
+
+/* ---------------- منطق المنصة والغرف ----------------
+ * مالك المنصة (role=owner) مشرف عام فوق كل الغرف.
+ * منشئ الغرفة مشرف غرفته فقط، والمشرف المعيّن تابع لهما. */
+function isPlatformOwner(conn) { return conn.account.role === 'owner'; }
+function roomRole(conn, room) {
+  if (isPlatformOwner(conn)) return 'owner';
+  if (lower(room.ownerUsername) === lower(conn.account.username)) return 'roomOwner';
+  if (room.mods[lower(conn.account.username)]) return 'mod';
+  return conn.account.role === 'guest' ? 'guest' : 'member';
+}
+const displayNameOf = (conn) => conn.account.displayName || conn.account.username;
+function canModerate(conn, room) { return ['owner', 'roomOwner', 'mod'].includes(roomRole(conn, room)); }
+function canAdminRoom(conn, room) { return ['owner', 'roomOwner'].includes(roomRole(conn, room)); }
+
+function roomMembers(roomId) {
+  return [...connections].filter((c) => c.roomId === roomId);
+}
+function micQueueOf(roomId, voiceRoomId) {
+  return roomMembers(roomId)
+    .filter((c) => c.handRaised && (!voiceRoomId || c.voiceRoomId === voiceRoomId))
+    .sort((a, b) => Number(isVip(b.account.username)) - Number(isVip(a.account.username)) ||
+      a.handRaisedAt - b.handRaisedAt);
+}
+function publicMember(conn, room) {
+  const queue = conn.handRaised ? micQueueOf(room.id, conn.voiceRoomId) : [];
+  return {
+    id: conn.id, username: conn.account.username, displayName: displayNameOf(conn),
+    role: roomRole(conn, room), platformRole: conn.account.role, vip: isVip(conn.account.username),
+    level: levelOf(userRecord(conn.account.username)),
+    frame: (userRecord(conn.account.username) || {}).frame || 'none',
+    achievements: achievementsOf(userRecord(conn.account.username)),
+    voiceRoomId: conn.voiceRoomId, mic: conn.mic, cam: conn.cam,
+    mutedByAdmin: conn.mutedByAdmin, micGranted: conn.micGranted,
+    handRaised: conn.handRaised,
+    queuePosition: conn.handRaised ? queue.findIndex((c) => c.id === conn.id) + 1 : 0,
+  };
+}
+function roomSummary(room) {
+  refreshExpiries();
+  const members = roomMembers(room.id);
+  const speakers = members.filter((c) => c.voiceRoomId && c.micGranted);
+  return {
+    id: room.id, name: room.name, ownerUsername: room.ownerUsername, locked: room.locked,
+    category: room.category, topic: room.topic, featured: room.featured,
+    premium: room.premiumUntil > Date.now(), premiumUntil: room.premiumUntil || 0,
+    promoted: room.promotedUntil > Date.now(), promotedUntil: room.promotedUntil || 0,
+    vipOnly: Boolean(room.vipOnly),
+    hasPassword: Boolean(room.passwordHash), capacity: room.capacity,
+    memberCount: members.length, speakerCount: speakers.length,
+    listenerCount: members.filter((c) => c.voiceRoomId && !c.micGranted).length,
+    queueCount: members.filter((c) => c.handRaised).length,
+    status: room.locked ? 'locked' : members.length >= room.capacity ? 'full' : 'open',
+    channelCount: room.channels.length, voiceCount: room.voiceRooms.length,
+    createdAt: room.createdAt,
+  };
+}
+function roomSummaries() {
+  return Object.values(state.rooms)
+    .sort((a, b) => Number(b.promotedUntil > Date.now()) - Number(a.promotedUntil > Date.now()) ||
+      Number(b.featured) - Number(a.featured) ||
+      roomMembers(b.id).length - roomMembers(a.id).length || a.createdAt - b.createdAt)
+    .map(roomSummary);
+}
+function roomSnapshot(conn, room) {
+  const snap = {
+    id: room.id, name: room.name, ownerUsername: room.ownerUsername, locked: room.locked,
+    category: room.category, topic: room.topic, featured: room.featured,
+    premium: room.premiumUntil > Date.now(), premiumUntil: room.premiumUntil || 0,
+    promoted: room.promotedUntil > Date.now(), promotedUntil: room.promotedUntil || 0,
+    vipOnly: Boolean(room.vipOnly),
+    hasPassword: Boolean(room.passwordHash), capacity: room.capacity,
+    selfRole: roomRole(conn, room),
+    channels: room.channels.map((c) => ({ id: c.id, name: c.name, messages: c.messages.slice(-100) })),
+    voiceRooms: room.voiceRooms,
+    pinned: room.pinned,
+    users: roomMembers(room.id).map((c) => publicMember(c, room)),
+    micQueue: micQueueOf(room.id).map((c) => ({
+      id: c.id, username: c.account.username, displayName: displayNameOf(c),
+      voiceRoomId: c.voiceRoomId, at: c.handRaisedAt,
+    })),
+    speakers: roomMembers(room.id).filter((c) => c.voiceRoomId && c.micGranted)
+      .map((c) => publicMember(c, room)),
+    listeners: roomMembers(room.id).filter((c) => c.voiceRoomId && !c.micGranted)
+      .map((c) => publicMember(c, room)),
+    safeMode: Boolean(room.safeMode), events: room.events || [],
+    poll: room.poll ? {
+      id: room.poll.id, question: room.poll.question, options: room.poll.options,
+      counts: room.poll.options.map((_, i) =>
+        Object.values(room.poll.votes || {}).filter((v) => v === i).length),
+      myVote: room.poll.votes ? room.poll.votes[lower(conn.account.username)] : undefined,
+      closed: Boolean(room.poll.closed), createdBy: room.poll.createdBy,
+    } : null,
+    quiz: room.quiz ? {
+      id: room.quiz.id, question: room.quiz.question, options: room.quiz.options,
+      closed: Boolean(room.quiz.closed),
+      correctIndex: room.quiz.closed ? room.quiz.correctIndex : undefined,
+      answered: Boolean(room.quiz.answers && room.quiz.answers[lower(conn.account.username)] !== undefined),
+      createdBy: room.quiz.createdBy,
+    } : null,
+    quizLeaderboard: Object.entries(room.quizScores || {})
+      .map(([username, points]) => ({ username, points }))
+      .sort((a, b) => b.points - a.points).slice(0, 20),
+    nowPlaying: room.nowPlaying || null,
+  };
+  if (canModerate(conn, room)) {
+    snap.analytics = {
+      joins: room.stats.joins, messages: room.stats.messages, peak: room.stats.peak,
+      uniqueVisitors: Object.keys(room.stats.visitors || {}).length,
+      gifts: room.stats.gifts, tipsCoins: room.stats.tipsCoins,
+    };
+    snap.reports = state.reports.filter((r) => r.roomId === room.id && r.status === 'open').slice(-50);
+  }
+  if (canModerate(conn, room)) {
+    snap.mods = Object.values(room.mods);
+    snap.bans = Object.values(room.bans);
+  }
+  return snap;
+}
+function dashboardMessage() {
+  return {
+    type: 'dashboard',
+    rooms: roomSummaries(),
+    online: [...connections].map((c) => ({
+      id: c.id, username: c.account.username, displayName: displayNameOf(c), platformRole: c.account.role,
+      roomId: c.roomId, roomName: c.roomId && state.rooms[c.roomId] ? state.rooms[c.roomId].name : null,
+    })),
+    globalBans: Object.values(state.globalBans),
+    registeredUsers: Object.values(state.users).map((u) => u.username),
+    commerce: commerceDashboard(),
+    analytics: {
+      joins: state.analytics.joins, messages: state.analytics.messages,
+      peakOnline: state.analytics.peakOnline,
+      days: Object.entries(state.analytics.days || {}).slice(-14)
+        .map(([day, d]) => ({ day, joins: d.joins, messages: d.messages, users: Object.keys(d.users || {}).length })),
+      topRooms: Object.values(state.rooms).map((r) => ({
+        id: r.id, name: r.name, ownerUsername: r.ownerUsername, joins: r.stats.joins,
+        messages: r.stats.messages, peak: r.stats.peak, gifts: r.stats.gifts, tipsCoins: r.stats.tipsCoins,
+      })).sort((a, b) => b.joins - a.joins).slice(0, 10),
+      topHosts: Object.values(state.users).map((u) => {
+        ensureUserFields(u);
+        return { username: u.username, followers: u.followers.length, points: u.points,
+          earningsCoins: u.earningsCoins, tipsReceived: u.stats.tipsReceived };
+      }).sort((a, b) => b.earningsCoins - a.earningsCoins).slice(0, 10),
+    },
+    safety: state.safety,
+    reports: state.reports.filter((r) => r.status === 'open').slice(-100),
+    moderationLog: state.moderationLog.slice(-100).reverse(),
+  };
+}
+function broadcastRooms() {
+  const msg = { type: 'rooms', rooms: roomSummaries(), categories: state.categories };
+  for (const conn of connections) conn.send(msg);
+}
+function broadcastPresence() {
+  broadcastRooms();
+  for (const conn of connections) {
+    if (isPlatformOwner(conn)) conn.send(dashboardMessage());
+  }
+}
+function broadcastRoom(room) {
+  for (const conn of roomMembers(room.id)) conn.send({ type: 'room', room: roomSnapshot(conn, room) });
+  broadcastPresence();
+}
+function fail(conn, error) { conn.send({ type: 'error', error }); }
+function connsOfUsername(username) {
+  return [...connections].filter((c) => lower(c.account.username) === lower(username));
+}
+function leaveCurrentRoom(conn, notify = true) {
+  const room = conn.roomId ? state.rooms[conn.roomId] : null;
+  conn.roomId = null; conn.voiceRoomId = null; conn.mic = false; conn.cam = false;
+  conn.handRaised = false; conn.handRaisedAt = 0; conn.micGranted = false;
+  if (room && notify) broadcastRoom(room);
+  return room;
+}
+function handleDisconnect(conn) {
+  const room = conn.roomId ? state.rooms[conn.roomId] : null;
+  connections.delete(conn);
+  if (room) broadcastRoom(room); else broadcastPresence();
+}
+function joinRoom(conn, room) {
+  leaveCurrentRoom(conn, false);
+  room.stats.joins += 1;
+  room.stats.visitors[lower(conn.account.username)] = Date.now();
+  state.analytics.joins += 1;
+  const day = analyticsDay(); day.joins += 1; day.users[lower(conn.account.username)] = true;
+  saveState();
+  conn.roomId = room.id;
+  conn.voiceRoomId = null; conn.mic = false; conn.cam = false; conn.mutedByAdmin = false;
+  conn.handRaised = false; conn.handRaisedAt = 0; conn.micGranted = false;
+  room.stats.peak = Math.max(room.stats.peak, roomMembers(room.id).length + 1);
+  conn.send({ type: 'joined', room: roomSnapshot(conn, room) });
+  broadcastRoom(room);
+}
+
+function handleAdmin(conn, msg) {
+  const action = msg.action;
+  // إجراءات عالمية لمالك المنصة فقط، حتى لو لم يكن داخل الغرفة
+  if (action === 'globalBan' || action === 'globalUnban') {
+    if (!isPlatformOwner(conn)) return fail(conn, 'الحظر العام لمالك المنصة فقط.');
+    const targetConn = msg.targetId
+      ? [...connections].find((c) => c.id === String(msg.targetId)) : null;
+    const targetName = targetConn ? targetConn.account.username : cleanText(msg.targetUsername, 64);
+    if (!targetName) return fail(conn, 'اختر مستخدمًا صحيحًا.');
+    if (lower(targetName) === lower(OWNER_USERNAME)) return fail(conn, 'لا يمكن حظر مالك المنصة.');
+    if (action === 'globalBan') {
+      state.globalBans[lower(targetName)] = {
+        username: targetName,
+        displayName: targetConn ? displayNameOf(targetConn) : targetName, at: Date.now(),
+      };
+      for (const key of Object.keys(state.sessions)) {
+        if (lower(state.sessions[key].username) === lower(targetName)) delete state.sessions[key];
+      }
+      saveState();
+      sfuBestEffort('global-ban remove', sfuRemoveEverywhere(targetName));
+      for (const target of connsOfUsername(targetName)) {
+        target.send({ type: 'kicked', global: true, reason: 'حظرك صاحب الشات من المنصة كلها.' });
+        target.close(1000, 'global-ban');
+      }
+    } else {
+      delete state.globalBans[lower(targetName)];
+      saveState();
+    }
+    broadcastPresence();
+    return;
+  }
+
+  const room = state.rooms[msg.roomId || conn.roomId];
+  if (!room) return fail(conn, 'الغرفة غير موجودة.');
+  const role = roomRole(conn, room);
+  const adminOnly = ['deleteRoom', 'lock', 'unlock', 'promote', 'demote', 'unban',
+    'createChannel', 'deleteChannel', 'createVoice', 'deleteVoice', 'updateRoom'];
+  if (['feature', 'unfeature'].includes(action) && !isPlatformOwner(conn)) {
+    return fail(conn, 'تمييز الغرف لمالك المنصة فقط.');
+  }
+  if (adminOnly.includes(action) && !canAdminRoom(conn, room)) {
+    return fail(conn, 'هذه الصلاحية لمالك المنصة أو صاحب الغرفة فقط.');
+  }
+  if (!adminOnly.includes(action) && !canModerate(conn, room)) {
+    return fail(conn, 'ليست لديك صلاحية المشرف في هذه الغرفة.');
+  }
+
+  const targetById = msg.targetId
+    ? [...connections].find((c) => c.id === String(msg.targetId) && c.roomId === room.id) : null;
+  const targetName = targetById ? targetById.account.username : cleanText(msg.targetUsername, 64);
+  const targetConns = targetName
+    ? connsOfUsername(targetName).filter((c) => c.roomId === room.id) : [];
+  const targetRole = targetName
+    ? (lower(targetName) === lower(OWNER_USERNAME) ? 'owner'
+      : lower(targetName) === lower(room.ownerUsername) ? 'roomOwner'
+      : room.mods[lower(targetName)] ? 'mod'
+      : targetConns.some((c) => c.account.role === 'guest') ? 'guest' : 'member')
+    : null;
+
+  switch (action) {
+    case 'deleteRoom': {
+      sfuBestEffort('delete room', sfuDeleteChatRoom(room));
+      for (const member of roomMembers(room.id)) {
+        member.send({ type: 'roomClosed', roomId: room.id, reason: 'أغلق صاحب الشات هذه الغرفة.' });
+        member.roomId = null; member.voiceRoomId = null; member.mic = false; member.cam = false;
+        member.handRaised = false; member.micGranted = false;
+      }
+      delete state.rooms[room.id];
+      saveState();
+      broadcastPresence();
+      return;
+    }
+    case 'lock': room.locked = true; break;
+    case 'unlock': room.locked = false; break;
+    case 'promote':
+      if (!targetName || targetRole === 'owner' || targetRole === 'roomOwner') return fail(conn, 'اختر مستخدمًا صحيحًا.');
+      if (targetRole === 'guest' || !state.users[lower(targetName)]) {
+        return fail(conn, 'المشرف لازم يكون عنده حساب مسجل، لا زائر.');
+      }
+      room.mods[lower(targetName)] = targetName;
+      break;
+    case 'demote':
+      if (!targetName) return fail(conn, 'اختر مستخدمًا صحيحًا.');
+      delete room.mods[lower(targetName)];
+      break;
+    case 'kick':
+    case 'ban': {
+      if (!targetName) return fail(conn, 'اختر مستخدمًا صحيحًا.');
+      if (targetRole === 'owner') return fail(conn, 'لا يمكن طرد مالك المنصة.');
+      if (targetRole === 'roomOwner' && role !== 'owner') return fail(conn, 'صاحب الغرفة لا يطرده إلا مالك المنصة.');
+      if (targetRole === 'mod' && role === 'mod') return fail(conn, 'المشرف لا يطرد مشرفًا آخر.');
+      if (action === 'ban') {
+        room.bans[lower(targetName)] = targetName;
+        delete room.mods[lower(targetName)];
+      }
+      sfuBestEffort('kick/ban remove', sfuRemoveFromRoom(room, targetName));
+      for (const target of targetConns) {
+        target.send({ type: 'kicked', roomId: room.id, banned: action === 'ban',
+          reason: action === 'ban' ? 'حُظرت من هذه الغرفة.' : 'طُردت من هذه الغرفة.' });
+        target.roomId = null; target.voiceRoomId = null; target.mic = false; target.cam = false;
+        target.handRaised = false; target.micGranted = false;
+      }
+      break;
+    }
+    case 'unban':
+      if (targetName) delete room.bans[lower(targetName)];
+      break;
+    case 'mute':
+    case 'unmute': {
+      if (!targetName) return fail(conn, 'اختر مستخدمًا صحيحًا.');
+      if (targetRole === 'owner' && role !== 'owner') return fail(conn, 'لا يمكن كتم مالك المنصة.');
+      sfuBestEffort('mute', sfuSetMuted(room, targetName, action === 'mute'));
+      for (const target of targetConns) {
+        target.mutedByAdmin = action === 'mute';
+        if (target.mutedByAdmin) target.mic = false;
+        target.send({ type: 'forceMute', muted: target.mutedByAdmin });
+      }
+      sfuBestEffort('mute publish', sfuSetPublish(room, targetName,
+        action === 'unmute' && targetConns.some((c) => c.micGranted)));
+      break;
+    }
+    case 'createChannel': {
+      const name = cleanText(msg.name, 40);
+      if (!name) return fail(conn, 'اكتب اسم القناة.');
+      if (room.channels.length >= 30) return fail(conn, 'وصلت للحد الأقصى للقنوات.');
+      room.channels.push({ id: newId(), name, messages: [] });
+      break;
+    }
+    case 'deleteChannel':
+      if (room.channels.length <= 1) return fail(conn, 'لازم تبقى قناة واحدة على الأقل.');
+      room.channels = room.channels.filter((c) => c.id !== msg.channelId);
+      break;
+    case 'createVoice': {
+      const name = cleanText(msg.name, 40);
+      if (!name) return fail(conn, 'اكتب اسم الغرفة الصوتية.');
+      if (room.voiceRooms.length >= 20) return fail(conn, 'وصلت للحد الأقصى للغرف الصوتية.');
+      room.voiceRooms.push({ id: newId(), name });
+      break;
+    }
+    case 'deleteVoice':
+      if (room.voiceRooms.length <= 1) return fail(conn, 'لازم تبقى غرفة صوتية واحدة على الأقل.');
+      sfuBestEffort('delete voice room', sfuDeleteVoiceRoom(room, msg.voiceRoomId));
+      room.voiceRooms = room.voiceRooms.filter((v) => v.id !== msg.voiceRoomId);
+      for (const member of roomMembers(room.id)) {
+        if (member.voiceRoomId === msg.voiceRoomId) {
+          member.voiceRoomId = null; member.mic = false; member.cam = false;
+          member.handRaised = false; member.micGranted = false;
+        }
+      }
+      break;
+    case 'grantMic':
+    case 'revokeMic': {
+      if (!targetName || !targetConns.length) return fail(conn, 'اختر حاضرًا في الغرفة.');
+      if (targetRole === 'owner' && role !== 'owner') return fail(conn, 'لا يمكن سحب مايك مالك المنصة.');
+      const grant = action === 'grantMic';
+      for (const target of targetConns) {
+        target.micGranted = grant;
+        if (grant) { target.handRaised = false; target.handRaisedAt = 0; }
+        if (!grant) target.mic = false;
+        target.send({ type: 'micPermission', granted: grant, roomId: room.id,
+          voiceRoomId: target.voiceRoomId });
+      }
+      sfuBestEffort('mic publish', sfuSetPublish(room, targetName,
+        grant && !targetConns.some((c) => c.mutedByAdmin)));
+      if (!grant) sfuBestEffort('mic revoke mute', sfuSetMuted(room, targetName, true));
+      break;
+    }
+    case 'clearMicQueue':
+      for (const member of roomMembers(room.id)) {
+        member.handRaised = false; member.handRaisedAt = 0;
+      }
+      break;
+    case 'feature': room.featured = true; break;
+    case 'unfeature': room.featured = false; break;
+    case 'updateRoom': {
+      if (typeof msg.name === 'string' && cleanText(msg.name, 48)) room.name = cleanText(msg.name, 48);
+      if (msg.category !== undefined) room.category = cleanCategory(msg.category);
+      if (msg.topic !== undefined) room.topic = cleanText(msg.topic, 160);
+      if (msg.capacity !== undefined) {
+        const capLimit = isPlatformOwner(conn) || room.premiumUntil > Date.now() ? 1000
+          : isVip(conn.account.username) ? 500 : 200;
+        room.capacity = Math.min(cleanCapacity(msg.capacity, room.capacity), capLimit);
+      }
+      if (msg.vipOnly !== undefined) {
+        if (msg.vipOnly && !isPlatformOwner(conn) && !isVip(conn.account.username) &&
+            !(room.premiumUntil > Date.now())) {
+          return fail(conn, 'الغرفة الخاصة بـ VIP ميزة VIP أو غرفة مميزة.');
+        }
+        room.vipOnly = Boolean(msg.vipOnly);
+      }
+      if (msg.password !== undefined) {
+        const pw = typeof msg.password === 'string' ? msg.password : '';
+        if (pw && pw.length < 4) return fail(conn, 'كلمة سر الغرفة ٤ أحرف على الأقل، أو اتركها فارغة للإلغاء.');
+        room.passwordHash = pw ? hashPassword(pw) : null;
+      }
+      break;
+    }
+    case 'announce': {
+      const text = cleanText(msg.text, MAX_MESSAGE_CHARS);
+      if (!text) return fail(conn, 'اكتب نص الإعلان.');
+      room.pinned = { id: newId(), text, authorName: conn.account.username, at: Date.now(), announcement: true };
+      break;
+    }
+    default:
+      return fail(conn, 'إجراء غير معروف.');
+  }
+  saveState();
+  broadcastRoom(room);
+}
+
+function handleMessage(conn, msg) {
+  if (!msg || typeof msg.type !== 'string') return;
+  if (state.globalBans[lower(conn.account.username)] && !isPlatformOwner(conn)) {
+    conn.send({ type: 'kicked', global: true, reason: 'حظرك صاحب الشات من المنصة كلها.' });
+    return conn.close(1000, 'global-ban');
+  }
+  switch (msg.type) {
+    case 'createRoom': {
+      if (conn.account.role === 'guest') {
+        return fail(conn, 'الزائر يقدر يدخل الغرف ويتكلم، بس إنشاء غرفة يحتاج حسابًا مسجلًا.');
+      }
+      const name = cleanText(msg.name, 48);
+      if (!name) return fail(conn, 'اكتب اسم الغرفة.');
+      const password = typeof msg.password === 'string' ? msg.password : '';
+      if (password && password.length < 4) return fail(conn, 'كلمة سر الغرفة ٤ أحرف على الأقل.');
+      const owned = Object.values(state.rooms)
+        .filter((r) => lower(r.ownerUsername) === lower(conn.account.username)).length;
+      const roomLimit = isPlatformOwner(conn) ? 100 : isVip(conn.account.username) ? 25 : 10;
+      if (owned >= roomLimit) return fail(conn, `وصلت للحد الأقصى لغرفك (${roomLimit}).`);
+      const room = makeRoom({
+        name, ownerUsername: conn.account.username,
+        category: msg.category, topic: cleanText(msg.topic, 160),
+        capacity: Math.min(cleanCapacity(msg.capacity),
+          isPlatformOwner(conn) ? 1000 : isVip(conn.account.username) ? 500 : 200),
+        featured: isPlatformOwner(conn) && Boolean(msg.featured),
+        vipOnly: Boolean(msg.vipOnly) && (isPlatformOwner(conn) || isVip(conn.account.username)),
+        passwordHash: password ? hashPassword(password) : null,
+      });
+      state.rooms[room.id] = room;
+      saveState();
+      joinRoom(conn, room);
+      return;
+    }
+    case 'joinRoom': {
+      const room = state.rooms[msg.roomId];
+      if (!room) return fail(conn, 'الغرفة غير موجودة.');
+      const role = roomRole(conn, room);
+      if (room.bans[lower(conn.account.username)] && role !== 'owner') {
+        return fail(conn, 'أنت محظور من هذه الغرفة.');
+      }
+      if (room.locked && !canModerate(conn, room)) return fail(conn, 'الغرفة مقفلة حاليًا.');
+      if (room.vipOnly && !canModerate(conn, room) && !isVip(conn.account.username)) {
+        return fail(conn, 'هذه غرفة خاصة بأعضاء VIP والمشرفين.');
+      }
+      if (room.passwordHash && !canModerate(conn, room)) {
+        const pw = typeof msg.password === 'string' ? msg.password : '';
+        if (!pw || !verifyPassword(pw, room.passwordHash)) {
+          conn.send({ type: 'roomPasswordRequired', roomId: room.id, roomName: room.name });
+          return fail(conn, 'هذه الغرفة محمية بكلمة سر.');
+        }
+      }
+      if (conn.roomId !== room.id && role !== 'owner' &&
+          roomMembers(room.id).length >= room.capacity) {
+        return fail(conn, 'الغرفة ممتلئة حاليًا.');
+      }
+      joinRoom(conn, room);
+      return;
+    }
+    case 'leaveRoom': {
+      leaveCurrentRoom(conn);
+      conn.send({ type: 'leftRoom' });
+      broadcastPresence();
+      return;
+    }
+    case 'admin': return handleAdmin(conn, msg);
+    case 'chat': {
+      const room = state.rooms[conn.roomId];
+      if (!room) return fail(conn, 'ادخل غرفة أولًا.');
+      const channel = room.channels.find((c) => c.id === msg.channelId);
+      if (!channel) return fail(conn, 'القناة غير موجودة.');
+      let text = cleanText(msg.text, MAX_MESSAGE_CHARS);
+      if (!text) return;
+      if (room.safeMode && conn.account.role === 'guest' && !canModerate(conn, room)) {
+        return fail(conn, 'الوضع الآمن مفعّل: الزوار يستمعون فقط في هذه الغرفة.');
+      }
+      if ((room.safeMode || conn.account.role === 'guest') && /https?:\/\//i.test(text) && !canModerate(conn, room)) {
+        return fail(conn, 'الروابط ممنوعة للزوار وفي الوضع الآمن.');
+      }
+      text = filterBlockedWords(text);
+      const now = Date.now();
+      if (conn.lastChatText === text && now - (conn.lastChatAt || 0) < 5000) {
+        return fail(conn, 'لا تكرر الرسالة نفسها بسرعة.');
+      }
+      conn.lastChatText = text; conn.lastChatAt = now;
+      const account = ensureUserFields(userRecord(conn.account.username));
+      const isNew = account && now - (account.createdAt || now) < 10 * 60 * 1000;
+      const limit = isNew ? 5 : 10;
+      conn.msgTimes = conn.msgTimes.filter((t) => now - t < 10000);
+      if (conn.msgTimes.length >= limit) return fail(conn, 'أرسلت رسائل كثيرة بسرعة. انتظر قليلًا.');
+      conn.msgTimes.push(now);
+      room.stats.messages += 1;
+      state.analytics.messages += 1;
+      const day = analyticsDay(); day.messages += 1; day.users[lower(conn.account.username)] = true;
+      if (account) account.stats.messages += 1;
+      const message = {
+        id: newId(), channelId: channel.id, text,
+        authorUsername: displayNameOf(conn), authorId: conn.account.username,
+        authorRole: roomRole(conn, room), at: now,
+      };
+      channel.messages.push(message);
+      if (channel.messages.length > 200) channel.messages = channel.messages.slice(-200);
+      saveState();
+      for (const member of roomMembers(room.id)) member.send({ type: 'message', roomId: room.id, message });
+      return;
+    }
+    case 'profile': {
+      if (conn.account.role === 'guest') return fail(conn, 'الملف الشخصي يحتاج حسابًا مسجلًا.');
+      const user = ensureUserFields(userRecord(conn.account.username));
+      if (msg.bio !== undefined) user.bio = cleanText(msg.bio, 240);
+      if (msg.frame !== undefined) {
+        const frame = String(msg.frame);
+        if (!['none', 'gold', 'neon', 'royal'].includes(frame)) return fail(conn, 'إطار غير معروف.');
+        if (frame !== 'none' && !isVip(conn.account.username) && !isPlatformOwner(conn)) {
+          return fail(conn, 'الإطارات المميزة لأعضاء VIP.');
+        }
+        user.frame = frame;
+      }
+      saveState();
+      conn.send({ type: 'profile', profile: publicProfile(conn.account.username) });
+      if (conn.roomId && state.rooms[conn.roomId]) broadcastRoom(state.rooms[conn.roomId]);
+      return;
+    }
+    case 'follow':
+    case 'unfollow':
+    case 'friendRequest':
+    case 'friendAccept': {
+      if (conn.account.role === 'guest') return fail(conn, 'هذه الميزة تحتاج حسابًا مسجلًا.');
+      const targetName = cleanText(msg.targetUsername, 64);
+      const me = ensureUserFields(userRecord(conn.account.username));
+      const target = ensureUserFields(userRecord(targetName));
+      if (!target || lower(target.username) === lower(me.username)) return fail(conn, 'اختر مستخدمًا مسجلًا صحيحًا.');
+      const addUnique = (arr, v) => { if (!arr.map(lower).includes(lower(v))) arr.push(v); };
+      const removeValue = (arr, v) => arr.filter((x) => lower(x) !== lower(v));
+      if (msg.type === 'follow') {
+        addUnique(me.following, target.username); addUnique(target.followers, me.username);
+        notifyUser(target.username, `${displayNameOf(conn)} بدأ متابعتك.`, 'follow');
+      } else if (msg.type === 'unfollow') {
+        me.following = removeValue(me.following, target.username);
+        target.followers = removeValue(target.followers, me.username);
+      } else if (msg.type === 'friendRequest') {
+        addUnique(target.friendRequests, me.username);
+        notifyUser(target.username, `${displayNameOf(conn)} أرسل لك طلب صداقة.`, 'friend');
+      } else {
+        if (!me.friendRequests.map(lower).includes(lower(target.username))) {
+          return fail(conn, 'لا يوجد طلب صداقة من هذا المستخدم.');
+        }
+        me.friendRequests = removeValue(me.friendRequests, target.username);
+        addUnique(me.friends, target.username); addUnique(target.friends, me.username);
+        notifyUser(target.username, `${displayNameOf(conn)} قبل طلب صداقتك.`, 'friend');
+      }
+      saveState();
+      conn.send({ type: 'profile', profile: publicProfile(conn.account.username) });
+      return;
+    }
+    case 'notificationsRead': {
+      const user = ensureUserFields(userRecord(conn.account.username));
+      if (user) for (const n of user.notifications) n.read = true;
+      saveState();
+      return;
+    }
+    case 'eventCreate': {
+      const room = state.rooms[conn.roomId];
+      if (!room || !canModerate(conn, room)) return fail(conn, 'إنشاء الفعاليات للمشرفين ومالك المنصة.');
+      const title = cleanText(msg.title, 100);
+      const startsAt = Number(msg.startsAt) || Date.now();
+      if (!title) return fail(conn, 'اكتب عنوان الفعالية.');
+      room.events.push({ id: newId(), title, description: cleanText(msg.description, 300),
+        startsAt, createdBy: displayNameOf(conn), createdAt: Date.now() });
+      room.events = room.events.sort((a, b) => a.startsAt - b.startsAt).slice(-50);
+      moderationLog(conn.account.username, 'event.created', { roomId: room.id, title });
+      saveState(); broadcastRoom(room);
+      return;
+    }
+    case 'pollCreate':
+    case 'pollVote':
+    case 'pollClose': {
+      const room = state.rooms[conn.roomId];
+      if (!room) return fail(conn, 'ادخل غرفة أولًا.');
+      if (msg.type === 'pollCreate') {
+        if (!canModerate(conn, room)) return fail(conn, 'إنشاء الاستطلاع للمشرفين.');
+        const options = Array.isArray(msg.options) ? msg.options.map((o) => cleanText(o, 60)).filter(Boolean).slice(0, 6) : [];
+        const question = cleanText(msg.question, 160);
+        if (!question || options.length < 2) return fail(conn, 'اكتب سؤالًا وخيارين على الأقل.');
+        room.poll = { id: newId(), question, options, votes: {}, closed: false, createdBy: displayNameOf(conn) };
+      } else if (msg.type === 'pollVote') {
+        if (!room.poll || room.poll.closed) return fail(conn, 'لا استطلاع مفتوح.');
+        const idx = Math.floor(Number(msg.optionIndex));
+        if (idx < 0 || idx >= room.poll.options.length) return fail(conn, 'خيار غير صحيح.');
+        room.poll.votes[lower(conn.account.username)] = idx;
+      } else {
+        if (!canModerate(conn, room) || !room.poll) return fail(conn, 'إغلاق الاستطلاع للمشرفين.');
+        room.poll.closed = true;
+      }
+      saveState(); broadcastRoom(room);
+      return;
+    }
+    case 'quizCreate':
+    case 'quizAnswer':
+    case 'quizClose': {
+      const room = state.rooms[conn.roomId];
+      if (!room) return fail(conn, 'ادخل غرفة أولًا.');
+      if (msg.type === 'quizCreate') {
+        if (!canModerate(conn, room)) return fail(conn, 'إنشاء المسابقة للمشرفين.');
+        const options = Array.isArray(msg.options) ? msg.options.map((o) => cleanText(o, 60)).filter(Boolean).slice(0, 6) : [];
+        const question = cleanText(msg.question, 200);
+        const correctIndex = Math.floor(Number(msg.correctIndex));
+        if (!question || options.length < 2 || correctIndex < 0 || correctIndex >= options.length) {
+          return fail(conn, 'اكتب سؤالًا وخيارات وحدد الإجابة الصحيحة.');
+        }
+        room.quiz = { id: newId(), question, options, correctIndex, answers: {}, closed: false,
+          createdBy: displayNameOf(conn) };
+      } else if (msg.type === 'quizAnswer') {
+        if (!room.quiz || room.quiz.closed) return fail(conn, 'لا مسابقة مفتوحة.');
+        const key = lower(conn.account.username);
+        if (room.quiz.answers[key] !== undefined) return fail(conn, 'أجبت على هذه المسابقة أصلًا.');
+        const idx = Math.floor(Number(msg.optionIndex));
+        if (idx < 0 || idx >= room.quiz.options.length) return fail(conn, 'خيار غير صحيح.');
+        room.quiz.answers[key] = idx;
+        if (idx === room.quiz.correctIndex) {
+          room.quizScores[conn.account.username] = (room.quizScores[conn.account.username] || 0) + 10;
+          const user = ensureUserFields(userRecord(conn.account.username));
+          if (user) { user.points += 10; user.stats.quizCorrect += 1; }
+          conn.send({ type: 'quizResult', correct: true, points: 10 });
+        } else conn.send({ type: 'quizResult', correct: false, points: 0 });
+      } else {
+        if (!canModerate(conn, room) || !room.quiz) return fail(conn, 'إغلاق المسابقة للمشرفين.');
+        room.quiz.closed = true;
+      }
+      saveState(); broadcastRoom(room);
+      return;
+    }
+    case 'nowPlaying': {
+      const room = state.rooms[conn.roomId];
+      if (!room || !canModerate(conn, room)) return fail(conn, 'الموسيقى/الكاريوكي يديرها المشرفون.');
+      if (!msg.title && !msg.url) room.nowPlaying = null;
+      else {
+        const url = cleanText(msg.url, 500);
+        if (url && !/^https:\/\//i.test(url)) return fail(conn, 'رابط الموسيقى لازم يبدأ بـ https://');
+        room.nowPlaying = { title: cleanText(msg.title, 120) || 'موسيقى', url,
+          startedBy: displayNameOf(conn), at: Date.now() };
+      }
+      saveState(); broadcastRoom(room);
+      return;
+    }
+    case 'caption': {
+      const room = state.rooms[conn.roomId];
+      if (!room || !conn.voiceRoomId) return;
+      const text = filterBlockedWords(cleanText(msg.text, 300));
+      if (!text) return;
+      for (const member of roomMembers(room.id)) {
+        member.send({ type: 'caption', roomId: room.id, fromId: conn.id,
+          fromDisplayName: displayNameOf(conn), text, lang: cleanText(msg.lang, 20) || 'ar', at: Date.now() });
+      }
+      return;
+    }
+    case 'report': {
+      const room = state.rooms[conn.roomId];
+      const target = msg.targetId ? [...connections].find((c) => c.id === String(msg.targetId)) : null;
+      const reason = cleanText(msg.reason, 300);
+      if (!reason) return fail(conn, 'اكتب سبب البلاغ.');
+      const report = { id: newId(), roomId: room ? room.id : null,
+        reporter: conn.account.username, reporterName: displayNameOf(conn),
+        targetUsername: target ? target.account.username : cleanText(msg.targetUsername, 64),
+        targetName: target ? displayNameOf(target) : cleanText(msg.targetUsername, 64),
+        messageId: cleanText(msg.messageId, 80), reason, status: 'open', at: Date.now() };
+      state.reports.push(report);
+      moderationLog(conn.account.username, 'report.created', { reportId: report.id, roomId: report.roomId });
+      saveState();
+      conn.send({ type: 'reportReceived', reportId: report.id });
+      broadcastPresence();
+      if (room) broadcastRoom(room);
+      return;
+    }
+    case 'reportResolve': {
+      const report = state.reports.find((r) => r.id === String(msg.reportId || ''));
+      if (!report) return fail(conn, 'البلاغ غير موجود.');
+      const room = report.roomId ? state.rooms[report.roomId] : null;
+      if (!isPlatformOwner(conn) && !(room && canModerate(conn, room))) {
+        return fail(conn, 'معالجة البلاغات للمشرفين ومالك المنصة.');
+      }
+      report.status = 'resolved'; report.resolvedBy = conn.account.username; report.resolvedAt = Date.now();
+      moderationLog(conn.account.username, 'report.resolved', { reportId: report.id });
+      saveState(); broadcastPresence();
+      if (room) broadcastRoom(room);
+      return;
+    }
+    case 'safeMode': {
+      const room = state.rooms[conn.roomId];
+      if (!room || !canModerate(conn, room)) return fail(conn, 'الوضع الآمن للمشرفين ومالك المنصة.');
+      room.safeMode = Boolean(msg.enabled);
+      moderationLog(conn.account.username, 'room.safe_mode', { roomId: room.id, enabled: room.safeMode });
+      saveState(); broadcastRoom(room);
+      return;
+    }
+    case 'safetyAdmin': {
+      if (!isPlatformOwner(conn)) return fail(conn, 'إعدادات الأمان لمالك المنصة فقط.');
+      if (Array.isArray(msg.blockedWords)) {
+        state.safety.blockedWords = msg.blockedWords.map((w) => cleanText(w, 40)).filter(Boolean).slice(0, 200);
+      }
+      if (msg.creatorSharePercent !== undefined) {
+        state.commerce.settings.creatorSharePercent =
+          Math.min(100, Math.max(0, Number(msg.creatorSharePercent) || 0));
+      }
+      moderationLog(conn.account.username, 'safety.updated', {});
+      audit(conn.account.username, 'safety.updated', {});
+      saveState(); broadcastPresence();
+      return;
+    }
+    case 'tipHost': {
+      if (conn.account.role === 'guest') return fail(conn, 'دعم المضيف يحتاج حسابًا مسجلًا وعملات.');
+      const room = state.rooms[conn.roomId];
+      const amount = Math.floor(Number(msg.amount));
+      if (!room || !Number.isFinite(amount) || amount <= 0 || amount > 100000) {
+        return fail(conn, 'اختر كمية عملات صحيحة داخل غرفة.');
+      }
+      const hostName = cleanText(msg.targetUsername, 64) || room.ownerUsername;
+      const sender = ensureUserFields(userRecord(conn.account.username));
+      const host = ensureUserFields(userRecord(hostName));
+      if (!host || lower(host.username) === lower(sender.username)) return fail(conn, 'اختر مضيفًا مسجلًا غيرك.');
+      if (sender.coins < amount) return fail(conn, 'رصيد عملاتك غير كافٍ.');
+      const share = Math.floor(amount * (state.commerce.settings.creatorSharePercent || 0) / 100);
+      sender.coins -= amount;
+      host.earningsCoins += share;
+      host.stats.tipsReceived += amount;
+      room.stats.tipsCoins += amount;
+      addTransaction({ type: 'tip_sent', username: sender.username, toUsername: host.username,
+        coins: -amount, balance: sender.coins, roomId: room.id });
+      addTransaction({ type: 'tip_earned', username: host.username, fromUsername: sender.username,
+        coins: share, earningsCoins: host.earningsCoins, roomId: room.id });
+      notifyUser(host.username, `${displayNameOf(conn)} دعمك بـ ${amount} عملة، حصتك ${share}.`, 'tip');
+      saveState();
+      for (const member of roomMembers(room.id)) {
+        member.send({ type: 'tip', roomId: room.id, fromDisplayName: displayNameOf(conn),
+          toUsername: host.username, amount, share });
+      }
+      conn.send({ type: 'commerce', commerce: commercePublic(conn.account.username) });
+      broadcastPresence();
+      return;
+    }
+    case 'payoutRequest': {
+      if (conn.account.role === 'guest') return fail(conn, 'طلب السحب يحتاج حسابًا مسجلًا.');
+      const user = ensureUserFields(userRecord(conn.account.username));
+      const amount = Math.floor(Number(msg.amount));
+      if (!Number.isFinite(amount) || amount <= 0 || amount > user.earningsCoins) {
+        return fail(conn, 'كمية السحب أكبر من أرباحك المتاحة.');
+      }
+      const request = { id: newId(), username: user.username, amountCoins: amount,
+        note: cleanText(msg.note, 300), status: 'pending_manual', createdAt: Date.now() };
+      state.commerce.payoutRequests[request.id] = request;
+      audit(user.username, 'payout.requested', { requestId: request.id, amountCoins: amount });
+      saveState(); broadcastPresence();
+      conn.send({ type: 'payoutRequested', request });
+      return;
+    }
+    case 'gift': {
+      if (conn.account.role === 'guest') return fail(conn, 'الهدايا تحتاج حسابًا مسجلًا وعملات.');
+      const gift = state.commerce.settings.gifts.find((g) => g.id === String(msg.giftId || ''));
+      if (!gift) return fail(conn, 'الهدية غير موجودة.');
+      const target = msg.toId
+        ? [...connections].find((c) => c.id === String(msg.toId))
+        : connsOfUsername(cleanText(msg.targetUsername, 64))[0];
+      if (!target || target.id === conn.id) return fail(conn, 'اختر مستخدمًا متصلًا غيرك.');
+      const sender = userRecord(conn.account.username);
+      const cost = Math.max(1, Math.floor(gift.cost || 0));
+      if (!sender || Math.floor(sender.coins || 0) < cost) {
+        return fail(conn, 'رصيد عملاتك غير كافٍ لهذه الهدية.');
+      }
+      sender.coins = Math.floor(sender.coins) - cost;
+      ensureUserFields(sender).stats.giftsSent += 1;
+      if (conn.roomId && state.rooms[conn.roomId]) state.rooms[conn.roomId].stats.gifts += 1;
+      const recipient = userRecord(target.account.username);
+      const recipientCoins = recipient ? Math.floor(cost / 2) : 0;
+      if (recipient) {
+        ensureUserFields(recipient).stats.giftsReceived += 1;
+        recipient.coins = Math.max(0, Math.floor(recipient.coins || 0)) + recipientCoins;
+      }
+      const giftEvent = {
+        id: newId(), gift: { id: gift.id, name: gift.name, icon: gift.icon, cost },
+        fromId: conn.id, fromUsername: conn.account.username, fromDisplayName: displayNameOf(conn),
+        toId: target.id, toUsername: target.account.username, toDisplayName: displayNameOf(target),
+        roomId: conn.roomId && conn.roomId === target.roomId ? conn.roomId : null, at: Date.now(),
+      };
+      addTransaction({ type: 'gift_sent', username: conn.account.username,
+        toUsername: target.account.username, giftId: gift.id, coins: -cost, balance: sender.coins });
+      if (recipient) addTransaction({ type: 'gift_received', username: target.account.username,
+        fromUsername: conn.account.username, giftId: gift.id, coins: recipientCoins, balance: recipient.coins });
+      audit(conn.account.username, 'gift.sent', { giftId: gift.id, to: target.account.username, cost });
+      saveState();
+      if (giftEvent.roomId && state.rooms[giftEvent.roomId]) {
+        for (const member of roomMembers(giftEvent.roomId)) member.send({ type: 'gift', gift: giftEvent });
+      } else {
+        target.send({ type: 'gift', gift: giftEvent });
+        conn.send({ type: 'gift', gift: giftEvent });
+      }
+      conn.send({ type: 'commerce', commerce: commercePublic(conn.account.username) });
+      if (recipient) target.send({ type: 'commerce', commerce: commercePublic(target.account.username) });
+      broadcastPresence();
+      return;
+    }
+    case 'commerceAdmin': {
+      if (!isPlatformOwner(conn)) return fail(conn, 'لوحة الربح لمالك المنصة فقط.');
+      const action = msg.action;
+      try {
+        if (action === 'approveOrder') {
+          const order = state.commerce.orders[String(msg.orderId || '')];
+          if (!order) return fail(conn, 'الطلب غير موجود.');
+          activateOrder(order, conn.account.username, order.provider || 'manual');
+        } else if (action === 'rejectOrder') {
+          const order = state.commerce.orders[String(msg.orderId || '')];
+          if (!order || order.status === 'activated') return fail(conn, 'الطلب غير قابل للرفض.');
+          order.status = 'rejected'; order.rejectedAt = Date.now();
+          audit(conn.account.username, 'order.rejected', { orderId: order.id });
+          saveState();
+        } else if (action === 'approvePayout' || action === 'rejectPayout') {
+          const request = state.commerce.payoutRequests[String(msg.requestId || '')];
+          if (!request || request.status !== 'pending_manual') return fail(conn, 'طلب السحب غير قابل للمعالجة.');
+          if (action === 'approvePayout') {
+            const user = ensureUserFields(userRecord(request.username));
+            if (!user || user.earningsCoins < request.amountCoins) return fail(conn, 'أرباح المستخدم غير كافية الآن.');
+            user.earningsCoins -= request.amountCoins;
+            request.status = 'approved_manual';
+            addTransaction({ type: 'payout_approved_manual', username: user.username,
+              coins: -request.amountCoins, earningsCoins: user.earningsCoins });
+            notifyUser(user.username, 'وافق المالك على طلب سحبك. التحويل الفعلي يتم خارج المنصة باتفاقكما.', 'payout');
+          } else {
+            request.status = 'rejected';
+            notifyUser(request.username, 'رفض المالك طلب سحبك.', 'payout');
+          }
+          request.reviewedAt = Date.now(); request.reviewedBy = conn.account.username;
+          audit(conn.account.username, `payout.${request.status}`, { requestId: request.id });
+          saveState();
+        } else if (action === 'cancelVip') {
+          const user = userRecord(cleanText(msg.targetUsername, 64));
+          if (!user) return fail(conn, 'المستخدم غير موجود.');
+          user.vipUntil = 0;
+          audit(conn.account.username, 'vip.cancelled', { username: user.username });
+          saveState();
+        } else if (action === 'grantCoins') {
+          const user = userRecord(cleanText(msg.targetUsername, 64));
+          const amount = Math.floor(Number(msg.amount));
+          if (!user || !Number.isFinite(amount) || amount === 0 || Math.abs(amount) > 1000000) {
+            return fail(conn, 'اختر مستخدمًا وكمية صحيحة.');
+          }
+          if (Math.floor(user.coins || 0) + amount < 0) return fail(conn, 'لا يمكن أن يصير الرصيد سالبًا.');
+          user.coins = Math.floor(user.coins || 0) + amount;
+          addTransaction({ type: 'owner_adjustment', username: user.username, coins: amount, balance: user.coins });
+          audit(conn.account.username, 'coins.adjusted', { username: user.username, amount });
+          saveState();
+        } else if (action === 'updateSettings') {
+          const incoming = msg.settings || {};
+          const settings = state.commerce.settings;
+          if (typeof incoming.currency === 'string' && /^[A-Za-z]{3}$/.test(incoming.currency)) {
+            settings.currency = incoming.currency.toUpperCase();
+          }
+          if (incoming.plans && typeof incoming.plans === 'object') {
+            for (const [id, plan] of Object.entries(incoming.plans)) {
+              if (!settings.plans[id] || !plan || typeof plan !== 'object') continue;
+              const current = settings.plans[id];
+              if (typeof plan.label === 'string') current.label = cleanText(plan.label, 60) || current.label;
+              if (plan.priceCents !== undefined) current.priceCents = Math.min(10000000, Math.max(0, Math.floor(Number(plan.priceCents) || 0)));
+              if (plan.days !== undefined) current.days = Math.min(3650, Math.max(0, Number(plan.days) || 0));
+              if (plan.coins !== undefined) current.coins = Math.min(1000000, Math.max(0, Math.floor(Number(plan.coins) || 0)));
+              if (plan.capacity !== undefined) current.capacity = cleanCapacity(plan.capacity, current.capacity || 500);
+            }
+          }
+          if (typeof incoming.terms === 'string') settings.terms = cleanText(incoming.terms, 4000);
+          if (typeof incoming.refund === 'string') settings.refund = cleanText(incoming.refund, 4000);
+          audit(conn.account.username, 'commerce.settings_updated', {});
+          saveState();
+        } else if (action === 'upsertAd') {
+          const ad = msg.ad || {};
+          const title = cleanText(ad.title, 80);
+          const text = cleanText(ad.text, 240);
+          if (!title || !text) return fail(conn, 'اكتب عنوان الإعلان ونصه.');
+          const url = cleanText(ad.url, 300);
+          if (url && !/^https:\/\//i.test(url)) return fail(conn, 'رابط الإعلان لازم يبدأ بـ https://');
+          const existing = state.commerce.settings.ads.find((a) => a.id === ad.id);
+          if (existing) Object.assign(existing, { title, text, url, active: ad.active !== false });
+          else state.commerce.settings.ads.push({ id: newId(), title, text, url, active: ad.active !== false });
+          audit(conn.account.username, 'ad.upserted', { title });
+          saveState();
+        } else if (action === 'deleteAd') {
+          state.commerce.settings.ads = state.commerce.settings.ads.filter((a) => a.id !== String(msg.adId || ''));
+          audit(conn.account.username, 'ad.deleted', { adId: String(msg.adId || '') });
+          saveState();
+        } else return fail(conn, 'إجراء ربح غير معروف.');
+      } catch (err) { return fail(conn, err.message); }
+      broadcastPresence();
+      for (const c of connections) {
+        if (c.account.role !== 'guest') c.send({ type: 'commerce', commerce: commercePublic(c.account.username) });
+      }
+      return;
+    }
+    case 'privateMessage': {
+      const text = cleanText(msg.text, MAX_MESSAGE_CHARS);
+      if (!text) return;
+      const target = msg.toId
+        ? [...connections].find((c) => c.id === String(msg.toId))
+        : connsOfUsername(cleanText(msg.targetUsername, 64))[0];
+      if (!target || target.id === conn.id) return fail(conn, 'المستخدم غير متصل الآن.');
+      if (state.globalBans[lower(target.account.username)]) return fail(conn, 'المستخدم غير متاح.');
+      const now = Date.now();
+      conn.msgTimes = conn.msgTimes.filter((t) => now - t < 10000);
+      if (conn.msgTimes.length >= 10) return fail(conn, 'أرسلت رسائل كثيرة بسرعة. انتظر قليلًا.');
+      conn.msgTimes.push(now);
+      const dm = {
+        id: newId(), text, at: now,
+        fromId: conn.id, fromUsername: conn.account.username, fromDisplayName: displayNameOf(conn),
+        fromRole: conn.account.role,
+        toId: target.id, toUsername: target.account.username, toDisplayName: displayNameOf(target),
+      };
+      target.send({ type: 'privateMessage', message: dm });
+      conn.send({ type: 'privateMessage', message: dm });
+      return;
+    }
+    case 'requestMic':
+    case 'cancelMicRequest': {
+      const room = state.rooms[conn.roomId];
+      if (!room || !conn.voiceRoomId) return fail(conn, 'ادخل الغرفة الصوتية أولًا ثم اطلب المايك.');
+      if (msg.type === 'requestMic') {
+        if (conn.micGranted) return fail(conn, 'المايك معك أصلًا.');
+        if (conn.mutedByAdmin) return fail(conn, 'المشرف كاتمك في هذه الغرفة.');
+        if (!conn.handRaised) { conn.handRaised = true; conn.handRaisedAt = Date.now(); }
+      } else {
+        conn.handRaised = false; conn.handRaisedAt = 0;
+      }
+      broadcastRoom(room);
+      return;
+    }
+    case 'deleteMessage': {
+      const room = state.rooms[msg.roomId || conn.roomId];
+      if (!room) return fail(conn, 'الغرفة غير موجودة.');
+      if (!canModerate(conn, room)) return fail(conn, 'حذف الرسائل للمشرفين ومالك المنصة فقط.');
+      const channel = room.channels.find((c) => c.id === msg.channelId);
+      if (!channel) return;
+      channel.messages = channel.messages.filter((m) => m.id !== msg.messageId);
+      if (room.pinned && room.pinned.id === msg.messageId) room.pinned = null;
+      saveState();
+      for (const member of roomMembers(room.id)) {
+        member.send({ type: 'messageDeleted', roomId: room.id, channelId: channel.id, messageId: msg.messageId });
+      }
+      broadcastRoom(room);
+      return;
+    }
+    case 'pin':
+    case 'unpin': {
+      const room = state.rooms[msg.roomId || conn.roomId];
+      if (!room) return fail(conn, 'الغرفة غير موجودة.');
+      if (!canModerate(conn, room)) return fail(conn, 'التثبيت للمشرفين ومالك المنصة فقط.');
+      if (msg.type === 'unpin') room.pinned = null;
+      else {
+        const channel = room.channels.find((c) => c.id === msg.channelId);
+        const message = channel && channel.messages.find((m) => m.id === msg.messageId);
+        if (!message) return fail(conn, 'الرسالة غير موجودة.');
+        room.pinned = message;
+      }
+      saveState();
+      broadcastRoom(room);
+      return;
+    }
+    case 'joinVoice': {
+      const room = state.rooms[conn.roomId];
+      if (!room) return fail(conn, 'ادخل غرفة أولًا.');
+      const voiceRoomId = msg.voiceRoomId || null;
+      if (voiceRoomId && !room.voiceRooms.some((v) => v.id === voiceRoomId)) {
+        return fail(conn, 'الغرفة الصوتية غير موجودة.');
+      }
+      if (voiceRoomId && mediaMode() === 'mesh' && conn.voiceRoomId !== voiceRoomId) {
+        const occupants = roomMembers(room.id).filter((c) => c.voiceRoomId === voiceRoomId);
+        if (occupants.length >= MESH_VOICE_LIMIT) {
+          return fail(conn, `الغرفة الصوتية ممتلئة في وضع mesh (الحد ${MESH_VOICE_LIMIT} مشاركًا).`);
+        }
+      }
+      const changedVoice = conn.voiceRoomId !== voiceRoomId;
+      conn.voiceRoomId = voiceRoomId;
+      if (!voiceRoomId) {
+        conn.mic = false; conn.cam = false;
+        conn.handRaised = false; conn.handRaisedAt = 0; conn.micGranted = false;
+      } else if (changedVoice) {
+        conn.handRaised = false; conn.handRaisedAt = 0;
+        conn.micGranted = canModerate(conn, room) && !conn.mutedByAdmin;
+        if (!conn.micGranted) conn.mic = false;
+      }
+      // SFU: الوسائط عبر LiveKit. Mesh: إشارات rtcSignal عبر هذا WebSocket.
+      conn.send({ type: 'voiceJoined', roomId: room.id, voiceRoomId, mediaMode: mediaMode(), micGranted: conn.micGranted });
+      broadcastRoom(room);
+      return;
+    }
+    case 'rtcSignal': {
+      // إشارات WebRTC mesh (عرض/جواب/ICE) بين حاضرين في الغرفة الصوتية نفسها.
+      if (mediaMode() !== 'mesh') return fail(conn, 'إشارات mesh غير مفعّلة في وضع SFU.');
+      const room = state.rooms[conn.roomId];
+      if (!room || !conn.voiceRoomId) return fail(conn, 'ادخل غرفة صوتية أولًا.');
+      const target = [...connections].find((c) => c.id === String(msg.to || ''));
+      if (!target || target.id === conn.id || target.roomId !== room.id ||
+          target.voiceRoomId !== conn.voiceRoomId) {
+        return fail(conn, 'المشارك غير موجود في الغرفة الصوتية نفسها.');
+      }
+      const signal = msg.signal;
+      if (!signal || typeof signal !== 'object' ||
+          !['offer', 'answer', 'ice'].includes(signal.kind)) {
+        return fail(conn, 'إشارة اتصال غير صالحة.');
+      }
+      if ((signal.kind === 'offer' || signal.kind === 'answer') &&
+          (typeof signal.sdp !== 'string' || signal.sdp.length > 32768)) {
+        return fail(conn, 'إشارة اتصال غير صالحة.');
+      }
+      if (signal.kind === 'ice' && signal.candidate != null &&
+          (typeof signal.candidate !== 'object' ||
+           JSON.stringify(signal.candidate).length > 4096)) {
+        return fail(conn, 'إشارة اتصال غير صالحة.');
+      }
+      const now = Date.now();
+      conn.signalTimes = conn.signalTimes.filter((t) => now - t < 10000);
+      if (conn.signalTimes.length >= 240) return fail(conn, 'إشارات اتصال كثيرة بسرعة. انتظر قليلًا.');
+      conn.signalTimes.push(now);
+      target.send({
+        type: 'rtcSignal', from: conn.id, fromUsername: conn.account.username,
+        roomId: room.id, voiceRoomId: conn.voiceRoomId,
+        signal: { kind: signal.kind, sdp: signal.sdp, candidate: signal.candidate },
+      });
+      return;
+    }
+    case 'mediaState': {
+      conn.mic = Boolean(msg.mic) && conn.micGranted && !conn.mutedByAdmin;
+      conn.cam = Boolean(msg.cam) && conn.micGranted && !conn.mutedByAdmin;
+      const room = state.rooms[conn.roomId];
+      if (room) broadcastRoom(room);
+      return;
+    }
+    default:
+      return fail(conn, 'نوع رسالة غير معروف.');
+  }
+}
+
+server.listen(PORT, HOST, () => {
+  const addr = server.address();
+  console.log(`شاتي يعمل على http://${HOST}:${addr.port}`);
+  console.log(`مالك المنصة: ${OWNER_USERNAME} — فحص الصحة: http://localhost:${addr.port}/healthz`);
+  console.log(mediaMode() === 'sfu'
+    ? 'وضع الوسائط: LiveKit SFU ذاتي الاستضافة'
+    : 'وضع الوسائط: WebRTC mesh لمجموعات صغيرة (Render)');
+});

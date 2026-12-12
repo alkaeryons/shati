@@ -1,0 +1,34 @@
+# Render المجاني بدون بطاقة: وضع mesh تلقائيًا (بلا LiveKit/SFU/TURN).
+# الشات والحسابات والملكية العالمية على هذا السيرفر، والصوت/الفيديو
+# WebRTC مباشر بين الأجهزة لمجموعات صغيرة، بإشارات WebSocket هنا.
+# حدود المجاني بصراحة: الخدمة تنام بعد الخمول وتأخذ وقتًا لتستيقظ،
+# والقرص مؤقت فالبيانات قد تضيع عند إعادة النشر/إعادة التشغيل.
+services:
+  - type: web
+    name: own-chat-server
+    runtime: node
+    plan: free
+    region: frankfurt
+    buildCommand: echo "No dependencies to install"
+    startCommand: node server.js
+    healthCheckPath: /healthz
+    envVars:
+      - key: NODE_VERSION
+        value: "22"
+      - key: OWNER_USERNAME
+        value: Yons
+      # القيمة الوحيدة التي يطلبها Render عند النشر: كلمة سر مالك المنصة.
+      - key: OWNER_PASSWORD
+        sync: false
+      - key: ALLOW_REGISTRATION
+        value: "1"
+      - key: ALLOW_GUESTS
+        value: "1"
+      - key: TRUST_PROXY
+        value: "1"
+      # STUN عام لاكتشاف عنوان الجهاز فقط؛ الإشارات والشات على سيرفرك
+      # والوسائط مباشرة بين الأجهزة. احذفه أو بدّله بخادمك إن أردت.
+      - key: STUN_URLS
+        value: stun:stun.l.google.com:19302
+      - key: MESH_VOICE_LIMIT
+        value: "12"
