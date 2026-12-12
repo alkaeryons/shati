@@ -515,7 +515,7 @@ function renderRoom() {
     els.voiceList.appendChild(row);
   }
 
-  els.voiceControls.hidden = !activeVoiceId;
+  els.voiceControls.hidden = false;
   els.videoSection.hidden = !activeVoiceId;
   els.voiceHint.textContent = activeVoiceId ? 'أنت داخل الغرفة الصوتية. اطلب المايك أو شغّله من هنا.' : 'اضغط اسم الغرفة الصوتية للدخول، وبعدها اطلب المايك من هنا.';
   renderStage();
@@ -1081,8 +1081,8 @@ els.sendForm.addEventListener('submit', (e) => {
   els.messageInput.value = '';
   send({ type: 'chat', channelId: activeChannelId, text });
 });
-els.menuBtn.addEventListener('click', () => els.sidebar.classList.toggle('open'));
-els.closeSidebar.addEventListener('click', () => els.sidebar.classList.remove('open'));
+els.menuBtn.addEventListener('click', () => { document.body.classList.remove('panel-hidden'); els.sidebar.classList.toggle('open'); });
+els.closeSidebar.addEventListener('click', () => { els.sidebar.classList.remove('open'); document.body.classList.add('panel-hidden'); });
 els.editProfile.addEventListener('click', () => {
   const bio = prompt('نبذتك:', profile ? profile.bio || '' : '');
   if (bio === null) return;
@@ -1646,6 +1646,6 @@ els.requestMic2.addEventListener('click', () => els.requestMic.click());
 updateMediaButtons();
 
 if ('serviceWorker' in navigator) {
-  navigator.serviceWorker.register('/sw.js?v=16').catch(() => { /* اختياري */ });
+  navigator.serviceWorker.register('/sw.js?v=17').catch(() => { /* اختياري */ });
 }
 boot();
