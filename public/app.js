@@ -23,7 +23,7 @@ const els = {
   roomSettings: $('roomSettingsBtn'), feature: $('featureBtn'), clearQueue: $('clearQueueBtn'),
   roomTitle: $('roomTitle'), channelTitle: $('channelTitle'), roomTopic: $('roomTopic'), connStatus: $('connStatus'),
   pinnedBox: $('pinnedBox'), messages: $('messages'), noRoomHint: $('noRoomHint'),
-  sendForm: $('sendForm'), messageInput: $('messageInput'), sendBtn: $('sendBtn'),
+  sendForm: $('sendForm'), messageInput: $('messageInput'), sendBtn: $('sendBtn'), imageBtn: $('imageBtn'), imageInput: $('imageInput'),
   appError: $('appError'), videoSection: $('videoSection'),
   activeVoiceName: $('activeVoiceName'), videoGrid: $('videoGrid'),
   micBtn: $('micBtn'), camBtn: $('camBtn'), leaveVoice: $('leaveVoiceBtn'),
@@ -408,6 +408,7 @@ function renderRoom() {
   const hasRoom = Boolean(room);
   els.roomTools.hidden = !hasRoom;
   els.messageInput.disabled = !hasRoom;
+  els.imageBtn.disabled = !hasRoom;
   els.sendBtn.disabled = !hasRoom;
   if (!hasRoom) {
     els.roomTitle.textContent = 'اختر غرفة';
@@ -626,7 +627,13 @@ function messageEl(message) {
   div.innerHTML = `<div class="meta"><strong>${esc(message.authorUsername)}</strong>
     <span class="badge">${ROLE_LABEL[message.authorRole] || ''}</span><span>${esc(time)}</span></div>
     <div class="text"></div>`;
-  div.querySelector('.text').textContent = message.text;
+  div.querySelector('.text').textContent = message.text || '';
+  if (message.image) {
+    const img = document.createElement('img');
+    img.className = 'chat-image'; img.src = message.image; img.alt = 'صورة مرسلة'; img.loading = 'lazy';
+    img.addEventListener('click', () => window.open(message.image, '_blank'));
+    div.appendChild(img);
+  }
   if (canMod()) {
     const meta = div.querySelector('.meta');
     meta.appendChild(actionBtn('📌', () => send({
@@ -943,6 +950,25 @@ els.invite.addEventListener('click', async () => {
     if (navigator.share) await navigator.share({ title: room.name, text, url: link });
     else { await navigator.clipboard.writeText(text); alert('نُسخت الدعوة. الصقها لأصدقائك.'); }
   } catch { /* ألغى المستخدم المشاركة */ }
+});
+els.imageBtn.addEventListener('click', () => els.imageInput.click());
+els.imageInput.addEventListener('change', async () => {
+  const file = els.imageInput.files && els.imageInput.files[0];
+  els.imageInput.value = '';
+  if (!file || !room || !activeChannelId) return;
+  try {
+    const bitmap = await createImageBitmap(file);
+    const scale = Math.min(1, 1280 / Math.max(bitmap.width, bitmap.height));
+    const canvas = document.createElement('canvas');
+    canvas.width = Math.max(1, Math.round(bitmap.width * scale));
+    canvas.height = Math.max(1, Math.round(bitmap.height * scale));
+    canvas.getContext('2d').drawImage(bitmap, 0, 0, canvas.width, canvas.height);
+    let image = canvas.toDataURL('image/jpeg', 0.78);
+    if (image.length > 440000) image = canvas.toDataURL('image/jpeg', 0.55);
+    if (image.length > 440000) return alert('الصورة كبيرة كثيرًا، جرّب صورة أصغر.');
+    send({ type: 'chat', channelId: activeChannelId, text: els.messageInput.value.trim(), image });
+    els.messageInput.value = '';
+  } catch { alert('تعذّر تجهيز الصورة، جرّب صورة ثانية.'); }
 });
 els.sendForm.addEventListener('submit', (e) => {
   e.preventDefault();
@@ -1508,6 +1534,6 @@ els.camBtn.addEventListener('click', () => setCam(!camOn));
 updateMediaButtons();
 
 if ('serviceWorker' in navigator) {
-  navigator.serviceWorker.register('/sw.js?v=9').catch(() => { /* اختياري */ });
+  navigator.serviceWorker.register('/sw.js?v=10').catch(() => { /* اختياري */ });
 }
 boot();

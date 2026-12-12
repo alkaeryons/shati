@@ -1561,7 +1561,14 @@ function handleMessage(conn, msg) {
       const channel = room.channels.find((c) => c.id === msg.channelId);
       if (!channel) return fail(conn, 'القناة غير موجودة.');
       let text = cleanText(msg.text, MAX_MESSAGE_CHARS);
-      if (!text) return;
+      const image = typeof msg.image === 'string' ? msg.image : '';
+      if (image) {
+        if (conn.account.role === 'guest') return fail(conn, 'إرسال الصور يحتاج حسابًا مسجلًا.');
+        if (image.length > 450000 || !/^data:image\/(jpeg|png|webp);base64,[A-Za-z0-9+/=]+$/.test(image)) {
+          return fail(conn, 'الصورة كبيرة أو صيغتها غير مدعومة.');
+        }
+      }
+      if (!text && !image) return;
       if (room.safeMode && conn.account.role === 'guest' && !canModerate(conn, room)) {
         return fail(conn, 'الوضع الآمن مفعّل: الزوار يستمعون فقط في هذه الغرفة.');
       }
@@ -1585,12 +1592,18 @@ function handleMessage(conn, msg) {
       const day = analyticsDay(); day.messages += 1; day.users[lower(conn.account.username)] = true;
       if (account) account.stats.messages += 1;
       const message = {
-        id: newId(), channelId: channel.id, text,
+        id: newId(), channelId: channel.id, text, image: image || undefined,
         authorUsername: displayNameOf(conn), authorId: conn.account.username,
         authorRole: roomRole(conn, room), at: now,
       };
       channel.messages.push(message);
       if (channel.messages.length > 200) channel.messages = channel.messages.slice(-200);
+      let keptImages = 0;
+      for (let i = channel.messages.length - 1; i >= 0; i -= 1) {
+        if (!channel.messages[i].image) continue;
+        keptImages += 1;
+        if (keptImages > 30) { delete channel.messages[i].image; channel.messages[i].text ||= '🖼️ صورة قديمة'; }
+      }
       saveState();
       for (const member of roomMembers(room.id)) member.send({ type: 'message', roomId: room.id, message });
       return;
