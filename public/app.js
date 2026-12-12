@@ -1508,6 +1508,6 @@ els.camBtn.addEventListener('click', () => setCam(!camOn));
 updateMediaButtons();
 
 if ('serviceWorker' in navigator) {
-  navigator.serviceWorker.register('/sw.js?v=8').catch(() => { /* اختياري */ });
+  navigator.serviceWorker.register('/sw.js?v=9').catch(() => { /* اختياري */ });
 }
 boot();
