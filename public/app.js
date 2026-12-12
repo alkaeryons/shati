@@ -206,7 +206,10 @@ function handleServerMessage(msg) {
       if (msg.voiceRoomId && msg.voiceRoomId === activeVoiceId) {
         meshJoinedAck = true;
         if (msg.mediaMode) mediaMode = msg.mediaMode;
+        els.voiceControls.hidden = false;
+        els.videoSection.hidden = false;
         syncMeshWithRoom();
+        renderRoom();
       }
       break;
     case 'rtcSignal':
@@ -1327,7 +1330,7 @@ function syncMeshWithRoom() {
   if (!room.voiceRooms.some((v) => v.id === activeVoiceId)) { leaveVoice(false); return; }
   if (meshJoinedAck) {
     const me = room.users.find((u) => self && u.id === self.id);
-    if (!me || me.voiceRoomId !== activeVoiceId) { leaveVoice(false); return; }
+    if (!me || me.voiceRoomId !== activeVoiceId) { if (meshJoinedAck) leaveVoice(false); return; }
   }
   const desired = new Map();
   for (const user of room.users) {
@@ -1642,6 +1645,6 @@ els.requestMic2.addEventListener('click', () => els.requestMic.click());
 updateMediaButtons();
 
 if ('serviceWorker' in navigator) {
-  navigator.serviceWorker.register('/sw.js?v=14').catch(() => { /* اختياري */ });
+  navigator.serviceWorker.register('/sw.js?v=15').catch(() => { /* اختياري */ });
 }
 boot();
