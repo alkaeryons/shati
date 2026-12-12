@@ -159,7 +159,7 @@ function defaultState() {
     safety: { blockedWords: [] },
     reports: [], moderationLog: [],
     analytics: { joins: 0, messages: 0, peakOnline: 0, days: {} },
-    posts: [],
+    posts: [], pendingRooms: [],
     rooms,
   };
 }
@@ -209,6 +209,7 @@ try {
         moderationLog: Array.isArray(parsed.moderationLog) ? parsed.moderationLog : [],
         analytics: parsed.analytics || { joins: 0, messages: 0, peakOnline: 0, days: {} },
         posts: Array.isArray(parsed.posts) ? parsed.posts.slice(-200) : [],
+        pendingRooms: Array.isArray(parsed.pendingRooms) ? parsed.pendingRooms.slice(-100) : [],
       };
       if (!state.categories.length) state.categories = DEFAULT_CATEGORIES;
       for (const room of Object.values(state.rooms)) normalizeRoom(room);
@@ -1215,6 +1216,7 @@ function dashboardMessage() {
       roomId: c.roomId, roomName: c.roomId && state.rooms[c.roomId] ? state.rooms[c.roomId].name : null,
     })),
     globalBans: Object.values(state.globalBans),
+    pendingRooms: state.pendingRooms.map(({ passwordHash, ...r }) => r),
     registeredUsers: Object.values(state.users).map((u) => u.username),
     commerce: commerceDashboard(),
     analytics: {
@@ -1515,7 +1517,7 @@ function handleMessage(conn, msg) {
         .filter((r) => lower(r.ownerUsername) === lower(conn.account.username)).length;
       const roomLimit = isPlatformOwner(conn) ? 100 : isVip(conn.account.username) ? 25 : 10;
       if (owned >= roomLimit) return fail(conn, `وصلت للحد الأقصى لغرفك (${roomLimit}).`);
-      const room = makeRoom({
+      const spec = {
         name, ownerUsername: conn.account.username,
         category: msg.category, topic: cleanText(msg.topic, 160),
         capacity: Math.min(cleanCapacity(msg.capacity),
@@ -1523,10 +1525,37 @@ function handleMessage(conn, msg) {
         featured: isPlatformOwner(conn) && Boolean(msg.featured),
         vipOnly: Boolean(msg.vipOnly) && (isPlatformOwner(conn) || isVip(conn.account.username)),
         passwordHash: password ? hashPassword(password) : null,
-      });
+      };
+      if (!isPlatformOwner(conn)) {
+        if (state.pendingRooms.some((r) => lower(r.ownerUsername) === lower(conn.account.username))) {
+          return fail(conn, 'عندك طلب غرفة ينتظر موافقة مالك المنصة.');
+        }
+        state.pendingRooms.push({ id: newId(), ...spec, requestedBy: displayNameOf(conn), at: Date.now() });
+        saveState(); broadcastPresence();
+        conn.send({ type: 'roomPending', message: 'أُرسل طلب الغرفة إلى مالك المنصة، ولن تُفتح إلا بعد موافقته.' });
+        return;
+      }
+      const room = makeRoom(spec);
       state.rooms[room.id] = room;
       saveState();
       joinRoom(conn, room);
+      return;
+    }
+    case 'roomApprove':
+    case 'roomReject': {
+      if (!isPlatformOwner(conn)) return fail(conn, 'موافقة فتح الغرف لمالك المنصة فقط.');
+      const idx = state.pendingRooms.findIndex((r) => r.id === String(msg.requestId || ''));
+      if (idx < 0) return fail(conn, 'طلب الغرفة غير موجود.');
+      const [request] = state.pendingRooms.splice(idx, 1);
+      if (msg.type === 'roomReject') {
+        saveState(); broadcastPresence();
+        notifyUser(request.ownerUsername, `رفض مالك المنصة طلب غرفتك «${request.name}».`, 'room');
+        return;
+      }
+      const room = makeRoom(request);
+      state.rooms[room.id] = room;
+      saveState(); broadcastPresence();
+      notifyUser(request.ownerUsername, `وافق مالك المنصة على غرفتك «${room.name}» وصارت مفتوحة.`, 'room');
       return;
     }
     case 'joinRoom': {

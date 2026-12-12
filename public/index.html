@@ -11,7 +11,7 @@
   <meta name="apple-mobile-web-app-capable" content="yes">
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
   <meta name="apple-mobile-web-app-title" content="شاتي">
-  <link rel="stylesheet" href="/styles.css?v=11">
+  <link rel="stylesheet" href="/styles.css?v=12">
 </head>
 <body>
   <main id="auth" class="landing">
@@ -64,10 +64,10 @@
           <input id="newRoomTopic" maxlength="160" placeholder="موضوع/وصف الغرفة">
           <input id="newRoomCapacity" type="number" min="2" max="1000" value="200" aria-label="سعة الغرفة">
           <input id="newRoomPassword" type="password" maxlength="64" placeholder="كلمة سر الغرفة (اختيارية)">
-          <button id="createRoomBtn" class="primary">إنشاء الغرفة</button>
+          <button id="createRoomBtn" class="primary">طلب فتح غرفة</button>
         </div>
       </details>
-      <p class="muted small">من ينشئ غرفة يصير مشرفها، ومالك المنصة مشرف عام فوق كل الغرف حتى التي ينشئها غيره.</p>
+      <p class="muted small">أي غرفة جديدة تحتاج موافقة مالك المنصة قبل فتحها، وهو مشرف عام فوق كل الغرف.</p>
       <section class="owner-panel">
         <h3>📰 المنشورات</h3>
         <textarea id="postText" maxlength="1000" rows="3" placeholder="اكتب منشورًا…"></textarea>
@@ -166,6 +166,8 @@
       <section id="ownerPanel" class="owner-panel" hidden>
         <h3>👑 لوحة مالك المنصة</h3>
         <p class="muted small">أنت مشرف عام على كل الغرف، حتى التي أنشأها غيرك.</p>
+        <h4>طلبات فتح الغرف</h4>
+        <div id="pendingRoomList" class="list small"></div>
         <h4>المتصلون الآن</h4>
         <div id="onlineList" class="list small"></div>
         <h4>المحظورون عالميًا</h4>
@@ -228,6 +230,6 @@
   </main>
 
   <!-- مكتبة LiveKit مضمّنة محليًا وتُحمّل عند الحاجة في وضع SFU فقط -->
-  <script src="/app.js?v=11"></script>
+  <script src="/app.js?v=12"></script>
 </body>
 </html>

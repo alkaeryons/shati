@@ -12,7 +12,7 @@ const els = {
   newRoomCategory: $('newRoomCategory'), newRoomTopic: $('newRoomTopic'),
   newRoomCapacity: $('newRoomCapacity'), newRoomPassword: $('newRoomPassword'),
   privateList: $('privateList'), postText: $('postText'), postImageBtn: $('postImageBtn'), postImageInput: $('postImageInput'), postPublishBtn: $('postPublishBtn'), postImageName: $('postImageName'), postList: $('postList'),
-  ownerPanel: $('ownerPanel'), onlineList: $('onlineList'), globalBanList: $('globalBanList'),
+  ownerPanel: $('ownerPanel'), pendingRoomList: $('pendingRoomList'), onlineList: $('onlineList'), globalBanList: $('globalBanList'),
   roomTools: $('roomTools'), channelList: $('channelList'), voiceList: $('voiceList'),
   userList: $('userList'), banList: $('banList'),
   speakerList: $('speakerList'), micQueueList: $('micQueueList'), listenerList: $('listenerList'),
@@ -174,6 +174,10 @@ function handleServerMessage(msg) {
     case 'posts':
       posts = msg.posts || [];
       renderPosts();
+      break;
+    case 'roomPending':
+      showError(els.appError, msg.message);
+      alert(msg.message);
       break;
     case 'rooms':
       rooms = msg.rooms || [];
@@ -376,6 +380,22 @@ function renderRooms() {
 }
 function renderDashboard() {
   if (!dashboard || !isOwner()) return;
+  const pending = dashboard.pendingRooms || [];
+  els.pendingRoomList.innerHTML = pending.length ? '' : '<p class="muted small">لا طلبات غرف تنتظر موافقتك.</p>';
+  for (const req of pending) {
+    const div = document.createElement('div');
+    div.className = 'list-item';
+    div.innerHTML = `<span class="grow"><strong>${esc(req.name)}</strong>
+      <span class="room-sub">طلبها ${esc(req.requestedBy || req.ownerUsername)} · ${esc(req.topic || 'بدون وصف')}</span></span>`;
+    const approve = document.createElement('button');
+    approve.textContent = 'موافقة وفتح'; approve.className = 'primary';
+    approve.addEventListener('click', () => send({ type: 'roomApprove', requestId: req.id }));
+    const reject = document.createElement('button');
+    reject.textContent = 'رفض'; reject.className = 'danger';
+    reject.addEventListener('click', () => { if (confirm(`رفض طلب غرفة «${req.name}»؟`)) send({ type: 'roomReject', requestId: req.id }); });
+    div.append(approve, reject);
+    els.pendingRoomList.appendChild(div);
+  }
   els.onlineList.innerHTML = dashboard.online.length ? '' : '<p class="muted small">لا أحد متصل.</p>';
   for (const u of dashboard.online) {
     const div = document.createElement('div');
@@ -1606,6 +1626,6 @@ els.camBtn.addEventListener('click', () => setCam(!camOn));
 updateMediaButtons();
 
 if ('serviceWorker' in navigator) {
-  navigator.serviceWorker.register('/sw.js?v=11').catch(() => { /* اختياري */ });
+  navigator.serviceWorker.register('/sw.js?v=12').catch(() => { /* اختياري */ });
 }
 boot();
