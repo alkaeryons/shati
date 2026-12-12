@@ -11,7 +11,7 @@
   <meta name="apple-mobile-web-app-capable" content="yes">
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
   <meta name="apple-mobile-web-app-title" content="شاتي">
-  <link rel="stylesheet" href="/styles.css?v=12">
+  <link rel="stylesheet" href="/styles.css?v=13">
 </head>
 <body>
   <main id="auth" class="landing">
@@ -91,6 +91,12 @@
 
         <h3>الغرف الصوتية</h3>
         <nav id="voiceList" class="list"></nav>
+        <div id="voiceControls" class="row wrap" hidden>
+          <button id="requestMicBtn2" class="primary">✋ طلب المايك</button>
+          <button id="micBtn2">🎙️ المايك</button>
+          <button id="camBtn2">📷 الكاميرا</button>
+        </div>
+        <p id="voiceHint" class="muted small">اضغط اسم الغرفة الصوتية للدخول، وبعدها اطلب المايك من هنا.</p>
         <div class="row" data-admin-only hidden>
           <input id="newVoiceInput" maxlength="40" placeholder="غرفة صوتية جديدة">
           <button id="addVoiceBtn">إضافة</button>
@@ -230,6 +236,6 @@
   </main>
 
   <!-- مكتبة LiveKit مضمّنة محليًا وتُحمّل عند الحاجة في وضع SFU فقط -->
-  <script src="/app.js?v=12"></script>
+  <script src="/app.js?v=13"></script>
 </body>
 </html>

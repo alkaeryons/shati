@@ -28,6 +28,8 @@ const els = {
   activeVoiceName: $('activeVoiceName'), videoGrid: $('videoGrid'),
   micBtn: $('micBtn'), camBtn: $('camBtn'), leaveVoice: $('leaveVoiceBtn'),
   requestMic: $('requestMicBtn'), micStatus: $('micStatus'),
+  voiceControls: $('voiceControls'), voiceHint: $('voiceHint'),
+  requestMic2: $('requestMicBtn2'), micBtn2: $('micBtn2'), camBtn2: $('camBtn2'),
   commerceBox: $('commerceBox'), adsBox: $('adsBox'), pricingBox: $('pricingBox'),
   profileBox: $('profileBox'), notificationList: $('notificationList'),
   editProfile: $('editProfileBtn'), payout: $('payoutBtn'), nearbyBtn: $('nearbyBtn'), nearbyList: $('nearbyList'),
@@ -509,6 +511,9 @@ function renderRoom() {
     els.voiceList.appendChild(row);
   }
 
+  els.voiceControls.hidden = !activeVoiceId;
+  els.videoSection.hidden = !activeVoiceId;
+  els.voiceHint.textContent = activeVoiceId ? 'أنت داخل الغرفة الصوتية. اطلب المايك أو شغّله من هنا.' : 'اضغط اسم الغرفة الصوتية للدخول، وبعدها اطلب المايك من هنا.';
   renderStage();
   renderUsers();
   renderBans();
@@ -551,6 +556,8 @@ function renderStage() {
     : '🎧 أنت مستمع. اضغط «طلب المايك» وانتظر منح المشرف.';
   els.requestMic.textContent = me && me.handRaised ? 'إلغاء طلب المايك' : '✋ طلب المايك';
   els.requestMic.disabled = Boolean(me && me.micGranted);
+  els.requestMic2.textContent = els.requestMic.textContent;
+  els.requestMic2.disabled = els.requestMic.disabled;
   updateMediaButtons();
 }
 function renderPrivateMessages() {
@@ -1620,12 +1627,19 @@ function updateMediaButtons() {
   els.camBtn.textContent = camOn ? '📷 الكاميرا تعمل' : '📷 الكاميرا مطفأة';
   els.micBtn.disabled = Boolean(activeVoiceId && me && !me.micGranted && !micOn);
   els.camBtn.disabled = Boolean(activeVoiceId && me && !me.micGranted && !camOn);
+  els.micBtn2.textContent = els.micBtn.textContent;
+  els.camBtn2.textContent = els.camBtn.textContent;
+  els.micBtn2.disabled = els.micBtn.disabled;
+  els.camBtn2.disabled = els.camBtn.disabled;
 }
 els.micBtn.addEventListener('click', () => setMic(!micOn));
 els.camBtn.addEventListener('click', () => setCam(!camOn));
+els.micBtn2.addEventListener('click', () => setMic(!micOn));
+els.camBtn2.addEventListener('click', () => setCam(!camOn));
+els.requestMic2.addEventListener('click', () => els.requestMic.click());
 updateMediaButtons();
 
 if ('serviceWorker' in navigator) {
-  navigator.serviceWorker.register('/sw.js?v=12').catch(() => { /* اختياري */ });
+  navigator.serviceWorker.register('/sw.js?v=13').catch(() => { /* اختياري */ });
 }
 boot();
