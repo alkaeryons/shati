@@ -1122,6 +1122,7 @@ async function joinVoice(voiceRoomId, voiceName) {
   activeVoiceId = voiceRoomId;
   meshJoinedAck = false;
   els.videoSection.hidden = false;
+  els.sidebar.classList.remove('open');
   els.activeVoiceName.textContent = `🔊 ${voiceName}`;
   showError(els.mediaError, '');
   if (mediaMode === 'mesh') {
@@ -1507,6 +1508,6 @@ els.camBtn.addEventListener('click', () => setCam(!camOn));
 updateMediaButtons();
 
 if ('serviceWorker' in navigator) {
-  navigator.serviceWorker.register('/sw.js?v=7').catch(() => { /* اختياري */ });
+  navigator.serviceWorker.register('/sw.js?v=8').catch(() => { /* اختياري */ });
 }
 boot();
