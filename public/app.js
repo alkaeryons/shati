@@ -30,7 +30,7 @@ const els = {
   requestMic: $('requestMicBtn'), micStatus: $('micStatus'),
   commerceBox: $('commerceBox'), adsBox: $('adsBox'), pricingBox: $('pricingBox'),
   profileBox: $('profileBox'), notificationList: $('notificationList'),
-  editProfile: $('editProfileBtn'), payout: $('payoutBtn'),
+  editProfile: $('editProfileBtn'), payout: $('payoutBtn'), nearbyBtn: $('nearbyBtn'), nearbyList: $('nearbyList'),
   commerceAdminBox: $('commerceAdminBox'), analyticsBox: $('analyticsBox'),
   commerceSettings: $('commerceSettingsBtn'), grantCoins: $('grantCoinsBtn'),
   ad: $('adBtn'), safety: $('safetyBtn'), stageBox: $('stageBox'),
@@ -59,6 +59,7 @@ let privateMessages = [];
 let commerce = null;
 let profile = null;
 let notifications = [];
+let nearbyEnabled = false;
 let lowData = false;
 let captionsOn = false;
 let speechRecognition = null;
@@ -158,6 +159,8 @@ function handleServerMessage(msg) {
         : self.role === 'guest' ? '👤 زائر — إنشاء الغرف يحتاج حسابًا' : 'عضو مسجل';
       els.ownerPanel.hidden = !isOwner();
       els.createRoomBox.hidden = self.role === 'guest';
+      els.nearbyBtn.disabled = self.role === 'guest';
+      if (self.role === 'guest') els.nearbyBtn.textContent = 'أصدقاء بالقرب تحتاج حسابًا';
       commerce = msg.commerce || commerce;
       profile = msg.profile || profile;
       notifications = msg.notifications || notifications;
@@ -226,6 +229,11 @@ function handleServerMessage(msg) {
     case 'profile':
       profile = msg.profile;
       renderProfile();
+      break;
+    case 'nearby':
+      nearbyEnabled = Boolean(msg.enabled);
+      els.nearbyBtn.textContent = nearbyEnabled ? 'إيقاف أصدقاء بالقرب' : 'تفعيل أصدقاء بالقرب';
+      renderNearby(msg.users || []);
       break;
     case 'notification':
       notifications.push(msg.notification);
@@ -725,6 +733,26 @@ function renderProfile() {
     <span class="room-sub">متابِعون ${profile.followers} · يتابع ${profile.following} · أصدقاء ${profile.friends}</span>
     <span class="room-sub">${(profile.achievements || []).join(' · ')}</span></span></div>`;
 }
+function renderNearby(users) {
+  els.nearbyList.innerHTML = '';
+  if (!nearbyEnabled) return;
+  if (!users.length) {
+    els.nearbyList.innerHTML = '<p class="muted small">ما في أعضاء قريبين مفعّلين الميزة هسه.</p>';
+    return;
+  }
+  for (const user of users) {
+    const div = document.createElement('div');
+    div.className = 'list-item';
+    const label = document.createElement('span');
+    label.className = 'grow';
+    label.innerHTML = `${esc(user.displayName || user.username)}<span class="room-sub">📍 ${esc(user.distance)}</span>`;
+    const btn = document.createElement('button');
+    btn.textContent = 'طلب صداقة';
+    btn.addEventListener('click', () => { send({ type: 'friendRequest', targetUsername: user.username }); btn.disabled = true; btn.textContent = 'أُرسل الطلب'; });
+    div.append(label, btn);
+    els.nearbyList.appendChild(div);
+  }
+}
 function renderNotifications() {
   els.notificationList.innerHTML = notifications.length ? '' : '<p class="muted small">لا إشعارات.</p>';
   for (const n of notifications.slice(-10).reverse()) {
@@ -930,6 +958,20 @@ els.editProfile.addEventListener('click', () => {
   const frame = prompt('الإطار: none أو gold أو neon أو royal (المميز لـ VIP):', profile ? profile.frame : 'none');
   if (frame === null) return;
   send({ type: 'profile', bio: bio.trim(), frame: frame.trim() });
+});
+els.nearbyBtn.addEventListener('click', () => {
+  if (nearbyEnabled) { send({ type: 'nearby', enabled: false }); return; }
+  if (!navigator.geolocation) return alert('الموقع غير مدعوم في هذا المتصفح.');
+  els.nearbyBtn.disabled = true;
+  els.nearbyBtn.textContent = 'جارٍ تحديد الموقع التقريبي…';
+  navigator.geolocation.getCurrentPosition((pos) => {
+    els.nearbyBtn.disabled = false;
+    send({ type: 'nearby', enabled: true, lat: pos.coords.latitude, lng: pos.coords.longitude });
+  }, () => {
+    els.nearbyBtn.disabled = false;
+    els.nearbyBtn.textContent = 'تفعيل أصدقاء بالقرب';
+    alert('ما قدرت أقرأ الموقع. اسمح بالموقع للمتصفح إذا بدك الميزة.');
+  }, { enableHighAccuracy: false, timeout: 10000, maximumAge: 300000 });
 });
 els.payout.addEventListener('click', () => {
   const amount = prompt(`أرباحك ${commerce ? commerce.earningsCoins || 0 : 0} عملة. كم تطلب سحبه؟`);
@@ -1465,6 +1507,6 @@ els.camBtn.addEventListener('click', () => setCam(!camOn));
 updateMediaButtons();
 
 if ('serviceWorker' in navigator) {
-  navigator.serviceWorker.register('/sw.js?v=6').catch(() => { /* اختياري */ });
+  navigator.serviceWorker.register('/sw.js?v=7').catch(() => { /* اختياري */ });
 }
 boot();

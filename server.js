@@ -963,6 +963,7 @@ class WsConnection {
     this.voiceRoomId = null;
     this.mic = false; this.cam = false; this.mutedByAdmin = false;
     this.handRaised = false; this.handRaisedAt = 0; this.micGranted = false;
+    this.nearby = null; // موقع تقريبي بالذاكرة فقط عند تفعيل أصدقاء بالقرب
     this.msgTimes = [];
     this.signalTimes = [];
     this.buffer = Buffer.alloc(0);
@@ -1641,6 +1642,38 @@ function handleMessage(conn, msg) {
       }
       saveState();
       conn.send({ type: 'profile', profile: publicProfile(conn.account.username) });
+      return;
+    }
+    case 'nearby': {
+      if (conn.account.role === 'guest') return fail(conn, 'أصدقاء بالقرب تحتاج حسابًا مسجلًا.');
+      if (msg.enabled === false) {
+        conn.nearby = null;
+        conn.send({ type: 'nearby', enabled: false, users: [] });
+        return;
+      }
+      const lat = Number(msg.lat); const lng = Number(msg.lng);
+      if (!Number.isFinite(lat) || !Number.isFinite(lng) || lat < -90 || lat > 90 || lng < -180 || lng > 180) {
+        return fail(conn, 'تعذّر قراءة موقعك التقريبي.');
+      }
+      // نخزن إحداثيات مقربة بالذاكرة فقط، ولا نرسلها لأي مستخدم.
+      conn.nearby = { lat: Math.round(lat * 100) / 100, lng: Math.round(lng * 100) / 100, at: Date.now() };
+      const rad = (v) => v * Math.PI / 180;
+      const distanceKm = (a, b) => {
+        const dLat = rad(b.lat - a.lat); const dLng = rad(b.lng - a.lng);
+        const h = Math.sin(dLat / 2) ** 2 + Math.cos(rad(a.lat)) * Math.cos(rad(b.lat)) * Math.sin(dLng / 2) ** 2;
+        return 6371 * 2 * Math.asin(Math.sqrt(h));
+      };
+      const band = (km) => km < 1 ? 'أقل من 1 كم' : km < 5 ? '1–5 كم' : km < 10 ? '5–10 كم' : km < 25 ? '10–25 كم' : '25–50 كم';
+      const seen = new Set();
+      const users = [...connections]
+        .filter((c) => c !== conn && c.account.role !== 'guest' && c.nearby && Date.now() - c.nearby.at < 15 * 60 * 1000)
+        .filter((c) => { const k = lower(c.account.username); if (seen.has(k)) return false; seen.add(k); return true; })
+        .map((c) => ({ username: c.account.username, displayName: displayNameOf(c), km: distanceKm(conn.nearby, c.nearby) }))
+        .filter((u) => u.km <= 50)
+        .sort((a, b) => a.km - b.km)
+        .slice(0, 50)
+        .map((u) => ({ username: u.username, displayName: u.displayName, distance: band(u.km) }));
+      conn.send({ type: 'nearby', enabled: true, users });
       return;
     }
     case 'notificationsRead': {
