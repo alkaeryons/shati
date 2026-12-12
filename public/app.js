@@ -39,7 +39,7 @@ const els = {
   event: $('eventBtn'), poll: $('pollBtn'), quiz: $('quizBtn'), music: $('musicBtn'),
   safeMode: $('safeModeBtn'), tip: $('tipBtn'),
   captionBtn: $('captionBtn'), lowDataBtn: $('lowDataBtn'), captionBox: $('captionBox'),
-  mediaError: $('mediaError'), menuBtn: $('menuBtn'),
+  mediaError: $('mediaError'), menuBtn: $('menuBtn'), closeSidebar: $('closeSidebarBtn'),
 };
 
 let authMode = 'login';
@@ -1082,6 +1082,7 @@ els.sendForm.addEventListener('submit', (e) => {
   send({ type: 'chat', channelId: activeChannelId, text });
 });
 els.menuBtn.addEventListener('click', () => els.sidebar.classList.toggle('open'));
+els.closeSidebar.addEventListener('click', () => els.sidebar.classList.remove('open'));
 els.editProfile.addEventListener('click', () => {
   const bio = prompt('نبذتك:', profile ? profile.bio || '' : '');
   if (bio === null) return;
@@ -1645,6 +1646,6 @@ els.requestMic2.addEventListener('click', () => els.requestMic.click());
 updateMediaButtons();
 
 if ('serviceWorker' in navigator) {
-  navigator.serviceWorker.register('/sw.js?v=15').catch(() => { /* اختياري */ });
+  navigator.serviceWorker.register('/sw.js?v=16').catch(() => { /* اختياري */ });
 }
 boot();

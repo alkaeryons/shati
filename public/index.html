@@ -11,7 +11,7 @@
   <meta name="apple-mobile-web-app-capable" content="yes">
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
   <meta name="apple-mobile-web-app-title" content="شاتي">
-  <link rel="stylesheet" href="/styles.css?v=15">
+  <link rel="stylesheet" href="/styles.css?v=16">
 </head>
 <body>
   <main id="auth" class="landing">
@@ -45,6 +45,7 @@
           <strong id="selfName">—</strong>
           <div id="selfRole" class="muted small"></div>
         </div>
+        <button id="closeSidebarBtn" class="primary">✕ إخفاء اللوحة</button>
         <button id="logoutBtn">خروج</button>
       </header>
 
@@ -195,7 +196,7 @@
 
     <section class="chat-pane">
       <header class="chat-head">
-        <button id="menuBtn" class="menu-btn" aria-label="القائمة">☰</button>
+        <button id="menuBtn" class="menu-btn" aria-label="لوحة الغرف">☰ الغرف</button>
         <div class="grow">
           <strong id="roomTitle">اختر غرفة</strong>
           <span id="channelTitle" class="muted small"></span>
@@ -237,6 +238,6 @@
   </main>
 
   <!-- مكتبة LiveKit مضمّنة محليًا وتُحمّل عند الحاجة في وضع SFU فقط -->
-  <script src="/app.js?v=15"></script>
+  <script src="/app.js?v=16"></script>
 </body>
 </html>
