@@ -159,6 +159,7 @@ function defaultState() {
     safety: { blockedWords: [] },
     reports: [], moderationLog: [],
     analytics: { joins: 0, messages: 0, peakOnline: 0, days: {} },
+    posts: [],
     rooms,
   };
 }
@@ -207,6 +208,7 @@ try {
         reports: Array.isArray(parsed.reports) ? parsed.reports : [],
         moderationLog: Array.isArray(parsed.moderationLog) ? parsed.moderationLog : [],
         analytics: parsed.analytics || { joins: 0, messages: 0, peakOnline: 0, days: {} },
+        posts: Array.isArray(parsed.posts) ? parsed.posts.slice(-200) : [],
       };
       if (!state.categories.length) state.categories = DEFAULT_CATEGORIES;
       for (const room of Object.values(state.rooms)) normalizeRoom(room);
@@ -1066,7 +1068,7 @@ server.on('upgrade', (req, socket) => {
   conn.send({
     type: 'hello',
     self: { id: conn.id, username: conn.account.username, displayName: conn.account.displayName, role: conn.account.role },
-    rooms: roomSummaries(), categories: state.categories,
+    rooms: roomSummaries(), categories: state.categories, posts: state.posts.slice(-50).reverse(),
     commerce: commercePublic(conn.account.role === 'guest' ? null : conn.account.username),
     profile: publicProfile(conn.account.username),
     notifications: (ensureUserFields(userRecord(conn.account.username)) || { notifications: [] }).notifications.slice(-30),
@@ -1237,6 +1239,10 @@ function dashboardMessage() {
 }
 function broadcastRooms() {
   const msg = { type: 'rooms', rooms: roomSummaries(), categories: state.categories };
+  for (const conn of connections) conn.send(msg);
+}
+function broadcastPosts() {
+  const msg = { type: 'posts', posts: state.posts.slice(-50).reverse() };
   for (const conn of connections) conn.send(msg);
 }
 function broadcastPresence() {
@@ -1606,6 +1612,57 @@ function handleMessage(conn, msg) {
       }
       saveState();
       for (const member of roomMembers(room.id)) member.send({ type: 'message', roomId: room.id, message });
+      return;
+    }
+    case 'postCreate': {
+      if (conn.account.role === 'guest') return fail(conn, 'المنشورات تحتاج حسابًا مسجلًا.');
+      const text = filterBlockedWords(cleanText(msg.text, 1000));
+      const image = typeof msg.image === 'string' ? msg.image : '';
+      if (image && (image.length > 450000 || !/^data:image\/(jpeg|png|webp);base64,[A-Za-z0-9+/=]+$/.test(image))) {
+        return fail(conn, 'الصورة كبيرة أو صيغتها غير مدعومة.');
+      }
+      if (!text && !image) return fail(conn, 'اكتب منشورًا أو أضف صورة.');
+      state.posts.push({ id: newId(), authorUsername: conn.account.username, authorDisplayName: displayNameOf(conn),
+        text, image: image || undefined, likes: [], comments: [], at: Date.now() });
+      if (state.posts.length > 200) state.posts = state.posts.slice(-200);
+      let keptImages = 0;
+      for (let i = state.posts.length - 1; i >= 0; i -= 1) {
+        if (!state.posts[i].image) continue;
+        keptImages += 1;
+        if (keptImages > 30) delete state.posts[i].image;
+      }
+      saveState(); broadcastPosts();
+      return;
+    }
+    case 'postLike': {
+      if (conn.account.role === 'guest') return fail(conn, 'الإعجاب يحتاج حسابًا مسجلًا.');
+      const post = state.posts.find((x) => x.id === String(msg.postId || ''));
+      if (!post) return fail(conn, 'المنشور غير موجود.');
+      post.likes = Array.isArray(post.likes) ? post.likes : [];
+      const me = lower(conn.account.username);
+      post.likes = post.likes.map(lower).includes(me) ? post.likes.filter((x) => lower(x) !== me) : [...post.likes, conn.account.username];
+      saveState(); broadcastPosts();
+      return;
+    }
+    case 'postComment': {
+      if (conn.account.role === 'guest') return fail(conn, 'التعليق يحتاج حسابًا مسجلًا.');
+      const post = state.posts.find((x) => x.id === String(msg.postId || ''));
+      const text = filterBlockedWords(cleanText(msg.text, 300));
+      if (!post || !text) return fail(conn, 'اكتب تعليقًا على منشور موجود.');
+      post.comments = Array.isArray(post.comments) ? post.comments : [];
+      post.comments.push({ id: newId(), authorDisplayName: displayNameOf(conn), text, at: Date.now() });
+      post.comments = post.comments.slice(-100);
+      saveState(); broadcastPosts();
+      return;
+    }
+    case 'postDelete': {
+      const idx = state.posts.findIndex((x) => x.id === String(msg.postId || ''));
+      if (idx < 0) return fail(conn, 'المنشور غير موجود.');
+      if (!isPlatformOwner(conn) && lower(state.posts[idx].authorUsername) !== lower(conn.account.username)) {
+        return fail(conn, 'تقدر تحذف منشورك فقط، ومالك المنصة يقدر يحذف أي منشور.');
+      }
+      state.posts.splice(idx, 1);
+      saveState(); broadcastPosts();
       return;
     }
     case 'profile': {

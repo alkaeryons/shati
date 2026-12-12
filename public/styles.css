@@ -147,3 +147,7 @@ summary { cursor: pointer; font-weight: 700; }
 .ad-card { border:1px solid #92400e; background:rgba(245,158,11,.08); border-radius:12px; padding:.6rem; }
 
 .chat-image { display:block; max-width:min(340px,100%); max-height:420px; object-fit:contain; border-radius:12px; margin-top:.5rem; cursor:pointer; }
+
+textarea { width:100%; background:#0d1430; color:var(--text); border:1px solid var(--border); border-radius:10px; padding:.65rem .7rem; font:inherit; resize:vertical; }
+.post-card { background:var(--panel2); border:1px solid var(--border); border-radius:14px; padding:.75rem; }
+.post-text { white-space:pre-wrap; overflow-wrap:anywhere; line-height:1.75; }

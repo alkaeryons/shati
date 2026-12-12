@@ -11,7 +11,7 @@ const els = {
   newRoom: $('newRoomInput'), createRoom: $('createRoomBtn'), createRoomBox: $('createRoomBox'),
   newRoomCategory: $('newRoomCategory'), newRoomTopic: $('newRoomTopic'),
   newRoomCapacity: $('newRoomCapacity'), newRoomPassword: $('newRoomPassword'),
-  privateList: $('privateList'),
+  privateList: $('privateList'), postText: $('postText'), postImageBtn: $('postImageBtn'), postImageInput: $('postImageInput'), postPublishBtn: $('postPublishBtn'), postImageName: $('postImageName'), postList: $('postList'),
   ownerPanel: $('ownerPanel'), onlineList: $('onlineList'), globalBanList: $('globalBanList'),
   roomTools: $('roomTools'), channelList: $('channelList'), voiceList: $('voiceList'),
   userList: $('userList'), banList: $('banList'),
@@ -56,6 +56,8 @@ let meshVoiceLimit = 12;
 let categories = [{ id: 'general', label: 'عام' }, { id: 'countries', label: 'دول' }, { id: 'regions', label: 'مناطق' }];
 let activeCategory = 'all';
 let privateMessages = [];
+let posts = [];
+let pendingPostImage = '';
 let commerce = null;
 let profile = null;
 let notifications = [];
@@ -153,6 +155,7 @@ function handleServerMessage(msg) {
       iceServers = msg.iceServers || [];
       meshVoiceLimit = msg.meshVoiceLimit || meshVoiceLimit;
       rooms = msg.rooms || [];
+      posts = msg.posts || posts;
       if (msg.categories) categories = msg.categories;
       els.selfName.textContent = displayName(self);
       els.selfRole.textContent = isOwner() ? '👑 مالك المنصة — مشرف عام على كل الغرف'
@@ -164,9 +167,13 @@ function handleServerMessage(msg) {
       commerce = msg.commerce || commerce;
       profile = msg.profile || profile;
       notifications = msg.notifications || notifications;
-      renderCommerce(); renderProfile(); renderNotifications();
+      renderCommerce(); renderProfile(); renderNotifications(); renderPosts();
       renderRooms();
       autoJoinFromLink();
+      break;
+    case 'posts':
+      posts = msg.posts || [];
+      renderPosts();
       break;
     case 'rooms':
       rooms = msg.rooms || [];
@@ -729,6 +736,63 @@ function renderCommerce() {
     <p><strong>الاسترداد:</strong> ${esc(settings.refund || '')}</p>
     <p>مزايا VIP: شارة ولون اسم وإطار وأولوية طابور مايك وغرف VIP وحدود غرف أعلى.</p>`;
 }
+async function compressImage(file) {
+  const bitmap = await createImageBitmap(file);
+  const scale = Math.min(1, 1280 / Math.max(bitmap.width, bitmap.height));
+  const canvas = document.createElement('canvas');
+  canvas.width = Math.max(1, Math.round(bitmap.width * scale));
+  canvas.height = Math.max(1, Math.round(bitmap.height * scale));
+  canvas.getContext('2d').drawImage(bitmap, 0, 0, canvas.width, canvas.height);
+  let image = canvas.toDataURL('image/jpeg', 0.78);
+  if (image.length > 440000) image = canvas.toDataURL('image/jpeg', 0.55);
+  if (image.length > 440000) throw new Error('الصورة كبيرة كثيرًا، جرّب صورة أصغر.');
+  return image;
+}
+function renderPosts() {
+  els.postList.innerHTML = posts.length ? '' : '<p class="muted small">لا منشورات بعد. انشر أول منشور.</p>';
+  for (const post of posts) {
+    const div = document.createElement('article');
+    div.className = 'post-card';
+    const time = new Date(post.at).toLocaleString('ar', { dateStyle: 'medium', timeStyle: 'short' });
+    div.innerHTML = `<strong>${esc(post.authorDisplayName || post.authorUsername)}</strong>
+      <span class="room-sub">${esc(time)}</span>
+      <p class="post-text"></p>`;
+    div.querySelector('.post-text').textContent = post.text || '';
+    if (post.image) {
+      const img = document.createElement('img');
+      img.className = 'chat-image'; img.src = post.image; img.alt = 'صورة المنشور'; img.loading = 'lazy';
+      img.addEventListener('click', () => window.open(post.image, '_blank'));
+      div.appendChild(img);
+    }
+    const actions = document.createElement('div');
+    actions.className = 'row wrap';
+    const like = document.createElement('button');
+    like.textContent = `❤️ ${(post.likes || []).length}`;
+    like.addEventListener('click', () => send({ type: 'postLike', postId: post.id }));
+    const comment = document.createElement('button');
+    comment.textContent = `💬 ${(post.comments || []).length}`;
+    comment.addEventListener('click', () => {
+      const text = prompt('اكتب تعليقك:');
+      if (text && text.trim()) send({ type: 'postComment', postId: post.id, text: text.trim() });
+    });
+    actions.append(like, comment);
+    if (self && (self.role === 'owner' || lowerName(self.username) === lowerName(post.authorUsername))) {
+      const del = document.createElement('button');
+      del.textContent = 'حذف'; del.className = 'danger';
+      del.addEventListener('click', () => { if (confirm('حذف هذا المنشور؟')) send({ type: 'postDelete', postId: post.id }); });
+      actions.appendChild(del);
+    }
+    div.appendChild(actions);
+    for (const c of (post.comments || []).slice(-5)) {
+      const p = document.createElement('p');
+      p.className = 'private-msg';
+      p.textContent = `${c.authorDisplayName}: ${c.text}`;
+      div.appendChild(p);
+    }
+    els.postList.appendChild(div);
+  }
+}
+const lowerName = (v) => String(v || '').toLowerCase();
 function renderProfile() {
   if (!profile) {
     els.profileBox.innerHTML = '<p class="muted small">سجّل حسابًا لملف غني ومتابعة وأصدقاء وإنجازات.</p>';
@@ -957,18 +1021,26 @@ els.imageInput.addEventListener('change', async () => {
   els.imageInput.value = '';
   if (!file || !room || !activeChannelId) return;
   try {
-    const bitmap = await createImageBitmap(file);
-    const scale = Math.min(1, 1280 / Math.max(bitmap.width, bitmap.height));
-    const canvas = document.createElement('canvas');
-    canvas.width = Math.max(1, Math.round(bitmap.width * scale));
-    canvas.height = Math.max(1, Math.round(bitmap.height * scale));
-    canvas.getContext('2d').drawImage(bitmap, 0, 0, canvas.width, canvas.height);
-    let image = canvas.toDataURL('image/jpeg', 0.78);
-    if (image.length > 440000) image = canvas.toDataURL('image/jpeg', 0.55);
-    if (image.length > 440000) return alert('الصورة كبيرة كثيرًا، جرّب صورة أصغر.');
+    const image = await compressImage(file);
     send({ type: 'chat', channelId: activeChannelId, text: els.messageInput.value.trim(), image });
     els.messageInput.value = '';
   } catch { alert('تعذّر تجهيز الصورة، جرّب صورة ثانية.'); }
+});
+els.postImageBtn.addEventListener('click', () => els.postImageInput.click());
+els.postImageInput.addEventListener('change', async () => {
+  const file = els.postImageInput.files && els.postImageInput.files[0];
+  els.postImageInput.value = '';
+  if (!file) return;
+  try {
+    pendingPostImage = await compressImage(file);
+    els.postImageName.textContent = 'تم تجهيز الصورة، اضغط نشر.';
+  } catch (err) { alert(err.message || 'تعذّر تجهيز الصورة.'); }
+});
+els.postPublishBtn.addEventListener('click', () => {
+  const text = els.postText.value.trim();
+  if (!text && !pendingPostImage) return alert('اكتب منشورًا أو أضف صورة.');
+  send({ type: 'postCreate', text, image: pendingPostImage });
+  els.postText.value = ''; pendingPostImage = ''; els.postImageName.textContent = '';
 });
 els.sendForm.addEventListener('submit', (e) => {
   e.preventDefault();
@@ -1534,6 +1606,6 @@ els.camBtn.addEventListener('click', () => setCam(!camOn));
 updateMediaButtons();
 
 if ('serviceWorker' in navigator) {
-  navigator.serviceWorker.register('/sw.js?v=10').catch(() => { /* اختياري */ });
+  navigator.serviceWorker.register('/sw.js?v=11').catch(() => { /* اختياري */ });
 }
 boot();
