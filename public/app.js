@@ -2108,7 +2108,9 @@ document.getElementById('recordBtn').addEventListener('click', async (e) => {
   btn.style.cssText = 'position:fixed;left:6px;top:112px;z-index:8;min-height:40px;border-radius:14px;background:#1b2447;color:#fff;box-shadow:0 2px 8px rgba(0,0,0,.4)';
   btn.addEventListener('click', async () => {
     if (deferred) { deferred.prompt(); await deferred.userChoice; deferred = null; return; }
-    alert('للتثبيت مع تطبيقاتك:\nآيفون: افتح بسفاري ← زر المشاركة ⬆️ ← «إضافة إلى الشاشة الرئيسية» ← إضافة.\nأندرويد: من قائمة المتصفح ← «تثبيت التطبيق».');
+    const ov=document.createElement('div');ov.style.cssText='position:fixed;inset:0;background:rgba(5,8,20,.96);z-index:99;color:#fff;padding:70px 20px;text-align:center;font-size:1.25rem;line-height:2';
+    ov.innerHTML='<h2>📲 تثبيت شاتي</h2><p>١- اكبس زر المشاركة ⬆️ تحت الشاشة</p><p>٢- اختر «إضافة إلى الشاشة الرئيسية»</p><p>٣- اكبس «إضافة»</p><p>وبيصير شاتي مع تطبيقاتك 🎉</p>';
+    const c=document.createElement('button');c.textContent='✕ إغلاق';c.addEventListener('click',()=>ov.remove());ov.appendChild(c);document.body.appendChild(ov);
   });
   document.body.appendChild(btn);
 })();
