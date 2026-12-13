@@ -955,7 +955,11 @@ function renderProfile() {
     <span class="grow ${profile.vip ? 'vip-name' : ''}">${profile.vip ? '💎 ' : ''}${esc(profile.username)}
     <span class="room-sub">${esc(profile.bio || 'بدون نبذة')} · مستوى ${profile.level} · ${profile.points} نقطة</span>
     <span class="room-sub">متابِعون ${profile.followers} · يتابع ${profile.following} · أصدقاء ${profile.friends}</span>
-    <span class="room-sub">${(profile.achievements || []).join(' · ')}</span></span></div>`;
+    <span class="room-sub">${(profile.achievements || []).join(' · ')}</span></span></div>
+    <h4>متابِعوني</h4>${(profile.followerNames || []).map((n) => `<div class="list-item"><span class="grow">${esc(n)}</span>${(profile.followingNames || []).includes(n) ? '<span class="room-sub">تتابعه</span>' : `<button data-followback="${esc(n)}">رد المتابعة</button>`}</div>`).join('') || '<p class="muted small">لا متابِعين بعد.</p>'}
+    <h4>أتابعهم</h4>${(profile.followingNames || []).map((n) => `<div class="list-item"><span class="grow">${esc(n)}</span><button data-unfollow="${esc(n)}">إلغاء المتابعة</button></div>`).join('') || '<p class="muted small">لا تتابع أحدًا بعد.</p>'}`;
+  els.profileBox.querySelectorAll('[data-followback]').forEach((b) => b.addEventListener('click', () => send({ type: 'follow', targetUsername: b.dataset.followback })));
+  els.profileBox.querySelectorAll('[data-unfollow]').forEach((b) => b.addEventListener('click', () => send({ type: 'unfollow', targetUsername: b.dataset.unfollow })));
 }
 function renderNearby(users) {
   els.nearbyList.innerHTML = '';

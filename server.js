@@ -506,7 +506,7 @@ function publicProfile(username) {
   return {
     username: user.username, bio: user.bio, frame: user.frame, vip: user.vipUntil > Date.now(),
     vipUntil: user.vipUntil, level: levelOf(user), points: user.points,
-    followers: user.followers.length, following: user.following.length, friends: user.friends.length,
+    followers: user.followers.length, following: user.following.length, friends: user.friends.length, followerNames: user.followers.slice(-30), followingNames: user.following.slice(-30),
     achievements: achievementsOf(user), stats: user.stats,
   };
 }
