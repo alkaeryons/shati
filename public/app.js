@@ -2080,3 +2080,17 @@ document.getElementById('recordBtn').addEventListener('click', async (e) => {
   });
   bar.appendChild(add);
 })();
+
+(function shareBtn() {
+  const btn = document.createElement('button');
+  btn.type = 'button'; btn.textContent = '📤 مشاركة الشات';
+  btn.style.cssText = 'position:fixed;left:6px;top:64px;z-index:8;min-height:40px;border-radius:14px;background:#1b2447;color:#fff;box-shadow:0 2px 8px rgba(0,0,0,.4)';
+  btn.addEventListener('click', async () => {
+    const url = location.origin + '/' + (room ? '?room=' + room.id : '');
+    const text = 'تعال على شاتي 🎙️ غرف صوتية عربية ولايف: ' + url;
+    if (navigator.share) { try { await navigator.share({ title: 'شاتي', text, url }); return; } catch {} }
+    try { await navigator.clipboard.writeText(text); alert('اننسخ رابط الشات، الصقه وابعثه لأي شخص 📤'); }
+    catch { prompt('انسخ رابط الشات:', text); }
+  });
+  document.body.appendChild(btn);
+})();
