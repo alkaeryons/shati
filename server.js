@@ -234,7 +234,8 @@ try {
 } catch (err) {
   console.error('تعذّرت قراءة ملف البيانات، سيبدأ الخادم بحالة جديدة:', err.message);
 }
-const DATABASE_URL = process.env.DATABASE_URL || '';
+const DATABASE_URL = (process.env.DATABASE_URL || '').trim();
+let dbStatus = DATABASE_URL ? 'configured' : 'not-configured';
 async function neonQuery(query, params = []) {
   const host = new URL(DATABASE_URL).hostname;
   const apiHost = 'api.' + host.split('.').slice(1).join('.');
@@ -243,7 +244,7 @@ async function neonQuery(query, params = []) {
     headers: { 'Content-Type': 'application/json', 'Neon-Connection-String': DATABASE_URL },
     body: JSON.stringify({ query, params }),
   });
-  if (!res.ok) throw new Error(`Neon ${res.status}`);
+  if (!res.ok) throw new Error(`Neon ${res.status}: ${(await res.text()).slice(0, 200)}`);
   return res.json();
 }
 let remoteSaveTimer = null;
@@ -252,7 +253,7 @@ function saveRemoteState() {
   clearTimeout(remoteSaveTimer);
   remoteSaveTimer = setTimeout(() => {
     neonQuery('INSERT INTO shati_state (id, data) VALUES (1, $1::jsonb) ON CONFLICT (id) DO UPDATE SET data = EXCLUDED.data',
-      [JSON.stringify(state)]).catch((err) => console.error('تعذّر الحفظ بقاعدة البيانات:', err.message));
+      [JSON.stringify(state)]).then(() => { dbStatus = 'saved'; }).catch((err) => { dbStatus = 'save-error: ' + err.message; console.error('تعذّر الحفظ بقاعدة البيانات:', err.message); });
   }, 1000);
 }
 async function loadRemoteState() {
@@ -280,6 +281,7 @@ async function loadRemoteState() {
       state.rooms[room.id] = room;
     }
   }
+  dbStatus = 'loaded';
   console.log('حُمّلت البيانات الدائمة من قاعدة البيانات.');
 }
 let saveTimer = null;
@@ -775,7 +777,7 @@ const server = http.createServer(async (req, res) => {
       return sendJson(res, 200, {
         ok: true, rooms: Object.keys(state.rooms).length,
         users: Object.keys(state.users).length, ownerConfigured: Boolean(OWNER_PASSWORD),
-        sfuConfigured: sfuConfigured(), mediaMode: mediaMode(),
+        sfuConfigured: sfuConfigured(), mediaMode: mediaMode(), dbStatus,
       });
     }
     if (url.pathname === '/api/me') {
@@ -2498,7 +2500,7 @@ function handleMessage(conn, msg) {
   }
 }
 
-loadRemoteState().catch((err) => console.error('تعذّر تحميل قاعدة البيانات:', err.message)).finally(() => {
+loadRemoteState().catch((err) => { dbStatus = 'load-error: ' + err.message; console.error('تعذّر تحميل قاعدة البيانات:', err.message); }).finally(() => {
 server.listen(PORT, HOST, () => {
   const addr = server.address();
   console.log(`شاتي يعمل على http://${HOST}:${addr.port}`);
