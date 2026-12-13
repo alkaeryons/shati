@@ -2045,13 +2045,13 @@ document.getElementById('recordBtn').addEventListener('click', async (e) => {
     recorder = new MediaRecorder(stream, { audioBitsPerSecond: 24000, ...(mime ? { mimeType: mime } : {}) }); recChunks = [];
     recorder.ondataavailable = (ev) => { if (ev.data.size) recChunks.push(ev.data); };
     recorder.onstop = () => {
-      stream.getTracks().forEach((t) => t.stop()); btn.textContent = '🎤';
+      stream.getTracks().forEach((t) => t.stop()); btn.textContent = '🎤'; btn.style.background = '';
       const blob = new Blob(recChunks, { type: (recorder.mimeType || 'audio/mp4').split(';')[0] });
       const reader = new FileReader();
       reader.onload = () => send({ type: 'chat', channelId: activeChannelId, text: '🎤 تسجيل صوتي', audio: reader.result });
       reader.readAsDataURL(blob);
     };
-    recorder.start(); btn.textContent = '⏹️';
+    recorder.start(); btn.textContent = '⏹️'; btn.style.background = '#dc2626';
     setTimeout(() => { if (recorder && recorder.state === 'recording') recorder.stop(); }, 30000);
   } catch (err) { alert('ما اشتغل التسجيل: اسمح للمايك من إعدادات سفاري، وافتح الشات من سفاري مباشرة مو من داخل تطبيق ثاني.'); }
 });
