@@ -1063,6 +1063,7 @@ class WsConnection {
 
 const connections = new Set();
 const randomCallQueue = [];
+const randomVoiceQueue = [];
 const pendingNearbyCalls = new Map();
 const NEARBY_CALL_COST = 20;
 server.on('upgrade', (req, socket) => {
@@ -1285,7 +1286,7 @@ function leaveCurrentRoom(conn, notify = true) {
   return room;
 }
 function handleDisconnect(conn) {
-  const qi = randomCallQueue.indexOf(conn); if (qi >= 0) randomCallQueue.splice(qi, 1);
+  for (const q of [randomCallQueue, randomVoiceQueue]) { const qi = q.indexOf(conn); if (qi >= 0) q.splice(qi, 1); }
   const room = conn.roomId ? state.rooms[conn.roomId] : null;
   connections.delete(conn);
   if (room) broadcastRoom(room); else broadcastPresence();
@@ -1603,16 +1604,17 @@ function handleMessage(conn, msg) {
       return;
     }
     case 'randomCall': {
-      const qi = randomCallQueue.indexOf(conn);
-      if (qi >= 0) { randomCallQueue.splice(qi, 1); conn.send({ type: 'randomWaiting', waiting: false }); return; }
-      const partner = randomCallQueue.find((c) => c !== conn && lower(c.account.username) !== lower(conn.account.username));
+      const queue = msg.mode === 'voice' ? randomVoiceQueue : randomCallQueue;
+      const qi = queue.indexOf(conn);
+      if (qi >= 0) { queue.splice(qi, 1); conn.send({ type: 'randomWaiting', waiting: false, mode: msg.mode || 'video' }); return; }
+      const partner = queue.find((c) => c !== conn && lower(c.account.username) !== lower(conn.account.username));
       if (!partner) {
-        randomCallQueue.push(conn);
-        conn.send({ type: 'randomWaiting', waiting: true });
+        queue.push(conn);
+        conn.send({ type: 'randomWaiting', waiting: true, mode: msg.mode || 'video' });
         return;
       }
-      randomCallQueue.splice(randomCallQueue.indexOf(partner), 1);
-      const room = makeRoom({ name: '📹 مكالمة عشوائية', ownerUsername: OWNER_USERNAME, topic: 'مكالمة فيديو عشوائية بين شخصين', capacity: 2 });
+      queue.splice(queue.indexOf(partner), 1);
+      const room = makeRoom({ name: msg.mode === 'voice' ? '🎙️ مكالمة صوت عشوائية' : '📹 مكالمة عشوائية', ownerUsername: OWNER_USERNAME, topic: msg.mode === 'voice' ? 'مكالمة صوت عشوائية بين شخصين' : 'مكالمة فيديو عشوائية بين شخصين', capacity: 2 });
       room.expiresAt = Date.now() + 60 * 60 * 1000;
       room.privateEnabled = true;
       room.mods[lower(partner.account.username)] = partner.account.username;
@@ -1621,7 +1623,7 @@ function handleMessage(conn, msg) {
       saveState(); broadcastPresence();
       for (const c of [partner, conn]) {
         joinRoom(c, room);
-        c.send({ type: 'randomMatched', roomId: room.id, voiceRoomId: room.voiceRooms[0].id });
+        c.send({ type: 'randomMatched', roomId: room.id, voiceRoomId: room.voiceRooms[0].id, mode: msg.mode || 'video' });
       }
       return;
     }

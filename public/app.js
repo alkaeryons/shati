@@ -189,17 +189,17 @@ function handleServerMessage(msg) {
       alert(msg.message);
       break;
     case 'randomWaiting': {
-      const btn = document.getElementById('randomCallBtn');
-      if (btn) btn.textContent = msg.waiting ? '⏳ بانتظار شخص… اضغط للإلغاء' : '📹 مكالمة فيديو عشوائية';
+      const btn = document.getElementById(msg.mode === 'voice' ? 'randomVoiceBtn' : 'randomCallBtn');
+      if (btn) btn.textContent = msg.waiting ? '⏳ بانتظار شخص… اضغط للإلغاء' : (msg.mode === 'voice' ? '🎙️ مكالمة صوت عشوائية' : '📹 مكالمة فيديو عشوائية');
       break;
     }
     case 'randomMatched': {
-      const btn = document.getElementById('randomCallBtn');
-      if (btn) btn.textContent = '📹 مكالمة فيديو عشوائية';
+      const btn = document.getElementById(msg.mode === 'voice' ? 'randomVoiceBtn' : 'randomCallBtn');
+      if (btn) btn.textContent = msg.mode === 'voice' ? '🎙️ مكالمة صوت عشوائية' : '📹 مكالمة فيديو عشوائية';
       setTimeout(async () => {
         await joinVoice(msg.voiceRoomId, 'المجلس الصوتي');
         await setMic(true);
-        await setCam(true);
+        if (msg.mode !== 'voice') await setCam(true);
       }, 400);
       break;
     }
@@ -1692,7 +1692,7 @@ els.requestMic3.addEventListener('click', () => els.requestMic.click());
 updateMediaButtons();
 
 if ('serviceWorker' in navigator) {
-  navigator.serviceWorker.register('/sw.js?v=27').catch(() => { /* اختياري */ });
+  navigator.serviceWorker.register('/sw.js?v=28').catch(() => { /* اختياري */ });
 }
 boot();
 
@@ -1712,7 +1712,8 @@ document.getElementById('randomRoomBtn').addEventListener('click', () => {
   const pick = open[Math.floor(Math.random() * open.length)];
   send({ type: 'joinRoom', roomId: pick.id });
 });
-document.getElementById('randomCallBtn').addEventListener('click', () => send({ type: 'randomCall' }));
+document.getElementById('randomCallBtn').addEventListener('click', () => send({ type: 'randomCall', mode: 'video' }));
+document.getElementById('randomVoiceBtn').addEventListener('click', () => send({ type: 'randomCall', mode: 'voice' }));
 document.querySelectorAll('#emojiBar button').forEach((btn) => {
   btn.addEventListener('click', () => {
     if (!room || !activeChannelId) return alert('ادخل غرفة أولًا.');
