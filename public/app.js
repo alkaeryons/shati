@@ -1882,13 +1882,13 @@ document.querySelectorAll('#emojiBar button').forEach((btn) => {
 document.getElementById('liveBtn').addEventListener('click', async () => {
   const btn = document.getElementById('liveBtn');
   if (room && room.live && self && room.live.hostUsername && self.username && room.live.hostUsername.toLowerCase() === self.username.toLowerCase()) {
-    send({ type: 'liveStop' }); await setCam(false); btn.textContent = '🔴 لايف'; return;
+    send({ type: 'liveStop' }); await setCam(false); btn.textContent = 'لايف'; return;
   }
   if (!room) return alert('ادخل غرفة أولًا.');
   if (!activeVoiceId && room.voiceRooms && room.voiceRooms[0]) await joinVoice(room.voiceRooms[0].id, room.voiceRooms[0].name);
   await setCam(true);
   send({ type: 'liveStart' });
-  send({ type: 'chat', channelId: activeChannelId, text: '🔴 بدأت بثًا مباشرًا! ادخلوا الغرفة الصوتية للمشاهدة وابعثوا ❤️' });
+  send({ type: 'chat', channelId: activeChannelId, text: 'بدأت بثًا مباشرًا! ادخلوا الغرفة الصوتية للمشاهدة وابعثوا ❤️' });
   btn.textContent = '⏹️ إنهاء اللايف';
 });
 setInterval(() => {
@@ -1896,7 +1896,7 @@ setInterval(() => {
   if (!btn || !room) return;
   if (room.live) {
     const mine = self && room.live.hostId === (self && self.connId);
-    btn.textContent = mine ? `⏹️ إنهاء اللايف ❤️${room.live.hearts||0}` : `🔴 لايف: ${room.live.hostName} ❤️${room.live.hearts||0}`;
+    btn.textContent = mine ? `⏹️ إنهاء اللايف ❤️${room.live.hearts||0}` : `لايف: ${room.live.hostName} ❤️${room.live.hearts||0}`;
     btn.onclick = mine ? null : () => send({ type: 'liveHeart' });
   }
 }, 1500);
@@ -1924,7 +1924,7 @@ function renderLivePanel() {
   const remain = battle ? Math.max(0, Math.round((battle.endsAt - Date.now()) / 1000)) : 0;
   panel.innerHTML = '';
   const head = document.createElement('div');
-  head.textContent = `🔴 لايف ${room.live.hostName} · 👁️ ${viewers.length} مشاهد · ❤️ ${room.live.hearts || 0}` + (guests ? ` · 🎙️ ضيوف: ${guests}` : '');
+  head.textContent = `لايف ${room.live.hostName} · 👁️ ${viewers.length} مشاهد · ❤️ ${room.live.hearts || 0}` + (guests ? ` · 🎙️ ضيوف: ${guests}` : '');
   panel.appendChild(head);
   if (battle) {
     const b = document.createElement('div');
@@ -1971,14 +1971,14 @@ function renderHomeMenu() {
   box.innerHTML = '';
   const liveRooms = rooms.filter((r) => r.live);
   const title = document.createElement('h3');
-  title.textContent = liveRooms.length ? '🔴 لايف الآن' : '⭐ الغرف';
+  title.textContent = liveRooms.length ? 'لايف الآن' : '⭐ الغرف';
   box.appendChild(title);
   const list = liveRooms.length ? liveRooms : rooms.slice(0, 9);
   for (const r of list) {
     const btn = document.createElement('button');
     btn.type = 'button'; btn.className = 'primary';
     btn.style.cssText = 'width:100%;min-height:56px;margin:6px 0;font-size:18px';
-    btn.textContent = `${r.live ? '🔴' : '🎙️'} ${r.name} · 👥 ${r.memberCount || 0}${r.live ? ' · لايف ' + (r.live.hostName || '') + ' ❤️' + (r.live.hearts || 0) : ''}`;
+    btn.textContent = `${r.live ? '📺' : '🎙️'} ${r.name} · 👥 ${r.memberCount || 0}${r.live ? ' · لايف ' + (r.live.hostName || '') + ' ❤️' + (r.live.hearts || 0) : ''}`;
     btn.addEventListener('click', () => joinRoomPrompt(r));
     box.appendChild(btn);
   }
