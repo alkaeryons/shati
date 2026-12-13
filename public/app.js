@@ -1964,3 +1964,36 @@ setInterval(() => {
   const has = Boolean(room);
   for (const id of ['voiceBar','emojiBar','sendForm']) { const el=document.getElementById(id); if (el) el.style.display = has ? '' : 'none'; }
 }, 800);
+
+function renderHomeMenu() {
+  const box = document.getElementById('homeMenu');
+  if (!box) return;
+  box.innerHTML = '';
+  const liveRooms = rooms.filter((r) => r.live);
+  const title = document.createElement('h3');
+  title.textContent = liveRooms.length ? '🔴 لايف الآن' : '⭐ الغرف';
+  box.appendChild(title);
+  const list = liveRooms.length ? liveRooms : rooms.slice(0, 9);
+  for (const r of list) {
+    const btn = document.createElement('button');
+    btn.type = 'button'; btn.className = 'primary';
+    btn.style.cssText = 'width:100%;min-height:56px;margin:6px 0;font-size:18px';
+    btn.textContent = `${r.live ? '🔴' : '🎙️'} ${r.name} · 👥 ${r.memberCount || 0}${r.live ? ' · لايف ' + r.live.hostName + ' ❤️' + (r.live.hearts || 0) : ''}`;
+    btn.addEventListener('click', () => joinRoomPrompt(r));
+    box.appendChild(btn);
+  }
+  const actions = [
+    ['🎲 غرفة عشوائية', () => document.getElementById('randomRoomBtn').click()],
+    ['📹 مكالمة فيديو عشوائية', () => send({ type: 'randomCall', mode: 'video' })],
+    ['🎙️ مكالمة صوت عشوائية', () => send({ type: 'randomCall', mode: 'voice' })],
+    ['📰 المنشورات والقصص', () => document.querySelector('[data-tab="posts"]').click()],
+    ['👤 ملفي والعملات', () => document.querySelector('[data-tab="me"]').click()],
+  ];
+  const t2 = document.createElement('h3'); t2.textContent = '⚡ دخول سريع'; box.appendChild(t2);
+  for (const [label, fn] of actions) {
+    const btn = document.createElement('button');
+    btn.type = 'button'; btn.style.cssText = 'width:100%;min-height:52px;margin:6px 0;font-size:17px';
+    btn.textContent = label; btn.addEventListener('click', fn); box.appendChild(btn);
+  }
+}
+setInterval(renderHomeMenu, 3000);

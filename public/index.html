@@ -11,7 +11,7 @@
   <meta name="apple-mobile-web-app-capable" content="yes">
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
   <meta name="apple-mobile-web-app-title" content="شاتي">
-  <link rel="stylesheet" href="/styles.css?v=38">
+  <link rel="stylesheet" href="/styles.css?v=39">
 </head>
 <body>
   <main id="auth" class="landing">
@@ -51,12 +51,17 @@
       </header>
 
       <nav id="tabBar" class="tab-bar">
-        <button data-tab="rooms" class="active">🎙️ الغرف</button>
+        <button data-tab="home" class="active">🏠 الرئيسية</button>
+        <button data-tab="rooms">🎙️ الغرف</button>
         <button data-tab="posts">📰 المنشورات</button>
         <button data-tab="me">👤 ملفي</button>
         <button data-tab="owner" id="ownerTabBtn" hidden>👑 المالك</button>
       </nav>
-      <div data-tab-panel="rooms">
+      <div data-tab-panel="home">
+      <div class="welcome-hero"><div style="font-size:56px">🎙️</div><h2>شاتي</h2><p>القائمة الرسمية — غرف صوتية عربية، لايف وتحديات وهدايا</p></div>
+      <div id="homeMenu"></div>
+      </div>
+      <div data-tab-panel="rooms" hidden>
       <h3>لوبي الغرف الصوتية</h3>
       <input id="roomSearchInput" maxlength="60" placeholder="ابحث عن غرفة…">
       <div id="categoryFilters" class="row wrap category-filters"></div>
@@ -304,6 +309,6 @@
   </main>
 
   <!-- مكتبة LiveKit مضمّنة محليًا وتُحمّل عند الحاجة في وضع SFU فقط -->
-  <script src="/app.js?v=38"></script>
+  <script src="/app.js?v=39"></script>
 </body>
 </html>
