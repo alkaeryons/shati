@@ -1778,7 +1778,7 @@ async function setCam(on) {
           } catch { stream = await navigator.mediaDevices.getUserMedia({ video: true }); }
           localStream.addTrack(stream.getVideoTracks()[0]);
         }
-        addLocalMeshTile();
+        els.videoSection.hidden = false; addLocalMeshTile();
       } else {
         for (const track of localStream.getVideoTracks()) { track.stop(); localStream.removeTrack(track); }
         removeTile('local');
@@ -1787,7 +1787,7 @@ async function setCam(on) {
       for (const peer of meshPeers.values()) applyLocalTracks(peer);
     } catch (err) {
       camOn = false;
-      showError(els.mediaError, on ? `تعذّر تشغيل الكاميرا: ${err.message}` : '');
+      showError(els.mediaError, on ? `تعذّر تشغيل الكاميرا: ${err.message}` : ''); if (on) alert('تعذّر تشغيل الكاميرا. اسمح للكاميرا من إعدادات المتصفح ثم جرّب مجددًا.');
     }
   } else {
     if (!lkRoom) { showError(els.mediaError, 'ادخل غرفة صوتية أولًا.'); return; }
@@ -1797,7 +1797,7 @@ async function setCam(on) {
       if (!on) removeTile('local');
     } catch (err) {
       camOn = false;
-      showError(els.mediaError, on ? `تعذّر تشغيل الكاميرا: ${err.message}` : '');
+      showError(els.mediaError, on ? `تعذّر تشغيل الكاميرا: ${err.message}` : ''); if (on) alert('تعذّر تشغيل الكاميرا. اسمح للكاميرا من إعدادات المتصفح ثم جرّب مجددًا.');
     }
   }
   updateMediaButtons();
