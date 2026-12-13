@@ -2248,7 +2248,7 @@ document.getElementById('recordBtn').addEventListener('click', async (e) => {
     const ov = document.createElement('div');
     ov.style.cssText = 'position:fixed;inset:0;background:#0b1226;z-index:98;overflow-y:auto;padding:60px 14px 90px;color:#fff';
     const close = document.createElement('button'); close.textContent = '⬅️ رجوع';
-    close.style.cssText = 'position:fixed;top:44px;left:14px;right:14px;z-index:999;min-height:56px;font-size:1.2rem;background:#7c3aed;color:#fff;border-radius:16px';
+    close.style.cssText = 'position:fixed;bottom:20px;left:14px;right:14px;z-index:999;min-height:56px;font-size:1.2rem;background:#7c3aed;color:#fff;border-radius:16px';
     close.addEventListener('click', () => ov.remove()); ov.appendChild(close);
     ov.insertAdjacentHTML('beforeend','<h2>📻 راديو وأغاني يوتيوب</h2>');
     const input = document.createElement('input'); input.placeholder = 'الصق رابط أغنية يوتيوب هنا'; input.style.width = '100%';
