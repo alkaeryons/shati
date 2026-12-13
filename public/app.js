@@ -460,7 +460,7 @@ function renderRoom() {
   els.roomTopic.textContent = [room.topic, CATEGORY_LABEL[room.category],
     room.premium ? '💎 غرفة مميزة' : '', room.promoted ? '📣 مروّجة' : '',
     room.vipOnly ? '👑 VIP فقط' : '', room.safeMode ? '🛡️ وضع آمن' : '',
-    `الحاضرون ${room.users.length}/${room.capacity}`].filter(Boolean).join(' · ');
+    `الحاضرون ${room.users.length}/${room.capacity}`, room.expiresAt ? `تنتهي ${new Date(room.expiresAt).toLocaleDateString('ar')}` : 'غرفة دائمة'].filter(Boolean).join(' · ');
   els.safeMode.textContent = room.safeMode ? 'إيقاف الوضع الآمن' : 'الوضع الآمن';
   renderStageBox();
   els.feature.hidden = !isOwner();
@@ -1657,7 +1657,7 @@ els.requestMic3.addEventListener('click', () => els.requestMic.click());
 updateMediaButtons();
 
 if ('serviceWorker' in navigator) {
-  navigator.serviceWorker.register('/sw.js?v=20').catch(() => { /* اختياري */ });
+  navigator.serviceWorker.register('/sw.js?v=21').catch(() => { /* اختياري */ });
 }
 boot();
 

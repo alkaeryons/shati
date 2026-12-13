@@ -77,13 +77,14 @@ const cleanCapacity = (v, fallback = 200) => {
   return Number.isFinite(n) ? Math.min(1000, Math.max(2, n)) : fallback;
 };
 function makeRoom({ name, ownerUsername, category = 'general', topic = '', capacity = 200,
-  featured = false, passwordHash = null, premiumUntil = 0, promotedUntil = 0, vipOnly = false }) {
+  featured = false, passwordHash = null, premiumUntil = 0, promotedUntil = 0, vipOnly = false, permanent = false }) {
   return {
     id: newId(), name, ownerUsername, createdAt: Date.now(),
     category: cleanCategory(category), topic: String(topic || '').slice(0, 160),
     capacity: cleanCapacity(capacity), featured: Boolean(featured), passwordHash,
     premiumUntil: Number(premiumUntil) || 0, promotedUntil: Number(promotedUntil) || 0,
-    vipOnly: Boolean(vipOnly), safeMode: false, privateEnabled: false, events: [], poll: null, quiz: null,
+    vipOnly: Boolean(vipOnly), safeMode: false, privateEnabled: false,
+    expiresAt: permanent ? 0 : Date.now() + 30 * 24 * 60 * 60 * 1000, events: [], poll: null, quiz: null,
     nowPlaying: null, quizScores: {},
     stats: { joins: 0, messages: 0, peak: 0, visitors: {}, gifts: 0, tipsCoins: 0 },
     locked: false, pinned: null, mods: {}, bans: {},
@@ -147,7 +148,7 @@ function normalizeCommerce(input) {
 function defaultState() {
   const rooms = {};
   for (const seed of SEED_ROOMS) {
-    const room = makeRoom({ ...seed, ownerUsername: OWNER_USERNAME });
+    const room = makeRoom({ ...seed, ownerUsername: OWNER_USERNAME, permanent: true });
     rooms[room.id] = room;
   }
   return {
@@ -170,6 +171,10 @@ function normalizeRoom(room) {
   room.featured = Boolean(room.featured);
   room.premiumUntil = Number(room.premiumUntil) || 0;
   room.promotedUntil = Number(room.promotedUntil) || 0;
+  if (!('expiresAt' in room)) {
+    const isSeed = SEED_ROOMS.some((seed) => lowerEarly(seed.name) === lowerEarly(room.name));
+    room.expiresAt = isSeed ? 0 : (Number(room.createdAt) || Date.now()) + 30 * 24 * 60 * 60 * 1000;
+  }
   room.vipOnly = Boolean(room.vipOnly);
   room.safeMode = Boolean(room.safeMode);
   if (!Array.isArray(room.events)) room.events = [];
@@ -217,7 +222,7 @@ try {
       const names = new Set(Object.values(state.rooms).map((r) => lowerEarly(r.name)));
       for (const seed of SEED_ROOMS) {
         if (!names.has(lowerEarly(seed.name))) {
-          const room = makeRoom({ ...seed, ownerUsername: OWNER_USERNAME });
+          const room = makeRoom({ ...seed, ownerUsername: OWNER_USERNAME, permanent: true });
           state.rooms[room.id] = room;
         }
       }
@@ -478,6 +483,11 @@ function refreshExpiries() {
     if (!Number.isFinite(user.coins)) user.coins = 0;
   }
   for (const room of Object.values(state.rooms)) {
+    if (room.expiresAt && room.expiresAt <= now) {
+      delete state.rooms[room.id];
+      changed = true;
+      continue;
+    }
     if (room.premiumUntil && room.premiumUntil <= now) {
       room.premiumUntil = 0;
       if (!room.promotedUntil || room.promotedUntil <= now) room.featured = false;
@@ -560,6 +570,7 @@ function activateOrder(order, actor, provider) {
     }
     if (!room) throw new Error('الغرفة غير موجودة.');
     room.premiumUntil = Math.max(now, room.premiumUntil || 0) + daysMs;
+    room.expiresAt = Math.max(room.expiresAt || 0, room.premiumUntil);
     room.featured = true;
     room.capacity = Math.max(room.capacity, cleanCapacity(plan.capacity || 500));
     result = { roomId: room.id, premiumUntil: room.premiumUntil, capacity: room.capacity };
@@ -1133,7 +1144,7 @@ function roomSummary(room) {
   return {
     id: room.id, name: room.name, ownerUsername: room.ownerUsername, locked: room.locked,
     category: room.category, topic: room.topic, featured: room.featured,
-    premium: room.premiumUntil > Date.now(), premiumUntil: room.premiumUntil || 0,
+    premium: room.premiumUntil > Date.now(), premiumUntil: room.premiumUntil || 0, expiresAt: room.expiresAt || 0,
     promoted: room.promotedUntil > Date.now(), promotedUntil: room.promotedUntil || 0,
     vipOnly: Boolean(room.vipOnly),
     hasPassword: Boolean(room.passwordHash), capacity: room.capacity,
@@ -1156,7 +1167,7 @@ function roomSnapshot(conn, room) {
   const snap = {
     id: room.id, name: room.name, ownerUsername: room.ownerUsername, locked: room.locked,
     category: room.category, topic: room.topic, featured: room.featured,
-    premium: room.premiumUntil > Date.now(), premiumUntil: room.premiumUntil || 0,
+    premium: room.premiumUntil > Date.now(), premiumUntil: room.premiumUntil || 0, expiresAt: room.expiresAt || 0,
     promoted: room.promotedUntil > Date.now(), promotedUntil: room.promotedUntil || 0,
     vipOnly: Boolean(room.vipOnly),
     hasPassword: Boolean(room.passwordHash), capacity: room.capacity,
