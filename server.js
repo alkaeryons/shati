@@ -744,11 +744,12 @@ function defaultCommunity() {
   return {
     communities: communitySeeds().map((c) => ({
       ...c, owner: OWNER_USERNAME, members: [lowerEarly(OWNER_USERNAME)],
-      createdAt: Date.now(), seed: true,
+      mods: [], wiki: '', createdAt: Date.now(), seed: true,
     })),
     posts: [],   // {id, commId, author, title, body, image, likes:[lower], comments:[], pinned, at}
     chats: {},   // commId -> [{id, author, text, at}]
     follows: {}, // targetLower -> [followerLower]
+    polls: [],   // {id, commId, author, question, options:[{text, votes:[lower]}], at}
   };
 }
 function normalizeCommunity(input) {
@@ -764,6 +765,8 @@ function normalizeCommunity(input) {
     c.owner = cleanText(c.owner, 24) || OWNER_USERNAME;
     c.members = Array.isArray(c.members) ? [...new Set(c.members.map((m) => lowerEarly(m)).filter(Boolean))].slice(0, 5000) : [];
     if (!c.members.includes(lowerEarly(c.owner))) c.members.push(lowerEarly(c.owner));
+    c.mods = Array.isArray(c.mods) ? [...new Set(c.mods.map((m) => lowerEarly(m)).filter((m) => m && c.members.includes(m)))].slice(0, 50) : [];
+    c.wiki = cleanText(c.wiki, 4000);
     c.createdAt = Number(c.createdAt) || Date.now();
   }
   const ids = new Set(communities.map((c) => c.id));
@@ -787,13 +790,30 @@ function normalizeCommunity(input) {
       if (Array.isArray(v)) follows[lowerEarly(k)] = [...new Set(v.map((m) => lowerEarly(m)).filter(Boolean))].slice(0, 5000);
     }
   }
-  return { communities, posts, chats, follows };
+  const polls = Array.isArray(input.polls)
+    ? input.polls.filter((p) => p && p.id && ids.has(p.commId) && Array.isArray(p.options)).slice(-200) : [];
+  for (const p of polls) {
+    p.question = cleanText(p.question, 200);
+    p.options = p.options.slice(0, 6).map((o) => ({
+      text: cleanText(o && o.text, 80),
+      votes: Array.isArray(o && o.votes) ? [...new Set(o.votes.map((m) => lowerEarly(m)).filter(Boolean))] : [],
+    })).filter((o) => o.text);
+  }
+  return { communities, posts, chats, follows, polls: polls.filter((p) => p.question && p.options.length >= 2) };
 }
 function ensureCommunity() {
   if (!state.community || !Array.isArray(state.community.communities)) {
     state.community = normalizeCommunity(state.community);
   }
-  return state.community;
+  const comm = state.community;
+  if (!Array.isArray(comm.polls)) comm.polls = [];
+  if (!comm.chats || typeof comm.chats !== 'object') comm.chats = {};
+  if (!comm.follows || typeof comm.follows !== 'object') comm.follows = {};
+  for (const c of comm.communities) {
+    if (!Array.isArray(c.mods)) c.mods = [];
+    if (typeof c.wiki !== 'string') c.wiki = '';
+  }
+  return comm;
 }
 const commRate = new Map();
 function commRateLimited(username, kind, max, windowMs) {
@@ -806,13 +826,44 @@ function commRateLimited(username, kind, max, windowMs) {
 }
 function commPublic(c, meLower) {
   const comm = ensureCommunity();
+  const chatList = comm.chats[c.id] || [];
+  const last = chatList[chatList.length - 1] || null;
   return {
     id: c.id, icon: c.icon, name: c.name, desc: c.desc, color: c.color,
     owner: c.owner, createdAt: c.createdAt, seed: Boolean(c.seed),
     memberCount: c.members.length,
     members: c.members.slice(-50),
+    mods: (c.mods || []).map((m) => commMemberPublic(c, m).username),
+    wiki: c.wiki || '',
     joined: meLower ? c.members.includes(meLower) : false,
+    isLeader: meLower ? lower(c.owner) === meLower : false,
+    isMod: meLower ? (c.mods || []).includes(meLower) : false,
     postsCount: comm.posts.filter((p) => p.commId === c.id).length,
+    pollsCount: comm.polls.filter((p) => p.commId === c.id).length,
+    lastChat: last ? { author: last.author, text: last.text, at: last.at } : null,
+  };
+}
+function commPollPublic(p, meLower) {
+  const total = p.options.reduce((n, o) => n + o.votes.length, 0);
+  return {
+    id: p.id, commId: p.commId, author: p.author, question: p.question, at: p.at,
+    total, options: p.options.map((o) => ({
+      text: o.text, votes: o.votes.length,
+      pct: total ? Math.round((o.votes.length / total) * 100) : 0,
+      votedByMe: meLower ? o.votes.includes(meLower) : false,
+    })),
+  };
+}
+function commMemberPublic(c, memberLower) {
+  const isOwner = memberLower === lower(OWNER_USERNAME);
+  const account = state.users[memberLower];
+  const name = isOwner ? OWNER_USERNAME : (account ? account.username : memberLower);
+  const prof = isOwner ? null : publicProfile(name);
+  return {
+    username: name, isOwner,
+    isLeader: lower(c.owner) === memberLower,
+    isMod: (c.mods || []).includes(memberLower),
+    level: isOwner ? 50 : (prof ? prof.level : 1),
   };
 }
 function commPostPublic(p, meLower) {
@@ -862,12 +913,24 @@ async function handleCommunityApi(req, res, url) {
       me: me ? { username: me.username, role: me.role, isOwner } : null,
       communities: comm.communities.map((c) => commPublic(c, meLower)),
       posts: posts.slice(0, 100).map((p) => commPostPublic(p, meLower)),
+      polls: comm.polls.filter((p) => !commId || p.commId === commId)
+        .sort((a, b) => b.at - a.at).slice(0, 50)
+        .map((p) => commPollPublic(p, meLower)),
     });
   }
   if (url.pathname === '/api/community/chat' && req.method === 'GET') {
     const c = findComm(url.searchParams.get('comm'));
     if (!c) return sendJson(res, 404, { error: 'المجتمع غير موجود.' });
     return sendJson(res, 200, { ok: true, messages: (comm.chats[c.id] || []).slice(-100) });
+  }
+  if (url.pathname === '/api/community/members' && req.method === 'GET') {
+    const c = findComm(url.searchParams.get('comm'));
+    if (!c) return sendJson(res, 404, { error: 'المجتمع غير موجود.' });
+    const members = c.members.slice(0, 200).map((m) => commMemberPublic(c, m))
+      .sort((a, b) => (Number(b.isOwner) - Number(a.isOwner)) ||
+        (Number(b.isLeader) - Number(a.isLeader)) ||
+        (Number(b.isMod) - Number(a.isMod)) || (b.level - a.level));
+    return sendJson(res, 200, { ok: true, members });
   }
   if (url.pathname === '/api/community/profile' && req.method === 'GET') {
     const target = url.searchParams.get('u') || (me ? me.username : '');
@@ -913,7 +976,8 @@ async function handleCommunityApi(req, res, url) {
       icon: icons.includes(body.icon) ? body.icon : '🌟',
       name, desc: cleanText(body.desc, 200),
       color: colors[comm.communities.length % colors.length],
-      owner: me.username, members: [meLower], createdAt: Date.now(), seed: false,
+      owner: me.username, members: [meLower], mods: [], wiki: '',
+      createdAt: Date.now(), seed: false,
     };
     if (!c.members.includes(lower(OWNER_USERNAME))) c.members.push(lower(OWNER_USERNAME));
     comm.communities.push(c);
@@ -927,6 +991,7 @@ async function handleCommunityApi(req, res, url) {
     if (c.seed && !isOwner) return sendJson(res, 403, { error: 'المجتمعات الأساسية يحذفها المالك بس.' });
     comm.communities = comm.communities.filter((x) => x.id !== c.id);
     comm.posts = comm.posts.filter((p) => p.commId !== c.id);
+    comm.polls = comm.polls.filter((p) => p.commId !== c.id);
     delete comm.chats[c.id];
     saveState();
     return sendJson(res, 200, { ok: true });
@@ -1021,6 +1086,71 @@ async function handleCommunityApi(req, res, url) {
     if (comm.chats[c.id].length > 200) comm.chats[c.id] = comm.chats[c.id].slice(-200);
     saveState();
     return sendJson(res, 201, { ok: true, message: msg });
+  }
+  if (url.pathname === '/api/community/mod') {
+    const c = findComm(body.id);
+    if (!c) return sendJson(res, 404, { error: 'المجتمع غير موجود.' });
+    if (!isOwner && lower(c.owner) !== meLower) {
+      return sendJson(res, 403, { error: 'تعيين المشرفين لقائد المجتمع أو المالك بس.' });
+    }
+    const target = lower(cleanText(body.username, 24));
+    if (!target || !c.members.includes(target)) {
+      return sendJson(res, 400, { error: 'المشرف لازم يكون عضو بالمجتمع.' });
+    }
+    if (target === lower(c.owner) || target === lower(OWNER_USERNAME)) {
+      return sendJson(res, 400, { error: 'القائد والمالك فوق المشرفين أصلًا.' });
+    }
+    if (!Array.isArray(c.mods)) c.mods = [];
+    if (c.mods.includes(target)) c.mods = c.mods.filter((m) => m !== target);
+    else c.mods.push(target);
+    saveState();
+    return sendJson(res, 200, { ok: true, community: commPublic(c, meLower) });
+  }
+  if (url.pathname === '/api/community/wiki') {
+    const c = findComm(body.id);
+    if (!c) return sendJson(res, 404, { error: 'المجتمع غير موجود.' });
+    if (!isOwner && lower(c.owner) !== meLower && !(c.mods || []).includes(meLower)) {
+      return sendJson(res, 403, { error: 'تعديل الويكي للقائد والمشرفين والمالك بس.' });
+    }
+    c.wiki = cleanText(body.text, 4000);
+    saveState();
+    return sendJson(res, 200, { ok: true, community: commPublic(c, meLower) });
+  }
+  if (url.pathname === '/api/community/poll') {
+    const c = findComm(body.commId);
+    if (!c) return sendJson(res, 404, { error: 'المجتمع غير موجود.' });
+    if (!isOwner && !c.members.includes(meLower)) {
+      return sendJson(res, 403, { error: 'انضم للمجتمع أولًا حتى تسوّي استطلاع.' });
+    }
+    const question = cleanText(body.question, 200);
+    const options = (Array.isArray(body.options) ? body.options : [])
+      .map((o) => cleanText(o, 80)).filter(Boolean).slice(0, 6);
+    if (!question || options.length < 2) {
+      return sendJson(res, 400, { error: 'اكتب سؤال وخيارين على الأقل.' });
+    }
+    if (commRateLimited(me.username, 'poll', 10, 10 * 60 * 1000)) {
+      return sendJson(res, 429, { error: 'استطلاعات كثيرة بسرعة، انتظر شوي.' });
+    }
+    const poll = {
+      id: newId(), commId: c.id, author: me.username, question,
+      options: options.map((text) => ({ text, votes: [] })), at: Date.now(),
+    };
+    comm.polls.push(poll);
+    if (comm.polls.length > 200) comm.polls = comm.polls.slice(-200);
+    saveState();
+    return sendJson(res, 201, { ok: true, poll: commPollPublic(poll, meLower) });
+  }
+  if (url.pathname === '/api/community/poll-vote') {
+    const poll = comm.polls.find((p) => p.id === String(body.pollId || ''));
+    if (!poll) return sendJson(res, 404, { error: 'الاستطلاع غير موجود.' });
+    const idx = Number(body.option);
+    if (!Number.isInteger(idx) || !poll.options[idx]) {
+      return sendJson(res, 400, { error: 'اختر خيار صحيح.' });
+    }
+    for (const o of poll.options) o.votes = o.votes.filter((m) => m !== meLower);
+    poll.options[idx].votes.push(meLower);
+    saveState();
+    return sendJson(res, 200, { ok: true, poll: commPollPublic(poll, meLower) });
   }
   if (url.pathname === '/api/community/follow') {
     const target = cleanText(body.username, 24);
@@ -1353,7 +1483,8 @@ const server = http.createServer(async (req, res) => {
     const ext = path.extname(filePath).toLowerCase();
     res.writeHead(200, {
       'Content-Type': MIME[ext] || 'application/octet-stream',
-      'Cache-Control': ext === '.html' ? 'no-cache' : 'public, max-age=3600',
+      'Cache-Control': (ext === '.html' || rel.startsWith('/videos.'))
+        ? 'no-cache' : 'public, max-age=3600',
     });
     fs.createReadStream(filePath).pipe(res);
   } catch (err) {

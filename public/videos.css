@@ -58,3 +58,30 @@ label{display:block;padding:8px 16px 0;font-weight:bold}
 .stats b{display:block;font-size:24px}
 .toast{position:fixed;bottom:105px;right:16px;left:16px;background:#f59e0b;color:#111;padding:14px;border-radius:14px;text-align:center;font-weight:bold;font-size:18px;z-index:30}
 .search{margin-top:14px}
+
+/* ألوان المجتمعات بكلاسات (CSP يمنع inline style) */
+.c0{background:#7c3aed}.c1{background:#db2777}.c2{background:#0891b2}
+.c3{background:#16a34a}.c4{background:#d97706}.c5{background:#2563eb}
+.card{touch-action:manipulation;-webkit-tap-highlight-color:transparent;box-shadow:0 4px 14px rgba(0,0,0,.35)}
+.card:active{transform:scale(.98)}
+.card .enter{display:inline-block;margin-top:8px;background:rgba(255,255,255,.25);border-radius:10px;padding:6px 14px;font-weight:bold}
+.chip{touch-action:manipulation}
+.bar button{min-width:56px;font-size:22px}
+.bar button span{font-size:14px}
+.tabs{flex-wrap:wrap}
+.tabs .btn{padding:9px 12px;font-size:16px}
+.mrow{display:flex;gap:10px;align-items:center;background:#1d2939;margin:10px 14px;border-radius:16px;padding:12px 14px;width:calc(100% - 28px);border:0;color:#fff;text-align:right;font-size:18px;cursor:pointer;touch-action:manipulation}
+.mrow .ava{font-size:34px}
+.mrow .grow{flex:1;min-width:0}
+.mrow .sub{color:#94a3b8;font-size:15px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.badge{background:#f59e0b;color:#111;border-radius:8px;padding:1px 8px;font-size:14px;font-weight:bold}
+.badge.mod{background:#38bdf8}
+.badge.lvl{background:#344054;color:#fff}
+.poll{background:#1d2939;margin:12px 14px;border-radius:18px;padding:16px}
+.poll h3{margin:0 0 4px;font-size:22px}
+.opt{display:block;width:100%;text-align:right;background:#0b1226;color:#fff;border:2px solid #344054;border-radius:13px;padding:12px;margin:8px 0;font-size:18px;cursor:pointer;position:relative;overflow:hidden;touch-action:manipulation}
+.opt .fill{position:absolute;top:0;bottom:0;right:0;background:rgba(124,58,237,.55);width:0}
+.opt .lbl{position:relative;display:flex;justify-content:space-between}
+.opt.mine{border-color:#f59e0b}
+.wiki{background:#1d2939;margin:12px 14px;border-radius:18px;padding:16px;white-space:pre-wrap;font-size:18px}
+.marginBtn{margin:12px 14px}
