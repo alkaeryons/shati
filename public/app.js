@@ -221,6 +221,9 @@ function handleServerMessage(msg) {
       showError(els.appError, msg.message);
       alert(msg.message);
       break;
+    case 'messageLikes':
+      document.querySelectorAll(`[data-like-for="${msg.messageId}"]`).forEach((b) => { b.textContent = b.textContent.includes('لايك') ? '❤️ لايك ' + msg.likes : '❤️ ' + msg.likes; });
+      break;
     case 'rooms':
       rooms = msg.rooms || []; window.__topUsers = msg.topUsers || window.__topUsers || [];
       if (msg.categories) categories = msg.categories;
@@ -728,7 +731,25 @@ function messageEl(message) {
   if (message.image) {
     const img = document.createElement('img');
     img.className = 'chat-image'; img.src = message.image; img.alt = 'صورة مرسلة'; img.loading = 'lazy';
-    img.addEventListener('click', () => window.open(message.image, '_blank'));
+    img.addEventListener('click', () => {
+      const ov = document.createElement('div');
+      ov.style.cssText = 'position:fixed;inset:0;background:rgba(0,0,0,.92);z-index:99;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:14px';
+      const big = document.createElement('img'); big.src = message.image; big.style.cssText = 'max-width:96vw;max-height:80vh;border-radius:14px';
+      const row = document.createElement('div'); row.style.cssText = 'display:flex;gap:12px';
+      const like = document.createElement('button'); like.textContent = '❤️ لايك ' + ((message.likes || []).length || '');
+      like.addEventListener('click', (e) => { e.stopPropagation(); send({ type: 'messageLike', messageId: message.id }); });
+      like.dataset.likeFor = message.id;
+      const close = document.createElement('button'); close.textContent = '✕ إغلاق';
+      close.addEventListener('click', () => ov.remove());
+      row.append(like, close); ov.append(big, row);
+      ov.addEventListener('click', (e) => { if (e.target === ov) ov.remove(); });
+      document.body.appendChild(ov);
+    });
+    const likeBtn = document.createElement('button'); likeBtn.type = 'button';
+    likeBtn.textContent = '❤️ ' + ((message.likes || []).length || 0);
+    likeBtn.dataset.likeFor = message.id;
+    likeBtn.addEventListener('click', () => send({ type: 'messageLike', messageId: message.id }));
+    body.appendChild(likeBtn);
     div.appendChild(img);
   }
   if (canMod()) {

@@ -1843,6 +1843,14 @@ function handleMessage(conn, msg) {
       saveState(); broadcastStories();
       return;
     }
+    case 'messageLike': {
+      const room = state.rooms[conn.roomId]; if (!room) return;
+      for (const ch of room.channels) { const m = ch.messages.find((x) => x.id === msg.messageId);
+        if (m) { m.likes = m.likes || []; const i = m.likes.indexOf(conn.account.username);
+          if (i >= 0) m.likes.splice(i, 1); else m.likes.push(conn.account.username);
+          saveState(); for (const member of roomMembers(room.id)) member.send({ type: 'messageLikes', messageId: m.id, likes: m.likes.length }); } }
+      return;
+    }
     case 'postLike': {
       if (conn.account.role === 'guest') return fail(conn, 'الإعجاب يحتاج حسابًا مسجلًا.');
       const post = state.posts.find((x) => x.id === String(msg.postId || ''));
