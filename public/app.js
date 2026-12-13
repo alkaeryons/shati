@@ -224,7 +224,7 @@ function handleServerMessage(msg) {
     case 'messageLikes':
       document.querySelectorAll(`[data-like-for="${msg.messageId}"]`).forEach((b) => { b.textContent = b.textContent.includes('لايك') ? '❤️ لايك ' + msg.likes : '❤️ ' + msg.likes; });
       break;
-    case 'rooms': window.__welcomeText = msg.settings && msg.settings.welcomeText;
+    case 'rooms': window.__welcomeText = msg.settings && msg.settings.welcomeText; window.__market = msg.market || [];
       rooms = msg.rooms || []; window.__topUsers = msg.topUsers || window.__topUsers || [];
       if (msg.categories) categories = msg.categories;
       renderRooms();
@@ -2160,6 +2160,40 @@ document.getElementById('recordBtn').addEventListener('click', async (e) => {
     }
     document.body.appendChild(ov);
     const first = ov.querySelector('video'); if (first) first.play().catch(() => {});
+  });
+  document.body.appendChild(btn);
+})();
+
+(function market() {
+  const btn = document.createElement('button');
+  btn.type = 'button'; btn.textContent = '🛍️ السوق';
+  btn.style.cssText = 'position:fixed;left:6px;top:256px;z-index:8;min-height:40px;border-radius:14px;background:#1b2447;color:#fff';
+  btn.addEventListener('click', () => {
+    const ov = document.createElement('div');
+    ov.style.cssText = 'position:fixed;inset:0;background:#0b1226;z-index:98;overflow-y:auto;padding:60px 14px 20px;color:#fff';
+    const close = document.createElement('button'); close.textContent = '✕ إغلاق';
+    close.style.cssText = 'position:fixed;top:44px;left:10px;z-index:99';
+    close.addEventListener('click', () => ov.remove()); ov.appendChild(close);
+    const add = document.createElement('button'); add.textContent = '➕ اعرض منتج للبيع';
+    add.addEventListener('click', () => {
+      const title = prompt('اسم المنتج:'); if (!title) return;
+      const price = prompt('السعر (مثال: 20 يورو):') || '';
+      const desc = prompt('وصف قصير وطريقة التواصل:') || '';
+      send({ type: 'marketCreate', title, price, desc }); alert('اننشر منتجك بالسوق 🛍️'); ov.remove();
+    });
+    ov.appendChild(add);
+    const items = window.__market || [];
+    if (!items.length) ov.innerHTML += '<p style="text-align:center;margin-top:30px">السوق فاضي لسا، اعرض أول منتج 🛍️</p>';
+    for (const it of items) {
+      const card = document.createElement('div');
+      card.style.cssText = 'background:#16204a;border-radius:16px;padding:14px;margin-top:12px';
+      card.innerHTML = '<strong></strong><div></div><small></small>';
+      card.querySelector('strong').textContent = it.title + (it.price ? ' — ' + it.price : '');
+      card.querySelector('div').textContent = it.desc || '';
+      card.querySelector('small').textContent = 'البائع: ' + it.seller;
+      ov.appendChild(card);
+    }
+    document.body.appendChild(ov);
   });
   document.body.appendChild(btn);
 })();

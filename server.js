@@ -577,7 +577,7 @@ function commercePublic(username) {
   refreshExpiries();
   const user = username ? userRecord(username) : null;
   return {
-    settings: state.commerce.settings,
+    settings: state.commerce.settings, market: state.market || [],
     paymentConfigured: paymentConfigured(),
     paymentProvider: paymentConfigured() ? 'stripe' : null,
     balance: user ? Math.max(0, Math.floor(user.coins || 0)) : 0,
@@ -1845,6 +1845,16 @@ function handleMessage(conn, msg) {
     case 'setWelcome': {
       if (!isPlatformOwner(conn)) return sendError(conn, 'المالك فقط يغيّر رسالة الترحيب.');
       state.commerce.settings.welcomeText = cleanText(msg.text, 200) || 'أهلًا وسهلًا بكم في شاتي 🎙️';
+      saveState(); broadcastRooms(); return;
+    }
+    case 'marketCreate': {
+      const title = cleanText(msg.title, 80); if (!title) return sendError(conn, 'اكتب اسم المنتج.');
+      state.market = state.market || [];
+      state.market.unshift({ id: newId(), title, price: cleanText(msg.price, 30), desc: cleanText(msg.desc, 300), seller: displayNameOf(conn), sellerUsername: conn.account.username, at: Date.now() });
+      state.market = state.market.slice(0, 100); saveState(); broadcastRooms(); return;
+    }
+    case 'marketDelete': {
+      state.market = (state.market || []).filter((x) => x.id !== msg.id || !(isPlatformOwner(conn) || lower(x.sellerUsername) === lower(conn.account.username)));
       saveState(); broadcastRooms(); return;
     }
     case 'postLike': {
