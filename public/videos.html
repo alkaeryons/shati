@@ -1,22 +1,6 @@
 <!doctype html><html lang="ar" dir="rtl"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no"><title>مجتمعي</title>
-<style>body{margin:0;background:#101828;color:#fff;font-family:Arial;font-size:19px}.top{padding:18px;background:linear-gradient(135deg,#7c3aed,#06b6d4)}h1{margin:0}.grid{display:grid;grid-template-columns:1fr 1fr;gap:12px;padding:14px}.card{background:#1d2939;border-radius:16px;padding:16px;min-height:100px}.card b{font-size:22px}button{background:#7c3aed;color:#fff;border:0;border-radius:12px;padding:11px 16px;font-size:17px}.post{background:#1d2939;margin:12px 14px;border-radius:16px;padding:14px}input,textarea{width:90%;margin:8px 14px;padding:13px;border-radius:12px;border:0;font-size:17px}.bar{position:fixed;bottom:0;right:0;left:0;background:#0b1226;display:flex;justify-content:space-around;padding:12px}.bar button{background:none}.view{padding-bottom:90px}</style></head>
+<link rel="stylesheet" href="/videos.css"></head>
 <body><div class="top"><h1>مجتمعي 🌟</h1><p>👑 المالك: Yons</p></div>
 <div id="app" class="view"></div>
-<div class="bar"><button onclick="home()">🏠 الرئيسية</button><button onclick="discover()">🧭 اكتشف</button><button onclick="publishView()">➕ انشر</button><button onclick="profile()">👤 ملفي</button></div>
-<script>
-const app=document.getElementById('app');
-let posts=JSON.parse(localStorage.getItem('myPosts')||'[{"t":"أهلًا بيكم","b":"هاد مجتمعي، اختار مجتمع وانشر 🌟","likes":0}]');
-let joined=JSON.parse(localStorage.getItem('myJoined')||'[]');
-const comms=[['🎮','الألعاب'],['🎬','الأنمي'],['🎵','الموسيقى'],['⚽','الرياضة']];
-function save(){localStorage.setItem('myPosts',JSON.stringify(posts));localStorage.setItem('myJoined',JSON.stringify(joined))}
-function home(){app.innerHTML='<div class="grid">'+comms.map(c=>`<div class="card" onclick="openComm('${c[1]}')"><b>${c[0]} ${c[1]}</b><p>${joined.includes(c[1])?'انضممت ✅':'اكبس للدخول'}</p></div>`).join('')+'</div><h2 style="padding:0 14px">آخر المنشورات</h2>'+posts.map((p,i)=>`<div class="post"><b>${p.t}</b><p>${p.b}</p><button onclick="like(${i})">❤️ ${p.likes}</button> <button onclick="comment()">💬 تعليق</button></div>`).join('')}
-function discover(){app.innerHTML='<h2 style="padding:14px">🧭 اكتشف مجتمعات</h2><div class="grid">'+comms.map(c=>`<div class="card" onclick="openComm('${c[1]}')"><b>${c[0]} ${c[1]}</b><p>ادخل وشوف المنشورات</p></div>`).join('')+'</div>'}
-function openComm(n){if(!joined.includes(n))joined.push(n);save();app.innerHTML=`<h2 style="padding:14px">${n} ✅ انضممت</h2><div class="post"><b>غرفة دردشة ${n}</b><p id="chat">أهلًا بيك بالمجتمع 🌟</p><input id="msg" placeholder="اكتب رسالة"><button onclick="sendMsg()">ابعت</button></div><button style="margin:14px" onclick="home()">⬅️ رجوع</button>`}
-function sendMsg(){const m=document.getElementById('msg').value;if(m)document.getElementById('chat').innerHTML+='<br>أنت: '+m}
-function publishView(){app.innerHTML='<h2 style="padding:14px">➕ منشور جديد</h2><input id="t" placeholder="العنوان"><textarea id="b" placeholder="اكتب منشورك"></textarea><button style="margin:14px" onclick="publish()">انشر</button>'}
-function publish(){const t=document.getElementById('t').value,b=document.getElementById('b').value;if(t||b){posts.unshift({t:t||'منشور جديد',b,likes:0});save();home()}}
-function like(i){posts[i].likes++;save();home()}
-function comment(){const c=prompt('اكتب تعليقك');if(c)alert('انبعت تعليقك 💬')}
-function profile(){app.innerHTML='<div class="post"><h2>👤 Yons 👑</h2><p>مالك مجتمعي</p><p>مجتمعاتي: '+(joined.join('، ')||'لسا ما انضممت')+'</p><p>منشوراتي: '+posts.length+'</p></div>'}
-home();
-</script></body></html>
+<div class="bar"><button data-a="home">🏠 الرئيسية</button><button data-a="discover">🧭 اكتشف</button><button data-a="publishView">➕ انشر</button><button data-a="profile">👤 ملفي</button></div>
+<script src="/videos.js"></script></body></html>
