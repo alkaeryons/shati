@@ -251,7 +251,7 @@ const sha256 = (s) => crypto.createHash('sha256').update(String(s)).digest('hex'
 const lower = (s) => String(s || '').trim().toLowerCase();
 function cleanText(value, max) {
   if (typeof value !== 'string') return '';
-  return value.replace(/[\u0000-\u0008\u000B\u000C\u000E-\u001F\u007F]/g, '').trim().slice(0, max);
+  return value.replace(/[\u0000-\u001F\u007F\u200B-\u200F\u202A-\u202E\u2060\uFEFF]/g, '').trim().slice(0, max);
 }
 function timingSafeEqualStr(a, b) {
   return crypto.timingSafeEqual(Buffer.from(sha256(a)), Buffer.from(sha256(b)));

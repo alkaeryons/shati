@@ -111,7 +111,7 @@ els.authForm.addEventListener('submit', async (e) => {
     const endpoint = authMode === 'login' ? '/api/login' : authMode === 'register' ? '/api/register' : '/api/guest';
     const res = await fetch(endpoint, {
       method: 'POST', headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ username: els.username.value.trim(), password: els.password.value }),
+      body: JSON.stringify({ username: els.username.value.replace(/[\s\u200B-\u200F\u202A-\u202E\u2060\uFEFF]/g, ''), password: els.password.value }),
     });
     const data = await res.json();
     if (!res.ok) throw new Error(data.error || 'حدث خطأ.');
@@ -1692,7 +1692,7 @@ els.requestMic3.addEventListener('click', () => els.requestMic.click());
 updateMediaButtons();
 
 if ('serviceWorker' in navigator) {
-  navigator.serviceWorker.register('/sw.js?v=26').catch(() => { /* اختياري */ });
+  navigator.serviceWorker.register('/sw.js?v=27').catch(() => { /* اختياري */ });
 }
 boot();
 
