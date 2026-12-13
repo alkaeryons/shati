@@ -161,7 +161,7 @@ function defaultState() {
     safety: { blockedWords: [] },
     reports: [], moderationLog: [],
     analytics: { joins: 0, messages: 0, peakOnline: 0, days: {} },
-    posts: [], pendingRooms: [],
+    posts: [], videos: {}, pendingRooms: [],
     rooms,
   };
 }
@@ -216,6 +216,7 @@ try {
         moderationLog: Array.isArray(parsed.moderationLog) ? parsed.moderationLog : [],
         analytics: parsed.analytics || { joins: 0, messages: 0, peakOnline: 0, days: {} },
         posts: Array.isArray(parsed.posts) ? parsed.posts.slice(-200) : [],
+        videos: parsed.videos && typeof parsed.videos === 'object' ? parsed.videos : {},
         pendingRooms: Array.isArray(parsed.pendingRooms) ? parsed.pendingRooms.slice(-100) : [],
       };
       if (!state.categories.length) state.categories = DEFAULT_CATEGORIES;
@@ -736,6 +737,33 @@ const server = http.createServer(async (req, res) => {
         guestsOpen: ALLOW_GUESTS, categories: state.categories,
         mediaMode: mediaMode(),
       });
+    }
+    if (url.pathname === '/api/post-video' && req.method === 'POST') {
+      const sess = sessionFromRequest(req);
+      if (!sess || sess.role === 'guest') return sendJson(res, 403, { error: 'الفيديو يحتاج حسابًا مسجلًا.' });
+      const mime = String(req.headers['content-type'] || '').split(';')[0].trim();
+      if (!['video/mp4', 'video/webm', 'video/quicktime'].includes(mime)) {
+        return sendJson(res, 400, { error: 'صيغة الفيديو غير مدعومة. استخدم MP4.' });
+      }
+      const chunks = []; let size = 0;
+      req.on('data', (chunk) => { size += chunk.length; if (size > 8 * 1024 * 1024) req.destroy(); else chunks.push(chunk); });
+      req.on('end', () => {
+        if (!chunks.length) return sendJson(res, 400, { error: 'الفيديو فارغ أو كبير. الحد ٨ ميغا.' });
+        const id = newId();
+        state.videos[id] = { mime, data: Buffer.concat(chunks).toString('base64'), at: Date.now() };
+        const ids = Object.keys(state.videos).sort((a, b) => state.videos[a].at - state.videos[b].at);
+        while (ids.length > 10) delete state.videos[ids.shift()];
+        saveState();
+        return sendJson(res, 201, { ok: true, videoId: id });
+      });
+      return;
+    }
+    if (url.pathname.startsWith('/api/video/') && req.method === 'GET') {
+      const video = state.videos[url.pathname.slice('/api/video/'.length)];
+      if (!video) { res.writeHead(404); return res.end(); }
+      const buf = Buffer.from(video.data, 'base64');
+      res.writeHead(200, { 'Content-Type': video.mime, 'Content-Length': buf.length, 'Cache-Control': 'private, max-age=86400' });
+      return res.end(buf);
     }
     if (url.pathname === '/api/guest' && req.method === 'POST') {
       if (!ALLOW_GUESTS) return sendJson(res, 403, { error: 'دخول الزوار مغلق حاليًا من صاحب الشات.' });
@@ -1694,9 +1722,10 @@ function handleMessage(conn, msg) {
       if (image && (image.length > 450000 || !/^data:image\/(jpeg|png|webp);base64,[A-Za-z0-9+/=]+$/.test(image))) {
         return fail(conn, 'الصورة كبيرة أو صيغتها غير مدعومة.');
       }
-      if (!text && !image) return fail(conn, 'اكتب منشورًا أو أضف صورة.');
+      const videoId = typeof msg.videoId === 'string' && state.videos[msg.videoId] ? msg.videoId : '';
+      if (!text && !image && !videoId) return fail(conn, 'اكتب منشورًا أو أضف صورة أو فيديو.');
       state.posts.push({ id: newId(), authorUsername: conn.account.username, authorDisplayName: displayNameOf(conn),
-        text, image: image || undefined, likes: [], comments: [], at: Date.now() });
+        text, image: image || undefined, videoId: videoId || undefined, likes: [], comments: [], at: Date.now() });
       if (state.posts.length > 200) state.posts = state.posts.slice(-200);
       let keptImages = 0;
       for (let i = state.posts.length - 1; i >= 0; i -= 1) {

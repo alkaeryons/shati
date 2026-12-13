@@ -61,6 +61,7 @@ let activeCategory = 'all';
 let privateMessages = [];
 let posts = [];
 let pendingPostImage = '';
+let pendingPostVideoId = '';
 let commerce = null;
 let profile = null;
 let notifications = [];
@@ -821,6 +822,12 @@ function renderPosts() {
       <span class="room-sub">${esc(time)}</span>
       <p class="post-text"></p>`;
     div.querySelector('.post-text').textContent = post.text || '';
+    if (post.videoId) {
+      const video = document.createElement('video');
+      video.className = 'chat-image'; video.src = `/api/video/${post.videoId}`;
+      video.controls = true; video.playsInline = true; video.preload = 'metadata';
+      div.appendChild(video);
+    }
     if (post.image) {
       const img = document.createElement('img');
       img.className = 'chat-image'; img.src = post.image; img.alt = 'صورة المنشور'; img.loading = 'lazy';
@@ -1107,11 +1114,26 @@ els.postImageInput.addEventListener('change', async () => {
     els.postImageName.textContent = 'تم تجهيز الصورة، اضغط نشر.';
   } catch (err) { alert(err.message || 'تعذّر تجهيز الصورة.'); }
 });
+document.getElementById('postVideoBtn').addEventListener('click', () => document.getElementById('postVideoInput').click());
+document.getElementById('postVideoInput').addEventListener('change', async (e) => {
+  const file = e.target.files && e.target.files[0];
+  e.target.value = '';
+  if (!file) return;
+  if (file.size > 8 * 1024 * 1024) return alert('الفيديو كبير. الحد ٨ ميغا، اختر فيديو أقصر.');
+  els.postImageName.textContent = 'جارٍ رفع الفيديو…';
+  try {
+    const res = await fetch('/api/post-video', { method: 'POST', headers: { 'Content-Type': file.type || 'video/mp4' }, body: file });
+    const data = await res.json();
+    if (!res.ok) throw new Error(data.error || 'تعذّر رفع الفيديو.');
+    pendingPostVideoId = data.videoId;
+    els.postImageName.textContent = 'تم تجهيز الفيديو، اضغط نشر.';
+  } catch (err) { els.postImageName.textContent = ''; alert(err.message); }
+});
 els.postPublishBtn.addEventListener('click', () => {
   const text = els.postText.value.trim();
-  if (!text && !pendingPostImage) return alert('اكتب منشورًا أو أضف صورة.');
-  send({ type: 'postCreate', text, image: pendingPostImage });
-  els.postText.value = ''; pendingPostImage = ''; els.postImageName.textContent = '';
+  if (!text && !pendingPostImage && !pendingPostVideoId) return alert('اكتب منشورًا أو أضف صورة أو فيديو.');
+  send({ type: 'postCreate', text, image: pendingPostImage, videoId: pendingPostVideoId });
+  els.postText.value = ''; pendingPostImage = ''; pendingPostVideoId = ''; els.postImageName.textContent = '';
 });
 els.sendForm.addEventListener('submit', (e) => {
   e.preventDefault();
@@ -1692,7 +1714,7 @@ els.requestMic3.addEventListener('click', () => els.requestMic.click());
 updateMediaButtons();
 
 if ('serviceWorker' in navigator) {
-  navigator.serviceWorker.register('/sw.js?v=28').catch(() => { /* اختياري */ });
+  navigator.serviceWorker.register('/sw.js?v=29').catch(() => { /* اختياري */ });
 }
 boot();
 
