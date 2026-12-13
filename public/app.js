@@ -2197,3 +2197,39 @@ document.getElementById('recordBtn').addEventListener('click', async (e) => {
   });
   document.body.appendChild(btn);
 })();
+
+(function aiChat() {
+  const btn = document.createElement('button');
+  btn.type = 'button'; btn.textContent = '🤖 ذكاء اصطناعي';
+  btn.style.cssText = 'position:fixed;left:6px;top:304px;z-index:8;min-height:40px;border-radius:14px;background:#1b2447;color:#fff';
+  btn.addEventListener('click', () => {
+    const ov = document.createElement('div');
+    ov.style.cssText = 'position:fixed;inset:0;background:#0b1226;z-index:98;display:flex;flex-direction:column;padding:60px 14px 14px;color:#fff';
+    const close = document.createElement('button'); close.textContent = '✕ إغلاق';
+    close.style.cssText = 'position:fixed;top:44px;left:10px;z-index:99';
+    close.addEventListener('click', () => ov.remove()); ov.appendChild(close);
+    const log = document.createElement('div');
+    log.style.cssText = 'flex:1;overflow-y:auto;display:flex;flex-direction:column;gap:8px';
+    const say = (who, text) => { const d = document.createElement('div'); d.textContent = who + ': ' + text; d.style.cssText = 'background:#16204a;border-radius:14px;padding:10px'; log.appendChild(d); log.scrollTop = log.scrollHeight; };
+    say('🤖', 'أهلًا! أنا مساعد شاتي الذكي. اسألني عن الغرف، اللايف، السوق، أو اطلب نكتة أو فكرة سهرة 🎙️');
+    const row = document.createElement('div'); row.style.cssText = 'display:flex;gap:8px;margin-top:10px';
+    const input = document.createElement('input'); input.placeholder = 'اكتب سؤالك…'; input.style.flex = '1';
+    const sendBtn = document.createElement('button'); sendBtn.textContent = 'إرسال';
+    const reply = (q) => {
+      q = q.toLowerCase();
+      if (q.includes('نكت')) return 'ليش الكمبيوتر ما يجوع؟ لأنه عنده بايتات كثيرة 😂';
+      if (q.includes('غرف')) return 'افتح 🎙️ الغرف واختر غرفة، أو افتح غرفتك مجانًا من زر إنشاء غرفة.';
+      if (q.includes('لايف')) return 'اكبس زر لايف على اليسار، واسمح للكاميرا، وبيبين عندك المشاهدون والقلوب والتحدي.';
+      if (q.includes('سوق') || q.includes('تسوق') || q.includes('بيع')) return 'افتح 🛍️ السوق واعرض منتجك بالسعر وطريقة التواصل، مجانًا.';
+      if (q.includes('فيديو')) return 'الفيديوهات القصيرة من زر 🎬، وتنشر فيديوك من المنشورات.';
+      if (q.includes('سلام') || q.includes('مرحب') || q.includes('هلا')) return 'هلا وغلا 🌹 نورت شاتي!';
+      if (q.includes('سهر')) return 'فكرة سهرة: مسابقة أسئلة، كاريوكي، وتحدي لايف مع غرفة ثانية 🔥';
+      return 'سؤال حلو! جرّب تسألني عن الغرف أو اللايف أو السوق، أو اطلب نكتة 😊';
+    };
+    const go = () => { const q = input.value.trim(); if (!q) return; say('أنت', q); input.value = ''; setTimeout(() => say('🤖', reply(q)), 400); };
+    sendBtn.addEventListener('click', go);
+    input.addEventListener('keydown', (e) => { if (e.key === 'Enter') go(); });
+    row.append(input, sendBtn); ov.append(log, row); document.body.appendChild(ov);
+  });
+  document.body.appendChild(btn);
+})();
