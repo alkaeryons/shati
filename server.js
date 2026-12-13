@@ -1612,6 +1612,8 @@ function handleMessage(conn, msg) {
       const room = makeRoom({ name: '📹 مكالمة عشوائية', ownerUsername: OWNER_USERNAME, topic: 'مكالمة فيديو عشوائية بين شخصين', capacity: 2 });
       room.expiresAt = Date.now() + 60 * 60 * 1000;
       room.privateEnabled = true;
+      room.mods[lower(partner.account.username)] = partner.account.username;
+      room.mods[lower(conn.account.username)] = conn.account.username;
       state.rooms[room.id] = room;
       saveState(); broadcastPresence();
       for (const c of [partner, conn]) {
