@@ -1594,11 +1594,10 @@ async function setMic(on) {
   send({ type: 'mediaState', mic: micOn, cam: camOn });
 }
 async function setCam(on) {
-  if (!activeVoiceId) { showError(els.mediaError, 'ادخل غرفة صوتية أولًا.'); return; }
-  const me = selfMember();
-  if (on && me && !me.micGranted) {
-    showError(els.mediaError, 'الكاميرا للمتحدثين على المايك. اطلب المايك أولًا.');
-    return;
+  if (!activeVoiceId) {
+    if (room && room.voiceRooms && room.voiceRooms[0]) {
+      await joinVoice(room.voiceRooms[0].id, room.voiceRooms[0].name);
+    } else { showError(els.mediaError, 'ادخل غرفة أولًا.'); return; }
   }
   if (mediaMode === 'mesh') {
     try {
@@ -1641,7 +1640,7 @@ function updateMediaButtons() {
   els.micBtn.textContent = micOn ? '🎙️ المايك يعمل' : granted ? '🔇 المايك صامت' : '🔇 بلا مايك';
   els.camBtn.textContent = camOn ? '📷 الكاميرا تعمل' : '📷 الكاميرا مطفأة';
   els.micBtn.disabled = Boolean(activeVoiceId && me && !me.micGranted && !micOn);
-  els.camBtn.disabled = Boolean(activeVoiceId && me && !me.micGranted && !camOn);
+  els.camBtn.disabled = false;
   els.micBtn2.textContent = els.micBtn.textContent;
   els.camBtn2.textContent = els.camBtn.textContent;
   els.micBtn2.disabled = els.micBtn.disabled;
@@ -1662,7 +1661,7 @@ els.requestMic3.addEventListener('click', () => els.requestMic.click());
 updateMediaButtons();
 
 if ('serviceWorker' in navigator) {
-  navigator.serviceWorker.register('/sw.js?v=22').catch(() => { /* اختياري */ });
+  navigator.serviceWorker.register('/sw.js?v=23').catch(() => { /* اختياري */ });
 }
 boot();
 
