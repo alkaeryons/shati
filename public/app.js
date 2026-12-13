@@ -2041,7 +2041,8 @@ document.getElementById('recordBtn').addEventListener('click', async (e) => {
   try {
     if (!window.MediaRecorder) { alert('التسجيل ما يشتغل بهالمتصفح. افتح الشات من سفاري مباشرة.'); return; }
     const stream = await navigator.mediaDevices.getUserMedia({ audio: true });
-    recorder = new MediaRecorder(stream, { audioBitsPerSecond: 24000 }); recChunks = [];
+    const mime = ['audio/mp4','audio/aac','audio/webm'].find((m) => MediaRecorder.isTypeSupported(m));
+    recorder = new MediaRecorder(stream, { audioBitsPerSecond: 24000, ...(mime ? { mimeType: mime } : {}) }); recChunks = [];
     recorder.ondataavailable = (ev) => { if (ev.data.size) recChunks.push(ev.data); };
     recorder.onstop = () => {
       stream.getTracks().forEach((t) => t.stop()); btn.textContent = '🎤';
