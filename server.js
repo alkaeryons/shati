@@ -234,8 +234,57 @@ try {
 } catch (err) {
   console.error('تعذّرت قراءة ملف البيانات، سيبدأ الخادم بحالة جديدة:', err.message);
 }
+const DATABASE_URL = process.env.DATABASE_URL || '';
+async function neonQuery(query, params = []) {
+  const host = new URL(DATABASE_URL).hostname;
+  const apiHost = 'api.' + host.split('.').slice(1).join('.');
+  const res = await fetch(`https://${apiHost}/sql`, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json', 'Neon-Connection-String': DATABASE_URL },
+    body: JSON.stringify({ query, params }),
+  });
+  if (!res.ok) throw new Error(`Neon ${res.status}`);
+  return res.json();
+}
+let remoteSaveTimer = null;
+function saveRemoteState() {
+  if (!DATABASE_URL) return;
+  clearTimeout(remoteSaveTimer);
+  remoteSaveTimer = setTimeout(() => {
+    neonQuery('INSERT INTO shati_state (id, data) VALUES (1, $1::jsonb) ON CONFLICT (id) DO UPDATE SET data = EXCLUDED.data',
+      [JSON.stringify(state)]).catch((err) => console.error('تعذّر الحفظ بقاعدة البيانات:', err.message));
+  }, 1000);
+}
+async function loadRemoteState() {
+  if (!DATABASE_URL) return;
+  await neonQuery('CREATE TABLE IF NOT EXISTS shati_state (id int PRIMARY KEY, data jsonb NOT NULL)');
+  const result = await neonQuery('SELECT data FROM shati_state WHERE id = 1');
+  const parsed = result.rows && result.rows[0] && result.rows[0].data;
+  if (!parsed || !parsed.users || !parsed.rooms) { saveRemoteState(); return; }
+  state.users = parsed.users || {};
+  state.globalBans = parsed.globalBans || {};
+  state.sessions = parsed.sessions || {};
+  state.rooms = parsed.rooms || {};
+  state.commerce = normalizeCommerce(parsed.commerce);
+  state.posts = Array.isArray(parsed.posts) ? parsed.posts.slice(-200) : [];
+  state.videos = parsed.videos && typeof parsed.videos === 'object' ? parsed.videos : {};
+  state.pendingRooms = Array.isArray(parsed.pendingRooms) ? parsed.pendingRooms.slice(-100) : [];
+  state.reports = Array.isArray(parsed.reports) ? parsed.reports : [];
+  state.moderationLog = Array.isArray(parsed.moderationLog) ? parsed.moderationLog : [];
+  state.analytics = parsed.analytics || state.analytics;
+  for (const room of Object.values(state.rooms)) normalizeRoom(room);
+  const names = new Set(Object.values(state.rooms).map((r) => lowerEarly(r.name)));
+  for (const seed of SEED_ROOMS) {
+    if (!names.has(lowerEarly(seed.name))) {
+      const room = makeRoom({ ...seed, ownerUsername: OWNER_USERNAME, permanent: true });
+      state.rooms[room.id] = room;
+    }
+  }
+  console.log('حُمّلت البيانات الدائمة من قاعدة البيانات.');
+}
 let saveTimer = null;
 function saveState() {
+  saveRemoteState();
   clearTimeout(saveTimer);
   saveTimer = setTimeout(() => {
     try {
@@ -2449,6 +2498,7 @@ function handleMessage(conn, msg) {
   }
 }
 
+loadRemoteState().catch((err) => console.error('تعذّر تحميل قاعدة البيانات:', err.message)).finally(() => {
 server.listen(PORT, HOST, () => {
   const addr = server.address();
   console.log(`شاتي يعمل على http://${HOST}:${addr.port}`);
@@ -2456,4 +2506,5 @@ server.listen(PORT, HOST, () => {
   console.log(mediaMode() === 'sfu'
     ? 'وضع الوسائط: LiveKit SFU ذاتي الاستضافة'
     : 'وضع الوسائط: WebRTC mesh لمجموعات صغيرة (Render)');
+});
 });
