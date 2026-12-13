@@ -34,12 +34,33 @@ function toast(msg) {
   t.textContent = msg; t.hidden = false;
   setTimeout(() => { t.hidden = true; }, 3200);
 }
+function guestIdentity() {
+  try { return JSON.parse(localStorage.getItem('majtamaiGuest') || 'null'); }
+  catch (e) { return null; }
+}
+function ensureGuest(name) {
+  let g = guestIdentity();
+  if (!g || !g.id) {
+    const rand = (window.crypto && crypto.randomUUID)
+      ? crypto.randomUUID().replace(/-/g, '')
+      : Math.random().toString(36).slice(2) + Date.now().toString(36);
+    g = { id: rand.slice(0, 32), name: '' };
+  }
+  const clean = String(name || '').trim().slice(0, 24);
+  if (clean) g.name = clean;
+  if (!g.name) g.name = 'زائر ' + g.id.slice(0, 4).toUpperCase();
+  try { localStorage.setItem('majtamaiGuest', JSON.stringify(g)); } catch (e) {}
+  return g;
+}
 async function api(path, body) {
+  const g = guestIdentity();
+  const guestHeaders = g && g.id
+    ? { 'X-Guest-Id': g.id, 'X-Guest-Name': encodeURIComponent(g.name || '') } : {};
   const res = await fetch(path, body === undefined
-    ? { credentials: 'same-origin' }
+    ? { credentials: 'same-origin', headers: guestHeaders }
     : {
       method: 'POST', credentials: 'same-origin',
-      headers: { 'Content-Type': 'application/json' },
+      headers: Object.assign({ 'Content-Type': 'application/json' }, guestHeaders),
       body: JSON.stringify(body),
     });
   const json = await res.json().catch(() => ({}));
@@ -53,12 +74,22 @@ async function load(commId) {
   renderAuth();
 }
 function renderAuth() {
-  if (data.me) {
+  if (data.me && !data.me.isGuest) {
     authBar.innerHTML = '<div class="auth"><p>' +
       (data.me.isOwner ? '👑 أهلًا بالمالك ' : '👋 أهلًا ') + '<b>' + esc(data.me.username) + '</b></p>' +
       '<div class="row"><button class="btn ghost small" data-act="logout">تسجيل الخروج</button></div></div>';
+  } else if (data.me && data.me.isGuest) {
+    authBar.innerHTML = '<div class="auth"><p>🌟 أنت داخل كزائر: <b>' + esc(data.me.username) +
+      '</b> — تقدر تفتح مجتمع وتنضم وتنشر مجانًا بلا حساب.</p>' +
+      '<input id="authUser" placeholder="اسم المستخدم (اختياري: سوّي حساب)" autocomplete="username">' +
+      '<input id="authPass" type="password" placeholder="كلمة السر" autocomplete="current-password">' +
+      '<div class="row"><button class="btn" data-act="login">دخول بحسابي</button>' +
+      '<button class="btn green" data-act="register">حساب جديد مجانًا</button>' +
+      '<button class="btn ghost small" data-act="guestLogout">خروج الزائر</button></div></div>';
   } else {
-    authBar.innerHTML = '<div class="auth"><p>🔐 سجّل دخولك بنفس اسم وكلمة سر الشات حتى تنضم وتنشر وتدردش. ما عندك حساب؟ سوّي حساب جديد مجانًا.</p>' +
+    authBar.innerHTML = '<div class="auth"><p>🌟 ادخل كزائر وافتح مجتمعك مجانًا بلا حساب، أو سجّل دخولك بنفس اسم وكلمة سر الشات.</p>' +
+      '<input id="guestName" placeholder="اسمك كزائر (اختياري)">' +
+      '<div class="row"><button class="btn green" data-act="guestEnter">🚪 دخول كزائر مجانًا</button></div>' +
       '<input id="authUser" placeholder="اسم المستخدم" autocomplete="username">' +
       '<input id="authPass" type="password" placeholder="كلمة السر" autocomplete="current-password">' +
       '<div class="row"><button class="btn" data-act="login">دخول</button>' +
@@ -124,7 +155,7 @@ function renderMine() {
         ? mine.map((c) => commRow(c, '👥 ' + c.memberCount + ' عضو · 📝 ' + c.postsCount +
             ' منشور · 📊 ' + (c.pollsCount || 0) + ' استطلاع')).join('')
         : '<p class="empty">لسا ما انضممت لأي مجتمع. روح اكتشف وانضم 🌟</p>')
-      : '<p class="empty">سجّل دخولك فوق بنفس حساب الشات حتى تشوف مجتمعاتك.</p>') +
+      : '<p class="empty">ادخل كزائر مجانًا من فوق أو سجّل دخولك حتى تشوف مجتمعاتك.</p>') +
     '<h2 class="section">➕ سوّي مجتمعك مجانًا</h2>' + createCommHtml();
   bindCreateComm();
 }
@@ -140,11 +171,13 @@ function renderChats() {
               ? esc(c.lastChat.author) + ': ' + esc(c.lastChat.text) + ' · ' + timeAgo(c.lastChat.at)
               : 'لسا ما في رسائل، ابدأ الدردشة') + '</div></span><span>⬅️</span></button>').join('')
         : '<p class="empty">انضم لمجتمع أولًا حتى تدردش فيه.</p>')
-      : '<p class="empty">سجّل دخولك فوق حتى تشوف دردشاتك.</p>');
+      : '<p class="empty">ادخل كزائر مجانًا من فوق أو سجّل دخولك حتى تشوف دردشاتك.</p>');
 }
 function createCommHtml() {
-  if (!data.me) return '<p class="empty">سجّل دخولك فوق حتى تسوّي مجتمعك.</p>';
-  return '<label>اسم المجتمع</label><input id="newName" placeholder="مثال: أهل العراق">' +
+  return (!data.me
+      ? '<label>اسمك كزائر (اختياري)</label><input id="guestName2" placeholder="مثال: أبو فهد">'
+      : '') +
+    '<label>اسم المجتمع</label><input id="newName" placeholder="مثال: أهل العراق">' +
     '<label>وصف قصير</label><input id="newDesc" placeholder="عن شو هالمجتمع؟">' +
     '<label>أيقونة</label><select id="newIcon">' +
     ['🌟', '🎮', '🎬', '🎵', '⚽', '🌙', '📱', '🍔', '✈️', '📚', '🎨', '🚗']
@@ -358,7 +391,7 @@ async function sendChat(id) {
 function renderPublish() {
   view = 'publish'; currentComm = null; setNav();
   if (!data.me) {
-    app.innerHTML = '<p class="empty">سجّل دخولك فوق بنفس حساب الشات حتى تنشر.</p>';
+    app.innerHTML = '<p class="empty">ادخل كزائر مجانًا من فوق أو سجّل دخولك حتى تنشر.</p>';
     return;
   }
   const mine = data.communities.filter((c) => c.joined);
@@ -448,7 +481,15 @@ document.addEventListener('click', async (e) => {
   if (!t) return;
   const act = t.dataset.act;
   try {
-    if (act === 'login' || act === 'register') {
+    if (act === 'guestEnter') {
+      const nameEl = document.getElementById('guestName');
+      ensureGuest(nameEl ? nameEl.value : '');
+      toast('🌟 أهلًا بيك كزائر، كل شي مجاني');
+      await refreshAndRender();
+    } else if (act === 'guestLogout') {
+      try { localStorage.removeItem('majtamaiGuest'); } catch (e) {}
+      await load(); renderDiscover();
+    } else if (act === 'login' || act === 'register') {
       const username = document.getElementById('authUser').value.trim();
       const password = document.getElementById('authPass').value;
       if (!username || !password) { toast('اكتب اسم المستخدم وكلمة السر.'); return; }
@@ -477,7 +518,7 @@ document.addEventListener('click', async (e) => {
       toast('✅ اننشر الاستطلاع');
       await renderComm(t.dataset.id);
     } else if (act === 'pollVote') {
-      if (!data.me) { toast('سجّل دخولك حتى تصوّت.'); return; }
+      if (!data.me) { toast('ادخل كزائر مجانًا حتى تصوّت.'); return; }
       await api('/api/community/poll-vote', { pollId: t.dataset.id, option: Number(t.dataset.opt) });
       await renderComm(currentComm);
     } else if (act === 'saveWiki') {
@@ -493,7 +534,7 @@ document.addEventListener('click', async (e) => {
       commTab = t.dataset.tab;
       await renderComm(currentComm);
     } else if (act === 'join') {
-      if (!data.me) { toast('سجّل دخولك فوق أولًا.'); window.scrollTo(0, 0); return; }
+      if (!data.me) { toast('ادخل كزائر مجانًا من فوق أولًا.'); window.scrollTo(0, 0); return; }
       await api('/api/community/join', { id: t.dataset.id });
       toast('✅ انضممت للمجتمع');
       await renderComm(t.dataset.id);
@@ -502,6 +543,10 @@ document.addEventListener('click', async (e) => {
       toast('تركت المجتمع.');
       await renderComm(t.dataset.id);
     } else if (act === 'createComm') {
+      if (!data.me) {
+        const gn = document.getElementById('guestName2');
+        ensureGuest(gn ? gn.value : '');
+      }
       const r = await api('/api/community/create', {
         name: document.getElementById('newName').value.trim(),
         desc: document.getElementById('newDesc').value.trim(),
@@ -520,7 +565,7 @@ document.addEventListener('click', async (e) => {
     } else if (act === 'publishPick') {
       await publishPost(document.getElementById('pubComm').value);
     } else if (act === 'like') {
-      if (!data.me) { toast('سجّل دخولك حتى تحط لايك.'); return; }
+      if (!data.me) { toast('ادخل كزائر مجانًا حتى تحط لايك.'); return; }
       await api('/api/community/like', { postId: t.dataset.id });
       await refreshAndRender();
     } else if (act === 'toggleComments') {
