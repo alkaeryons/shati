@@ -195,3 +195,4 @@ textarea { width:100%; background:#0d1430; color:var(--text); border:1px solid v
 .send-form button.primary{width:56px}
 .send-form input#messageInput{min-height:64px;font-size:1.15rem}
 .voice-bar{right:auto;left:6px}
+#requestMicBtn3{background:#1b2447!important;color:#fff!important}
