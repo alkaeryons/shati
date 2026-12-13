@@ -282,9 +282,17 @@ function handleServerMessage(msg) {
       notifications.push(msg.notification);
       renderNotifications();
       break;
-    case 'gift':
+    case 'gift': {
       showError(els.appError, `${msg.gift.gift.icon} ${msg.gift.fromDisplayName} أهدى ${msg.gift.gift.name} إلى ${msg.gift.toDisplayName}`);
+      if ((msg.gift.gift.cost || 0) >= 200) {
+        const overlay = document.createElement('div');
+        overlay.textContent = `${msg.gift.gift.icon} ${msg.gift.gift.name}`;
+        overlay.style.cssText = 'position:fixed;inset:0;display:flex;align-items:center;justify-content:center;font-size:64px;font-weight:800;background:rgba(0,0,0,.45);color:#fff;z-index:9999;pointer-events:none';
+        document.body.appendChild(overlay);
+        setTimeout(() => overlay.remove(), 3000);
+      }
       break;
+    }
     case 'tip':
       showError(els.appError, `💛 ${msg.fromDisplayName} دعم المضيف بـ ${msg.amount} عملة`);
       break;
@@ -1714,7 +1722,7 @@ els.requestMic3.addEventListener('click', () => els.requestMic.click());
 updateMediaButtons();
 
 if ('serviceWorker' in navigator) {
-  navigator.serviceWorker.register('/sw.js?v=29').catch(() => { /* اختياري */ });
+  navigator.serviceWorker.register('/sw.js?v=30').catch(() => { /* اختياري */ });
 }
 boot();
 
@@ -1736,6 +1744,25 @@ document.getElementById('randomRoomBtn').addEventListener('click', () => {
 });
 document.getElementById('randomCallBtn').addEventListener('click', () => send({ type: 'randomCall', mode: 'video' }));
 document.getElementById('randomVoiceBtn').addEventListener('click', () => send({ type: 'randomCall', mode: 'voice' }));
+document.getElementById('randomPriorityBtn').addEventListener('click', () => {
+  if (confirm('أولوية مكالمة فيديو عشوائية مقابل 10 عملات عند التوصل؟')) send({ type: 'randomCall', mode: 'video', priority: true });
+});
+document.getElementById('roomBoostBtn').addEventListener('click', () => {
+  if (confirm('رفع غرفتك لأعلى القائمة ساعة مقابل 50 عملة؟')) send({ type: 'roomBoost' });
+});
+document.getElementById('buyFrameBtn').addEventListener('click', () => {
+  const choice = prompt('اختر الإطار برقمه:\n1. ذهبي\n2. نيون\n3. ملكي');
+  const frame = ['gold', 'neon', 'royal'][Number(choice) - 1] || 'gold';
+  if (confirm('شراء إطار ملف مميز مقابل 100 عملة؟')) send({ type: 'buyFrame', frame });
+});
+const paidBtn = document.createElement('button');
+paidBtn.textContent = '🌟';
+paidBtn.title = 'رسالة مميزة 5 عملات';
+paidBtn.addEventListener('click', () => {
+  const text = prompt('رسالتك المميزة الملونة (5 عملات):');
+  if (text && text.trim()) send({ type: 'paidMessage', text: text.trim() });
+});
+document.getElementById('emojiBar').appendChild(paidBtn);
 document.querySelectorAll('#emojiBar button').forEach((btn) => {
   btn.addEventListener('click', () => {
     if (!room || !activeChannelId) return alert('ادخل غرفة أولًا.');

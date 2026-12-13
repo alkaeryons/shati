@@ -1094,6 +1094,7 @@ const randomCallQueue = [];
 const randomVoiceQueue = [];
 const pendingNearbyCalls = new Map();
 const NEARBY_CALL_COST = 20;
+const nearbyCostFor = (username) => (isVip(username) ? 10 : NEARBY_CALL_COST);
 server.on('upgrade', (req, socket) => {
   const url = new URL(req.url, 'http://localhost');
   if (url.pathname !== '/ws') { socket.destroy(); return; }
@@ -1635,13 +1636,23 @@ function handleMessage(conn, msg) {
       const queue = msg.mode === 'voice' ? randomVoiceQueue : randomCallQueue;
       const qi = queue.indexOf(conn);
       if (qi >= 0) { queue.splice(qi, 1); conn.send({ type: 'randomWaiting', waiting: false, mode: msg.mode || 'video' }); return; }
+      conn.priorityRandom = Boolean(msg.priority);
       const partner = queue.find((c) => c !== conn && lower(c.account.username) !== lower(conn.account.username));
       if (!partner) {
-        queue.push(conn);
+        if (conn.priorityRandom) queue.unshift(conn); else queue.push(conn);
         conn.send({ type: 'randomWaiting', waiting: true, mode: msg.mode || 'video' });
         return;
       }
       queue.splice(queue.indexOf(partner), 1);
+      for (const c of [partner, conn]) {
+        if (!c.priorityRandom || isPlatformOwner(c)) continue;
+        const u = userRecord(c.account.username);
+        if (u && Math.floor(u.coins || 0) >= 10) {
+          u.coins = Math.floor(u.coins) - 10;
+          addTransaction({ type: 'random_priority', username: c.account.username, coins: -10, balance: u.coins });
+        }
+        c.priorityRandom = false;
+      }
       const room = makeRoom({ name: msg.mode === 'voice' ? '🎙️ مكالمة صوت عشوائية' : '📹 مكالمة عشوائية', ownerUsername: OWNER_USERNAME, topic: msg.mode === 'voice' ? 'مكالمة صوت عشوائية بين شخصين' : 'مكالمة فيديو عشوائية بين شخصين', capacity: 2 });
       room.expiresAt = Date.now() + 60 * 60 * 1000;
       room.privateEnabled = true;
@@ -1853,12 +1864,12 @@ function handleMessage(conn, msg) {
       const target = [...connections].find((c) => lower(c.account.username) === lower(msg.targetUsername || '') && c.account.role !== 'guest');
       if (!target) return fail(conn, 'هذا العضو غير متصل هسه.');
       const caller = userRecord(conn.account.username);
-      if (!isPlatformOwner(conn) && (!caller || Math.floor(caller.coins || 0) < NEARBY_CALL_COST)) {
-        return fail(conn, `الاستدعاء يكلف ${NEARBY_CALL_COST} عملة ورصيدك غير كافٍ. اشترِ عملات من المالك.`);
+      if (!isPlatformOwner(conn) && (!caller || Math.floor(caller.coins || 0) < nearbyCostFor(conn.account.username))) {
+        return fail(conn, `الاستدعاء يكلف ${nearbyCostFor(conn.account.username)} عملة ورصيدك غير كافٍ. اشترِ عملات من المالك.`);
       }
       pendingNearbyCalls.set(lower(target.account.username), { from: conn.account.username, at: Date.now() });
       target.send({ type: 'nearbyInvite', fromUsername: conn.account.username, fromDisplayName: displayNameOf(conn) });
-      conn.send({ type: 'notice', message: `أُرسل الاستدعاء. إذا قبله ينخصم ${NEARBY_CALL_COST} عملة.` });
+      conn.send({ type: 'notice', message: `أُرسل الاستدعاء. إذا قبله ينخصم ${nearbyCostFor(conn.account.username)} عملة.` });
       return;
     }
     case 'nearbyAccept': {
@@ -1871,9 +1882,9 @@ function handleMessage(conn, msg) {
       if (!callerConn) return fail(conn, 'المتصل غير متصل هسه.');
       const caller = userRecord(pending.from);
       if (lower(pending.from) !== lower(OWNER_USERNAME)) {
-        if (!caller || Math.floor(caller.coins || 0) < NEARBY_CALL_COST) return fail(conn, 'رصيد المتصل غير كافٍ.');
-        caller.coins = Math.floor(caller.coins) - NEARBY_CALL_COST;
-        addTransaction({ type: 'nearby_call', username: pending.from, coins: -NEARBY_CALL_COST, balance: caller.coins });
+        if (!caller || Math.floor(caller.coins || 0) < nearbyCostFor(conn.account.username)) return fail(conn, 'رصيد المتصل غير كافٍ.');
+        caller.coins = Math.floor(caller.coins) - nearbyCostFor(pending.from);
+        addTransaction({ type: 'nearby_call', username: pending.from, coins: -nearbyCostFor(pending.from), balance: caller.coins });
       }
       const room = makeRoom({ name: '📹 مكالمة قريبين', ownerUsername: OWNER_USERNAME, topic: 'مكالمة فيديو بين صديقين قريبين', capacity: 2 });
       room.expiresAt = Date.now() + 60 * 60 * 1000;
@@ -1886,6 +1897,52 @@ function handleMessage(conn, msg) {
         joinRoom(c, room);
         c.send({ type: 'randomMatched', roomId: room.id, voiceRoomId: room.voiceRooms[0].id });
       }
+      return;
+    }
+    case 'paidMessage': {
+      const room = state.rooms[conn.roomId];
+      if (!room) return fail(conn, 'ادخل غرفة أولًا.');
+      const text = filterBlockedWords(cleanText(msg.text, 300));
+      if (!text) return fail(conn, 'اكتب الرسالة المميزة.');
+      const user = userRecord(conn.account.username);
+      if (!isPlatformOwner(conn)) {
+        if (!user || Math.floor(user.coins || 0) < 5) return fail(conn, 'الرسالة المميزة تكلف ٥ عملات ورصيدك غير كافٍ.');
+        user.coins = Math.floor(user.coins) - 5;
+        addTransaction({ type: 'paid_message', username: conn.account.username, coins: -5, balance: user.coins, roomId: room.id });
+      }
+      saveState();
+      for (const member of roomMembers(room.id)) {
+        member.send({ type: 'notice', message: `🌟 ${displayNameOf(conn)}: ${text}` });
+      }
+      return;
+    }
+    case 'roomBoost': {
+      const room = state.rooms[conn.roomId];
+      if (!room || !canModerate(conn, room)) return fail(conn, 'رفع الغرفة لصاحبها ومشرفيها.');
+      const user = userRecord(conn.account.username);
+      if (!isPlatformOwner(conn)) {
+        if (!user || Math.floor(user.coins || 0) < 50) return fail(conn, 'رفع الغرفة ساعة يكلف ٥٠ عملة ورصيدك غير كافٍ.');
+        user.coins = Math.floor(user.coins) - 50;
+        addTransaction({ type: 'room_boost', username: conn.account.username, coins: -50, balance: user.coins, roomId: room.id });
+      }
+      room.featured = true;
+      room.promotedUntil = Math.max(room.promotedUntil || 0, Date.now()) + 60 * 60 * 1000;
+      saveState(); broadcastPresence(); broadcastRoom(room);
+      conn.send({ type: 'notice', message: '📣 رُفعت غرفتك لأعلى القائمة ساعة.' });
+      return;
+    }
+    case 'buyFrame': {
+      const user = userRecord(conn.account.username);
+      if (!user) return fail(conn, 'الإطارات تحتاج حسابًا مسجلًا.');
+      const frame = ['gold', 'neon', 'royal'].includes(msg.frame) ? msg.frame : 'gold';
+      if (!isPlatformOwner(conn) && !isVip(conn.account.username)) {
+        if (Math.floor(user.coins || 0) < 100) return fail(conn, 'الإطار يكلف ١٠٠ عملة ورصيدك غير كافٍ.');
+        user.coins = Math.floor(user.coins) - 100;
+        addTransaction({ type: 'profile_frame', username: conn.account.username, coins: -100, balance: user.coins });
+      }
+      user.frame = frame;
+      saveState(); broadcastPresence();
+      conn.send({ type: 'notice', message: '🖼️ صار عندك إطار ملف مميز.' });
       return;
     }
     case 'notificationsRead': {
