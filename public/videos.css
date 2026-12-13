@@ -85,3 +85,45 @@ label{display:block;padding:8px 16px 0;font-weight:bold}
 .opt.mine{border-color:#f59e0b}
 .wiki{background:#1d2939;margin:12px 14px;border-radius:18px;padding:16px;white-space:pre-wrap;font-size:18px}
 .marginBtn{margin:12px 14px}
+
+/* محادثة صوتية + تثبيت */
+.installBtn{display:block;width:calc(100% - 28px);max-width:732px;margin:12px auto 0;background:#f59e0b;color:#111;border:0;border-radius:16px;padding:16px;font-size:21px;font-weight:bold;cursor:pointer;touch-action:manipulation;box-shadow:0 4px 14px rgba(0,0,0,.35)}
+.installBtn:active{transform:scale(.98)}
+.installSteps{background:#1d2939;margin:12px auto;border-radius:18px;padding:18px;max-width:732px;width:calc(100% - 28px);font-size:19px}
+.installSteps h2{margin:0 0 8px;font-size:25px}
+.installSteps ol{margin:8px 0;padding-inline-start:26px}
+.installSteps li{margin:8px 0}
+.voiceBox{background:#1d2939;margin:12px 14px;border-radius:18px;padding:8px 0 18px}
+.voiceHint{padding:0 16px;color:#cbd5e1;font-size:18px}
+.voiceJoin{display:block;width:calc(100% - 28px);margin:14px;font-size:23px;padding:18px;border-radius:16px}
+.voiceActions{padding:0 14px}
+.voiceActions .btn{font-size:19px;padding:14px 18px}
+.voiceRow.speaking{outline:3px solid #22c55e;background:#14532d}
+.voiceMic{font-size:24px}
+.voiceAudios{display:none}
+
+/* ترتيب هادئ: أزرار صغيرة مرتبة ما تاخذ الشاشة */
+.top{padding:12px 16px}
+.top h1{font-size:28px}
+.top p{font-size:16px}
+.chatLink{padding:8px 12px;font-size:16px}
+.installBtn{width:auto;max-width:calc(100% - 28px);margin:10px auto 0;padding:10px 18px;font-size:17px;border-radius:999px}
+.installSteps{font-size:17px;padding:16px}
+.installSteps h2{font-size:21px}
+.auth{padding:12px 14px}
+.grid{gap:10px;padding:12px 14px}
+.card{min-height:104px;padding:14px}
+.card b{font-size:20px}
+.tabs{gap:6px}
+.tabs .btn{padding:8px 10px;font-size:15px;border-radius:999px}
+.commHead{padding:14px 16px;margin:12px 14px}
+.commHead h2{font-size:25px}
+button.btn{padding:10px 14px;font-size:17px}
+.voiceJoin{font-size:20px;padding:14px;width:auto;min-width:min(320px,calc(100% - 28px));margin:12px auto}
+.voiceBox{text-align:center}
+.voiceBox .section{text-align:right}
+.voiceRow{text-align:right}
+.voiceActions{justify-content:center}
+.voiceActions .btn{font-size:17px;padding:11px 14px}
+.bar{padding:8px 6px calc(8px + env(safe-area-inset-bottom))}
+.view{padding-bottom:96px}

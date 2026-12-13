@@ -243,6 +243,8 @@ function paintComm(c) {
     '<div class="tabs">' +
     '<button class="btn ' + (commTab === 'posts' ? '' : 'ghost') + '" data-act="tab" data-tab="posts">📰 المنشورات</button>' +
     '<button class="btn ' + (commTab === 'chat' ? '' : 'ghost') + '" data-act="tab" data-tab="chat">💬 الدردشة</button>' +
+    '<button class="btn ' + (commTab === 'voice' ? '' : 'ghost') + '" data-act="tab" data-tab="voice">🎙️ محادثة صوتية' +
+      ((c.voiceCount || (voiceActive() && voice.commId === c.id)) ? ' (' + (voiceActive() && voice.commId === c.id ? voice.peers.length : c.voiceCount) + ')' : '') + '</button>' +
     '<button class="btn ' + (commTab === 'members' ? '' : 'ghost') + '" data-act="tab" data-tab="members">👥 الأعضاء</button>' +
     '<button class="btn ' + (commTab === 'polls' ? '' : 'ghost') + '" data-act="tab" data-tab="polls">📊 استطلاعات</button>' +
     '<button class="btn ' + (commTab === 'wiki' ? '' : 'ghost') + '" data-act="tab" data-tab="wiki">📚 ويكي</button>' +
@@ -250,6 +252,7 @@ function paintComm(c) {
     '<div id="commBody"></div>';
   if (commTab === 'posts') renderCommPosts(c);
   else if (commTab === 'chat') renderCommChat(c);
+  else if (commTab === 'voice') renderCommVoice(c);
   else if (commTab === 'members') renderCommMembers(c);
   else if (commTab === 'polls') renderCommPolls(c);
   else renderCommWiki(c);
@@ -462,10 +465,332 @@ async function publishPost(commId) {
   commTab = 'posts';
   await renderComm(commId);
 }
+
+/* -------- محادثة صوتية داخل المجتمع (WebRTC mesh) -------- */
+const voice = {
+  commId: null, ws: null, selfId: null, stream: null, muted: false,
+  peers: [], pcs: {}, audios: {}, analysers: {}, status: '', joining: false,
+};
+function voiceActive() { return Boolean(voice.ws && voice.commId); }
+function voiceSend(obj) {
+  if (voice.ws && voice.ws.readyState === 1) voice.ws.send(JSON.stringify(obj));
+}
+function renderCommVoice(c) {
+  const body = document.getElementById('commBody');
+  if (!body) return;
+  const mine = voiceActive() && voice.commId === c.id;
+  const count = mine ? voice.peers.length : (c.voiceCount || 0);
+  body.innerHTML =
+    '<div class="voiceBox">' +
+    '<h2 class="section">🎙️ محادثة صوتية — ' + esc(c.name) + '</h2>' +
+    '<p class="voiceHint">' + (count
+      ? '🔊 في ' + count + ' بالمحادثة هسه' +
+        (!mine && c.voiceSpeakers && c.voiceSpeakers.length
+          ? ': ' + c.voiceSpeakers.map(esc).join('، ') : '')
+      : 'لسا ما في حدا بالمحادثة. ادخل أول واحد وخلّي الباقي يلحقوك 🌟') + '</p>' +
+    (mine
+      ? '<div id="voicePeers"></div>' +
+        '<div class="actions voiceActions">' +
+        '<button class="btn" data-act="voiceMute">' +
+          (voice.muted ? '🔇 المايك مكتوم — افتحه' : '🎤 المايك مفتوح — اكتمه') + '</button>' +
+        '<button class="btn red" data-act="voiceLeave">📴 اطلع من المحادثة</button></div>' +
+        '<p class="voiceHint" id="voiceStatus">' + esc(voice.status || 'متصل ✅') + '</p>'
+      : '<button class="btn green voiceJoin" data-act="voiceJoin" data-id="' + c.id + '">' +
+        (voice.joining ? 'جاري الدخول…' : '🎙️ ادخل المحادثة الصوتية') + '</button>' +
+        '<p class="voiceHint">مجانًا للضيوف والمسجلين. المتصفح بيطلب إذن المايك أول مرة — كبس «سماح».</p>') +
+    '</div>';
+  if (mine) paintVoicePeers();
+}
+function paintVoicePeers() {
+  const box = document.getElementById('voicePeers');
+  if (!box) return;
+  box.innerHTML = voice.peers.length
+    ? voice.peers.map((p) =>
+      '<div class="mrow voiceRow" data-peer="' + esc(p.id) + '">' +
+      '<span class="ava">' + (p.isOwner ? '👑' : '🎙️') + '</span>' +
+      '<span class="grow"><b>' + esc(p.username) + '</b>' +
+      (p.id === voice.selfId ? ' (أنت)' : '') +
+      (p.isOwner ? ' <span class="badge">مالك المنصة</span>' : '') +
+      (p.isGuest ? ' <span class="badge mod">زائر</span>' : '') + '</span>' +
+      '<span class="voiceMic">' + (p.muted ? '🔇' : '🎤') + '</span></div>').join('')
+    : '<p class="empty">أنت لحالك هسه، ناطرين الباقي…</p>';
+}
+function refreshVoiceUi() {
+  if (view === 'comm' && commTab === 'voice' && currentComm) {
+    const c = commById(currentComm);
+    if (c) renderCommVoice(c);
+  }
+}
+function voiceAudioBox() {
+  let box = document.getElementById('voiceAudios');
+  if (!box) {
+    box = document.createElement('div');
+    box.id = 'voiceAudios';
+    box.className = 'voiceAudios';
+    document.body.appendChild(box);
+  }
+  return box;
+}
+function closePeer(peerId) {
+  const pc = voice.pcs[peerId];
+  if (pc) { try { pc.close(); } catch (e) {} delete voice.pcs[peerId]; }
+  const au = voice.audios[peerId];
+  if (au) { au.srcObject = null; au.remove(); delete voice.audios[peerId]; }
+  delete voice.analysers[peerId];
+}
+function watchSpeaking(peerId, stream) {
+  try {
+    const AC = window.AudioContext || window.webkitAudioContext;
+    if (!AC) return;
+    if (!voice.audioCtx) voice.audioCtx = new AC();
+    const src = voice.audioCtx.createMediaStreamSource(stream);
+    const an = voice.audioCtx.createAnalyser();
+    an.fftSize = 256;
+    src.connect(an);
+    voice.analysers[peerId] = an;
+  } catch (e) { /* مؤشر الكلام اختياري */ }
+}
+setInterval(() => {
+  if (!voiceActive()) return;
+  const buf = new Uint8Array(128);
+  for (const [peerId, an] of Object.entries(voice.analysers)) {
+    try {
+      an.getByteTimeDomainData(buf);
+      let sum = 0;
+      for (let i = 0; i < buf.length; i++) sum += Math.abs(buf[i] - 128);
+      const speaking = sum / buf.length > 4;
+      const row = document.querySelector('.voiceRow[data-peer="' + peerId + '"]');
+      if (row) row.classList.toggle('speaking', speaking);
+    } catch (e) {}
+  }
+}, 300);
+function makePeer(peer, initiator, iceServers) {
+  if (voice.pcs[peer.id]) return voice.pcs[peer.id];
+  const pc = new RTCPeerConnection({ iceServers: iceServers || voice.iceServers || [] });
+  pc._pendingIce = [];
+  voice.pcs[peer.id] = pc;
+  if (voice.stream) {
+    for (const track of voice.stream.getTracks()) pc.addTrack(track, voice.stream);
+  }
+  pc.onicecandidate = (e) => {
+    if (e.candidate) {
+      voiceSend({ type: 'voiceSignal', to: peer.id,
+        signal: { kind: 'ice', candidate: e.candidate } });
+    }
+  };
+  pc.ontrack = (e) => {
+    let au = voice.audios[peer.id];
+    if (!au) {
+      au = document.createElement('audio');
+      au.autoplay = true;
+      au.playsInline = true;
+      voice.audios[peer.id] = au;
+      voiceAudioBox().appendChild(au);
+    }
+    au.srcObject = e.streams[0];
+    const p = au.play();
+    if (p && p.catch) p.catch(() => {
+      voice.status = 'إذا ما سمعت صوت، كبس أي زر بالصفحة مرة.';
+      refreshVoiceUi();
+    });
+    watchSpeaking(peer.id, e.streams[0]);
+  };
+  pc.onconnectionstatechange = () => {
+    if (['failed', 'disconnected', 'closed'].includes(pc.connectionState)) {
+      if (pc.connectionState === 'failed') {
+        voice.status = 'ضعف اتصال مع ' + peer.username + ' — جرّب تطلع وتدخل.';
+        refreshVoiceUi();
+      }
+    }
+  };
+  if (initiator) {
+    pc.createOffer()
+      .then((offer) => pc.setLocalDescription(offer))
+      .then(() => voiceSend({ type: 'voiceSignal', to: peer.id,
+        signal: { kind: 'offer', sdp: pc.localDescription.sdp } }))
+      .catch(() => {});
+  }
+  return pc;
+}
+async function handleVoiceSignal(msg) {
+  const peer = voice.peers.find((p) => p.id === msg.from) ||
+    { id: msg.from, username: msg.fromUsername || 'متكلم' };
+  const pc = makePeer(peer, false);
+  const sig = msg.signal || {};
+  try {
+    if (sig.kind === 'offer') {
+      await pc.setRemoteDescription({ type: 'offer', sdp: sig.sdp });
+      for (const cand of pc._pendingIce.splice(0)) {
+        try { await pc.addIceCandidate(cand); } catch (e) {}
+      }
+      const answer = await pc.createAnswer();
+      await pc.setLocalDescription(answer);
+      voiceSend({ type: 'voiceSignal', to: msg.from,
+        signal: { kind: 'answer', sdp: pc.localDescription.sdp } });
+    } else if (sig.kind === 'answer') {
+      await pc.setRemoteDescription({ type: 'answer', sdp: sig.sdp });
+      for (const cand of pc._pendingIce.splice(0)) {
+        try { await pc.addIceCandidate(cand); } catch (e) {}
+      }
+    } else if (sig.kind === 'ice' && sig.candidate) {
+      if (pc.remoteDescription) {
+        try { await pc.addIceCandidate(sig.candidate); } catch (e) {}
+      } else pc._pendingIce.push(sig.candidate);
+    }
+  } catch (e) { /* إشارة قديمة بعد خروج الطرف */ }
+}
+async function joinVoice(commId) {
+  if (voice.joining) return;
+  if (voiceActive() && voice.commId === commId) return;
+  if (voiceActive()) leaveVoice();
+  if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia ||
+      typeof RTCPeerConnection === 'undefined') {
+    toast('متصفحك ما يدعم المحادثة الصوتية. جرّب Safari أو Chrome محدّث.');
+    return;
+  }
+  voice.joining = true;
+  refreshVoiceUi();
+  try {
+    if (!data.me) { ensureGuest(''); }
+    voice.stream = await navigator.mediaDevices.getUserMedia({
+      audio: { echoCancellation: true, noiseSuppression: true, autoGainControl: true },
+    });
+    voice.muted = false;
+    watchSpeaking('self', voice.stream);
+    const grant = await api('/api/community/voice-token', { commId });
+    const proto = location.protocol === 'https:' ? 'wss:' : 'ws:';
+    const ws = new WebSocket(proto + '//' + location.host +
+      '/ws-community?token=' + encodeURIComponent(grant.token));
+    voice.ws = ws;
+    voice.commId = commId;
+    voice.status = 'جاري الاتصال…';
+    ws.onmessage = (e) => {
+      let msg;
+      try { msg = JSON.parse(e.data); } catch (err) { return; }
+      if (msg.type === 'voiceHello') {
+        voice.selfId = msg.selfId;
+        voice.iceServers = msg.iceServers || [];
+        voice.peers = msg.peers.concat([{
+          id: msg.selfId, username: msg.username, role: msg.role,
+          isGuest: msg.isGuest, isOwner: msg.role === 'owner', muted: false,
+        }]);
+        voice.status = 'متصل ✅ المايك مفتوح';
+        for (const peer of msg.peers) makePeer(peer, true, msg.iceServers);
+        refreshVoiceUi();
+      } else if (msg.type === 'voicePresence') {
+        const ids = new Set(msg.peers.map((p) => p.id));
+        for (const peerId of Object.keys(voice.pcs)) {
+          if (!ids.has(peerId)) closePeer(peerId);
+        }
+        voice.peers = msg.peers;
+        refreshVoiceUi();
+      } else if (msg.type === 'voiceSignal') {
+        handleVoiceSignal(msg);
+      }
+    };
+    ws.onclose = () => {
+      if (voice.ws === ws) {
+        const wasIn = Boolean(voice.selfId);
+        cleanupVoice();
+        if (wasIn) toast('انقطعت المحادثة الصوتية.');
+        refreshVoiceUi();
+      }
+    };
+    ws.onerror = () => { voice.status = 'صار خطأ بالاتصال الصوتي.'; refreshVoiceUi(); };
+    try { await load(commId); } catch (e) {}
+    refreshVoiceUi();
+  } catch (err) {
+    cleanupVoice();
+    if (err && (err.name === 'NotAllowedError' || err.name === 'SecurityError')) {
+      toast('لازم تسمح بالمايك: كبس «سماح» أو فعّله من إعدادات المتصفح.');
+    } else if (err && err.name === 'NotFoundError') {
+      toast('ما لقينا مايك بجهازك.');
+    } else {
+      toast((err && err.message) || 'ما قدرنا ندخل المحادثة الصوتية.');
+    }
+    refreshVoiceUi();
+  } finally {
+    voice.joining = false;
+    refreshVoiceUi();
+  }
+}
+function cleanupVoice() {
+  for (const peerId of Object.keys(voice.pcs)) closePeer(peerId);
+  if (voice.stream) {
+    for (const track of voice.stream.getTracks()) track.stop();
+    voice.stream = null;
+  }
+  voice.ws = null; voice.commId = null; voice.selfId = null;
+  voice.peers = []; voice.muted = false; voice.status = '';
+  delete voice.analysers.self;
+}
+function leaveVoice() {
+  if (!voiceActive() && !voice.stream) return;
+  voiceSend({ type: 'voiceLeave' });
+  const ws = voice.ws;
+  cleanupVoice();
+  if (ws) { try { ws.close(); } catch (e) {} }
+  refreshVoiceUi();
+}
+function toggleVoiceMute() {
+  if (!voice.stream) return;
+  voice.muted = !voice.muted;
+  for (const track of voice.stream.getAudioTracks()) track.enabled = !voice.muted;
+  const me = voice.peers.find((p) => p.id === voice.selfId);
+  if (me) me.muted = voice.muted;
+  voiceSend({ type: 'voiceMute', muted: voice.muted });
+  refreshVoiceUi();
+}
+window.addEventListener('beforeunload', () => { leaveVoice(); });
+
+/* -------- تثبيت البرنامج مع التطبيقات -------- */
+let deferredInstall = null;
+window.addEventListener('beforeinstallprompt', (e) => {
+  e.preventDefault();
+  deferredInstall = e;
+});
+window.addEventListener('appinstalled', () => {
+  deferredInstall = null;
+  toast('✅ تثبّت مجتمعي مع تطبيقاتك');
+  paintInstallBtn();
+});
+function isStandalone() {
+  return window.matchMedia('(display-mode: standalone)').matches ||
+    window.navigator.standalone === true;
+}
+function isIos() {
+  return /iPhone|iPad|iPod/i.test(navigator.userAgent) ||
+    (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
+}
+function paintInstallBtn() {
+  const btn = document.getElementById('installBtn');
+  if (!btn) return;
+  btn.hidden = isStandalone();
+}
+async function installApp() {
+  if (isStandalone()) { toast('مجتمعي مثبّت عندك أصلًا ✅'); return; }
+  if (deferredInstall) {
+    deferredInstall.prompt();
+    try { await deferredInstall.userChoice; } catch (e) {}
+    deferredInstall = null;
+    paintInstallBtn();
+    return;
+  }
+  const box = document.getElementById('installSteps');
+  if (box) {
+    box.hidden = false;
+    box.scrollIntoView({ behavior: 'smooth', block: 'center' });
+  }
+}
+if ('serviceWorker' in navigator) {
+  navigator.serviceWorker.register('/sw.js').catch(() => {});
+}
+
 document.addEventListener('click', async (e) => {
   const nav = e.target.closest('[data-nav]');
   if (nav) {
     clearInterval(chatTimer);
+    leaveVoice();
     try {
       await load();
       if (nav.dataset.nav === 'discover') renderDiscover();
@@ -487,6 +812,7 @@ document.addEventListener('click', async (e) => {
       toast('🌟 أهلًا بيك كزائر، كل شي مجاني');
       await refreshAndRender();
     } else if (act === 'guestLogout') {
+      leaveVoice();
       try { localStorage.removeItem('majtamaiGuest'); } catch (e) {}
       await load(); renderDiscover();
     } else if (act === 'login' || act === 'register') {
@@ -497,9 +823,11 @@ document.addEventListener('click', async (e) => {
       toast(act === 'login' ? '✅ أهلًا بيك' : '✅ صار عندك حساب، أهلًا بيك');
       await refreshAndRender();
     } else if (act === 'logout') {
+      leaveVoice();
       await api('/api/logout', {});
       await load(); renderDiscover();
     } else if (act === 'openComm') {
+      if (voiceActive() && voice.commId !== t.dataset.id) leaveVoice();
       commTab = 'posts';
       await renderComm(t.dataset.id);
     } else if (act === 'openChat') {
@@ -529,6 +857,7 @@ document.addEventListener('click', async (e) => {
       await renderComm(t.dataset.id);
     } else if (act === 'back') {
       clearInterval(chatTimer);
+      leaveVoice();
       await load(); renderDiscover();
     } else if (act === 'tab') {
       commTab = t.dataset.tab;
@@ -586,10 +915,23 @@ document.addEventListener('click', async (e) => {
     } else if (act === 'pinPost') {
       await api('/api/community/pin-post', { postId: t.dataset.id });
       await refreshAndRender();
+    } else if (act === 'voiceJoin') {
+      await joinVoice(t.dataset.id);
+    } else if (act === 'voiceLeave') {
+      leaveVoice();
+      toast('طلعت من المحادثة الصوتية.');
+    } else if (act === 'voiceMute') {
+      toggleVoiceMute();
+    } else if (act === 'installApp') {
+      await installApp();
+    } else if (act === 'closeInstall') {
+      const box = document.getElementById('installSteps');
+      if (box) box.hidden = true;
     } else if (act === 'sendChat') {
       await sendChat(t.dataset.id);
     } else if (act === 'profile') {
       clearInterval(chatTimer);
+      leaveVoice();
       await renderProfile(t.dataset.user);
     } else if (act === 'follow') {
       await api('/api/community/follow', { username: t.dataset.user });
@@ -597,6 +939,7 @@ document.addEventListener('click', async (e) => {
     }
   } catch (err) { toast(err.message); }
 });
+paintInstallBtn();
 (async () => {
   try { await load(); renderDiscover(); }
   catch (err) {

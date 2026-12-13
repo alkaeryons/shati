@@ -837,6 +837,24 @@ function commRateLimited(username, kind, max, windowMs) {
 function commIsLeader(c, actorKey) {
   return Boolean(actorKey) && (c.ownerKey || lower(c.owner)) === actorKey;
 }
+/* محادثة صوتية داخل كل مجتمع: حضور وإشارات WebRTC mesh بالذاكرة فقط */
+const COMM_VOICE_LIMIT = 12;
+const commVoiceRooms = new Map(); // commId -> Map(peerId -> peer)
+const commVoiceTokens = new Map(); // token -> {commId, username, role, key, isGuest, expires}
+function commVoicePeers(commId) {
+  return [...(commVoiceRooms.get(commId) || new Map()).values()];
+}
+function commVoicePublic(peer) {
+  return { id: peer.id, username: peer.username, role: peer.role,
+    isGuest: Boolean(peer.isGuest), isOwner: peer.role === 'owner',
+    muted: Boolean(peer.muted), joinedAt: peer.joinedAt };
+}
+function commVoiceBroadcast(commId) {
+  const peers = commVoicePeers(commId).map(commVoicePublic);
+  for (const peer of commVoicePeers(commId)) {
+    peer.conn.send({ type: 'voicePresence', commId, peers });
+  }
+}
 function commPublic(c, meLower) {
   const comm = ensureCommunity();
   const chatList = comm.chats[c.id] || [];
@@ -853,6 +871,8 @@ function commPublic(c, meLower) {
     isMod: meLower ? (c.mods || []).includes(meLower) : false,
     postsCount: comm.posts.filter((p) => p.commId === c.id).length,
     pollsCount: comm.polls.filter((p) => p.commId === c.id).length,
+    voiceCount: commVoicePeers(c.id).length,
+    voiceSpeakers: commVoicePeers(c.id).map((p) => p.username),
     lastChat: last ? { author: last.author, text: last.text, at: last.at } : null,
   };
 }
@@ -990,6 +1010,21 @@ async function handleCommunityApi(req, res, url) {
   if (!me) return needLogin();
   const body = await readJsonBody(req, 700 * 1024);
 
+  if (url.pathname === '/api/community/voice-token') {
+    const c = findComm(body.commId || body.id);
+    if (!c) return sendJson(res, 404, { error: 'المجتمع غير موجود.' });
+    if (commVoicePeers(c.id).length >= COMM_VOICE_LIMIT) {
+      return sendJson(res, 409, { error: 'المحادثة الصوتية ممتلئة هسه (الحد ' + COMM_VOICE_LIMIT + ' متكلم). جرّب بعد شوي.' });
+    }
+    if (!c.members.includes(meLower)) { c.members.push(meLower); saveState(); }
+    const token = crypto.randomBytes(24).toString('hex');
+    commVoiceTokens.set(token, {
+      commId: c.id, username: me.username, role: me.role, key: meLower,
+      isGuest: Boolean(me.isGuest), expires: Date.now() + 60 * 1000,
+    });
+    for (const [t, v] of commVoiceTokens) if (v.expires < Date.now()) commVoiceTokens.delete(t);
+    return sendJson(res, 200, { ok: true, token, commId: c.id, limit: COMM_VOICE_LIMIT });
+  }
   if (url.pathname === '/api/community/join') {
     const c = findComm(body.id);
     if (!c) return sendJson(res, 404, { error: 'المجتمع غير موجود.' });
@@ -1227,6 +1262,10 @@ async function handleCommunityApi(req, res, url) {
   return sendJson(res, 404, { error: 'غير موجود.' });
 }
 
+const EMBEDDED_ICONS = {
+  '/icon-192.png': 'iVBORw0KGgoAAAANSUhEUgAAAMAAAADACAIAAADdvvtQAAADrUlEQVR4nO3cMW4UMRiG4Q1Kl4aOFomCnhKJi3ADTsQNuAgSJT0FB+AA9BQgEEIk2fnG9v/PPE+deEb2u17Dbubm7unzC2z1ZPUN0JuAiAiIiICICIiIgIgIiIiAiAiIiICICIiIgIgIiIiAiAiIiICICIiIgIgIiIiAiAiIiICICIiIgIgIiIiAiAiIiICICIiIgIgIiIiAiAiIiICICIiIgIgIiIiAiAiIiICI3K668LOPn1dd+qi+vXk1/6I3k59Ur5sJZpY0LyDpTDYno0lnIPXMN2fOZwSknlUmzPzwgNSz1uj5HxuQeioYugoDA1JPHePWYlRA6qlm0Ir4n2giQwKy/dQ0Yl3sQEQERGT/gLx/Vbb76tiBiAiIiICICIiIgIgIiIiAiAiIiICICIiIgIgIiIiAiAiIiICICIiIgIgIiIiAiAiIiICICIiIgIgIiIiAiAiIyLLnRO/i3weR7vWnux1HXmL/x/zOmY77n2Gb3EPHkXe8jWu1fAt7cAo2z1HHkdfqF9AjJ3rDenQceblmAV01xYf/4Qo6BVTqpb985CI6BURBbQIqeHpdOHIdbQKiJgERERARAREREJE2AW3+qOjBX+w4ch1tAqKmTgFteF0+8lc6jlxEp4AuV07u4X+4gmYBXQq89EuNvFy/gC4HPRd3rOfS9xuJP3X84unyr7Tu+0Fb74DYwFdaKURARAREREBEBEREQEQERERARAREREBEBEREQEQERERARAREREBEBEREQEQERERARAREREBEBEREQEQERERARPYPqNEzjk9o99WxAxEREJEhAXkXq2nEutiBiIwKyCZUzaAVGbgDaaiOcWsx9i1MQxUMXYXhZyANrTV6/mccojW0yoSZn/SvMA3NN2fO939K6/08w3WCmS/X2QH99viSPn24G3on//P67fcl191syTa/LKDH+/ruy/yLvnj/cv5FO7pdfQPlSOcqPsr4i3quJaA/1LOBgH5RzzbOQNKJnH0HUk/o1AGpJ3fegNSzizOegaSzo9PtQOrZ17kCUs/uThSQekY4xRlIOuMcfwdSz1AHD0g9ox05IPVMcMwzkHSmOeAOpJ6ZjhaQeiY7VEDqme8gZyDprHKEHUg9C7UPSD1r9Q5IPct1PQNJp4iWO5B66ugXkHpKaRaQeqppcwaSTk09diD1lNXg8S5U1mMHoiwBEREQEQERERARAREREBEBEREQEQERERARAREREBEBEREQEQERERARAREREJEfNsbhNwXbhX8AAAAASUVORK5CYII=',
+  '/icon-512.png': 'iVBORw0KGgoAAAANSUhEUgAAAgAAAAIACAIAAAB7GkOtAAALrklEQVR4nO3dPW5byxmAYSpwp0adWwEp0rsM4I1kB1nR3UE2YiCl+xRZgBeQPoUv7jUoiSKp8zNn3uepDXGGPOd7NTyw/fD49HwCoOcvey8AgH0IAECUAABECQBAlAAARAkAQJQAAEQJAECUAABECQBAlAAARAkAQJQAAEQJAECUAABECQBAlAAARAkAQJQAAEQJAECUAABECQBAlAAARAkAQJQAAEQJAECUAABECQBAlAAARAkAQJQAAEQJAECUAABECQBAlAAARAkAQJQAAEQJAECUAABECQBAlAAARAkAQJQAAEQJAECUAABECQBAlAAARAkAQJQAAEQJAECUAABECQBAlAAARAkAQJQAAEQJAECUAABECQBAlAAARAkAQJQAAEQJAECUAABECQBAlAAARAkAQJQAAEQJAECUAABECQBAlAAARAkAQJQAAEQJAECUAABECQBAlAAARAkAQJQAAEQJAECUAABECQBAlAAARAkAQJQAAEQJAECUAABECQBAlAAARAkAQJQAAEQJAECUAABECQBAlAAARAkAQJQAAEQJAECUAABECQBAlAAARAkAQJQAAEQJAECUAABECQBAlAAARAkAQJQAAER92nsB8/j87fveS4CKH1+/7L2EGTw8Pj3vvYajMvFhEHpwHwG4mbkPw1KCmwjAtcx9OBAluIYAvM/oh4OSgcsE4BKjHyYgA28RgNcZ/TAZGXjJ3wN4hekP83FfvyQA51wlMCt39xlfAf3JxQERvg76yQngd6Y/dLjffxKA08nVAD3u+pMAnFwHUOXerwfAFQBl8QmQDkD8swdO7TnQDUD5Uwd+lZ0G0QBkP2/gVc2ZUAxA85MGLgtOhmIAADgFAxCMPHCl2nxoBaD26QK3Sk2JUABSnytwt86sCAUAgF9VAtBJOvBxkYlRCQAAZxIBiMQcWFBhbiQCAMBL8wegkHFgDdNPj/kDAMCrBAAgavIATH+CA1Y19wyZPAAAvEUAAKJmDsDcZzdgGxNPkpkDAMAFAgAQJQAAUQIAEDVtACZ+bgNsbNZ5Mm0AALhMAACiBAAgSgAAogQAIEoAAKIEACBKAACiBAAgSgAAogQAIEoAAKIEACBKAACiBAAgSgAAogQAIEoAAKIEACBKAACiBAAgSgAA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',
+};
 /* ---------------- HTTP ---------------- */
 const MIME = {
   '.html': 'text/html; charset=utf-8', '.css': 'text/css; charset=utf-8',
@@ -1531,6 +1570,13 @@ const server = http.createServer(async (req, res) => {
 
     let rel = decodeURIComponent(url.pathname);
     if (rel === '/') rel = '/index.html';
+    if (EMBEDDED_ICONS[rel]) {
+      securityHeaders(res);
+      const buf = Buffer.from(EMBEDDED_ICONS[rel], 'base64');
+      res.writeHead(200, { 'Content-Type': 'image/png', 'Content-Length': buf.length,
+        'Cache-Control': 'public, max-age=86400' });
+      return res.end(buf);
+    }
     const filePath = path.normalize(path.join(PUBLIC_DIR, rel));
     if (!filePath.startsWith(PUBLIC_DIR + path.sep) || !fs.existsSync(filePath) || !fs.statSync(filePath).isFile()) {
       securityHeaders(res);
@@ -1600,7 +1646,8 @@ class WsConnection {
   onClose() {
     if (this.closed) return;
     this.closed = true;
-    handleDisconnect(this);
+    if (this.kind === 'community') handleCommunityVoiceDisconnect(this);
+    else handleDisconnect(this);
   }
   onData(chunk) {
     this.buffer = Buffer.concat([this.buffer, chunk]);
@@ -1645,7 +1692,10 @@ class WsConnection {
         this.fragments = [];
         let msg;
         try { msg = JSON.parse(text); } catch { this.send({ type: 'error', error: 'رسالة غير صالحة.' }); continue; }
-        try { handleMessage(this, msg); }
+        try {
+          if (this.kind === 'community') handleCommunityVoiceMessage(this, msg);
+          else handleMessage(this, msg);
+        }
         catch (err) { console.error('خطأ في معالجة رسالة:', err); this.send({ type: 'error', error: 'حدث خطأ في السيرفر.' }); }
       }
     }
@@ -1658,8 +1708,87 @@ const randomVoiceQueue = [];
 const pendingNearbyCalls = new Map();
 const NEARBY_CALL_COST = 20;
 const nearbyCostFor = (username) => (isVip(username) ? 10 : NEARBY_CALL_COST);
+function handleCommunityVoiceDisconnect(conn) {
+  const room = commVoiceRooms.get(conn.commId);
+  if (room && room.get(conn.id) && room.get(conn.id).conn === conn) {
+    room.delete(conn.id);
+    if (!room.size) commVoiceRooms.delete(conn.commId);
+    else commVoiceBroadcast(conn.commId);
+  }
+}
+function handleCommunityVoiceMessage(conn, msg) {
+  if (!msg || typeof msg.type !== 'string') return;
+  const room = commVoiceRooms.get(conn.commId);
+  const me = room && room.get(conn.id);
+  if (!me) return;
+  if (msg.type === 'voiceMute') {
+    me.muted = Boolean(msg.muted);
+    commVoiceBroadcast(conn.commId);
+    return;
+  }
+  if (msg.type === 'voiceLeave') { conn.close(1000, 'voice-leave'); return; }
+  if (msg.type === 'voiceSignal') {
+    const target = room.get(String(msg.to || ''));
+    const signal = msg.signal;
+    if (!target || target.conn === conn || !signal || typeof signal !== 'object' ||
+        !['offer', 'answer', 'ice'].includes(signal.kind)) return;
+    if ((signal.kind === 'offer' || signal.kind === 'answer') &&
+        (typeof signal.sdp !== 'string' || signal.sdp.length > 32768)) return;
+    if (signal.kind === 'ice' && signal.candidate != null &&
+        (typeof signal.candidate !== 'object' ||
+         JSON.stringify(signal.candidate).length > 4096)) return;
+    const now = Date.now();
+    conn.signalTimes = conn.signalTimes.filter((t) => now - t < 10000);
+    if (conn.signalTimes.length >= 240) return;
+    conn.signalTimes.push(now);
+    target.conn.send({
+      type: 'voiceSignal', commId: conn.commId, from: conn.id,
+      fromUsername: me.username,
+      signal: { kind: signal.kind, sdp: signal.sdp, candidate: signal.candidate },
+    });
+  }
+}
 server.on('upgrade', (req, socket) => {
   const url = new URL(req.url, 'http://localhost');
+  if (url.pathname === '/ws-community') {
+    const token = url.searchParams.get('token') || '';
+    const grant = commVoiceTokens.get(token);
+    commVoiceTokens.delete(token);
+    if (!grant || grant.expires < Date.now()) {
+      socket.write('HTTP/1.1 401 Unauthorized\r\n\r\n'); socket.destroy(); return;
+    }
+    const comm = ensureCommunity();
+    const c = comm.communities.find((x) => x.id === grant.commId);
+    if (!c) { socket.write('HTTP/1.1 404 Not Found\r\n\r\n'); socket.destroy(); return; }
+    if (commVoicePeers(c.id).length >= COMM_VOICE_LIMIT) {
+      socket.write('HTTP/1.1 409 Conflict\r\n\r\n'); socket.destroy(); return;
+    }
+    const key = req.headers['sec-websocket-key'];
+    if (!key) { socket.destroy(); return; }
+    const accept = crypto.createHash('sha1').update(key + WS_GUID).digest('base64');
+    socket.write('HTTP/1.1 101 Switching Protocols\r\nUpgrade: websocket\r\nConnection: Upgrade\r\n' +
+      `Sec-WebSocket-Accept: ${accept}\r\n\r\n`);
+    const conn = new WsConnection(socket, {
+      username: grant.username, displayName: grant.username, role: grant.role,
+    });
+    conn.kind = 'community';
+    conn.commId = c.id;
+    if (!commVoiceRooms.has(c.id)) commVoiceRooms.set(c.id, new Map());
+    const existing = commVoicePeers(c.id).map(commVoicePublic);
+    commVoiceRooms.get(c.id).set(conn.id, {
+      id: conn.id, username: grant.username, role: grant.role,
+      isGuest: grant.isGuest, muted: false, joinedAt: Date.now(), conn,
+    });
+    const ice = iceServers();
+    conn.send({
+      type: 'voiceHello', commId: c.id, selfId: conn.id,
+      username: grant.username, role: grant.role, isGuest: grant.isGuest,
+      peers: existing, limit: COMM_VOICE_LIMIT,
+      iceServers: ice.length ? ice : [{ urls: ['stun:stun.l.google.com:19302'] }],
+    });
+    commVoiceBroadcast(c.id);
+    return;
+  }
   if (url.pathname !== '/ws') { socket.destroy(); return; }
   const sess = sessionFromRequest(req);
   if (!sess) {

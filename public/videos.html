@@ -6,8 +6,11 @@
 <title>مجتمعي 🌟</title>
 <meta name="theme-color" content="#7c3aed">
 <link rel="icon" href="/icon.svg">
+<link rel="apple-touch-icon" href="/icon-192.png">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="مجتمعي">
 <link rel="manifest" href="/videos.webmanifest">
-<link rel="stylesheet" href="/videos.css?v=5">
+<link rel="stylesheet" href="/videos.css?v=6">
 </head>
 <body>
 <header class="top">
@@ -17,6 +20,19 @@
   </div>
   <a class="chatLink" href="/?v=91">🎙️ شاتي</a>
 </header>
+<button type="button" id="installBtn" class="installBtn" data-act="installApp">📲 تثبيت البرنامج مع التطبيقات</button>
+<div id="installSteps" class="installSteps" hidden>
+  <h2>📲 ثبّت «مجتمعي» مع تطبيقاتك</h2>
+  <p><b>آيفون (Safari):</b></p>
+  <ol>
+    <li>افتح هالرابط بمتصفح <b>Safari</b></li>
+    <li>كبس زر <b>المشاركة ⬆️</b> تحت</li>
+    <li>اختار <b>إضافة إلى الشاشة الرئيسية</b></li>
+    <li>كبس <b>إضافة</b> — بيصير أيقونة مع تطبيقاتك ✅</li>
+  </ol>
+  <p><b>أندرويد (Chrome):</b> كبس زر التثبيت فوق، وإذا ما طلع: قائمة ⋮ ← <b>تثبيت التطبيق</b> أو <b>إضافة إلى الشاشة الرئيسية</b>.</p>
+  <button type="button" class="btn" data-act="closeInstall">تمام، فهمت</button>
+</div>
 <div id="authBar"></div>
 <main id="app" class="view"><p class="loading">جاري التحميل…</p></main>
 <nav class="bar">
@@ -27,6 +43,6 @@
   <button type="button" data-nav="profile">👤<span>ملفي</span></button>
 </nav>
 <div id="toast" class="toast" hidden></div>
-<script src="/videos.js?v=5"></script>
+<script src="/videos.js?v=6"></script>
 </body>
 </html>
