@@ -54,7 +54,7 @@ function iceServers() {
   }
   return servers;
 }
-const MESH_VOICE_LIMIT = Math.min(20, Math.max(2, Number(process.env.MESH_VOICE_LIMIT || 12)));
+const MESH_VOICE_LIMIT = Math.min(30, Math.max(2, Number(process.env.MESH_VOICE_LIMIT || 30)));
 const MAX_MESSAGE_CHARS = 1000;
 const MAX_WS_PAYLOAD = 64 * 1024;
 const SESSION_MS = 30 * 24 * 60 * 60 * 1000;

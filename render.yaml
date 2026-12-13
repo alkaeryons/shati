@@ -31,4 +31,4 @@ services:
       - key: STUN_URLS
         value: stun:stun.l.google.com:19302
       - key: MESH_VOICE_LIMIT
-        value: "12"
+        value: "30"
