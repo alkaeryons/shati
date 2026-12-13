@@ -1750,7 +1750,9 @@ function handleMessage(conn, msg) {
           return fail(conn, 'الصورة كبيرة أو صيغتها غير مدعومة.');
         }
       }
-      if (!text && !image) return;
+      const audio = typeof msg.audio === 'string' ? msg.audio : '';
+      if (audio && (audio.length > 900000 || !/^data:audio\/[a-z0-9.+-]+;base64,[A-Za-z0-9+/=]+$/i.test(audio))) return fail(conn, 'التسجيل كبير أو غير مدعوم.');
+      if (!text && !image && !audio) return;
       if (room.safeMode && conn.account.role === 'guest' && !canModerate(conn, room)) {
         return fail(conn, 'الوضع الآمن مفعّل: الزوار يستمعون فقط في هذه الغرفة.');
       }
@@ -1774,7 +1776,7 @@ function handleMessage(conn, msg) {
       const day = analyticsDay(); day.messages += 1; day.users[lower(conn.account.username)] = true;
       if (account) { account.stats.messages += 1; account.points = (account.points || 0) + 1; }
       const message = {
-        id: newId(), channelId: channel.id, text, image: image || undefined,
+        id: newId(), channelId: channel.id, text, image: image || undefined, audio: audio || undefined,
         authorUsername: displayNameOf(conn), authorId: conn.account.username,
         authorRole: roomRole(conn, room), at: now,
       };

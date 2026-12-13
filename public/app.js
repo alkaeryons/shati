@@ -723,6 +723,7 @@ function messageEl(message) {
     <span class="badge">${ROLE_LABEL[message.authorRole] || ''}</span><span>${esc(time)}</span></div>
     <div class="text"></div>`;
   div.querySelector('.text').textContent = message.text || '';
+  if (message.audio) { const au=document.createElement('audio'); au.controls=true; au.src=message.audio; au.style.width='220px'; body.appendChild(au); }
   if (message.image) {
     const img = document.createElement('img');
     img.className = 'chat-image'; img.src = message.image; img.alt = 'صورة مرسلة'; img.loading = 'lazy';
@@ -1998,3 +1999,26 @@ function renderHomeMenu() {
   }
 }
 setInterval(renderHomeMenu, 3000);
+
+document.getElementById('emojiToggleBtn').addEventListener('click', () => {
+  const bar = document.getElementById('emojiBar'); bar.hidden = !bar.hidden;
+});
+let recorder = null; let recChunks = [];
+document.getElementById('recordBtn').addEventListener('click', async (e) => {
+  const btn = e.currentTarget;
+  if (recorder && recorder.state === 'recording') { recorder.stop(); return; }
+  try {
+    const stream = await navigator.mediaDevices.getUserMedia({ audio: true });
+    recorder = new MediaRecorder(stream); recChunks = [];
+    recorder.ondataavailable = (ev) => { if (ev.data.size) recChunks.push(ev.data); };
+    recorder.onstop = () => {
+      stream.getTracks().forEach((t) => t.stop()); btn.textContent = '🎤';
+      const blob = new Blob(recChunks, { type: recorder.mimeType || 'audio/mp4' });
+      const reader = new FileReader();
+      reader.onload = () => send({ type: 'chat', channelId: activeChannelId, text: '🎤 تسجيل صوتي', audio: reader.result });
+      reader.readAsDataURL(blob);
+    };
+    recorder.start(); btn.textContent = '⏹️';
+    setTimeout(() => { if (recorder && recorder.state === 'recording') recorder.stop(); }, 60000);
+  } catch { alert('اسمح للمايك حتى تسجّل صوت.'); }
+});

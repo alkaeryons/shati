@@ -11,7 +11,7 @@
   <meta name="apple-mobile-web-app-capable" content="yes">
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
   <meta name="apple-mobile-web-app-title" content="شاتي">
-  <link rel="stylesheet" href="/styles.css?v=45">
+  <link rel="stylesheet" href="/styles.css?v=46">
 </head>
 <body>
   <main id="auth" class="landing">
@@ -288,7 +288,7 @@
         <p class="muted" id="noRoomHint">اختر غرفة من القائمة أو أنشئ غرفة جديدة.</p>
       </div>
       <div id="livePanel" class="live-panel" hidden></div>
-      <div id="emojiBar" class="emoji-bar">
+      <div id="emojiBar" class="emoji-bar" hidden>
         <button type="button">❤️</button><button type="button">😂</button><button type="button">🔥</button><button type="button">👏</button><button type="button">🌹</button><button type="button">🎉</button>
       </div>
       <div id="voiceBar" class="voice-bar">
@@ -301,7 +301,9 @@
         <button id="imageBtn" type="button" title="إرسال صورة" disabled>🖼️</button>
         <button id="locationBtn" type="button" title="مشاركة موقعي مرة واحدة" disabled>📍</button>
         <input id="imageInput" type="file" accept="image/*" hidden>
+        <button id="emojiToggleBtn" type="button" title="الإيموجي">😊</button>
         <input id="messageInput" maxlength="1000" autocomplete="off" placeholder="اكتب رسالتك…" disabled>
+        <button id="recordBtn" type="button" title="تسجيل صوت">🎤</button>
         <button class="primary" type="submit" id="sendBtn" disabled>إرسال</button>
       </form>
       <p id="appError" class="error small" role="alert"></p>
@@ -309,6 +311,6 @@
   </main>
 
   <!-- مكتبة LiveKit مضمّنة محليًا وتُحمّل عند الحاجة في وضع SFU فقط -->
-  <script src="/app.js?v=45"></script>
+  <script src="/app.js?v=46"></script>
 </body>
 </html>
