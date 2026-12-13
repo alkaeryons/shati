@@ -199,3 +199,4 @@ textarea { width:100%; background:#0d1430; color:var(--text); border:1px solid v
 .emoji-bar{flex-wrap:wrap;max-height:150px;overflow-y:auto}
 .emoji-bar button{flex:none;width:52px;min-height:48px}
 .send-form input#messageInput{min-height:72px;font-size:1.2rem}
+.sidebar{background:#0b1226!important}

@@ -1851,6 +1851,11 @@ function handleMessage(conn, msg) {
           saveState(); for (const member of roomMembers(room.id)) member.send({ type: 'messageLikes', messageId: m.id, likes: m.likes.length }); } }
       return;
     }
+    case 'setWelcome': {
+      if (!isPlatformOwner(conn)) return sendError(conn, 'المالك فقط يغيّر رسالة الترحيب.');
+      state.commerce.settings.welcomeText = cleanText(msg.text, 200) || 'أهلًا وسهلًا بكم في شاتي 🎙️';
+      saveState(); broadcastRooms(); return;
+    }
     case 'postLike': {
       if (conn.account.role === 'guest') return fail(conn, 'الإعجاب يحتاج حسابًا مسجلًا.');
       const post = state.posts.find((x) => x.id === String(msg.postId || ''));

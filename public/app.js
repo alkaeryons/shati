@@ -224,7 +224,7 @@ function handleServerMessage(msg) {
     case 'messageLikes':
       document.querySelectorAll(`[data-like-for="${msg.messageId}"]`).forEach((b) => { b.textContent = b.textContent.includes('لايك') ? '❤️ لايك ' + msg.likes : '❤️ ' + msg.likes; });
       break;
-    case 'rooms':
+    case 'rooms': window.__welcomeText = msg.settings && msg.settings.welcomeText;
       rooms = msg.rooms || []; window.__topUsers = msg.topUsers || window.__topUsers || [];
       if (msg.categories) categories = msg.categories;
       renderRooms();
@@ -2111,4 +2111,26 @@ document.getElementById('recordBtn').addEventListener('click', async (e) => {
     alert('للتثبيت مع تطبيقاتك:\nآيفون: افتح بسفاري ← زر المشاركة ⬆️ ← «إضافة إلى الشاشة الرئيسية» ← إضافة.\nأندرويد: من قائمة المتصفح ← «تثبيت التطبيق».');
   });
   document.body.appendChild(btn);
+})();
+
+(function welcomeMarquee() {
+  const bar = document.createElement('div');
+  bar.style.cssText = 'position:fixed;top:0;left:0;right:0;z-index:9;background:linear-gradient(90deg,#7c3aed,#06b6d4);color:#fff;overflow:hidden;white-space:nowrap;padding:6px 0;font-weight:700';
+  const inner = document.createElement('span');
+  inner.style.cssText = 'display:inline-block;animation:welcomeScroll 18s linear infinite';
+  inner.textContent = 'أهلًا وسهلًا بكم في شاتي 🎙️';
+  const st = document.createElement('style');
+  st.textContent = '@keyframes welcomeScroll{from{transform:translateX(-100%)}to{transform:translateX(100vw)}}';
+  document.head.appendChild(st); bar.appendChild(inner); document.body.appendChild(bar);
+  setInterval(() => {
+    const t = window.__welcomeText;
+    if (t && inner.textContent !== t) inner.textContent = t;
+    if (self && self.isPlatformOwner && !document.getElementById('welcomeEditBtn')) {
+      const b = document.createElement('button'); b.id = 'welcomeEditBtn'; b.type = 'button';
+      b.textContent = '✏️ رسالة الترحيب';
+      b.style.cssText = 'position:fixed;left:6px;top:160px;z-index:8;min-height:40px;border-radius:14px;background:#1b2447;color:#fff';
+      b.addEventListener('click', () => { const t2 = prompt('اكتب رسالة الترحيب المتحركة:', inner.textContent); if (t2) send({ type: 'setWelcome', text: t2 }); });
+      document.body.appendChild(b);
+    }
+  }, 2000);
 })();
