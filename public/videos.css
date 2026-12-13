@@ -140,3 +140,9 @@ button.btn{padding:10px 14px;font-size:17px}
 .nearbyBox{background:#1d2939;margin:12px 14px;border-radius:18px;padding:8px 0 14px}
 .nearbyRow{cursor:default}
 @media(max-width:420px){.videoGrid{grid-template-columns:1fr 1fr;gap:8px;padding:6px 10px}}
+
+/* الغرفة الموحدة: صوت وكاميرا ودردشة كتابية بشاشة وحدة، هادي ومرتب */
+.roomVoiceTitle,.roomChatTitle{font-size:21px;padding-top:10px}
+.voiceBox{margin-top:10px;padding-bottom:12px}
+.chatBox{min-height:200px;margin-top:8px}
+.chatSend{padding-bottom:6px}

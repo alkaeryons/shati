@@ -4,7 +4,7 @@ const authBar = document.getElementById('authBar');
 let data = { me: null, owner: 'Yons', communities: [], posts: [], polls: [] };
 let view = 'discover';
 let currentComm = null;
-let commTab = 'posts';
+let commTab = 'room';
 let openComments = {};
 let chatTimer = null;
 let pendingImage = '';
@@ -284,6 +284,8 @@ async function renderComm(id, skipLoad) {
 }
 function paintComm(c) {
   const id = c.id;
+  const prevChat = document.getElementById('chatText');
+  const prevChatText = prevChat ? prevChat.value : '';
   const canDelete = data.me && (data.me.isOwner ||
     data.me.username.toLowerCase() === c.owner.toLowerCase());
   app.innerHTML =
@@ -301,21 +303,26 @@ function paintComm(c) {
     (canDelete ? '<button class="btn red small" data-act="deleteComm" data-id="' + c.id + '">🗑️ حذف المجتمع</button>' : '') +
     '</div></div>' +
     '<div class="tabs">' +
+    '<button class="btn ' + (commTab === 'room' ? '' : 'ghost') + '" data-act="tab" data-tab="room">💬 الغرفة' +
+      ((c.voiceCount || (voiceActive() && voice.commId === c.id)) ? ' 🎙️(' + (voiceActive() && voice.commId === c.id ? voice.peers.length : c.voiceCount) + ')' : '') + '</button>' +
     '<button class="btn ' + (commTab === 'posts' ? '' : 'ghost') + '" data-act="tab" data-tab="posts">📰 المنشورات</button>' +
-    '<button class="btn ' + (commTab === 'chat' ? '' : 'ghost') + '" data-act="tab" data-tab="chat">💬 الدردشة</button>' +
-    '<button class="btn ' + (commTab === 'voice' ? '' : 'ghost') + '" data-act="tab" data-tab="voice">🎙️ محادثة صوتية' +
-      ((c.voiceCount || (voiceActive() && voice.commId === c.id)) ? ' (' + (voiceActive() && voice.commId === c.id ? voice.peers.length : c.voiceCount) + ')' : '') + '</button>' +
     '<button class="btn ' + (commTab === 'members' ? '' : 'ghost') + '" data-act="tab" data-tab="members">👥 الأعضاء</button>' +
     '<button class="btn ' + (commTab === 'polls' ? '' : 'ghost') + '" data-act="tab" data-tab="polls">📊 استطلاعات</button>' +
     '<button class="btn ' + (commTab === 'wiki' ? '' : 'ghost') + '" data-act="tab" data-tab="wiki">📚 ويكي</button>' +
     '<button class="btn ghost" data-act="back">⬅️ رجوع</button></div>' +
     '<div id="commBody"></div>';
-  if (commTab === 'posts') renderCommPosts(c);
-  else if (commTab === 'chat') renderCommChat(c);
-  else if (commTab === 'voice') renderCommVoice(c);
+  if (commTab === 'room') renderCommRoom(c, prevChatText);
+  else if (commTab === 'posts') renderCommPosts(c);
   else if (commTab === 'members') renderCommMembers(c);
   else if (commTab === 'polls') renderCommPolls(c);
   else renderCommWiki(c);
+}
+function renderCommRoom(c, prevChatText) {
+  const body = document.getElementById('commBody');
+  if (!body) return;
+  body.innerHTML = '<div id="voiceSlot"></div><div id="chatSlot"></div>';
+  renderCommVoice(c);
+  renderCommChat(c, prevChatText);
 }
 async function renderCommMembers(c) {
   const body = document.getElementById('commBody');
@@ -411,9 +418,11 @@ function compressImage(file) {
   };
   img.src = URL.createObjectURL(file);
 }
-async function renderCommChat(c) {
-  const body = document.getElementById('commBody');
-  body.innerHTML = '<div class="chatBox" id="chatBox"><p class="loading">جاري تحميل الدردشة…</p></div>' +
+async function renderCommChat(c, prevChatText) {
+  const body = document.getElementById('chatSlot') || document.getElementById('commBody');
+  if (!body) return;
+  body.innerHTML = '<h2 class="section roomChatTitle">💬 الدردشة الكتابية</h2>' +
+    '<div class="chatBox" id="chatBox"><p class="loading">جاري تحميل الدردشة…</p></div>' +
     (c.joined && data.me
       ? '<div class="chatSend"><input id="chatText" placeholder="اكتب رسالتك">' +
         '<button class="btn" data-act="sendChat" data-id="' + c.id + '">ابعت</button></div>'
@@ -421,10 +430,11 @@ async function renderCommChat(c) {
   await refreshChat(c.id);
   clearInterval(chatTimer);
   chatTimer = setInterval(() => {
-    if (view === 'comm' && commTab === 'chat' && currentComm === c.id) refreshChat(c.id);
+    if (view === 'comm' && commTab === 'room' && currentComm === c.id) refreshChat(c.id);
     else clearInterval(chatTimer);
   }, 4000);
   const input = document.getElementById('chatText');
+  if (input && prevChatText) input.value = prevChatText;
   if (input) input.addEventListener('keydown', (e) => {
     if (e.key === 'Enter') sendChat(c.id);
   });
@@ -538,13 +548,13 @@ function voiceSend(obj) {
   if (voice.ws && voice.ws.readyState === 1) voice.ws.send(JSON.stringify(obj));
 }
 function renderCommVoice(c) {
-  const body = document.getElementById('commBody');
+  const body = document.getElementById('voiceSlot') || document.getElementById('commBody');
   if (!body) return;
   const mine = voiceActive() && voice.commId === c.id;
   const count = mine ? voice.peers.length : (c.voiceCount || 0);
   body.innerHTML =
     '<div class="voiceBox">' +
-    '<h2 class="section">🎙️ محادثة صوتية — ' + esc(c.name) + '</h2>' +
+    '<h2 class="section roomVoiceTitle">🎙️ الصوت والكاميرا</h2>' +
     '<p class="voiceHint">' + (count
       ? '🔊 في ' + count + ' بالمحادثة هسه' +
         (!mine && c.voiceSpeakers && c.voiceSpeakers.length
@@ -593,7 +603,7 @@ function paintVoicePeers() {
   }
 }
 function refreshVoiceUi() {
-  if (view === 'comm' && commTab === 'voice' && currentComm) {
+  if (view === 'comm' && commTab === 'room' && currentComm) {
     const c = commById(currentComm);
     if (c) renderCommVoice(c);
   }
@@ -1009,10 +1019,10 @@ document.addEventListener('click', async (e) => {
       await load(); renderDiscover();
     } else if (act === 'openComm') {
       if (voiceActive() && voice.commId !== t.dataset.id) leaveVoice();
-      commTab = 'posts';
+      commTab = 'room';
       await renderComm(t.dataset.id);
     } else if (act === 'openChat') {
-      commTab = 'chat';
+      commTab = 'room';
       await renderComm(t.dataset.id);
     } else if (act === 'toggleMod') {
       await api('/api/community/mod', { id: t.dataset.id, username: t.dataset.user });
@@ -1063,7 +1073,7 @@ document.addEventListener('click', async (e) => {
         icon: document.getElementById('newIcon').value,
       });
       toast('✅ صار مجتمعك جاهز');
-      commTab = 'posts';
+      commTab = 'room';
       await renderComm(r.community.id);
     } else if (act === 'deleteComm') {
       if (!confirm('متأكد تحذف هالمجتمع وكل منشوراته؟')) return;
