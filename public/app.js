@@ -351,7 +351,7 @@ function handleServerMessage(msg) {
       if (msg.global) location.reload();
       break;
     case 'error':
-      showError(els.appError, msg.error);
+      showError(els.appError, msg.error); alert(msg.error);
       if (activeVoiceId && !meshJoinedAck && /ممتلئة|صوتية/.test(msg.error || '')) leaveVoice(false);
       break;
   }

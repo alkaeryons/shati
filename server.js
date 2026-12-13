@@ -1761,7 +1761,7 @@ function handleMessage(conn, msg) {
       }
       text = filterBlockedWords(text);
       const now = Date.now();
-      if (conn.lastChatText === text && now - (conn.lastChatAt || 0) < 5000) {
+      if (!image && !audio && conn.lastChatText === text && now - (conn.lastChatAt || 0) < 5000) {
         return fail(conn, 'لا تكرر الرسالة نفسها بسرعة.');
       }
       conn.lastChatText = text; conn.lastChatAt = now;
