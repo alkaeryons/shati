@@ -170,3 +170,5 @@ textarea { width:100%; background:#0d1430; color:var(--text); border:1px solid v
 
 .live-panel{background:rgba(180,20,40,.18);border:1px solid #e33;border-radius:12px;padding:10px;margin:6px 0;font-size:15px;line-height:1.7}
 .live-panel button{margin:4px;min-height:40px}
+
+.welcome-hero{text-align:center;padding:48px 20px;background:linear-gradient(160deg,rgba(90,60,220,.35),rgba(220,60,160,.25));border-radius:20px;margin:16px}

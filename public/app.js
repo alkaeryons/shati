@@ -356,7 +356,9 @@ function handleServerMessage(msg) {
 function autoJoinFromLink() {
   const params = new URLSearchParams(location.search);
   const roomId = params.get('room');
-  if (roomId && rooms.some((r) => r.id === roomId)) send({ type: 'joinRoom', roomId });
+  if (roomId && rooms.some((r) => r.id === roomId)) { send({ type: 'joinRoom', roomId }); return; }
+  const first = rooms.find((r) => !r.hasPassword && r.status === 'open') || rooms[0];
+  if (first) send({ type: 'joinRoom', roomId: first.id });
 }
 
 /* ---------- العرض ---------- */
@@ -496,7 +498,7 @@ function renderRoom() {
     els.channelTitle.textContent = '';
     els.roomTopic.textContent = '';
     els.pinnedBox.hidden = true;
-    els.messages.innerHTML = '<p class="muted">اختر غرفة من القائمة أو أنشئ غرفة جديدة.</p>';
+    els.messages.innerHTML = '<div class="welcome-hero"><div style="font-size:64px">🎙️</div><h2>أهلًا بك في شاتي</h2><p>غرف صوتية عربية، لايف، تحديات وهدايا. جارٍ دخولك أول غرفة…</p></div>';
     renderRooms();
     return;
   }
@@ -1957,3 +1959,8 @@ function renderLivePanel() {
   }
 }
 setInterval(renderLivePanel, 2000);
+
+setInterval(() => {
+  const has = Boolean(room);
+  for (const id of ['voiceBar','emojiBar','sendForm']) { const el=document.getElementById(id); if (el) el.style.display = has ? '' : 'none'; }
+}, 800);
