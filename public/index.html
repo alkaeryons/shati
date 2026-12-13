@@ -11,7 +11,7 @@
   <meta name="apple-mobile-web-app-capable" content="yes">
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
   <meta name="apple-mobile-web-app-title" content="شاتي">
-  <link rel="stylesheet" href="/styles.css?v=35">
+  <link rel="stylesheet" href="/styles.css?v=36">
 </head>
 <body>
   <main id="auth" class="landing">
@@ -19,10 +19,11 @@
       <div class="logo" aria-hidden="true">💬</div>
       <h1>شاتي</h1>
       <p class="muted">ملتقى غرف صوتية عربية على سيرفر صاحبها: غرف عامة ودول ومناطق، متحدثون على المايك ومستمعون، وصاحب المنصة مشرف عام على كل الغرف.</p>
+      <button id="quickGuestBtn" class="primary big" style="width:100%;min-height:60px;font-size:22px">🚪 ادخل فورًا كزائر — بدون تسجيل</button>
       <div class="row wrap">
-        <button id="tabLogin" class="primary">تسجيل الدخول</button>
+        <button id="tabLogin">تسجيل الدخول</button>
         <button id="tabRegister">حساب جديد</button>
-        <button id="tabGuest">دخول زائر</button>
+        <button id="tabGuest" class="primary">دخول زائر</button>
       </div>
       <form id="authForm">
         <label id="usernameLabel">اسم المستخدم
@@ -302,6 +303,6 @@
   </main>
 
   <!-- مكتبة LiveKit مضمّنة محليًا وتُحمّل عند الحاجة في وضع SFU فقط -->
-  <script src="/app.js?v=35"></script>
+  <script src="/app.js?v=36"></script>
 </body>
 </html>

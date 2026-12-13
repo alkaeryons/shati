@@ -114,7 +114,7 @@ els.authForm.addEventListener('submit', async (e) => {
     const endpoint = authMode === 'login' ? '/api/login' : authMode === 'register' ? '/api/register' : '/api/guest';
     const res = await fetch(endpoint, {
       method: 'POST', headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ username: els.username.value.replace(/[\s\u200B-\u200F\u202A-\u202E\u2060\uFEFF]/g, ''), password: els.password.value }),
+      body: JSON.stringify({ username: (els.username.value.trim() || (authMode==='guest' ? 'زائر'+Math.floor(1000+Math.random()*9000) : '')).replace(/[\s\u200B-\u200F\u202A-\u202E\u2060\uFEFF]/g, ''), password: els.password.value }),
     });
     const data = await res.json();
     if (!res.ok) throw new Error(data.error || 'حدث خطأ.');
@@ -1892,3 +1892,12 @@ setInterval(() => {
     btn.onclick = mine ? null : () => send({ type: 'liveHeart' });
   }
 }, 1500);
+
+setAuthMode('guest');
+try { const savedName = localStorage.getItem('shatiName'); if (savedName) els.username.value = savedName; } catch {}
+els.username.addEventListener('change', () => { try { localStorage.setItem('shatiName', els.username.value.trim()); } catch {} });
+document.getElementById('quickGuestBtn').addEventListener('click', async () => {
+  setAuthMode('guest');
+  if (!els.username.value.trim()) els.username.value = 'زائر' + Math.floor(1000 + Math.random() * 9000);
+  els.authForm.requestSubmit();
+});
