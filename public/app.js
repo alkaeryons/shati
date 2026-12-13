@@ -2041,17 +2041,17 @@ document.getElementById('recordBtn').addEventListener('click', async (e) => {
   try {
     if (!window.MediaRecorder) { alert('التسجيل ما يشتغل بهالمتصفح. افتح الشات من سفاري مباشرة.'); return; }
     const stream = await navigator.mediaDevices.getUserMedia({ audio: true });
-    recorder = new MediaRecorder(stream); recChunks = [];
+    recorder = new MediaRecorder(stream, { audioBitsPerSecond: 24000 }); recChunks = [];
     recorder.ondataavailable = (ev) => { if (ev.data.size) recChunks.push(ev.data); };
     recorder.onstop = () => {
       stream.getTracks().forEach((t) => t.stop()); btn.textContent = '🎤';
-      const blob = new Blob(recChunks, { type: recorder.mimeType || 'audio/mp4' });
+      const blob = new Blob(recChunks, { type: (recorder.mimeType || 'audio/mp4').split(';')[0] });
       const reader = new FileReader();
       reader.onload = () => send({ type: 'chat', channelId: activeChannelId, text: '🎤 تسجيل صوتي', audio: reader.result });
       reader.readAsDataURL(blob);
     };
     recorder.start(); btn.textContent = '⏹️';
-    setTimeout(() => { if (recorder && recorder.state === 'recording') recorder.stop(); }, 60000);
+    setTimeout(() => { if (recorder && recorder.state === 'recording') recorder.stop(); }, 30000);
   } catch (err) { alert('ما اشتغل التسجيل: اسمح للمايك من إعدادات سفاري، وافتح الشات من سفاري مباشرة مو من داخل تطبيق ثاني.'); }
 });
 
@@ -2174,14 +2174,17 @@ document.getElementById('recordBtn').addEventListener('click', async (e) => {
     const ov = document.createElement('div');
     ov.style.cssText = 'position:fixed;inset:0;background:#0b1226;z-index:98;overflow-y:auto;padding:60px 14px 20px;color:#fff';
     const close = document.createElement('button'); close.textContent = '✕ إغلاق';
-    close.style.cssText = 'position:fixed;top:44px;left:10px;z-index:99';
+    close.textContent='⬅️ رجوع'; close.style.cssText='position:fixed;bottom:20px;left:14px;right:14px;z-index:99;min-height:56px;font-size:1.2rem;background:#7c3aed;color:#fff;border-radius:16px';
     close.addEventListener('click', () => ov.remove()); ov.appendChild(close);
+    const form=document.createElement('div');form.style.cssText='display:flex;flex-direction:column;gap:8px;margin-bottom:14px';
+    form.innerHTML='<h2>🛍️ السوق — بيع واشتري</h2><input id="mkTitle" placeholder="شو عندك للبيع؟ مثال: آيفون 12"><input id="mkPrice" placeholder="السعر مثال: 200 يورو"><input id="mkDesc" placeholder="وصف وطريقة التواصل">';
+    ov.appendChild(form);
     const add = document.createElement('button'); add.textContent = '➕ اعرض منتج للبيع';
+    add.textContent='➕ انشر بالسوق'; add.style.cssText='min-height:52px;font-size:1.1rem;background:#06b6d4;color:#fff;border-radius:14px';
     add.addEventListener('click', () => {
-      const title = prompt('اسم المنتج:'); if (!title) return;
-      const price = prompt('السعر (مثال: 20 يورو):') || '';
-      const desc = prompt('وصف قصير وطريقة التواصل:') || '';
-      send({ type: 'marketCreate', title, price, desc }); alert('اننشر منتجك بالسوق 🛍️'); ov.remove();
+      const title = ov.querySelector('#mkTitle').value.trim(); if (!title) return alert('اكتب شو بدك تبيع أولًا');
+      send({ type: 'marketCreate', title, price: ov.querySelector('#mkPrice').value.trim(), desc: ov.querySelector('#mkDesc').value.trim() });
+      alert('اننشر منتجك بالسوق 🛍️'); ov.remove();
     });
     ov.appendChild(add);
     const items = window.__market || [];
