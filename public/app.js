@@ -2258,7 +2258,7 @@ document.getElementById('recordBtn').addEventListener('click', async (e) => {
     play.addEventListener('click', () => {
       const m = input.value.match(/(?:v=|youtu\.be\/|shorts\/)([\w-]{6,})/);
       if (!m) return alert('الصق رابط يوتيوب صحيح');
-      frame.innerHTML = '<iframe width="100%" height="260" src="https://www.youtube.com/embed/' + m[1] + '?autoplay=1" allow="autoplay; encrypted-media" allowfullscreen style="border:0;border-radius:16px"></iframe>';
+      frame.innerHTML = '<iframe width="100%" height="260" src="https://www.youtube.com/embed/' + m[1] + '?playsinline=1" allow="autoplay; encrypted-media" allowfullscreen style="border:0;border-radius:16px"></iframe><p><a href="https://www.youtube.com/watch?v=' + m[1] + '" target="_blank" style="color:#7dd3fc">إذا ما اشتغل هنا، افتحه بيوتيوب ▶️</a></p>';
     });
     ov.append(input, play, frame);
     const stations = [
@@ -2268,7 +2268,7 @@ document.getElementById('recordBtn').addEventListener('click', async (e) => {
     for (const [name, url] of stations) {
       const b = document.createElement('button'); b.textContent = name;
       b.style.cssText = 'display:block;width:100%;min-height:52px;margin-top:10px;border-radius:14px;background:#16204a;color:#fff';
-      b.addEventListener('click', () => { frame.innerHTML = '<audio controls autoplay src="' + url + '" style="width:100%"></audio>'; });
+      b.addEventListener('click', () => { frame.innerHTML = '<audio controls src="' + url + '" style="width:100%"></audio><p>اكبس ▶️ للتشغيل</p>'; const au = frame.querySelector('audio'); au.play().catch(() => {}); });
       ov.appendChild(b);
     }
     document.body.appendChild(ov);
