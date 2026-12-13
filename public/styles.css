@@ -155,3 +155,9 @@ textarea { width:100%; background:#0d1430; color:var(--text); border:1px solid v
 .post-text { white-space:pre-wrap; overflow-wrap:anywhere; line-height:1.75; }
 
 .voice-bar{display:flex;gap:.5rem;padding:.6rem 1rem;background:#141b33;border-top:1px solid var(--border);position:sticky;bottom:0;z-index:6}.voice-bar button{flex:1;min-height:52px;font-size:1.05rem;font-weight:800}
+
+.tab-bar{display:flex;gap:.4rem;position:sticky;top:0;z-index:8;background:#0b1020;padding:.6rem 0}
+.tab-bar button{flex:1;min-height:48px;font-weight:800;border-radius:14px}
+.tab-bar button.active{background:var(--accent);color:#04202b;border-color:var(--accent)}
+.owner-panel{border:1px solid var(--border);border-radius:16px;padding:.8rem;margin:.8rem 0;background:rgba(20,27,51,.65)}
+.room-lobby .list-item{border:1px solid var(--border);border-radius:14px;padding:.55rem;margin:.45rem 0;background:rgba(20,27,51,.7)}

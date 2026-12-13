@@ -164,6 +164,7 @@ function handleServerMessage(msg) {
       els.selfRole.textContent = isOwner() ? '👑 مالك المنصة — مشرف عام على كل الغرف'
         : self.role === 'guest' ? '👤 زائر — إنشاء الغرف يحتاج حسابًا' : 'عضو مسجل';
       els.ownerPanel.hidden = !isOwner();
+      document.getElementById('ownerTabBtn').hidden = !isOwner();
       els.createRoomBox.hidden = self.role === 'guest';
       els.nearbyBtn.disabled = self.role === 'guest';
       if (self.role === 'guest') els.nearbyBtn.textContent = 'أصدقاء بالقرب تحتاج حسابًا';
@@ -1656,6 +1657,16 @@ els.requestMic3.addEventListener('click', () => els.requestMic.click());
 updateMediaButtons();
 
 if ('serviceWorker' in navigator) {
-  navigator.serviceWorker.register('/sw.js?v=18').catch(() => { /* اختياري */ });
+  navigator.serviceWorker.register('/sw.js?v=19').catch(() => { /* اختياري */ });
 }
 boot();
+
+document.querySelectorAll('#tabBar [data-tab]').forEach((btn) => {
+  btn.addEventListener('click', () => {
+    document.querySelectorAll('#tabBar [data-tab]').forEach((b) => b.classList.toggle('active', b === btn));
+    document.querySelectorAll('[data-tab-panel]').forEach((panel) => {
+      panel.hidden = panel.dataset.tabPanel !== btn.dataset.tab;
+    });
+    els.sidebar.scrollTop = 0;
+  });
+});
