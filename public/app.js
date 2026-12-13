@@ -180,7 +180,7 @@ function handleServerMessage(msg) {
       renderRooms();
       autoJoinFromLink();
       break;
-    case 'posts':
+    case 'posts': window.__posts = msg.posts;
       posts = msg.posts || [];
       renderPosts();
       break;
@@ -2133,4 +2133,33 @@ document.getElementById('recordBtn').addEventListener('click', async (e) => {
       document.body.appendChild(b);
     }
   }, 2000);
+})();
+
+(function shortsFeed() {
+  const btn = document.createElement('button');
+  btn.type = 'button'; btn.textContent = '🎬 فيديوهات قصيرة';
+  btn.style.cssText = 'position:fixed;left:6px;top:208px;z-index:8;min-height:40px;border-radius:14px;background:#1b2447;color:#fff';
+  btn.addEventListener('click', () => {
+    const vids = (window.__posts || []).filter((p) => p.videoId);
+    const ov = document.createElement('div');
+    ov.style.cssText = 'position:fixed;inset:0;background:#000;z-index:98;overflow-y:auto;scroll-snap-type:y mandatory';
+    const close = document.createElement('button'); close.textContent = '✕ إغلاق';
+    close.style.cssText = 'position:fixed;top:44px;left:10px;z-index:99';
+    close.addEventListener('click', () => ov.remove()); ov.appendChild(close);
+    if (!vids.length) ov.innerHTML += '<p style="color:#fff;text-align:center;margin-top:40vh">لسا ما في فيديوهات قصيرة. انشر أول فيديو من المنشورات 🎬</p>';
+    for (const p of vids) {
+      const sec = document.createElement('div');
+      sec.style.cssText = 'height:100dvh;scroll-snap-align:start;position:relative;display:flex;align-items:center;justify-content:center';
+      const v = document.createElement('video');
+      v.src = '/api/video/' + p.videoId; v.controls = true; v.loop = true; v.playsInline = true;
+      v.style.cssText = 'width:100%;height:100%;object-fit:contain;background:#000';
+      const cap = document.createElement('div');
+      cap.textContent = (p.authorName || '') + ' — ' + (p.text || '');
+      cap.style.cssText = 'position:absolute;bottom:70px;right:14px;color:#fff;font-weight:700;text-shadow:0 1px 4px #000';
+      sec.append(v, cap); ov.appendChild(sec);
+    }
+    document.body.appendChild(ov);
+    const first = ov.querySelector('video'); if (first) first.play().catch(() => {});
+  });
+  document.body.appendChild(btn);
 })();
