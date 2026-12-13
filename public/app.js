@@ -726,8 +726,8 @@ function messageEl(message) {
     <span class="badge">${ROLE_LABEL[message.authorRole] || ''}</span><span>${esc(time)}</span></div>
     <div class="text"></div>`;
   div.querySelector('.text').textContent = message.text || '';
-  if (message.text && message.text.startsWith('STICKER:')) { const st=document.createElement('span'); st.className='sticker-anim'; st.textContent=message.text.slice(8); body.appendChild(st); }
-  if (message.audio) { const au=document.createElement('audio'); au.controls=true; au.src=message.audio; au.style.width='220px'; body.appendChild(au); }
+  if (message.text && message.text.startsWith('STICKER:')) { const st=document.createElement('span'); st.className='sticker-anim'; st.textContent=message.text.slice(8); div.querySelector('.text').textContent=''; div.appendChild(st); }
+  if (message.audio) { const au=document.createElement('audio'); au.controls=true; au.src=message.audio; au.style.width='220px'; div.appendChild(au); }
   if (message.image) {
     const img = document.createElement('img');
     img.className = 'chat-image'; img.src = message.image; img.alt = 'صورة مرسلة'; img.loading = 'lazy';
@@ -749,8 +749,8 @@ function messageEl(message) {
     likeBtn.textContent = '❤️ ' + ((message.likes || []).length || 0);
     likeBtn.dataset.likeFor = message.id;
     likeBtn.addEventListener('click', () => send({ type: 'messageLike', messageId: message.id }));
-    body.appendChild(likeBtn);
     div.appendChild(img);
+    div.appendChild(likeBtn);
   }
   if (canMod()) {
     const meta = div.querySelector('.meta');
