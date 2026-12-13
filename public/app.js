@@ -2047,9 +2047,28 @@ document.getElementById('recordBtn').addEventListener('click', async (e) => {
     recorder.onstop = () => {
       stream.getTracks().forEach((t) => t.stop()); btn.textContent = '🎤'; btn.style.background = '';
       const blob = new Blob(recChunks, { type: (recorder.mimeType || 'audio/mp4').split(';')[0] });
-      const reader = new FileReader();
-      reader.onload = () => send({ type: 'chat', channelId: activeChannelId, text: '🎤 تسجيل صوتي', audio: reader.result });
-      reader.readAsDataURL(blob);
+      (async () => {
+        try {
+          const ctx = new (window.AudioContext || window.webkitAudioContext)();
+          const buf = await ctx.decodeAudioData(await blob.arrayBuffer());
+          const rate = 16000, len = Math.floor(buf.duration * rate);
+          const data = buf.getChannelData(0), out = new Int16Array(len);
+          for (let i = 0; i < len; i++) { const s = data[Math.floor(i * buf.sampleRate / rate)] || 0; out[i] = Math.max(-32768, Math.min(32767, s * 32767)); }
+          const wav = new ArrayBuffer(44 + len * 2), v = new DataView(wav);
+          const wstr = (o, s) => { for (let i = 0; i < s.length; i++) v.setUint8(o + i, s.charCodeAt(i)); };
+          wstr(0, 'RIFF'); v.setUint32(4, 36 + len * 2, true); wstr(8, 'WAVEfmt '); v.setUint32(16, 16, true);
+          v.setUint16(20, 1, true); v.setUint16(22, 1, true); v.setUint32(24, rate, true); v.setUint32(28, rate * 2, true);
+          v.setUint16(32, 2, true); v.setUint16(34, 16, true); wstr(36, 'data'); v.setUint32(40, len * 2, true);
+          new Int16Array(wav, 44).set(out);
+          const reader = new FileReader();
+          reader.onload = () => send({ type: 'chat', channelId: activeChannelId, text: '🎤 تسجيل صوتي', audio: reader.result });
+          reader.readAsDataURL(new Blob([wav], { type: 'audio/wav' }));
+        } catch {
+          const reader = new FileReader();
+          reader.onload = () => send({ type: 'chat', channelId: activeChannelId, text: '🎤 تسجيل صوتي', audio: reader.result });
+          reader.readAsDataURL(blob);
+        }
+      })();
     };
     recorder.start(); btn.textContent = '⏹️'; btn.style.background = '#dc2626';
     setTimeout(() => { if (recorder && recorder.state === 'recording') recorder.stop(); }, 30000);
