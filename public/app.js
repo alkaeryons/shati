@@ -723,6 +723,7 @@ function messageEl(message) {
     <span class="badge">${ROLE_LABEL[message.authorRole] || ''}</span><span>${esc(time)}</span></div>
     <div class="text"></div>`;
   div.querySelector('.text').textContent = message.text || '';
+  if (message.text && message.text.startsWith('STICKER:')) { const st=document.createElement('span'); st.className='sticker-anim'; st.textContent=message.text.slice(8); body.appendChild(st); }
   if (message.audio) { const au=document.createElement('audio'); au.controls=true; au.src=message.audio; au.style.width='220px'; body.appendChild(au); }
   if (message.image) {
     const img = document.createElement('img');
@@ -2022,3 +2023,34 @@ document.getElementById('recordBtn').addEventListener('click', async (e) => {
     setTimeout(() => { if (recorder && recorder.state === 'recording') recorder.stop(); }, 60000);
   } catch { alert('اسمح للمايك حتى تسجّل صوت.'); }
 });
+
+(function stickers() {
+  const bar = document.getElementById('emojiBar');
+  for (const s of ['🐱','🐶','🦁','🐸','🦄','🤖','👑','💃','🕺','🎸']) {
+    const b = document.createElement('button'); b.type = 'button'; b.className = 'sticker-btn'; b.textContent = s;
+    b.addEventListener('click', () => send({ type: 'chat', channelId: activeChannelId, text: 'STICKER:' + s }));
+    bar.appendChild(b);
+  }
+  const mine = JSON.parse(localStorage.getItem('shatiStickers') || '[]');
+  for (const src of mine) {
+    const b = document.createElement('button'); b.type = 'button';
+    const img = document.createElement('img'); img.src = src; img.style.cssText = 'width:36px;height:36px;object-fit:contain'; b.appendChild(img);
+    b.addEventListener('click', () => send({ type: 'chat', channelId: activeChannelId, text: '', image: src }));
+    bar.appendChild(b);
+  }
+  const add = document.createElement('button'); add.type = 'button'; add.textContent = '➕ ملصق';
+  add.addEventListener('click', () => {
+    const input = document.createElement('input'); input.type = 'file'; input.accept = 'image/*,.gif';
+    input.onchange = async () => {
+      const file = input.files[0]; if (!file) return;
+      const data = await compressImage(file).catch(() => null);
+      if (!data) return alert('تعذّرت قراءة الملصق.');
+      const list = JSON.parse(localStorage.getItem('shatiStickers') || '[]');
+      list.push(data); localStorage.setItem('shatiStickers', JSON.stringify(list.slice(-12)));
+      send({ type: 'chat', channelId: activeChannelId, text: '', image: data });
+      alert('انضاف ملصقك وبعثته. تلقاه بصف الإيموجي.');
+    };
+    input.click();
+  });
+  bar.appendChild(add);
+})();
