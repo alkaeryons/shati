@@ -193,6 +193,12 @@ function handleServerMessage(msg) {
         send({ type: 'nearbyAccept', fromUsername: msg.fromUsername });
       }
       break;
+    case 'liveGuestInvite':
+      if (confirm(`${msg.fromName} يدعوك تطلع كيست باللايف. تقبل؟`)) {
+        send({ type: 'liveGuestAccept' });
+        setTimeout(async () => { await setMic(true); await setCam(true); }, 600);
+      }
+      break;
     case 'notice':
       alert(msg.message);
       break;
@@ -1873,7 +1879,7 @@ document.querySelectorAll('#emojiBar button').forEach((btn) => {
 
 document.getElementById('liveBtn').addEventListener('click', async () => {
   const btn = document.getElementById('liveBtn');
-  if (room && room.live && self && room.live.hostId === self.id) {
+  if (room && room.live && self && room.live.hostUsername && self.username && room.live.hostUsername.toLowerCase() === self.username.toLowerCase()) {
     send({ type: 'liveStop' }); await setCam(false); btn.textContent = '🔴 لايف'; return;
   }
   if (!room) return alert('ادخل غرفة أولًا.');
@@ -1887,7 +1893,7 @@ setInterval(() => {
   const btn = document.getElementById('liveBtn');
   if (!btn || !room) return;
   if (room.live) {
-    const mine = self && room.live.hostId === self.id;
+    const mine = self && room.live.hostId === (self && self.connId);
     btn.textContent = mine ? `⏹️ إنهاء اللايف ❤️${room.live.hearts||0}` : `🔴 لايف: ${room.live.hostName} ❤️${room.live.hearts||0}`;
     btn.onclick = mine ? null : () => send({ type: 'liveHeart' });
   }
@@ -1901,3 +1907,53 @@ document.getElementById('quickGuestBtn').addEventListener('click', async () => {
   if (!els.username.value.trim()) els.username.value = 'زائر' + Math.floor(1000 + Math.random() * 9000);
   els.authForm.requestSubmit();
 });
+
+function renderLivePanel() {
+  const panel = document.getElementById('livePanel');
+  if (!panel) return;
+  if (!room || !room.live) { panel.hidden = true; panel.innerHTML = ''; return; }
+  panel.hidden = false;
+  const viewers = room.users.filter((u) => u.voiceRoomId);
+  const channel = room.channels.find((c) => c.id === activeChannelId) || room.channels[0];
+  const comments = channel ? channel.messages.slice(-6) : [];
+  const isHost = self && room.live.hostUsername && self.username && room.live.hostUsername.toLowerCase() === self.username.toLowerCase();
+  const guests = (room.live.guests || []).map((g) => g.name).join('، ');
+  const battle = room.live.battle;
+  const remain = battle ? Math.max(0, Math.round((battle.endsAt - Date.now()) / 1000)) : 0;
+  panel.innerHTML = '';
+  const head = document.createElement('div');
+  head.textContent = `🔴 لايف ${room.live.hostName} · 👁️ ${viewers.length} مشاهد · ❤️ ${room.live.hearts || 0}` + (guests ? ` · 🎙️ ضيوف: ${guests}` : '');
+  panel.appendChild(head);
+  if (battle) {
+    const b = document.createElement('div');
+    b.textContent = `⚔️ تحدي ضد ${battle.opponentName} (${battle.opponentRoom}) — أنت ${battle.myHearts || 0} ❤️ × ${battle.theirHearts || 0} ❤️ — باقي ${Math.floor(remain/60)}:${String(remain%60).padStart(2,'0')}`;
+    panel.appendChild(b);
+  }
+  const list = document.createElement('div');
+  list.textContent = 'المشاهدون: ' + (viewers.map((u) => u.displayName || u.username).join('، ') || 'لا أحد بعد');
+  panel.appendChild(list);
+  for (const m of comments) {
+    const c = document.createElement('div');
+    c.textContent = `💬 ${m.authorName || m.authorUsername || ''}: ${m.text || '🖼️'}`;
+    panel.appendChild(c);
+  }
+  if (isHost) {
+    for (const u of viewers) {
+      if (u.username && self.username && u.username.toLowerCase() === self.username.toLowerCase()) continue;
+      const btn = document.createElement('button');
+      btn.type = 'button'; btn.textContent = `➕ ادعُ ${u.displayName || u.username} كيست`;
+      btn.addEventListener('click', () => send({ type: 'liveInviteGuest', targetId: u.id }));
+      panel.appendChild(btn);
+    }
+    const bb = document.createElement('button');
+    bb.type = 'button'; bb.textContent = '⚔️ تحدي لايف ثاني';
+    bb.addEventListener('click', () => send({ type: 'liveBattle' }));
+    panel.appendChild(bb);
+  } else {
+    const hb = document.createElement('button');
+    hb.type = 'button'; hb.textContent = '❤️ ابعث قلب';
+    hb.addEventListener('click', () => send({ type: 'liveHeart' }));
+    panel.appendChild(hb);
+  }
+}
+setInterval(renderLivePanel, 2000);

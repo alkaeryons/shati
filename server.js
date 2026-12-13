@@ -1240,7 +1240,7 @@ function roomSummary(room) {
     listenerCount: members.filter((c) => c.voiceRoomId && !c.micGranted).length,
     queueCount: members.filter((c) => c.handRaised).length,
     status: room.locked ? 'locked' : members.length >= room.capacity ? 'full' : 'open',
-    channelCount: room.channels.length, voiceCount: room.voiceRooms.length,
+    channelCount: room.channels.length, voiceCount: room.voiceRooms.length, live: room.live ? { hostName: room.live.hostName, hearts: room.live.hearts || 0 } : null,
     createdAt: room.createdAt,
   };
 }
@@ -1290,7 +1290,7 @@ function roomSnapshot(conn, room) {
     quizLeaderboard: Object.entries(room.quizScores || {})
       .map(([username, points]) => ({ username, points }))
       .sort((a, b) => b.points - a.points).slice(0, 20),
-    nowPlaying: room.nowPlaying || null,
+    nowPlaying: room.nowPlaying || null, live: room.live || null,
   };
   if (canModerate(conn, room)) {
     snap.analytics = {
@@ -2542,17 +2542,51 @@ function handleMessage(conn, msg) {
     case 'liveStart': {
       const room = state.rooms[conn.roomId];
       if (!room) return fail(conn, 'ادخل غرفة أولًا.');
-      room.live = { hostId: conn.userId, hostName: conn.name, startedAt: Date.now(), hearts: 0 };
+      room.live = { hostId: conn.id, hostUsername: conn.account.username, hostName: displayNameOf(conn), startedAt: Date.now(), hearts: 0, guests: [], battle: null };
       broadcastRoom(room); saveState(); return;
     }
     case 'liveStop': {
       const room = state.rooms[conn.roomId];
-      if (room && room.live && (room.live.hostId === conn.userId || conn.isOwner)) { room.live = null; broadcastRoom(room); saveState(); }
+      if (room && room.live && (room.live.hostId === conn.id || conn.isOwner)) { room.live = null; broadcastRoom(room); saveState(); }
       return;
+    }
+    case 'liveInviteGuest': {
+      const room = state.rooms[conn.roomId];
+      if (!room || !room.live || room.live.hostId !== conn.id) return fail(conn, 'ابدأ اللايف أولًا.');
+      const target = [...connections].find((c) => c.id === msg.targetId && c.roomId === room.id);
+      if (!target) return fail(conn, 'المشاهد غير موجود.');
+      target.send({ type: 'liveGuestInvite', fromName: displayNameOf(conn), roomId: room.id });
+      return;
+    }
+    case 'liveGuestAccept': {
+      const room = state.rooms[conn.roomId];
+      if (!room || !room.live) return;
+      room.live.guests = room.live.guests || [];
+      if (!room.live.guests.some((g) => g.id === conn.id)) room.live.guests.push({ id: conn.id, name: displayNameOf(conn) });
+      conn.micGranted = true; conn.handRaised = false;
+      conn.send({ type: 'micPermission', granted: true });
+      broadcastRoom(room); saveState(); return;
+    }
+    case 'liveBattle': {
+      const room = state.rooms[conn.roomId];
+      if (!room || !room.live || room.live.hostId !== conn.id) return fail(conn, 'ابدأ اللايف أولًا.');
+      const other = Object.values(state.rooms).find((r) => r.id !== room.id && r.live);
+      if (!other) return fail(conn, 'ما في لايف ثاني هسه للتحدي. خلي شخص ثاني يفتح لايف بغرفة ثانية.');
+      const endsAt = Date.now() + 5 * 60 * 1000;
+      room.live.battle = { opponentName: other.live.hostName, opponentRoom: other.name, endsAt, myHearts: 0, theirHearts: 0 };
+      other.live.battle = { opponentName: room.live.hostName, opponentRoom: room.name, endsAt, myHearts: 0, theirHearts: 0 };
+      room.live.battleRoomId = other.id; other.live.battleRoomId = room.id;
+      broadcastRoom(room); broadcastRoom(other); saveState(); return;
     }
     case 'liveHeart': {
       const room = state.rooms[conn.roomId];
-      if (room && room.live) { room.live.hearts = (room.live.hearts || 0) + 1; broadcastRoom(room); }
+      if (room && room.live) { room.live.hearts = (room.live.hearts || 0) + 1;
+        if (room.live.battle && room.live.battleRoomId && state.rooms[room.live.battleRoomId]) {
+          const other = state.rooms[room.live.battleRoomId];
+          room.live.battle.myHearts = (room.live.battle.myHearts || 0) + 1;
+          if (other.live && other.live.battle) { other.live.battle.theirHearts = (other.live.battle.theirHearts || 0) + 1; broadcastRoom(other); }
+        }
+        broadcastRoom(room); }
       return;
     }
     default:
