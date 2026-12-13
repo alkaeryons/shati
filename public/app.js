@@ -1004,9 +1004,9 @@ function renderNearby(users) {
     btn.textContent = 'طلب صداقة';
     btn.addEventListener('click', () => { send({ type: 'friendRequest', targetUsername: user.username }); btn.disabled = true; btn.textContent = 'أُرسل الطلب'; });
     const callBtn = document.createElement('button');
-    callBtn.textContent = '📹 استدعاء 20 عملة';
+    callBtn.textContent = '📹 استدعاء مجاني';
     callBtn.addEventListener('click', () => {
-      if (confirm(`استدعاء ${user.displayName || user.username} لمكالمة فيديو مقابل 20 عملة؟`)) {
+      if (confirm(`استدعاء ${user.displayName || user.username} لمكالمة فيديو مجانًا؟`)) {
         send({ type: 'nearbyCall', targetUsername: user.username });
       }
     });
@@ -1885,22 +1885,22 @@ document.getElementById('randomRoomBtn').addEventListener('click', () => {
 document.getElementById('randomCallBtn').addEventListener('click', () => send({ type: 'randomCall', mode: 'video' }));
 document.getElementById('randomVoiceBtn').addEventListener('click', () => send({ type: 'randomCall', mode: 'voice' }));
 document.getElementById('randomPriorityBtn').addEventListener('click', () => {
-  if (confirm('أولوية مكالمة فيديو عشوائية مقابل 10 عملات عند التوصل؟')) send({ type: 'randomCall', mode: 'video', priority: true });
+  if (confirm('أولوية مكالمة فيديو عشوائية مجانًا؟')) send({ type: 'randomCall', mode: 'video', priority: true });
 });
 document.getElementById('dailyRewardBtn').addEventListener('click', () => send({ type: 'dailyReward' }));
 document.getElementById('roomBoostBtn').addEventListener('click', () => {
-  if (confirm('رفع غرفتك لأعلى القائمة ساعة مقابل 50 عملة؟')) send({ type: 'roomBoost' });
+  if (confirm('رفع غرفتك لأعلى القائمة ساعة مجانًا؟')) send({ type: 'roomBoost' });
 });
 document.getElementById('buyFrameBtn').addEventListener('click', () => {
   const choice = prompt('اختر الإطار برقمه:\n1. ذهبي\n2. نيون\n3. ملكي');
   const frame = ['gold', 'neon', 'royal'][Number(choice) - 1] || 'gold';
-  if (confirm('شراء إطار ملف مميز مقابل 100 عملة؟')) send({ type: 'buyFrame', frame });
+  if (confirm('إطار ملف مميز مجانًا؟')) send({ type: 'buyFrame', frame });
 });
 const paidBtn = document.createElement('button');
 paidBtn.textContent = '🌟';
-paidBtn.title = 'رسالة مميزة 5 عملات';
+paidBtn.title = 'رسالة مميزة مجانية';
 paidBtn.addEventListener('click', () => {
-  const text = prompt('رسالتك المميزة الملونة (5 عملات):');
+  const text = prompt('رسالتك المميزة الملونة (مجانية):');
   if (text && text.trim()) send({ type: 'paidMessage', text: text.trim() });
 });
 document.getElementById('emojiBar').appendChild(paidBtn);

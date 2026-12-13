@@ -161,7 +161,8 @@ function defaultState() {
     safety: { blockedWords: [] },
     reports: [], moderationLog: [],
     analytics: { joins: 0, messages: 0, peakOnline: 0, days: {} },
-    posts: [], stories: [], videos: {}, pendingRooms: [],
+    posts: [], stories: [], videos: {}, pendingRooms: [], market: [],
+    community: defaultCommunity(),
     rooms,
   };
 }
@@ -219,6 +220,8 @@ try {
         stories: Array.isArray(parsed.stories) ? parsed.stories.slice(-200) : [],
         videos: parsed.videos && typeof parsed.videos === 'object' ? parsed.videos : {},
         pendingRooms: Array.isArray(parsed.pendingRooms) ? parsed.pendingRooms.slice(-100) : [],
+        market: Array.isArray(parsed.market) ? parsed.market.slice(0, 100) : [],
+        community: normalizeCommunity(parsed.community),
       };
       if (!state.categories.length) state.categories = DEFAULT_CATEGORIES;
       for (const room of Object.values(state.rooms)) normalizeRoom(room);
@@ -272,6 +275,8 @@ async function loadRemoteState() {
   state.stories = Array.isArray(parsed.stories) ? parsed.stories.slice(-200) : [];
   state.videos = parsed.videos && typeof parsed.videos === 'object' ? parsed.videos : {};
   state.pendingRooms = Array.isArray(parsed.pendingRooms) ? parsed.pendingRooms.slice(-100) : [];
+  state.market = Array.isArray(parsed.market) ? parsed.market.slice(0, 100) : [];
+  state.community = normalizeCommunity(parsed.community);
   state.reports = Array.isArray(parsed.reports) ? parsed.reports : [];
   state.moderationLog = Array.isArray(parsed.moderationLog) ? parsed.moderationLog : [];
   state.analytics = parsed.analytics || state.analytics;
@@ -721,6 +726,319 @@ function readRawBody(req, limit = 256 * 1024) {
   });
 }
 
+
+/* ---------------- مجتمعي: برنامج مجتمعات منفصل على نفس السيرفر ----------------
+ * هوية أصلية «مجتمعي» مالكها صاحب المنصة نفسه (Yons). الحسابات هي
+ * حسابات الشات نفسها (نفس الاسم وكلمة السر والجلسة). البيانات داخل
+ * state.community فتُحفظ مع بقية الحالة في Neon/الملف المحلي.
+ * كل شيء مجاني: إنشاء مجتمع وانضمام ونشر ودردشة بلا عملات. */
+function communitySeeds() { return [
+  { id: 'games', icon: '🎮', name: 'الألعاب', desc: 'أخبار الألعاب وتحديات وسهرات لعب', color: '#7c3aed' },
+  { id: 'anime', icon: '🎬', name: 'الأنمي', desc: 'أنمي ومانغا ونقاشات الحلقات', color: '#db2777' },
+  { id: 'music', icon: '🎵', name: 'الموسيقى', desc: 'أغاني وطرب ومشاركة ذوقك', color: '#0891b2' },
+  { id: 'sport', icon: '⚽', name: 'الرياضة', desc: 'كرة قدم ورياضة وتوقعات المباريات', color: '#16a34a' },
+  { id: 'arab', icon: '🌙', name: 'سوالف عربية', desc: 'سوالف وضحك وأجواء عربية', color: '#d97706' },
+  { id: 'tech', icon: '📱', name: 'تقنية', desc: 'هواتف وتطبيقات وأخبار التقنية', color: '#2563eb' },
+]; }
+function defaultCommunity() {
+  return {
+    communities: communitySeeds().map((c) => ({
+      ...c, owner: OWNER_USERNAME, members: [lowerEarly(OWNER_USERNAME)],
+      createdAt: Date.now(), seed: true,
+    })),
+    posts: [],   // {id, commId, author, title, body, image, likes:[lower], comments:[], pinned, at}
+    chats: {},   // commId -> [{id, author, text, at}]
+    follows: {}, // targetLower -> [followerLower]
+  };
+}
+function normalizeCommunity(input) {
+  const base = defaultCommunity();
+  if (!input || typeof input !== 'object') return base;
+  const communities = Array.isArray(input.communities)
+    ? input.communities.filter((c) => c && c.id && c.name).slice(0, 200) : [];
+  for (const c of communities) {
+    c.icon = cleanText(c.icon, 8) || '🌟';
+    c.name = cleanText(c.name, 40);
+    c.desc = cleanText(c.desc, 200);
+    c.color = /^#[0-9a-f]{6}$/i.test(c.color || '') ? c.color : '#7c3aed';
+    c.owner = cleanText(c.owner, 24) || OWNER_USERNAME;
+    c.members = Array.isArray(c.members) ? [...new Set(c.members.map((m) => lowerEarly(m)).filter(Boolean))].slice(0, 5000) : [];
+    if (!c.members.includes(lowerEarly(c.owner))) c.members.push(lowerEarly(c.owner));
+    c.createdAt = Number(c.createdAt) || Date.now();
+  }
+  const ids = new Set(communities.map((c) => c.id));
+  for (const seed of base.communities) if (!ids.has(seed.id)) communities.push(seed);
+  const posts = Array.isArray(input.posts)
+    ? input.posts.filter((p) => p && p.id && ids.has(p.commId)).slice(-300) : [];
+  for (const p of posts) {
+    p.likes = Array.isArray(p.likes) ? [...new Set(p.likes.map((m) => lowerEarly(m)).filter(Boolean))] : [];
+    p.comments = Array.isArray(p.comments) ? p.comments.slice(-200) : [];
+    p.pinned = Boolean(p.pinned);
+  }
+  const chats = {};
+  if (input.chats && typeof input.chats === 'object') {
+    for (const [id, list] of Object.entries(input.chats)) {
+      if (ids.has(id) && Array.isArray(list)) chats[id] = list.slice(-200);
+    }
+  }
+  const follows = {};
+  if (input.follows && typeof input.follows === 'object') {
+    for (const [k, v] of Object.entries(input.follows)) {
+      if (Array.isArray(v)) follows[lowerEarly(k)] = [...new Set(v.map((m) => lowerEarly(m)).filter(Boolean))].slice(0, 5000);
+    }
+  }
+  return { communities, posts, chats, follows };
+}
+function ensureCommunity() {
+  if (!state.community || !Array.isArray(state.community.communities)) {
+    state.community = normalizeCommunity(state.community);
+  }
+  return state.community;
+}
+const commRate = new Map();
+function commRateLimited(username, kind, max, windowMs) {
+  const key = lower(username) + ':' + kind;
+  const now = Date.now();
+  const list = (commRate.get(key) || []).filter((t) => now - t < windowMs);
+  if (list.length >= max) { commRate.set(key, list); return true; }
+  list.push(now); commRate.set(key, list);
+  return false;
+}
+function commPublic(c, meLower) {
+  const comm = ensureCommunity();
+  return {
+    id: c.id, icon: c.icon, name: c.name, desc: c.desc, color: c.color,
+    owner: c.owner, createdAt: c.createdAt, seed: Boolean(c.seed),
+    memberCount: c.members.length,
+    members: c.members.slice(-50),
+    joined: meLower ? c.members.includes(meLower) : false,
+    postsCount: comm.posts.filter((p) => p.commId === c.id).length,
+  };
+}
+function commPostPublic(p, meLower) {
+  return {
+    id: p.id, commId: p.commId, author: p.author, title: p.title, body: p.body,
+    image: p.image || '', at: p.at, pinned: Boolean(p.pinned),
+    likes: p.likes.length, likedByMe: meLower ? p.likes.includes(meLower) : false,
+    comments: p.comments.map((cm) => ({ id: cm.id, author: cm.author, text: cm.text, at: cm.at })),
+  };
+}
+function commProfile(username, meLower) {
+  const comm = ensureCommunity();
+  const key = lower(username);
+  const isOwner = key === lower(OWNER_USERNAME);
+  const account = state.users[key];
+  if (!isOwner && !account) return null;
+  const name = isOwner ? OWNER_USERNAME : account.username;
+  const chatProfile = isOwner ? null : publicProfile(name);
+  return {
+    username: name, isOwner,
+    bio: chatProfile ? chatProfile.bio : '👑 مالك مجتمعي وشاتي',
+    level: chatProfile ? chatProfile.level : 50,
+    joined: comm.communities.filter((c) => c.members.includes(key)).map((c) => c.id),
+    posts: comm.posts.filter((p) => lower(p.author) === key)
+      .sort((a, b) => b.at - a.at).slice(0, 50).map((p) => commPostPublic(p, meLower)),
+    followers: (comm.follows[key] || []).length,
+    following: Object.entries(comm.follows).filter(([, v]) => v.includes(key)).length,
+    followedByMe: meLower ? (comm.follows[key] || []).includes(meLower) : false,
+  };
+}
+async function handleCommunityApi(req, res, url) {
+  const comm = ensureCommunity();
+  const sess = sessionFromRequest(req);
+  const me = sess && sess.role !== 'guest' ? sess : null; // الحساب المسجل أو المالك
+  const meLower = me ? lower(me.username) : '';
+  const isOwner = Boolean(me && me.role === 'owner');
+  const needLogin = () => sendJson(res, 401, { error: 'سجّل دخولك أولًا بنفس حساب الشات.' });
+  const findComm = (id) => comm.communities.find((c) => c.id === String(id || ''));
+
+  if (url.pathname === '/api/community' && req.method === 'GET') {
+    const commId = url.searchParams.get('comm') || '';
+    let posts = [...comm.posts].sort((a, b) =>
+      (Number(b.pinned) - Number(a.pinned)) || (b.at - a.at));
+    if (commId) posts = posts.filter((p) => p.commId === commId);
+    return sendJson(res, 200, {
+      ok: true, owner: OWNER_USERNAME, free: true,
+      me: me ? { username: me.username, role: me.role, isOwner } : null,
+      communities: comm.communities.map((c) => commPublic(c, meLower)),
+      posts: posts.slice(0, 100).map((p) => commPostPublic(p, meLower)),
+    });
+  }
+  if (url.pathname === '/api/community/chat' && req.method === 'GET') {
+    const c = findComm(url.searchParams.get('comm'));
+    if (!c) return sendJson(res, 404, { error: 'المجتمع غير موجود.' });
+    return sendJson(res, 200, { ok: true, messages: (comm.chats[c.id] || []).slice(-100) });
+  }
+  if (url.pathname === '/api/community/profile' && req.method === 'GET') {
+    const target = url.searchParams.get('u') || (me ? me.username : '');
+    if (!target) return needLogin();
+    const profile = commProfile(target, meLower);
+    if (!profile) return sendJson(res, 404, { error: 'الملف غير موجود.' });
+    return sendJson(res, 200, { ok: true, profile });
+  }
+  if (req.method !== 'POST') return sendJson(res, 404, { error: 'غير موجود.' });
+  if (!me) return needLogin();
+  const body = await readJsonBody(req, 700 * 1024);
+
+  if (url.pathname === '/api/community/join') {
+    const c = findComm(body.id);
+    if (!c) return sendJson(res, 404, { error: 'المجتمع غير موجود.' });
+    if (!c.members.includes(meLower)) c.members.push(meLower);
+    saveState();
+    return sendJson(res, 200, { ok: true, community: commPublic(c, meLower) });
+  }
+  if (url.pathname === '/api/community/leave') {
+    const c = findComm(body.id);
+    if (!c) return sendJson(res, 404, { error: 'المجتمع غير موجود.' });
+    if (lower(c.owner) === meLower) return sendJson(res, 400, { error: 'صاحب المجتمع ما يقدر يتركه.' });
+    c.members = c.members.filter((m) => m !== meLower);
+    saveState();
+    return sendJson(res, 200, { ok: true, community: commPublic(c, meLower) });
+  }
+  if (url.pathname === '/api/community/create') {
+    const name = cleanText(body.name, 40);
+    if (name.length < 3) return sendJson(res, 400, { error: 'اسم المجتمع ٣ أحرف على الأقل.' });
+    if (comm.communities.some((c) => lower(c.name) === lower(name))) {
+      return sendJson(res, 409, { error: 'في مجتمع بنفس الاسم.' });
+    }
+    const mine = comm.communities.filter((c) => lower(c.owner) === meLower).length;
+    if (!isOwner && mine >= 5) return sendJson(res, 400, { error: 'وصلت حد إنشاء المجتمعات (٥).' });
+    if (commRateLimited(me.username, 'create', 5, 60 * 60 * 1000)) {
+      return sendJson(res, 429, { error: 'على مهلك، جرّب بعد شوي.' });
+    }
+    const icons = ['🌟', '🎮', '🎬', '🎵', '⚽', '🌙', '📱', '🍔', '✈️', '📚', '🎨', '🚗'];
+    const colors = ['#7c3aed', '#db2777', '#0891b2', '#16a34a', '#d97706', '#2563eb'];
+    const c = {
+      id: 'c-' + crypto.randomBytes(6).toString('hex'),
+      icon: icons.includes(body.icon) ? body.icon : '🌟',
+      name, desc: cleanText(body.desc, 200),
+      color: colors[comm.communities.length % colors.length],
+      owner: me.username, members: [meLower], createdAt: Date.now(), seed: false,
+    };
+    if (!c.members.includes(lower(OWNER_USERNAME))) c.members.push(lower(OWNER_USERNAME));
+    comm.communities.push(c);
+    saveState();
+    return sendJson(res, 201, { ok: true, community: commPublic(c, meLower) });
+  }
+  if (url.pathname === '/api/community/delete') {
+    const c = findComm(body.id);
+    if (!c) return sendJson(res, 404, { error: 'المجتمع غير موجود.' });
+    if (!isOwner && lower(c.owner) !== meLower) return sendJson(res, 403, { error: 'الحذف لصاحب المجتمع أو المالك بس.' });
+    if (c.seed && !isOwner) return sendJson(res, 403, { error: 'المجتمعات الأساسية يحذفها المالك بس.' });
+    comm.communities = comm.communities.filter((x) => x.id !== c.id);
+    comm.posts = comm.posts.filter((p) => p.commId !== c.id);
+    delete comm.chats[c.id];
+    saveState();
+    return sendJson(res, 200, { ok: true });
+  }
+  if (url.pathname === '/api/community/post') {
+    const c = findComm(body.commId);
+    if (!c) return sendJson(res, 404, { error: 'المجتمع غير موجود.' });
+    if (!isOwner && !c.members.includes(meLower)) {
+      return sendJson(res, 403, { error: 'انضم للمجتمع أولًا حتى تنشر فيه.' });
+    }
+    const title = cleanText(body.title, 120);
+    const text = cleanText(body.body, 2000);
+    if (!title && !text) return sendJson(res, 400, { error: 'اكتب عنوان أو نص المنشور.' });
+    let image = '';
+    if (body.image) {
+      if (typeof body.image !== 'string' || body.image.length > 500000 ||
+          !/^data:image\/(jpeg|png|webp);base64,[a-zA-Z0-9+/=]+$/.test(body.image)) {
+        return sendJson(res, 400, { error: 'الصورة كبيرة أو غير مدعومة.' });
+      }
+      image = body.image;
+    }
+    if (commRateLimited(me.username, 'post', 10, 10 * 60 * 1000)) {
+      return sendJson(res, 429, { error: 'منشورات كثيرة بسرعة، انتظر شوي.' });
+    }
+    const post = {
+      id: newId(), commId: c.id, author: me.username,
+      title: title || 'منشور جديد', body: text, image,
+      likes: [], comments: [], pinned: false, at: Date.now(),
+    };
+    comm.posts.push(post);
+    if (comm.posts.length > 300) comm.posts = comm.posts.slice(-300);
+    saveState();
+    return sendJson(res, 201, { ok: true, post: commPostPublic(post, meLower) });
+  }
+  if (url.pathname === '/api/community/like') {
+    const post = comm.posts.find((p) => p.id === String(body.postId || ''));
+    if (!post) return sendJson(res, 404, { error: 'المنشور غير موجود.' });
+    if (post.likes.includes(meLower)) post.likes = post.likes.filter((m) => m !== meLower);
+    else post.likes.push(meLower);
+    saveState();
+    return sendJson(res, 200, { ok: true, post: commPostPublic(post, meLower) });
+  }
+  if (url.pathname === '/api/community/comment') {
+    const post = comm.posts.find((p) => p.id === String(body.postId || ''));
+    if (!post) return sendJson(res, 404, { error: 'المنشور غير موجود.' });
+    const text = cleanText(body.text, 500);
+    if (!text) return sendJson(res, 400, { error: 'اكتب تعليقك.' });
+    if (commRateLimited(me.username, 'comment', 30, 10 * 60 * 1000)) {
+      return sendJson(res, 429, { error: 'تعليقات كثيرة بسرعة، انتظر شوي.' });
+    }
+    post.comments.push({ id: newId(), author: me.username, text, at: Date.now() });
+    if (post.comments.length > 200) post.comments = post.comments.slice(-200);
+    saveState();
+    return sendJson(res, 201, { ok: true, post: commPostPublic(post, meLower) });
+  }
+  if (url.pathname === '/api/community/delete-post') {
+    const post = comm.posts.find((p) => p.id === String(body.postId || ''));
+    if (!post) return sendJson(res, 404, { error: 'المنشور غير موجود.' });
+    const c = findComm(post.commId);
+    if (!isOwner && lower(post.author) !== meLower && !(c && lower(c.owner) === meLower)) {
+      return sendJson(res, 403, { error: 'الحذف لصاحب المنشور أو صاحب المجتمع أو المالك.' });
+    }
+    comm.posts = comm.posts.filter((p) => p.id !== post.id);
+    saveState();
+    return sendJson(res, 200, { ok: true });
+  }
+  if (url.pathname === '/api/community/pin-post') {
+    const post = comm.posts.find((p) => p.id === String(body.postId || ''));
+    if (!post) return sendJson(res, 404, { error: 'المنشور غير موجود.' });
+    const c = findComm(post.commId);
+    if (!isOwner && !(c && lower(c.owner) === meLower)) {
+      return sendJson(res, 403, { error: 'التثبيت لصاحب المجتمع أو المالك بس.' });
+    }
+    post.pinned = !post.pinned;
+    saveState();
+    return sendJson(res, 200, { ok: true, post: commPostPublic(post, meLower) });
+  }
+  if (url.pathname === '/api/community/chat') {
+    const c = findComm(body.commId);
+    if (!c) return sendJson(res, 404, { error: 'المجتمع غير موجود.' });
+    if (!isOwner && !c.members.includes(meLower)) {
+      return sendJson(res, 403, { error: 'انضم للمجتمع أولًا حتى تدردش فيه.' });
+    }
+    const text = cleanText(body.text, 500);
+    if (!text) return sendJson(res, 400, { error: 'اكتب رسالتك.' });
+    if (commRateLimited(me.username, 'chat', 40, 60 * 1000)) {
+      return sendJson(res, 429, { error: 'رسائل كثيرة بسرعة، انتظر شوي.' });
+    }
+    if (!Array.isArray(comm.chats[c.id])) comm.chats[c.id] = [];
+    const msg = { id: newId(), author: me.username, text, at: Date.now() };
+    comm.chats[c.id].push(msg);
+    if (comm.chats[c.id].length > 200) comm.chats[c.id] = comm.chats[c.id].slice(-200);
+    saveState();
+    return sendJson(res, 201, { ok: true, message: msg });
+  }
+  if (url.pathname === '/api/community/follow') {
+    const target = cleanText(body.username, 24);
+    const key = lower(target);
+    if (!key || key === meLower) return sendJson(res, 400, { error: 'ما تقدر تتابع نفسك.' });
+    if (key !== lower(OWNER_USERNAME) && !state.users[key]) {
+      return sendJson(res, 404, { error: 'المستخدم غير موجود.' });
+    }
+    if (!Array.isArray(comm.follows[key])) comm.follows[key] = [];
+    if (comm.follows[key].includes(meLower)) {
+      comm.follows[key] = comm.follows[key].filter((m) => m !== meLower);
+    } else comm.follows[key].push(meLower);
+    saveState();
+    return sendJson(res, 200, { ok: true, profile: commProfile(target, meLower) });
+  }
+  return sendJson(res, 404, { error: 'غير موجود.' });
+}
+
 /* ---------------- HTTP ---------------- */
 const MIME = {
   '.html': 'text/html; charset=utf-8', '.css': 'text/css; charset=utf-8',
@@ -744,12 +1062,12 @@ function sendJson(res, status, obj, extraHeaders) {
   res.writeHead(status, { 'Content-Type': 'application/json; charset=utf-8', 'Content-Length': Buffer.byteLength(body), ...(extraHeaders || {}) });
   res.end(body);
 }
-function readJsonBody(req) {
+function readJsonBody(req, limit = 16 * 1024) {
   return new Promise((resolve, reject) => {
     let size = 0; const chunks = [];
     req.on('data', (chunk) => {
       size += chunk.length;
-      if (size > 16 * 1024) { reject(new Error('too-large')); req.destroy(); return; }
+      if (size > limit) { reject(new Error('too-large')); req.destroy(); return; }
       chunks.push(chunk);
     });
     req.on('end', () => {
@@ -1017,6 +1335,9 @@ const server = http.createServer(async (req, res) => {
       const match = cookie.match(/(?:^|;\s*)session=([a-f0-9]{64})/);
       if (match) { delete state.sessions[sha256(match[1])]; saveState(); }
       return sendJson(res, 200, { ok: true }, { 'Set-Cookie': 'session=; HttpOnly; SameSite=Lax; Path=/; Max-Age=0' });
+    }
+    if (url.pathname.startsWith('/api/community')) {
+      return await handleCommunityApi(req, res, url);
     }
     if (url.pathname.startsWith('/api/')) return sendJson(res, 404, { error: 'غير موجود.' });
 
@@ -1700,15 +2021,7 @@ function handleMessage(conn, msg) {
         return;
       }
       queue.splice(queue.indexOf(partner), 1);
-      for (const c of [partner, conn]) {
-        if (!c.priorityRandom || isPlatformOwner(c)) continue;
-        const u = userRecord(c.account.username);
-        if (u && Math.floor(u.coins || 0) >= 10) {
-          u.coins = Math.floor(u.coins) - 10;
-          addTransaction({ type: 'random_priority', username: c.account.username, coins: -10, balance: u.coins });
-        }
-        c.priorityRandom = false;
-      }
+      for (const c of [partner, conn]) c.priorityRandom = false; // الأولوية مجانية
       const room = makeRoom({ name: msg.mode === 'voice' ? '🎙️ مكالمة صوت عشوائية' : '📹 مكالمة عشوائية', ownerUsername: OWNER_USERNAME, topic: msg.mode === 'voice' ? 'مكالمة صوت عشوائية بين شخصين' : 'مكالمة فيديو عشوائية بين شخصين', capacity: 2 });
       room.expiresAt = Date.now() + 60 * 60 * 1000;
       room.privateEnabled = true;
@@ -1973,13 +2286,9 @@ function handleMessage(conn, msg) {
       if (conn.account.role === 'guest') return fail(conn, 'استدعاء القريبين يحتاج حسابًا مسجلًا.');
       const target = [...connections].find((c) => lower(c.account.username) === lower(msg.targetUsername || '') && c.account.role !== 'guest');
       if (!target) return fail(conn, 'هذا العضو غير متصل هسه.');
-      const caller = userRecord(conn.account.username);
-      if (!isPlatformOwner(conn) && (!caller || Math.floor(caller.coins || 0) < nearbyCostFor(conn.account.username))) {
-        return fail(conn, `الاستدعاء يكلف ${nearbyCostFor(conn.account.username)} عملة ورصيدك غير كافٍ. اشترِ عملات من المالك.`);
-      }
       pendingNearbyCalls.set(lower(target.account.username), { from: conn.account.username, at: Date.now() });
       target.send({ type: 'nearbyInvite', fromUsername: conn.account.username, fromDisplayName: displayNameOf(conn) });
-      conn.send({ type: 'notice', message: `أُرسل الاستدعاء. إذا قبله ينخصم ${nearbyCostFor(conn.account.username)} عملة.` });
+      conn.send({ type: 'notice', message: 'أُرسل الاستدعاء مجانًا 📹' });
       return;
     }
     case 'nearbyAccept': {
@@ -1990,12 +2299,6 @@ function handleMessage(conn, msg) {
       pendingNearbyCalls.delete(lower(conn.account.username));
       const callerConn = [...connections].find((c) => lower(c.account.username) === lower(pending.from));
       if (!callerConn) return fail(conn, 'المتصل غير متصل هسه.');
-      const caller = userRecord(pending.from);
-      if (lower(pending.from) !== lower(OWNER_USERNAME)) {
-        if (!caller || Math.floor(caller.coins || 0) < nearbyCostFor(conn.account.username)) return fail(conn, 'رصيد المتصل غير كافٍ.');
-        caller.coins = Math.floor(caller.coins) - nearbyCostFor(pending.from);
-        addTransaction({ type: 'nearby_call', username: pending.from, coins: -nearbyCostFor(pending.from), balance: caller.coins });
-      }
       const room = makeRoom({ name: '📹 مكالمة قريبين', ownerUsername: OWNER_USERNAME, topic: 'مكالمة فيديو بين صديقين قريبين', capacity: 2 });
       room.expiresAt = Date.now() + 60 * 60 * 1000;
       room.privateEnabled = true;
@@ -2026,12 +2329,6 @@ function handleMessage(conn, msg) {
       if (!room) return fail(conn, 'ادخل غرفة أولًا.');
       const text = filterBlockedWords(cleanText(msg.text, 300));
       if (!text) return fail(conn, 'اكتب الرسالة المميزة.');
-      const user = userRecord(conn.account.username);
-      if (!isPlatformOwner(conn)) {
-        if (!user || Math.floor(user.coins || 0) < 5) return fail(conn, 'الرسالة المميزة تكلف ٥ عملات ورصيدك غير كافٍ.');
-        user.coins = Math.floor(user.coins) - 5;
-        addTransaction({ type: 'paid_message', username: conn.account.username, coins: -5, balance: user.coins, roomId: room.id });
-      }
       saveState();
       for (const member of roomMembers(room.id)) {
         member.send({ type: 'notice', message: `🌟 ${displayNameOf(conn)}: ${text}` });
@@ -2041,12 +2338,6 @@ function handleMessage(conn, msg) {
     case 'roomBoost': {
       const room = state.rooms[conn.roomId];
       if (!room || !canModerate(conn, room)) return fail(conn, 'رفع الغرفة لصاحبها ومشرفيها.');
-      const user = userRecord(conn.account.username);
-      if (!isPlatformOwner(conn)) {
-        if (!user || Math.floor(user.coins || 0) < 50) return fail(conn, 'رفع الغرفة ساعة يكلف ٥٠ عملة ورصيدك غير كافٍ.');
-        user.coins = Math.floor(user.coins) - 50;
-        addTransaction({ type: 'room_boost', username: conn.account.username, coins: -50, balance: user.coins, roomId: room.id });
-      }
       room.featured = true;
       room.promotedUntil = Math.max(room.promotedUntil || 0, Date.now()) + 60 * 60 * 1000;
       saveState(); broadcastPresence(); broadcastRoom(room);
@@ -2057,11 +2348,6 @@ function handleMessage(conn, msg) {
       const user = userRecord(conn.account.username);
       if (!user) return fail(conn, 'الإطارات تحتاج حسابًا مسجلًا.');
       const frame = ['gold', 'neon', 'royal'].includes(msg.frame) ? msg.frame : 'gold';
-      if (!isPlatformOwner(conn) && !isVip(conn.account.username)) {
-        if (Math.floor(user.coins || 0) < 100) return fail(conn, 'الإطار يكلف ١٠٠ عملة ورصيدك غير كافٍ.');
-        user.coins = Math.floor(user.coins) - 100;
-        addTransaction({ type: 'profile_frame', username: conn.account.username, coins: -100, balance: user.coins });
-      }
       user.frame = frame;
       saveState(); broadcastPresence();
       conn.send({ type: 'notice', message: '🖼️ صار عندك إطار ملف مميز.' });
