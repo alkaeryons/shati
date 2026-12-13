@@ -1926,6 +1926,10 @@ function renderLivePanel() {
   const head = document.createElement('div');
   head.textContent = `لايف ${room.live.hostName} · 👁️ ${viewers.length} مشاهد · ❤️ ${room.live.hearts || 0}` + (guests ? ` · 🎙️ ضيوف: ${guests}` : '');
   panel.appendChild(head);
+  const eye = document.createElement('button');
+  eye.type = 'button'; eye.textContent = '👁️'; eye.title = 'المشاهدون';
+  eye.addEventListener('click', () => alert('المشاهدون: ' + (viewers.map((u) => u.displayName || u.username).join('، ') || 'لا أحد بعد')));
+  panel.appendChild(eye);
   if (battle) {
     const b = document.createElement('div');
     b.textContent = `⚔️ تحدي ضد ${battle.opponentName} (${battle.opponentRoom}) — أنت ${battle.myHearts || 0} ❤️ × ${battle.theirHearts || 0} ❤️ — باقي ${Math.floor(remain/60)}:${String(remain%60).padStart(2,'0')}`;
