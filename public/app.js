@@ -1288,7 +1288,7 @@ els.sendForm.addEventListener('submit', (e) => {
   els.messageInput.value = '';
   send({ type: 'chat', channelId: activeChannelId, text });
 });
-els.menuBtn.addEventListener('click', () => { document.body.classList.remove('panel-hidden'); els.sidebar.classList.toggle('open'); });
+els.menuBtn.addEventListener('click', () => { document.body.classList.remove('panel-hidden'); els.sidebar.style.display=''; els.sidebar.classList.toggle('open'); });
 els.closeSidebar.addEventListener('click', () => { els.sidebar.classList.remove('open'); els.sidebar.style.display='none'; document.body.classList.add('panel-hidden'); });
 els.editProfile.addEventListener('click', () => {
   const bio = prompt('نبذتك:', profile ? profile.bio || '' : '');
