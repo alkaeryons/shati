@@ -181,3 +181,7 @@ textarea { width:100%; background:#0d1430; color:var(--text); border:1px solid v
 @keyframes stickerBounce{0%,100%{transform:translateY(0) scale(1)}50%{transform:translateY(-8px) scale(1.15)}}
 .sticker-anim{display:inline-block;font-size:64px;animation:stickerBounce 1s infinite}
 .emoji-bar .sticker-btn{font-size:1.6rem;animation:stickerBounce 1.2s infinite}
+.voice-bar{position:fixed;left:6px;bottom:120px;flex-direction:column;background:transparent;border:none;padding:0;gap:.35rem;z-index:8}
+.voice-bar button{flex:none;width:52px;min-height:44px;font-size:.68rem;border-radius:14px;background:#1b2447;box-shadow:0 2px 8px rgba(0,0,0,.4)}
+.send-form input#messageInput{min-height:56px;font-size:1.1rem}
+.send-form button{min-height:48px}
