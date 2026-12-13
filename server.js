@@ -820,7 +820,7 @@ const server = http.createServer(async (req, res) => {
     }
     if (url.pathname === '/api/guest' && req.method === 'POST') {
       if (!ALLOW_GUESTS) return sendJson(res, 403, { error: 'دخول الزوار مغلق حاليًا من صاحب الشات.' });
-      const ip = req.socket.remoteAddress || 'unknown';
+      const ip = String(req.headers['x-forwarded-for'] || req.socket.remoteAddress || 'unknown').split(',')[0].trim();
       if (authRateLimited(ip)) return sendJson(res, 429, { error: 'محاولات كثيرة. انتظر قليلًا ثم حاول مجددًا.' });
       const body = await readJsonBody(req);
       const displayName = cleanText(body.username || body.displayName, 24);
@@ -837,7 +837,7 @@ const server = http.createServer(async (req, res) => {
         { 'Set-Cookie': sessionCookie(req, token) });
     }
     if ((url.pathname === '/api/register' || url.pathname === '/api/login') && req.method === 'POST') {
-      const ip = req.socket.remoteAddress || 'unknown';
+      const ip = String(req.headers['x-forwarded-for'] || req.socket.remoteAddress || 'unknown').split(',')[0].trim();
       if (authRateLimited(ip)) return sendJson(res, 429, { error: 'محاولات كثيرة. انتظر قليلًا ثم حاول مجددًا.' });
       const body = await readJsonBody(req);
       const username = cleanText(body.username, 24);
