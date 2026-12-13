@@ -196,3 +196,6 @@ textarea { width:100%; background:#0d1430; color:var(--text); border:1px solid v
 .send-form input#messageInput{min-height:64px;font-size:1.15rem}
 .voice-bar{right:auto;left:6px}
 #requestMicBtn3{background:#1b2447!important;color:#fff!important}
+.emoji-bar{flex-wrap:wrap;max-height:150px;overflow-y:auto}
+.emoji-bar button{flex:none;width:52px;min-height:48px}
+.send-form input#messageInput{min-height:72px;font-size:1.2rem}

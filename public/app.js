@@ -1990,7 +1990,7 @@ setInterval(renderLivePanel, 2000);
 
 setInterval(() => {
   const has = Boolean(room);
-  for (const id of ['voiceBar','emojiBar','sendForm']) { const el=document.getElementById(id); if (el) el.style.display = has ? '' : 'none'; }
+  for (const id of ['voiceBar','sendForm']) { const el=document.getElementById(id); if (el) el.style.display = has ? '' : 'none'; }
 }, 800);
 
 function renderHomeMenu() {
