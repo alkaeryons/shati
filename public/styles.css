@@ -203,3 +203,4 @@ textarea { width:100%; background:#0d1430; color:var(--text); border:1px solid v
 html,body{overflow-x:hidden;max-width:100vw}
 .sidebar{overflow-x:hidden!important;overflow-y:auto;touch-action:pan-y;overscroll-behavior:contain}
 .sidebar *{max-width:100%}
+html,body{background:#0b1226!important}
