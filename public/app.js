@@ -2149,7 +2149,7 @@ document.getElementById('recordBtn').addEventListener('click', async (e) => {
     const close = document.createElement('button'); close.textContent = '✕ إغلاق';
     close.style.cssText = 'position:fixed;top:44px;left:10px;z-index:99';
     close.addEventListener('click', () => ov.remove()); ov.appendChild(close);
-    if (!vids.length) ov.innerHTML += '<p style="color:#fff;text-align:center;margin-top:40vh">لسا ما في فيديوهات قصيرة. انشر أول فيديو من المنشورات 🎬</p>';
+    if (!vids.length) ov.insertAdjacentHTML('beforeend','<p style="color:#fff;text-align:center;margin-top:40vh">لسا ما في فيديوهات قصيرة. انشر أول فيديو من المنشورات 🎬</p>');
     for (const p of vids) {
       const sec = document.createElement('div');
       sec.style.cssText = 'height:100dvh;scroll-snap-align:start;position:relative;display:flex;align-items:center;justify-content:center';
@@ -2189,7 +2189,7 @@ document.getElementById('recordBtn').addEventListener('click', async (e) => {
     });
     ov.appendChild(add);
     const items = window.__market || [];
-    if (!items.length) ov.innerHTML += '<p style="text-align:center;margin-top:30px">السوق فاضي لسا، اعرض أول منتج 🛍️</p>';
+    if (!items.length) ov.insertAdjacentHTML('beforeend','<p style="text-align:center;margin-top:30px">السوق فاضي لسا، اعرض أول منتج 🛍️</p>');
     for (const it of items) {
       const card = document.createElement('div');
       card.style.cssText = 'background:#16204a;border-radius:16px;padding:14px;margin-top:12px';
@@ -2250,7 +2250,7 @@ document.getElementById('recordBtn').addEventListener('click', async (e) => {
     const close = document.createElement('button'); close.textContent = '⬅️ رجوع';
     close.style.cssText = 'position:fixed;top:44px;left:14px;right:14px;z-index:999;min-height:56px;font-size:1.2rem;background:#7c3aed;color:#fff;border-radius:16px';
     close.addEventListener('click', () => ov.remove()); ov.appendChild(close);
-    ov.innerHTML += '<h2>📻 راديو وأغاني يوتيوب</h2>';
+    ov.insertAdjacentHTML('beforeend','<h2>📻 راديو وأغاني يوتيوب</h2>');
     const input = document.createElement('input'); input.placeholder = 'الصق رابط أغنية يوتيوب هنا'; input.style.width = '100%';
     const play = document.createElement('button'); play.textContent = '▶️ شغّل من يوتيوب';
     play.style.cssText = 'min-height:52px;width:100%;margin-top:8px;background:#dc2626;color:#fff;border-radius:14px;font-size:1.1rem';
@@ -2286,7 +2286,7 @@ document.getElementById('recordBtn').addEventListener('click', async (e) => {
     const close = document.createElement('button'); close.textContent = '⬅️ رجوع';
     close.style.cssText = 'position:fixed;top:44px;left:14px;right:14px;z-index:999;min-height:56px;font-size:1.2rem;background:#7c3aed;color:#fff;border-radius:16px';
     close.addEventListener('click', () => ov.remove()); ov.appendChild(close);
-    ov.innerHTML += '<h2>🎮 ألعاب شاتي</h2>';
+    ov.insertAdjacentHTML('beforeend','<h2>🎮 ألعاب شاتي</h2>');
     const out = document.createElement('div'); out.style.cssText = 'font-size:1.3rem;margin:16px 0;min-height:40px';
     const mk = (label, fn) => { const b = document.createElement('button'); b.textContent = label; b.style.cssText = 'display:block;width:100%;min-height:56px;margin-top:10px;border-radius:14px;background:#16204a;color:#fff;font-size:1.1rem'; b.addEventListener('click', fn); ov.appendChild(b); };
     mk('🎲 ارمي النرد', () => { out.textContent = 'طلعلك: ' + (1 + Math.floor(Math.random() * 6)) + ' 🎲'; });
