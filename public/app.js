@@ -240,7 +240,7 @@ function handleServerMessage(msg) {
       room = msg.room;
       activeChannelId = room.channels[0] ? room.channels[0].id : null;
       renderRoom();
-      els.sidebar.classList.remove('open');
+      els.sidebar.classList.remove('open'); els.sidebar.style.display='none';
       break;
     case 'room':
       if (room && msg.room.id === room.id) { room = msg.room; renderRoom(); syncMeshWithRoom(); }
@@ -1289,7 +1289,7 @@ els.sendForm.addEventListener('submit', (e) => {
   send({ type: 'chat', channelId: activeChannelId, text });
 });
 els.menuBtn.addEventListener('click', () => { document.body.classList.remove('panel-hidden'); els.sidebar.classList.toggle('open'); });
-els.closeSidebar.addEventListener('click', () => { els.sidebar.classList.remove('open'); document.body.classList.add('panel-hidden'); });
+els.closeSidebar.addEventListener('click', () => { els.sidebar.classList.remove('open'); els.sidebar.style.display='none'; document.body.classList.add('panel-hidden'); });
 els.editProfile.addEventListener('click', () => {
   const bio = prompt('نبذتك:', profile ? profile.bio || '' : '');
   if (bio === null) return;
@@ -1461,7 +1461,7 @@ async function joinVoice(voiceRoomId, voiceName) {
   activeVoiceId = voiceRoomId;
   meshJoinedAck = false;
   els.videoSection.hidden = false;
-  els.sidebar.classList.remove('open');
+  els.sidebar.classList.remove('open'); els.sidebar.style.display='none';
   els.activeVoiceName.textContent = `🔊 ${voiceName}`;
   showError(els.mediaError, '');
   if (mediaMode === 'mesh') {
