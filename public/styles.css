@@ -205,3 +205,4 @@ html,body{overflow-x:hidden;max-width:100vw}
 .sidebar *{max-width:100%}
 html,body{background:#0b1226!important}
 .send-form input#messageInput{min-height:88px!important;font-size:1.3rem!important}
+*{touch-action:manipulation}
