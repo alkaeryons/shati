@@ -1251,11 +1251,11 @@ document.getElementById('capturePhotoBtn').addEventListener('click', () => {
   if(!video || !video.videoWidth) return alert('شغّل الكاميرا أولًا حتى تلتقط صورة.');
   if(!room || !activeChannelId) return alert('ادخل غرفة أولًا لإرسال الصورة.');
   const canvas=document.createElement('canvas');
-  const scale=Math.min(1,900/Math.max(video.videoWidth,video.videoHeight));
+  const scale=Math.min(1,640/Math.max(video.videoWidth,video.videoHeight));
   canvas.width=Math.round(video.videoWidth*scale); canvas.height=Math.round(video.videoHeight*scale);
   const ctx=canvas.getContext('2d'); ctx.filter=cameraFilterCss();
   ctx.drawImage(video,0,0,canvas.width,canvas.height); drawStickerFrame(ctx,canvas.width,canvas.height);
-  send({type:'chat',channelId:activeChannelId,text:'📸',image:canvas.toDataURL('image/jpeg',0.65)});
+  send({type:'chat',channelId:activeChannelId,text:'📸',image:canvas.toDataURL('image/jpeg',0.5)}); alert('انبعثت الصورة للغرفة 📸');
 });
 document.getElementById('locationBtn').addEventListener('click', () => {
   if(!room || !activeChannelId) return;
