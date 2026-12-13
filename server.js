@@ -161,7 +161,7 @@ function defaultState() {
     safety: { blockedWords: [] },
     reports: [], moderationLog: [],
     analytics: { joins: 0, messages: 0, peakOnline: 0, days: {} },
-    posts: [], videos: {}, pendingRooms: [],
+    posts: [], stories: [], videos: {}, pendingRooms: [],
     rooms,
   };
 }
@@ -216,6 +216,7 @@ try {
         moderationLog: Array.isArray(parsed.moderationLog) ? parsed.moderationLog : [],
         analytics: parsed.analytics || { joins: 0, messages: 0, peakOnline: 0, days: {} },
         posts: Array.isArray(parsed.posts) ? parsed.posts.slice(-200) : [],
+        stories: Array.isArray(parsed.stories) ? parsed.stories.slice(-200) : [],
         videos: parsed.videos && typeof parsed.videos === 'object' ? parsed.videos : {},
         pendingRooms: Array.isArray(parsed.pendingRooms) ? parsed.pendingRooms.slice(-100) : [],
       };
@@ -268,6 +269,7 @@ async function loadRemoteState() {
   state.rooms = parsed.rooms || {};
   state.commerce = normalizeCommerce(parsed.commerce);
   state.posts = Array.isArray(parsed.posts) ? parsed.posts.slice(-200) : [];
+  state.stories = Array.isArray(parsed.stories) ? parsed.stories.slice(-200) : [];
   state.videos = parsed.videos && typeof parsed.videos === 'object' ? parsed.videos : {};
   state.pendingRooms = Array.isArray(parsed.pendingRooms) ? parsed.pendingRooms.slice(-100) : [];
   state.reports = Array.isArray(parsed.reports) ? parsed.reports : [];
@@ -1166,7 +1168,7 @@ server.on('upgrade', (req, socket) => {
   conn.send({
     type: 'hello',
     self: { id: conn.id, username: conn.account.username, displayName: conn.account.displayName, role: conn.account.role },
-    rooms: roomSummaries(), categories: state.categories, posts: state.posts.slice(-50).reverse(),
+    rooms: roomSummaries(), categories: state.categories, posts: state.posts.slice(-50).reverse(), stories: (pruneStories(), state.stories.slice(-50).reverse()),
     commerce: commercePublic(conn.account.role === 'guest' ? null : conn.account.username),
     profile: publicProfile(conn.account.username),
     notifications: (ensureUserFields(userRecord(conn.account.username)) || { notifications: [] }).notifications.slice(-30),
@@ -1342,6 +1344,18 @@ function broadcastRooms() {
 }
 function broadcastPosts() {
   const msg = { type: 'posts', posts: state.posts.slice(-50).reverse() };
+  for (const conn of connections) conn.send(msg);
+}
+const STORY_TTL = 24 * 60 * 60 * 1000;
+function pruneStories() {
+  const now = Date.now();
+  const before = (state.stories || []).length;
+  state.stories = (state.stories || []).filter((x) => x && now - (Number(x.at) || 0) < STORY_TTL).slice(-200);
+  return state.stories.length !== before;
+}
+function broadcastStories() {
+  pruneStories();
+  const msg = { type: 'stories', stories: state.stories.slice(-50).reverse() };
   for (const conn of connections) conn.send(msg);
 }
 function broadcastPresence() {
@@ -1795,6 +1809,36 @@ function handleMessage(conn, msg) {
         if (keptImages > 30) delete state.posts[i].image;
       }
       saveState(); broadcastPosts();
+      return;
+    }
+    case 'storyCreate': {
+      if (conn.account.role === 'guest') return fail(conn, 'القصص تحتاج حسابًا مسجلًا.');
+      const text = filterBlockedWords(cleanText(msg.text, 300));
+      const image = typeof msg.image === 'string' ? msg.image : '';
+      if (image && (image.length > 450000 || !/^data:image\/(jpeg|png|webp);base64,[A-Za-z0-9+/=]+$/.test(image))) {
+        return fail(conn, 'الصورة كبيرة أو صيغتها غير مدعومة.');
+      }
+      if (!text && !image) return fail(conn, 'اكتب قصة أو أضف صورة.');
+      pruneStories();
+      state.stories.push({ id: newId(), authorUsername: conn.account.username, authorDisplayName: displayNameOf(conn),
+        text, image: image || undefined, at: Date.now() });
+      state.stories = state.stories.slice(-200);
+      let kept = 0;
+      for (let i = state.stories.length - 1; i >= 0; i -= 1) {
+        if (!state.stories[i].image) continue;
+        kept += 1; if (kept > 30) delete state.stories[i].image;
+      }
+      saveState(); broadcastStories();
+      return;
+    }
+    case 'storyDelete': {
+      const idx = (state.stories || []).findIndex((x) => x.id === String(msg.storyId || ''));
+      if (idx < 0) return fail(conn, 'القصة غير موجودة.');
+      if (!isPlatformOwner(conn) && lower(state.stories[idx].authorUsername) !== lower(conn.account.username)) {
+        return fail(conn, 'تقدر تحذف قصتك فقط، ومالك المنصة يقدر يحذف أي قصة.');
+      }
+      state.stories.splice(idx, 1);
+      saveState(); broadcastStories();
       return;
     }
     case 'postLike': {

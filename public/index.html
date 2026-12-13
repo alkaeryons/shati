@@ -11,7 +11,7 @@
   <meta name="apple-mobile-web-app-capable" content="yes">
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
   <meta name="apple-mobile-web-app-title" content="شاتي">
-  <link rel="stylesheet" href="/styles.css?v=32">
+  <link rel="stylesheet" href="/styles.css?v=33">
 </head>
 <body>
   <main id="auth" class="landing">
@@ -145,6 +145,16 @@
       </div>
       <div data-tab-panel="posts" hidden>
       <section class="owner-panel">
+        <h3>⏳ قصص اليوم</h3>
+        <p class="muted small">قصة نص أو صورة تختفي تلقائيًا بعد ٢٤ ساعة.</p>
+        <div id="storyList" class="story-list"></div>
+        <textarea id="storyText" maxlength="300" rows="2" placeholder="اكتب قصتك اليومية…"></textarea>
+        <div class="row wrap">
+          <button id="storyImageBtn" type="button">🖼️ صورة قصة</button>
+          <input id="storyImageInput" type="file" accept="image/*" hidden>
+          <button id="storyPublishBtn" class="primary" type="button">نشر قصة</button>
+        </div>
+        <p id="storyImageName" class="muted small"></p>
         <h3>📰 المنشورات</h3>
         <textarea id="postText" maxlength="1000" rows="3" placeholder="اكتب منشورًا…"></textarea>
         <div class="row wrap">
@@ -152,6 +162,7 @@
           <input id="postImageInput" type="file" accept="image/*" hidden>
           <button id="postVideoBtn" type="button">🎬 فيديو قصير</button>
           <input id="postVideoInput" type="file" accept="video/mp4,video/webm,video/quicktime" hidden>
+          <button id="postLocationBtn" type="button">📍 موقعي</button>
           <button id="postPublishBtn" class="primary" type="button">نشر</button>
         </div>
         <p id="postImageName" class="muted small"></p>
@@ -240,6 +251,26 @@
             <button id="camBtn">📷 الكاميرا</button>
             <button id="leaveVoiceBtn" class="danger">مغادرة الصوت</button>
           </div>
+          <div class="row wrap filter-bar">
+            <label>🎨 فلتر
+              <select id="cameraFilter">
+                <option value="none">بدون فلتر</option>
+                <option value="warm">دافئ</option>
+                <option value="cool">بارد</option>
+                <option value="vivid">ألوان قوية</option>
+                <option value="mono">أبيض وأسود</option>
+                <option value="retro">قديم</option>
+                <option value="glow">توهج</option>
+              </select>
+            </label>
+            <label>✨ ملصق
+              <select id="cameraSticker">
+                <option value="">بدون</option><option>😎</option><option>🔥</option>
+                <option>❤️</option><option>🌹</option><option>⭐</option><option>🎉</option>
+              </select>
+            </label>
+            <button id="capturePhotoBtn" type="button">📸 التقاط وإرسال</button>
+          </div>
         </div>
         <div id="videoGrid" class="video-grid"></div>
         <p id="micStatus" class="muted small"></p>
@@ -260,6 +291,7 @@
       </div>
       <form id="sendForm" class="send-form">
         <button id="imageBtn" type="button" title="إرسال صورة" disabled>🖼️</button>
+        <button id="locationBtn" type="button" title="مشاركة موقعي مرة واحدة" disabled>📍</button>
         <input id="imageInput" type="file" accept="image/*" hidden>
         <input id="messageInput" maxlength="1000" autocomplete="off" placeholder="اكتب رسالتك…" disabled>
         <button class="primary" type="submit" id="sendBtn" disabled>إرسال</button>
@@ -269,6 +301,6 @@
   </main>
 
   <!-- مكتبة LiveKit مضمّنة محليًا وتُحمّل عند الحاجة في وضع SFU فقط -->
-  <script src="/app.js?v=32"></script>
+  <script src="/app.js?v=33"></script>
 </body>
 </html>

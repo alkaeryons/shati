@@ -60,6 +60,8 @@ let categories = [{ id: 'general', label: 'عام' }, { id: 'countries', label: 
 let activeCategory = 'all';
 let privateMessages = [];
 let posts = [];
+let stories = [];
+let pendingStoryImage = '';
 let pendingPostImage = '';
 let pendingPostVideoId = '';
 let commerce = null;
@@ -161,6 +163,7 @@ function handleServerMessage(msg) {
       meshVoiceLimit = msg.meshVoiceLimit || meshVoiceLimit;
       rooms = msg.rooms || [];
       posts = msg.posts || posts;
+      stories = msg.stories || stories;
       if (msg.categories) categories = msg.categories;
       els.selfName.textContent = displayName(self);
       els.selfRole.textContent = isOwner() ? '👑 مالك المنصة — مشرف عام على كل الغرف'
@@ -173,13 +176,17 @@ function handleServerMessage(msg) {
       commerce = msg.commerce || commerce;
       profile = msg.profile || profile;
       notifications = msg.notifications || notifications;
-      renderCommerce(); renderProfile(); renderNotifications(); renderPosts();
+      renderCommerce(); renderProfile(); renderNotifications(); renderPosts(); renderStories();
       renderRooms();
       autoJoinFromLink();
       break;
     case 'posts':
       posts = msg.posts || [];
       renderPosts();
+      break;
+    case 'stories':
+      stories = msg.stories || [];
+      renderStories();
       break;
     case 'nearbyInvite':
       if (confirm(`${msg.fromDisplayName} القريب منك يستدعيك لمكالمة فيديو. تقبل؟`)) {
@@ -476,6 +483,7 @@ function renderRoom() {
   els.roomTools.hidden = !hasRoom;
   els.messageInput.disabled = !hasRoom;
   els.imageBtn.disabled = !hasRoom;
+  document.getElementById('locationBtn').disabled = !hasRoom;
   els.sendBtn.disabled = !hasRoom;
   if (!hasRoom) {
     els.roomTitle.textContent = 'اختر غرفة';
@@ -814,11 +822,57 @@ async function compressImage(file) {
   const canvas = document.createElement('canvas');
   canvas.width = Math.max(1, Math.round(bitmap.width * scale));
   canvas.height = Math.max(1, Math.round(bitmap.height * scale));
-  canvas.getContext('2d').drawImage(bitmap, 0, 0, canvas.width, canvas.height);
+  const ctx = canvas.getContext('2d');
+  ctx.filter = cameraFilterCss();
+  ctx.drawImage(bitmap, 0, 0, canvas.width, canvas.height);
+  drawStickerFrame(ctx, canvas.width, canvas.height);
   let image = canvas.toDataURL('image/jpeg', 0.65);
   if (image.length > 440000) image = canvas.toDataURL('image/jpeg', 0.55);
   if (image.length > 440000) throw new Error('الصورة كبيرة كثيرًا، جرّب صورة أصغر.');
   return image;
+}
+
+const CAMERA_FILTERS = { none:'none', warm:'sepia(.35) saturate(1.4) hue-rotate(-10deg)', cool:'saturate(1.2) hue-rotate(25deg) brightness(1.05)', vivid:'saturate(1.9) contrast(1.15)', mono:'grayscale(1) contrast(1.1)', retro:'sepia(.7) contrast(.9) brightness(1.05)', glow:'brightness(1.18) saturate(1.35) contrast(.95)' };
+function cameraFilterCss(){ const el=document.getElementById('cameraFilter'); return CAMERA_FILTERS[el?el.value:'none']||'none'; }
+function cameraSticker(){ const el=document.getElementById('cameraSticker'); return el?el.value:''; }
+function drawStickerFrame(ctx,w,h){
+  ctx.filter='none'; ctx.strokeStyle='#f5c542'; ctx.lineWidth=Math.max(6,w*.012); ctx.strokeRect(ctx.lineWidth/2,ctx.lineWidth/2,w-ctx.lineWidth,h-ctx.lineWidth);
+  const st=cameraSticker(); if(st){ ctx.font=`${Math.round(Math.min(w,h)*.18)}px sans-serif`; ctx.fillText(st,w*.04,h*.2); }
+}
+function applyCameraFilter(){
+  document.querySelectorAll('.tile.local-tile video').forEach((v)=>{ v.style.filter=cameraFilterCss(); });
+  document.querySelectorAll('.tile.local-tile .tile-sticker').forEach((el)=>{ el.textContent=cameraSticker(); });
+}
+function decorateLocalTile(tile){
+  tile.classList.add('local-tile');
+  const st=document.createElement('span'); st.className='tile-sticker'; st.textContent=cameraSticker(); tile.appendChild(st);
+  const v=tile.querySelector('video'); if(v) v.style.filter=cameraFilterCss();
+}
+function shareLocationOnce(onLink){
+  if(!navigator.geolocation) return alert('الموقع غير مدعوم في هذا المتصفح.');
+  if(!confirm('مشاركة موقعك الحالي مرة واحدة فقط؟ سيظهر رابط خرائط بإحداثياتك، ولن يكون هناك تتبع دائم.')) return;
+  navigator.geolocation.getCurrentPosition((pos)=>{
+    const lat=pos.coords.latitude.toFixed(6), lng=pos.coords.longitude.toFixed(6);
+    onLink(`📍 موقعي: https://www.google.com/maps?q=${lat},${lng}`);
+  },()=>alert('ما قدرت أقرأ الموقع. اسمح بالموقع إذا بدك تشاركه.'),{enableHighAccuracy:false,timeout:10000,maximumAge:0});
+}
+function renderStories(){
+  const box=document.getElementById('storyList'); if(!box) return;
+  const now=Date.now(); stories=(stories||[]).filter((s)=>now-(s.at||0)<24*60*60*1000);
+  box.innerHTML=stories.length?'':'<p class="muted small">لا قصص اليوم بعد.</p>';
+  for(const story of stories){
+    const div=document.createElement('article'); div.className='story-card';
+    const mins=Math.max(0,Math.round((24*60*60*1000-(now-story.at))/60000));
+    div.innerHTML=`<strong>${esc(story.authorDisplayName||story.authorUsername)}</strong><div class="room-sub">تختفي بعد ${mins>=60?Math.ceil(mins/60)+' ساعة':mins+' دقيقة'}</div><p></p>`;
+    div.querySelector('p').textContent=story.text||'';
+    if(story.image){ const img=document.createElement('img'); img.src=story.image; img.alt='صورة القصة'; img.loading='lazy'; div.appendChild(img); }
+    if(self&&(self.role==='owner'||lowerName(self.username)===lowerName(story.authorUsername))){
+      const del=document.createElement('button'); del.textContent='حذف'; del.className='danger';
+      del.addEventListener('click',()=>{ if(confirm('حذف هذه القصة؟')) send({type:'storyDelete',storyId:story.id}); });
+      div.appendChild(del);
+    }
+    box.appendChild(div);
+  }
 }
 function renderPosts() {
   els.postList.innerHTML = posts.length ? '' : '<p class="muted small">لا منشورات بعد. انشر أول منشور.</p>';
@@ -1142,6 +1196,39 @@ els.postPublishBtn.addEventListener('click', () => {
   if (!text && !pendingPostImage && !pendingPostVideoId) return alert('اكتب منشورًا أو أضف صورة أو فيديو.');
   send({ type: 'postCreate', text, image: pendingPostImage, videoId: pendingPostVideoId });
   els.postText.value = ''; pendingPostImage = ''; pendingPostVideoId = ''; els.postImageName.textContent = '';
+});
+
+document.getElementById('cameraFilter').addEventListener('change', applyCameraFilter);
+document.getElementById('cameraSticker').addEventListener('change', applyCameraFilter);
+document.getElementById('capturePhotoBtn').addEventListener('click', () => {
+  const video=document.querySelector('.tile.local-tile video');
+  if(!video || !video.videoWidth) return alert('شغّل الكاميرا أولًا حتى تلتقط صورة.');
+  if(!room || !activeChannelId) return alert('ادخل غرفة أولًا لإرسال الصورة.');
+  const canvas=document.createElement('canvas');
+  const scale=Math.min(1,900/Math.max(video.videoWidth,video.videoHeight));
+  canvas.width=Math.round(video.videoWidth*scale); canvas.height=Math.round(video.videoHeight*scale);
+  const ctx=canvas.getContext('2d'); ctx.filter=cameraFilterCss();
+  ctx.drawImage(video,0,0,canvas.width,canvas.height); drawStickerFrame(ctx,canvas.width,canvas.height);
+  send({type:'chat',channelId:activeChannelId,text:'📸',image:canvas.toDataURL('image/jpeg',0.65)});
+});
+document.getElementById('locationBtn').addEventListener('click', () => {
+  if(!room || !activeChannelId) return;
+  shareLocationOnce((link)=>send({type:'chat',channelId:activeChannelId,text:link}));
+});
+document.getElementById('postLocationBtn').addEventListener('click', () => {
+  shareLocationOnce((link)=>{ els.postText.value=(els.postText.value.trim()+'\n'+link).trim().slice(0,1000); alert('أُضيف رابط موقعك للمنشور. اضغط نشر إذا بدك تنشره.'); });
+});
+document.getElementById('storyImageBtn').addEventListener('click',()=>document.getElementById('storyImageInput').click());
+document.getElementById('storyImageInput').addEventListener('change',async(e)=>{
+  const file=e.target.files&&e.target.files[0]; e.target.value=''; if(!file) return;
+  try{ pendingStoryImage=await compressImage(file); document.getElementById('storyImageName').textContent='تم تجهيز صورة القصة، اضغط نشر قصة.'; }
+  catch(err){ alert(err.message||'تعذّر تجهيز الصورة.'); }
+});
+document.getElementById('storyPublishBtn').addEventListener('click',()=>{
+  const text=document.getElementById('storyText').value.trim();
+  if(!text && !pendingStoryImage) return alert('اكتب قصة أو أضف صورة.');
+  send({type:'storyCreate',text,image:pendingStoryImage});
+  document.getElementById('storyText').value=''; pendingStoryImage=''; document.getElementById('storyImageName').textContent='';
 });
 els.sendForm.addEventListener('submit', (e) => {
   e.preventDefault();
@@ -1548,7 +1635,7 @@ function addLocalMeshTile() {
   const label = document.createElement('span');
   label.className = 'tile-name';
   label.textContent = `${self ? self.username : ''} (أنت)`;
-  tile.append(video, label);
+  tile.append(video, label); decorateLocalTile(tile);
   els.videoGrid.appendChild(tile);
 }
 
@@ -1582,7 +1669,7 @@ function addLocalTile(track) {
   const label = document.createElement('span');
   label.className = 'tile-name';
   label.textContent = `${self ? self.username : ''} (أنت)`;
-  tile.append(video, label);
+  tile.append(video, label); decorateLocalTile(tile);
   els.videoGrid.appendChild(tile);
 }
 function removeTile(identity) {
@@ -1722,7 +1809,7 @@ els.requestMic3.addEventListener('click', () => els.requestMic.click());
 updateMediaButtons();
 
 if ('serviceWorker' in navigator) {
-  navigator.serviceWorker.register('/sw.js?v=32').catch(() => { /* اختياري */ });
+  navigator.serviceWorker.register('/sw.js?v=33').catch(() => { /* اختياري */ });
 }
 boot();
 

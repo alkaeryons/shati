@@ -163,3 +163,7 @@ textarea { width:100%; background:#0d1430; color:var(--text); border:1px solid v
 .room-lobby .list-item{border:1px solid var(--border);border-radius:14px;padding:.55rem;margin:.45rem 0;background:rgba(20,27,51,.7)}
 
 .emoji-bar{display:flex;gap:.4rem;padding:.45rem 1rem 0;background:#141b33}.emoji-bar button{flex:1;font-size:1.35rem;min-height:44px;border-radius:12px}
+
+.filter-bar{align-items:center;margin-top:.5rem}.filter-bar select{min-height:40px}
+.tile.local-tile{outline:3px solid #f5c542}.tile .tile-sticker{position:absolute;top:.4rem;inset-inline-start:.5rem;font-size:2.2rem;filter:drop-shadow(0 2px 4px #000)}
+.story-list{display:flex;gap:.6rem;overflow-x:auto;padding:.4rem 0}.story-card{min-width:150px;max-width:190px;background:linear-gradient(160deg,#3b2a63,#141b33);border:2px solid #f5c542;border-radius:16px;padding:.6rem}.story-card img{width:100%;max-height:180px;object-fit:cover;border-radius:12px}.story-card p{white-space:pre-wrap;word-break:break-word}
