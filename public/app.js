@@ -2013,6 +2013,7 @@ document.getElementById('recordBtn').addEventListener('click', async (e) => {
   const btn = e.currentTarget;
   if (recorder && recorder.state === 'recording') { recorder.stop(); return; }
   try {
+    if (!window.MediaRecorder) { alert('التسجيل ما يشتغل بهالمتصفح. افتح الشات من سفاري مباشرة.'); return; }
     const stream = await navigator.mediaDevices.getUserMedia({ audio: true });
     recorder = new MediaRecorder(stream); recChunks = [];
     recorder.ondataavailable = (ev) => { if (ev.data.size) recChunks.push(ev.data); };
@@ -2025,7 +2026,7 @@ document.getElementById('recordBtn').addEventListener('click', async (e) => {
     };
     recorder.start(); btn.textContent = '⏹️';
     setTimeout(() => { if (recorder && recorder.state === 'recording') recorder.stop(); }, 60000);
-  } catch { alert('اسمح للمايك حتى تسجّل صوت.'); }
+  } catch (err) { alert('ما اشتغل التسجيل: اسمح للمايك من إعدادات سفاري، وافتح الشات من سفاري مباشرة مو من داخل تطبيق ثاني.'); }
 });
 
 (function stickers() {
