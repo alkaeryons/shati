@@ -27,3 +27,4 @@ const sections={home:'🏠 الرئيسية — آخر المنشورات وال
 document.querySelectorAll('.bar button').forEach((b,i)=>{b.onclick=()=>{const keys=['home','discover','add','chat','me'];const k=keys[i];if(k=='add'){document.getElementById('title').focus();return}if(k=='chat'){location.href='/';return}alert(sections[k])}});
 </script>
 <style>body{font-size:19px}.card b{font-size:22px}.post{font-size:18px}button{font-size:18px}</style>
+<script>document.querySelector('.top p').textContent='👑 المالك: Yons — مجتمعات، منشورات، دردشة وملفات شخصية';</script>
