@@ -810,12 +810,12 @@ function renderCommerce() {
 }
 async function compressImage(file) {
   const bitmap = await createImageBitmap(file);
-  const scale = Math.min(1, 1280 / Math.max(bitmap.width, bitmap.height));
+  const scale = Math.min(1, 900 / Math.max(bitmap.width, bitmap.height));
   const canvas = document.createElement('canvas');
   canvas.width = Math.max(1, Math.round(bitmap.width * scale));
   canvas.height = Math.max(1, Math.round(bitmap.height * scale));
   canvas.getContext('2d').drawImage(bitmap, 0, 0, canvas.width, canvas.height);
-  let image = canvas.toDataURL('image/jpeg', 0.78);
+  let image = canvas.toDataURL('image/jpeg', 0.65);
   if (image.length > 440000) image = canvas.toDataURL('image/jpeg', 0.55);
   if (image.length > 440000) throw new Error('الصورة كبيرة كثيرًا، جرّب صورة أصغر.');
   return image;
@@ -1722,7 +1722,7 @@ els.requestMic3.addEventListener('click', () => els.requestMic.click());
 updateMediaButtons();
 
 if ('serviceWorker' in navigator) {
-  navigator.serviceWorker.register('/sw.js?v=30').catch(() => { /* اختياري */ });
+  navigator.serviceWorker.register('/sw.js?v=31').catch(() => { /* اختياري */ });
 }
 boot();
 

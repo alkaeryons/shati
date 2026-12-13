@@ -56,7 +56,7 @@ function iceServers() {
 }
 const MESH_VOICE_LIMIT = 30;
 const MAX_MESSAGE_CHARS = 1000;
-const MAX_WS_PAYLOAD = 64 * 1024;
+const MAX_WS_PAYLOAD = 1200 * 1024;
 const SESSION_MS = 30 * 24 * 60 * 60 * 1000;
 
 if (!OWNER_PASSWORD) console.warn('[تنبيه] OWNER_PASSWORD غير مضبوطة: دخول مالك المنصة معطّل حتى تضبطها.');
@@ -1681,7 +1681,6 @@ function handleMessage(conn, msg) {
       let text = cleanText(msg.text, MAX_MESSAGE_CHARS);
       const image = typeof msg.image === 'string' ? msg.image : '';
       if (image) {
-        if (conn.account.role === 'guest') return fail(conn, 'إرسال الصور يحتاج حسابًا مسجلًا.');
         if (image.length > 450000 || !/^data:image\/(jpeg|png|webp);base64,[A-Za-z0-9+/=]+$/.test(image)) {
           return fail(conn, 'الصورة كبيرة أو صيغتها غير مدعومة.');
         }
