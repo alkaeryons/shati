@@ -108,19 +108,19 @@ function defaultCommerce() {
     settings: {
       currency: 'EUR',
       plans: {
-        vip30: { id: 'vip30', type: 'vip', label: 'VIP شهر', priceCents: 499, days: 30, coins: 500 },
-        vip90: { id: 'vip90', type: 'vip', label: 'VIP ٣ أشهر', priceCents: 1199, days: 90, coins: 1800 },
-        room30: { id: 'room30', type: 'premiumRoom', label: 'غرفة مميزة شهر', priceCents: 999, days: 30, capacity: 500 },
-        promotion7: { id: 'promotion7', type: 'promotion', label: 'ترويج غرفة أسبوع', priceCents: 299, days: 7 },
-        coins100: { id: 'coins100', type: 'coins', label: '١٠٠ عملة', priceCents: 199, coins: 100 },
-        coins550: { id: 'coins550', type: 'coins', label: '٥٥٠ عملة', priceCents: 799, coins: 550 },
+        vip30: { id: 'vip30', type: 'vip', label: 'VIP شهر', priceCents: 0, days: 30, coins: 500 },
+        vip90: { id: 'vip90', type: 'vip', label: 'VIP ٣ أشهر', priceCents: 0, days: 90, coins: 1800 },
+        room30: { id: 'room30', type: 'premiumRoom', label: 'غرفة مميزة شهر', priceCents: 0, days: 30, capacity: 500 },
+        promotion7: { id: 'promotion7', type: 'promotion', label: 'ترويج غرفة أسبوع', priceCents: 0, days: 7 },
+        coins100: { id: 'coins100', type: 'coins', label: '١٠٠ عملة', priceCents: 0, coins: 100 },
+        coins550: { id: 'coins550', type: 'coins', label: '٥٥٠ عملة', priceCents: 0, coins: 550 },
       },
       gifts: [
-        { id: 'rose', name: 'وردة', icon: '🌹', cost: 10 },
-        { id: 'star', name: 'نجمة', icon: '⭐', cost: 25 },
-        { id: 'coffee', name: 'قهوة', icon: '☕', cost: 50 },
-        { id: 'crown', name: 'تاج', icon: '👑', cost: 200 },
-        { id: 'rocket', name: 'صاروخ', icon: '🚀', cost: 500 },
+        { id: 'rose', name: 'وردة', icon: '🌹', cost: 0 },
+        { id: 'star', name: 'نجمة', icon: '⭐', cost: 0 },
+        { id: 'coffee', name: 'قهوة', icon: '☕', cost: 0 },
+        { id: 'crown', name: 'تاج', icon: '👑', cost: 0 },
+        { id: 'rocket', name: 'صاروخ', icon: '🚀', cost: 0 },
       ],
       ads: [], creatorSharePercent: 70,
       paypalEmail: 'alkaeryons@gmail.com',
@@ -137,7 +137,7 @@ function normalizeCommerce(input) {
   settings.plans = { ...base.settings.plans, ...((input.settings && input.settings.plans) || {}) };
   if (!Array.isArray(settings.gifts) || !settings.gifts.length) settings.gifts = base.settings.gifts;
   if (!Array.isArray(settings.ads)) settings.ads = [];
-  settings.creatorSharePercent = Math.min(100, Math.max(0, Number(settings.creatorSharePercent ?? 70)));
+  for (const p of Object.values(settings.plans)) p.priceCents = 0; for (const g of settings.gifts) g.cost = 0; settings.terms='كل شيء في شاتي مجاني 🎉 الغرف وVIP والعملات والهدايا بدون دفع.'; settings.refund='كل شيء مجاني، ما في دفع ولا استرداد.'; settings.creatorSharePercent = 70;
   return {
     settings,
     orders: input.orders || {},
@@ -2282,7 +2282,7 @@ function handleMessage(conn, msg) {
         : connsOfUsername(cleanText(msg.targetUsername, 64))[0];
       if (!target || target.id === conn.id) return fail(conn, 'اختر مستخدمًا متصلًا غيرك.');
       const sender = userRecord(conn.account.username);
-      const cost = Math.max(1, Math.floor(gift.cost || 0));
+      const cost = 0;
       if (!sender || Math.floor(sender.coins || 0) < cost) {
         return fail(conn, 'رصيد عملاتك غير كافٍ لهذه الهدية.');
       }
