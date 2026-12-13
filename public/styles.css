@@ -186,3 +186,7 @@ textarea { width:100%; background:#0d1430; color:var(--text); border:1px solid v
 .send-form input#messageInput{min-height:56px;font-size:1.1rem}
 .send-form button{min-height:48px}
 .voice-bar{left:auto;right:6px;bottom:auto;top:110px}
+.send-form{display:flex;gap:.35rem;padding:.5rem}
+.send-form button{flex:none;width:44px;min-height:52px;padding:0;font-size:1.05rem}
+.send-form button.primary{width:64px;font-size:1rem}
+.send-form input#messageInput{flex:1;min-width:0;min-height:56px}
