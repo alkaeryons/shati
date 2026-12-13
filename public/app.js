@@ -69,6 +69,7 @@ let lowData = false;
 let captionsOn = false;
 let speechRecognition = null;
 const ROLE_LABEL = { owner: '👑 مالك المنصة', roomOwner: '⭐ صاحب الغرفة', mod: '🛡️ مشرف', member: 'عضو', guest: '👤 زائر' };
+const MOD_RANKS = { green: '🟢 مشرف أخضر', blue: '🔵 مشرف أزرق', purple: '🟣 مشرف بنفسجي', gold: '🟡 مشرف ذهبي' };
 const CATEGORY_LABEL = { general: 'عام', countries: 'دول', regions: 'مناطق' };
 const displayName = (u) => (u && (u.displayName || u.username)) || '';
 const selfMember = () => room && self ? room.users.find((u) => u.id === self.id) : null;
@@ -588,7 +589,7 @@ function renderUsers() {
     div.className = 'list-item' + (user.frame && user.frame !== 'none' ? ` frame-${user.frame}` : '');
     const icons = `${user.voiceRoomId ? (user.micGranted ? ' 🎙️' : ' 🎧') : ''}${user.handRaised ? ' ✋' : ''}${user.cam ? ' 📷' : ''}${user.mutedByAdmin ? ' 🔇' : ''}`;
     div.innerHTML = `<span class="grow ${user.vip ? 'vip-name' : ''}">${user.vip ? '💎 ' : ''}${esc(displayName(user))}${icons}
-      <span class="room-sub">${ROLE_LABEL[user.role] || user.role} · مستوى ${user.level || 1} ${(user.achievements || []).join(' ')}</span></span>`;
+      <span class="room-sub">${user.role === 'mod' && MOD_RANKS[user.modRank] ? MOD_RANKS[user.modRank] : (ROLE_LABEL[user.role] || user.role)} · مستوى ${user.level || 1} ${(user.achievements || []).join(' ')}</span></span>`;
     const actions = document.createElement('span');
     actions.className = 'user-actions';
     const isSelf = self && user.id === self.id;
@@ -616,10 +617,14 @@ function renderUsers() {
         actions.appendChild(actionBtn('سحب المايك', () =>
           admin('revokeMic', { targetId: user.id, targetUsername: user.username })));
       }
-      if (canAdmin() && user.role === 'member') {
-        actions.appendChild(actionBtn('ترقية مشرف', () => admin('promote', { targetId: user.id, targetUsername: user.username })));
+      if (canMod() && user.role === 'member') {
+        actions.appendChild(actionBtn('ترقية مشرف', () => {
+          const choice = prompt('اختر لون الإشراف برقمه:\n1. 🟢 أخضر\n2. 🔵 أزرق\n3. 🟣 بنفسجي\n4. 🟡 ذهبي');
+          const rank = ['green', 'blue', 'purple', 'gold'][Number(choice) - 1] || 'green';
+          admin('promote', { targetId: user.id, targetUsername: user.username, rank });
+        }));
       }
-      if (canAdmin() && user.role === 'mod') {
+      if (canMod() && user.role === 'mod') {
         actions.appendChild(actionBtn('إزالة مشرف', () => admin('demote', { targetId: user.id, targetUsername: user.username })));
       }
       if (canMod() && !(user.role === 'roomOwner' && !isOwner())) {
@@ -1657,7 +1662,7 @@ els.requestMic3.addEventListener('click', () => els.requestMic.click());
 updateMediaButtons();
 
 if ('serviceWorker' in navigator) {
-  navigator.serviceWorker.register('/sw.js?v=21').catch(() => { /* اختياري */ });
+  navigator.serviceWorker.register('/sw.js?v=22').catch(() => { /* اختياري */ });
 }
 boot();
 

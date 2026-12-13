@@ -87,7 +87,7 @@ function makeRoom({ name, ownerUsername, category = 'general', topic = '', capac
     expiresAt: permanent ? 0 : Date.now() + 30 * 24 * 60 * 60 * 1000, events: [], poll: null, quiz: null,
     nowPlaying: null, quizScores: {},
     stats: { joins: 0, messages: 0, peak: 0, visitors: {}, gifts: 0, tipsCoins: 0 },
-    locked: false, pinned: null, mods: {}, bans: {},
+    locked: false, pinned: null, mods: {}, modRanks: {}, bans: {},
     channels: [{ id: newId(), name: 'عام', messages: [] }],
     voiceRooms: [{ id: newId(), name: 'المجلس الصوتي' }],
   };
@@ -188,6 +188,7 @@ function normalizeRoom(room) {
   room.locked = Boolean(room.locked);
   room.pinned = room.pinned || null;
   room.mods = room.mods || {};
+  room.modRanks = room.modRanks || {};
   room.bans = room.bans || {};
   if (!Array.isArray(room.channels) || !room.channels.length) {
     room.channels = [{ id: newId(), name: 'عام', messages: [] }];
@@ -1127,7 +1128,7 @@ function publicMember(conn, room) {
   const queue = conn.handRaised ? micQueueOf(room.id, conn.voiceRoomId) : [];
   return {
     id: conn.id, username: conn.account.username, displayName: displayNameOf(conn),
-    role: roomRole(conn, room), platformRole: conn.account.role, vip: isVip(conn.account.username),
+    role: roomRole(conn, room), modRank: room.modRanks[lower(conn.account.username)] || '', platformRole: conn.account.role, vip: isVip(conn.account.username),
     level: levelOf(userRecord(conn.account.username)),
     frame: (userRecord(conn.account.username) || {}).frame || 'none',
     achievements: achievementsOf(userRecord(conn.account.username)),
@@ -1334,7 +1335,7 @@ function handleAdmin(conn, msg) {
   const room = state.rooms[msg.roomId || conn.roomId];
   if (!room) return fail(conn, 'الغرفة غير موجودة.');
   const role = roomRole(conn, room);
-  const adminOnly = ['deleteRoom', 'lock', 'unlock', 'promote', 'demote', 'unban',
+  const adminOnly = ['deleteRoom', 'lock', 'unlock', 'unban',
     'createChannel', 'deleteChannel', 'createVoice', 'deleteVoice', 'updateRoom'];
   if (['feature', 'unfeature'].includes(action) && !isPlatformOwner(conn)) {
     return fail(conn, 'تمييز الغرف لمالك المنصة فقط.');
@@ -1379,10 +1380,12 @@ function handleAdmin(conn, msg) {
         return fail(conn, 'المشرف لازم يكون عنده حساب مسجل، لا زائر.');
       }
       room.mods[lower(targetName)] = targetName;
+      room.modRanks[lower(targetName)] = ['green', 'blue', 'purple', 'gold'].includes(msg.rank) ? msg.rank : 'green';
       break;
     case 'demote':
       if (!targetName) return fail(conn, 'اختر مستخدمًا صحيحًا.');
       delete room.mods[lower(targetName)];
+      delete room.modRanks[lower(targetName)];
       break;
     case 'kick':
     case 'ban': {
