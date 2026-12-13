@@ -817,7 +817,18 @@ function renderCommerce() {
     <p>مزايا VIP: شارة ولون اسم وإطار وأولوية طابور مايك وغرف VIP وحدود غرف أعلى.</p>`;
 }
 async function compressImage(file) {
-  const bitmap = await createImageBitmap(file);
+  let bitmap;
+  try { bitmap = await createImageBitmap(file); }
+  catch {
+    bitmap = await new Promise((resolve, reject) => {
+      const url = URL.createObjectURL(file);
+      const img = new Image();
+      img.onload = () => { URL.revokeObjectURL(url); resolve(img); };
+      img.onerror = () => { URL.revokeObjectURL(url); reject(new Error('تعذّر فتح الصورة، جرّب صورة ثانية.')); };
+      img.src = url;
+    });
+    bitmap.width = bitmap.naturalWidth; bitmap.height = bitmap.naturalHeight;
+  }
   const scale = Math.min(1, 900 / Math.max(bitmap.width, bitmap.height));
   const canvas = document.createElement('canvas');
   canvas.width = Math.max(1, Math.round(bitmap.width * scale));
@@ -1751,10 +1762,12 @@ async function setCam(on) {
     try {
       if (on) {
         if (!localStream.getVideoTracks().length) {
-          const stream = await navigator.mediaDevices.getUserMedia({
-            video: lowData ? { width: { ideal: 320 }, height: { ideal: 180 }, frameRate: { ideal: 12 } }
-              : { width: { ideal: 640 }, height: { ideal: 360 }, frameRate: { ideal: 24 } },
-          });
+          let stream;
+          try {
+            stream = await navigator.mediaDevices.getUserMedia({
+              video: { facingMode: 'user', width: { ideal: lowData ? 320 : 640 }, height: { ideal: lowData ? 180 : 360 } },
+            });
+          } catch { stream = await navigator.mediaDevices.getUserMedia({ video: true }); }
           localStream.addTrack(stream.getVideoTracks()[0]);
         }
         addLocalMeshTile();
