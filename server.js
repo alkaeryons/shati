@@ -1240,7 +1240,7 @@ function roomSummary(room) {
     listenerCount: members.filter((c) => c.voiceRoomId && !c.micGranted).length,
     queueCount: members.filter((c) => c.handRaised).length,
     status: room.locked ? 'locked' : members.length >= room.capacity ? 'full' : 'open',
-    channelCount: room.channels.length, voiceCount: room.voiceRooms.length, live: room.live ? { hostName: room.live.hostName, hearts: room.live.hearts || 0 } : null,
+    channelCount: room.channels.length, voiceCount: room.voiceRooms.length, live: room.live && room.live.hostName ? { hostName: room.live.hostName, hearts: room.live.hearts || 0 } : null,
     createdAt: room.createdAt,
   };
 }

@@ -1978,7 +1978,7 @@ function renderHomeMenu() {
     const btn = document.createElement('button');
     btn.type = 'button'; btn.className = 'primary';
     btn.style.cssText = 'width:100%;min-height:56px;margin:6px 0;font-size:18px';
-    btn.textContent = `${r.live ? '🔴' : '🎙️'} ${r.name} · 👥 ${r.memberCount || 0}${r.live ? ' · لايف ' + r.live.hostName + ' ❤️' + (r.live.hearts || 0) : ''}`;
+    btn.textContent = `${r.live ? '🔴' : '🎙️'} ${r.name} · 👥 ${r.memberCount || 0}${r.live ? ' · لايف ' + (r.live.hostName || '') + ' ❤️' + (r.live.hearts || 0) : ''}`;
     btn.addEventListener('click', () => joinRoomPrompt(r));
     box.appendChild(btn);
   }
