@@ -161,3 +161,5 @@ textarea { width:100%; background:#0d1430; color:var(--text); border:1px solid v
 .tab-bar button.active{background:var(--accent);color:#04202b;border-color:var(--accent)}
 .owner-panel{border:1px solid var(--border);border-radius:16px;padding:.8rem;margin:.8rem 0;background:rgba(20,27,51,.65)}
 .room-lobby .list-item{border:1px solid var(--border);border-radius:14px;padding:.55rem;margin:.45rem 0;background:rgba(20,27,51,.7)}
+
+.emoji-bar{display:flex;gap:.4rem;padding:.45rem 1rem 0;background:#141b33}.emoji-bar button{flex:1;font-size:1.35rem;min-height:44px;border-radius:12px}

@@ -1657,7 +1657,7 @@ els.requestMic3.addEventListener('click', () => els.requestMic.click());
 updateMediaButtons();
 
 if ('serviceWorker' in navigator) {
-  navigator.serviceWorker.register('/sw.js?v=19').catch(() => { /* اختياري */ });
+  navigator.serviceWorker.register('/sw.js?v=20').catch(() => { /* اختياري */ });
 }
 boot();
 
@@ -1668,5 +1668,18 @@ document.querySelectorAll('#tabBar [data-tab]').forEach((btn) => {
       panel.hidden = panel.dataset.tabPanel !== btn.dataset.tab;
     });
     els.sidebar.scrollTop = 0;
+  });
+});
+
+document.getElementById('randomRoomBtn').addEventListener('click', () => {
+  const open = rooms.filter((r) => !r.locked && !r.hasPassword && !r.vipOnly);
+  if (!open.length) return alert('لا غرف مفتوحة هسه.');
+  const pick = open[Math.floor(Math.random() * open.length)];
+  send({ type: 'joinRoom', roomId: pick.id });
+});
+document.querySelectorAll('#emojiBar button').forEach((btn) => {
+  btn.addEventListener('click', () => {
+    if (!room || !activeChannelId) return alert('ادخل غرفة أولًا.');
+    send({ type: 'chat', channelId: activeChannelId, text: btn.textContent });
   });
 });

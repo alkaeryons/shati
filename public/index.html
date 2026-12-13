@@ -11,7 +11,7 @@
   <meta name="apple-mobile-web-app-capable" content="yes">
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
   <meta name="apple-mobile-web-app-title" content="شاتي">
-  <link rel="stylesheet" href="/styles.css?v=19">
+  <link rel="stylesheet" href="/styles.css?v=20">
 </head>
 <body>
   <main id="auth" class="landing">
@@ -59,6 +59,7 @@
       <h3>لوبي الغرف الصوتية</h3>
       <input id="roomSearchInput" maxlength="60" placeholder="ابحث عن غرفة…">
       <div id="categoryFilters" class="row wrap category-filters"></div>
+      <button id="randomRoomBtn" class="primary" style="width:100%;min-height:48px">🎲 ادخل غرفة عشوائية</button>
       <nav id="roomList" class="list room-lobby"></nav>
       <details id="createRoomBox">
         <summary>إنشاء غرفة جديدة</summary>
@@ -241,6 +242,9 @@
       <div id="messages" class="messages" aria-live="polite">
         <p class="muted" id="noRoomHint">اختر غرفة من القائمة أو أنشئ غرفة جديدة.</p>
       </div>
+      <div id="emojiBar" class="emoji-bar">
+        <button type="button">❤️</button><button type="button">😂</button><button type="button">🔥</button><button type="button">👏</button><button type="button">🌹</button><button type="button">🎉</button>
+      </div>
       <div id="voiceBar" class="voice-bar">
         <button id="requestMicBtn3" class="primary" type="button">✋ طلب المايك</button>
         <button id="micBtn3" type="button">🎙️ المايك</button>
@@ -257,6 +261,6 @@
   </main>
 
   <!-- مكتبة LiveKit مضمّنة محليًا وتُحمّل عند الحاجة في وضع SFU فقط -->
-  <script src="/app.js?v=19"></script>
+  <script src="/app.js?v=20"></script>
 </body>
 </html>
