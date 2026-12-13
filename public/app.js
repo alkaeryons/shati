@@ -2079,7 +2079,7 @@ document.getElementById('recordBtn').addEventListener('click', async (e) => {
   const bar = document.getElementById('emojiBar');
   for (const s of ['🐱','🐶','🦁','🐸','🦄','🤖','👑','💃','🕺','🎸']) {
     const b = document.createElement('button'); b.type = 'button'; b.className = 'sticker-btn'; b.textContent = s;
-    b.addEventListener('click', () => send({ type: 'chat', channelId: activeChannelId, text: 'STICKER:' + s }));
+    b.addEventListener('click', () => send({ type: 'chat', channelId: activeChannelId || (room && room.channels && room.channels[0] && room.channels[0].id), text: 'STICKER:' + s }));
     bar.appendChild(b);
   }
   const mine = JSON.parse(localStorage.getItem('shatiStickers') || '[]');
