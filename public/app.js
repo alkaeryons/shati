@@ -1931,14 +1931,6 @@ function renderLivePanel() {
     b.textContent = `⚔️ تحدي ضد ${battle.opponentName} (${battle.opponentRoom}) — أنت ${battle.myHearts || 0} ❤️ × ${battle.theirHearts || 0} ❤️ — باقي ${Math.floor(remain/60)}:${String(remain%60).padStart(2,'0')}`;
     panel.appendChild(b);
   }
-  const list = document.createElement('div');
-  list.textContent = 'المشاهدون: ' + (viewers.map((u) => u.displayName || u.username).join('، ') || 'لا أحد بعد');
-  panel.appendChild(list);
-  for (const m of comments) {
-    const c = document.createElement('div');
-    c.textContent = `💬 ${m.authorName || m.authorUsername || ''}: ${m.text || '🖼️'}`;
-    panel.appendChild(c);
-  }
   if (isHost) {
     for (const u of viewers) {
       if (u.username && self.username && u.username.toLowerCase() === self.username.toLowerCase()) continue;
