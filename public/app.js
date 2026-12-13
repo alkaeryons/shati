@@ -2274,3 +2274,27 @@ document.getElementById('recordBtn').addEventListener('click', async (e) => {
   });
   document.body.appendChild(btn);
 })();
+
+(function games() {
+  const btn = document.createElement('button');
+  btn.type = 'button'; btn.textContent = '🎮 ألعاب';
+  btn.style.cssText = 'position:fixed;left:6px;top:400px;z-index:8;min-height:40px;border-radius:14px;background:#1b2447;color:#fff';
+  btn.addEventListener('click', () => {
+    const ov = document.createElement('div');
+    ov.style.cssText = 'position:fixed;inset:0;background:#0b1226;z-index:98;overflow-y:auto;padding:60px 14px 90px;color:#fff;text-align:center';
+    const close = document.createElement('button'); close.textContent = '⬅️ رجوع';
+    close.style.cssText = 'position:fixed;bottom:20px;left:14px;right:14px;z-index:99;min-height:56px;font-size:1.2rem;background:#7c3aed;color:#fff;border-radius:16px';
+    close.addEventListener('click', () => ov.remove()); ov.appendChild(close);
+    ov.innerHTML += '<h2>🎮 ألعاب شاتي</h2>';
+    const out = document.createElement('div'); out.style.cssText = 'font-size:1.3rem;margin:16px 0;min-height:40px';
+    const mk = (label, fn) => { const b = document.createElement('button'); b.textContent = label; b.style.cssText = 'display:block;width:100%;min-height:56px;margin-top:10px;border-radius:14px;background:#16204a;color:#fff;font-size:1.1rem'; b.addEventListener('click', fn); ov.appendChild(b); };
+    mk('🎲 ارمي النرد', () => { out.textContent = 'طلعلك: ' + (1 + Math.floor(Math.random() * 6)) + ' 🎲'; });
+    mk('🪙 وجه ولا كتابة', () => { out.textContent = Math.random() < 0.5 ? 'وجه 👑' : 'كتابة ✍️'; });
+    let secret = 1 + Math.floor(Math.random() * 100);
+    mk('🔢 خمّن الرقم ١-١٠٠', () => { const g = Number(prompt('خمّن رقم من ١ إلى ١٠٠')); if (!g) return; out.textContent = g === secret ? '🎉 صح! الرقم ' + secret : (g < secret ? 'أعلى ⬆️' : 'أقل ⬇️'); if (g === secret) secret = 1 + Math.floor(Math.random() * 100); });
+    mk('✊✋✌️ حجرة ورقة مقص', () => { const opts = ['حجرة ✊', 'ورقة ✋', 'مقص ✌️']; out.textContent = 'أنا اخترت: ' + opts[Math.floor(Math.random() * 3)]; });
+    ov.appendChild(out);
+    document.body.appendChild(ov);
+  });
+  document.body.appendChild(btn);
+})();
