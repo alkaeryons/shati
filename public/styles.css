@@ -175,3 +175,4 @@ textarea { width:100%; background:#0d1430; color:var(--text); border:1px solid v
 .voice-bar{padding:.35rem .6rem;gap:.35rem}.voice-bar button{min-height:40px;font-size:.92rem;padding:.3rem .2rem;white-space:nowrap;overflow:hidden}
 .emoji-bar{padding:.3rem .6rem 0;gap:.3rem}.emoji-bar button{min-height:36px;font-size:1.15rem}
 .live-panel{max-height:32vh;overflow-y:auto;padding:8px;font-size:14px;line-height:1.55}
+.live-panel{max-height:20vh}
