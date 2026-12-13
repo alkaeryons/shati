@@ -123,6 +123,7 @@ function defaultCommerce() {
         { id: 'rocket', name: 'صاروخ', icon: '🚀', cost: 500 },
       ],
       ads: [], creatorSharePercent: 70,
+      paypalEmail: 'alkaeryons@gmail.com',
       terms: 'العضوية والغرف المميزة والعملات منتجات رقمية داخل شاتي. التفعيل بعد تأكيد الدفع أو موافقة المالك على الطلب اليدوي. الأسعار والمدد يضبطها صاحب الشات.',
       refund: 'الاسترداد يراجعه صاحب الشات حسب القانون المطبق وحالة استخدام المنتج الرقمي. العملات والهدايا المستعملة لا تُسترد عادة.',
     },
@@ -2174,6 +2175,7 @@ function handleMessage(conn, msg) {
               if (plan.capacity !== undefined) current.capacity = cleanCapacity(plan.capacity, current.capacity || 500);
             }
           }
+          if (typeof incoming.paypalEmail === 'string') settings.paypalEmail = cleanText(incoming.paypalEmail, 200);
           if (typeof incoming.terms === 'string') settings.terms = cleanText(incoming.terms, 4000);
           if (typeof incoming.refund === 'string') settings.refund = cleanText(incoming.refund, 4000);
           audit(conn.account.username, 'commerce.settings_updated', {});

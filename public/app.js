@@ -795,7 +795,7 @@ function renderCommerce() {
     }
     els.adsBox.appendChild(div);
   }
-  els.pricingBox.innerHTML = `<p><strong>الشروط:</strong> ${esc(settings.terms || '')}</p>
+  els.pricingBox.innerHTML = `${settings.paypalEmail ? `<p><strong>💳 الدفع عبر PayPal:</strong> ${esc(settings.paypalEmail)}<br>ادفع ثم انتظر تفعيل المالك لطلبك.</p>` : ''}<p><strong>الشروط:</strong> ${esc(settings.terms || '')}</p>
     <p><strong>الاسترداد:</strong> ${esc(settings.refund || '')}</p>
     <p>مزايا VIP: شارة ولون اسم وإطار وأولوية طابور مايك وغرف VIP وحدود غرف أعلى.</p>`;
 }
@@ -1193,6 +1193,7 @@ els.commerceSettings.addEventListener('click', () => {
       plan.days = Number(days);
     }
   }
+  settings.paypalEmail = prompt('إيميل PayPal للدفع:', settings.paypalEmail || '') ?? settings.paypalEmail;
   settings.terms = prompt('نص الشروط:', settings.terms) ?? settings.terms;
   settings.refund = prompt('نص الاسترداد:', settings.refund) ?? settings.refund;
   send({ type: 'commerceAdmin', action: 'updateSettings', settings });
@@ -1691,7 +1692,7 @@ els.requestMic3.addEventListener('click', () => els.requestMic.click());
 updateMediaButtons();
 
 if ('serviceWorker' in navigator) {
-  navigator.serviceWorker.register('/sw.js?v=25').catch(() => { /* اختياري */ });
+  navigator.serviceWorker.register('/sw.js?v=26').catch(() => { /* اختياري */ });
 }
 boot();
 
