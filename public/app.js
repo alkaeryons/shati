@@ -161,7 +161,7 @@ function handleServerMessage(msg) {
       mediaMode = msg.mediaMode || (msg.sfuConfigured ? 'sfu' : 'mesh');
       iceServers = msg.iceServers || [];
       meshVoiceLimit = msg.meshVoiceLimit || meshVoiceLimit;
-      rooms = msg.rooms || [];
+      rooms = msg.rooms || []; window.__topUsers = msg.topUsers || window.__topUsers || [];
       posts = msg.posts || posts;
       stories = msg.stories || stories;
       if (msg.categories) categories = msg.categories;
@@ -222,7 +222,7 @@ function handleServerMessage(msg) {
       alert(msg.message);
       break;
     case 'rooms':
-      rooms = msg.rooms || [];
+      rooms = msg.rooms || []; window.__topUsers = msg.topUsers || window.__topUsers || [];
       if (msg.categories) categories = msg.categories;
       renderRooms();
       break;
@@ -1989,6 +1989,11 @@ function renderHomeMenu() {
     ['📰 المنشورات والقصص', () => document.querySelector('[data-tab="posts"]').click()],
     ['👤 ملفي والعملات', () => document.querySelector('[data-tab="me"]').click()],
   ];
+  const top = window.__topUsers || [];
+  if (top.length) {
+    const th = document.createElement('h3'); th.textContent = '🏆 الأكثر نشاطًا'; box.appendChild(th);
+    top.forEach((u, i) => { const d = document.createElement('div'); d.className = 'room-sub'; d.style.fontSize = '17px'; d.textContent = `${i + 1}. ${u.name} · لفل ${u.level} · ${u.points} نقطة`; box.appendChild(d); });
+  }
   const t2 = document.createElement('h3'); t2.textContent = '⚡ دخول سريع'; box.appendChild(t2);
   for (const [label, fn] of actions) {
     const btn = document.createElement('button');

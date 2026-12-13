@@ -1339,7 +1339,7 @@ function dashboardMessage() {
   };
 }
 function broadcastRooms() {
-  const msg = { type: 'rooms', rooms: roomSummaries(), categories: state.categories };
+  const msg = { type: 'rooms', rooms: roomSummaries(), categories: state.categories, topUsers: Object.values(state.users).sort((x,y)=>(y.points||0)-(x.points||0)).slice(0,10).map((u)=>({name:u.displayName||u.username, level:levelOf(u), points:u.points||0})) };
   for (const conn of connections) conn.send(msg);
 }
 function broadcastPosts() {
