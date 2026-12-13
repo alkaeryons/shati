@@ -180,6 +180,14 @@ function handleServerMessage(msg) {
       posts = msg.posts || [];
       renderPosts();
       break;
+    case 'nearbyInvite':
+      if (confirm(`${msg.fromDisplayName} القريب منك يستدعيك لمكالمة فيديو. تقبل؟`)) {
+        send({ type: 'nearbyAccept', fromUsername: msg.fromUsername });
+      }
+      break;
+    case 'notice':
+      alert(msg.message);
+      break;
     case 'randomWaiting': {
       const btn = document.getElementById('randomCallBtn');
       if (btn) btn.textContent = msg.waiting ? '⏳ بانتظار شخص… اضغط للإلغاء' : '📹 مكالمة فيديو عشوائية';
@@ -875,7 +883,14 @@ function renderNearby(users) {
     const btn = document.createElement('button');
     btn.textContent = 'طلب صداقة';
     btn.addEventListener('click', () => { send({ type: 'friendRequest', targetUsername: user.username }); btn.disabled = true; btn.textContent = 'أُرسل الطلب'; });
-    div.append(label, btn);
+    const callBtn = document.createElement('button');
+    callBtn.textContent = '📹 استدعاء 20 عملة';
+    callBtn.addEventListener('click', () => {
+      if (confirm(`استدعاء ${user.displayName || user.username} لمكالمة فيديو مقابل 20 عملة؟`)) {
+        send({ type: 'nearbyCall', targetUsername: user.username });
+      }
+    });
+    div.append(label, btn, callBtn);
     els.nearbyList.appendChild(div);
   }
 }
@@ -1676,7 +1691,7 @@ els.requestMic3.addEventListener('click', () => els.requestMic.click());
 updateMediaButtons();
 
 if ('serviceWorker' in navigator) {
-  navigator.serviceWorker.register('/sw.js?v=24').catch(() => { /* اختياري */ });
+  navigator.serviceWorker.register('/sw.js?v=25').catch(() => { /* اختياري */ });
 }
 boot();
 

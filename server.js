@@ -1062,6 +1062,8 @@ class WsConnection {
 
 const connections = new Set();
 const randomCallQueue = [];
+const pendingNearbyCalls = new Map();
+const NEARBY_CALL_COST = 20;
 server.on('upgrade', (req, socket) => {
   const url = new URL(req.url, 'http://localhost');
   if (url.pathname !== '/ws') { socket.destroy(); return; }
@@ -1812,6 +1814,46 @@ function handleMessage(conn, msg) {
         .slice(0, 50)
         .map((u) => ({ username: u.username, displayName: u.displayName, distance: band(u.km) }));
       conn.send({ type: 'nearby', enabled: true, users });
+      return;
+    }
+    case 'nearbyCall': {
+      if (conn.account.role === 'guest') return fail(conn, 'استدعاء القريبين يحتاج حسابًا مسجلًا.');
+      const target = [...connections].find((c) => lower(c.account.username) === lower(msg.targetUsername || '') && c.account.role !== 'guest');
+      if (!target) return fail(conn, 'هذا العضو غير متصل هسه.');
+      const caller = userRecord(conn.account.username);
+      if (!isPlatformOwner(conn) && (!caller || Math.floor(caller.coins || 0) < NEARBY_CALL_COST)) {
+        return fail(conn, `الاستدعاء يكلف ${NEARBY_CALL_COST} عملة ورصيدك غير كافٍ. اشترِ عملات من المالك.`);
+      }
+      pendingNearbyCalls.set(lower(target.account.username), { from: conn.account.username, at: Date.now() });
+      target.send({ type: 'nearbyInvite', fromUsername: conn.account.username, fromDisplayName: displayNameOf(conn) });
+      conn.send({ type: 'notice', message: `أُرسل الاستدعاء. إذا قبله ينخصم ${NEARBY_CALL_COST} عملة.` });
+      return;
+    }
+    case 'nearbyAccept': {
+      const pending = pendingNearbyCalls.get(lower(conn.account.username));
+      if (!pending || lower(pending.from) !== lower(msg.fromUsername || '') || Date.now() - pending.at > 2 * 60 * 1000) {
+        return fail(conn, 'انتهى هذا الاستدعاء.');
+      }
+      pendingNearbyCalls.delete(lower(conn.account.username));
+      const callerConn = [...connections].find((c) => lower(c.account.username) === lower(pending.from));
+      if (!callerConn) return fail(conn, 'المتصل غير متصل هسه.');
+      const caller = userRecord(pending.from);
+      if (lower(pending.from) !== lower(OWNER_USERNAME)) {
+        if (!caller || Math.floor(caller.coins || 0) < NEARBY_CALL_COST) return fail(conn, 'رصيد المتصل غير كافٍ.');
+        caller.coins = Math.floor(caller.coins) - NEARBY_CALL_COST;
+        addTransaction({ type: 'nearby_call', username: pending.from, coins: -NEARBY_CALL_COST, balance: caller.coins });
+      }
+      const room = makeRoom({ name: '📹 مكالمة قريبين', ownerUsername: OWNER_USERNAME, topic: 'مكالمة فيديو بين صديقين قريبين', capacity: 2 });
+      room.expiresAt = Date.now() + 60 * 60 * 1000;
+      room.privateEnabled = true;
+      room.mods[lower(callerConn.account.username)] = callerConn.account.username;
+      room.mods[lower(conn.account.username)] = conn.account.username;
+      state.rooms[room.id] = room;
+      saveState(); broadcastPresence();
+      for (const c of [callerConn, conn]) {
+        joinRoom(c, room);
+        c.send({ type: 'randomMatched', roomId: room.id, voiceRoomId: room.voiceRooms[0].id });
+      }
       return;
     }
     case 'notificationsRead': {
