@@ -1870,3 +1870,25 @@ document.querySelectorAll('#emojiBar button').forEach((btn) => {
     send({ type: 'chat', channelId: activeChannelId, text: btn.textContent });
   });
 });
+
+document.getElementById('liveBtn').addEventListener('click', async () => {
+  const btn = document.getElementById('liveBtn');
+  if (room && room.live && self && room.live.hostId === self.id) {
+    send({ type: 'liveStop' }); await setCam(false); btn.textContent = '🔴 لايف'; return;
+  }
+  if (!room) return alert('ادخل غرفة أولًا.');
+  if (!activeVoiceId && room.voiceRooms && room.voiceRooms[0]) await joinVoice(room.voiceRooms[0].id, room.voiceRooms[0].name);
+  await setCam(true);
+  send({ type: 'liveStart' });
+  send({ type: 'chat', channelId: activeChannelId, text: '🔴 بدأت بثًا مباشرًا! ادخلوا الغرفة الصوتية للمشاهدة وابعثوا ❤️' });
+  btn.textContent = '⏹️ إنهاء اللايف';
+});
+setInterval(() => {
+  const btn = document.getElementById('liveBtn');
+  if (!btn || !room) return;
+  if (room.live) {
+    const mine = self && room.live.hostId === self.id;
+    btn.textContent = mine ? `⏹️ إنهاء اللايف ❤️${room.live.hearts||0}` : `🔴 لايف: ${room.live.hostName} ❤️${room.live.hearts||0}`;
+    btn.onclick = mine ? null : () => send({ type: 'liveHeart' });
+  }
+}, 1500);

@@ -2534,9 +2534,25 @@ function handleMessage(conn, msg) {
     }
     case 'mediaState': {
       conn.mic = Boolean(msg.mic) && conn.micGranted && !conn.mutedByAdmin;
-      conn.cam = Boolean(msg.cam) && conn.micGranted && !conn.mutedByAdmin;
+      conn.cam = Boolean(msg.cam) && !conn.banned;
       const room = state.rooms[conn.roomId];
       if (room) broadcastRoom(room);
+      return;
+    }
+    case 'liveStart': {
+      const room = state.rooms[conn.roomId];
+      if (!room) return fail(conn, 'ادخل غرفة أولًا.');
+      room.live = { hostId: conn.userId, hostName: conn.name, startedAt: Date.now(), hearts: 0 };
+      broadcastRoom(room); saveState(); return;
+    }
+    case 'liveStop': {
+      const room = state.rooms[conn.roomId];
+      if (room && room.live && (room.live.hostId === conn.userId || conn.isOwner)) { room.live = null; broadcastRoom(room); saveState(); }
+      return;
+    }
+    case 'liveHeart': {
+      const room = state.rooms[conn.roomId];
+      if (room && room.live) { room.live.hearts = (room.live.hearts || 0) + 1; broadcastRoom(room); }
       return;
     }
     default:
