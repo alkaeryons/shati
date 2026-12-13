@@ -1722,7 +1722,7 @@ els.requestMic3.addEventListener('click', () => els.requestMic.click());
 updateMediaButtons();
 
 if ('serviceWorker' in navigator) {
-  navigator.serviceWorker.register('/sw.js?v=31').catch(() => { /* اختياري */ });
+  navigator.serviceWorker.register('/sw.js?v=32').catch(() => { /* اختياري */ });
 }
 boot();
 
@@ -1747,6 +1747,7 @@ document.getElementById('randomVoiceBtn').addEventListener('click', () => send({
 document.getElementById('randomPriorityBtn').addEventListener('click', () => {
   if (confirm('أولوية مكالمة فيديو عشوائية مقابل 10 عملات عند التوصل؟')) send({ type: 'randomCall', mode: 'video', priority: true });
 });
+document.getElementById('dailyRewardBtn').addEventListener('click', () => send({ type: 'dailyReward' }));
 document.getElementById('roomBoostBtn').addEventListener('click', () => {
   if (confirm('رفع غرفتك لأعلى القائمة ساعة مقابل 50 عملة؟')) send({ type: 'roomBoost' });
 });

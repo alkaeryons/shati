@@ -1898,6 +1898,18 @@ function handleMessage(conn, msg) {
       }
       return;
     }
+    case 'dailyReward': {
+      const user = userRecord(conn.account.username);
+      if (!user) return fail(conn, 'هدية اليوم تحتاج حسابًا مسجلًا.');
+      const today = new Date().toISOString().slice(0, 10);
+      if (user.lastDailyReward === today) return fail(conn, 'أخذت هدية اليوم. ارجع بكرا لهدية جديدة 🎁');
+      user.lastDailyReward = today;
+      user.coins = Math.floor(user.coins || 0) + 20;
+      addTransaction({ type: 'daily_reward', username: conn.account.username, coins: 20, balance: user.coins });
+      saveState();
+      conn.send({ type: 'notice', message: `🎁 مبروك! أخذت هدية اليوم 20 عملة. رصيدك ${user.coins}.` });
+      return;
+    }
     case 'paidMessage': {
       const room = state.rooms[conn.roomId];
       if (!room) return fail(conn, 'ادخل غرفة أولًا.');
