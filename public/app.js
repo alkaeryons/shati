@@ -868,9 +868,14 @@ async function compressImage(file) {
   ctx.filter = cameraFilterCss();
   ctx.drawImage(bitmap, 0, 0, canvas.width, canvas.height);
   drawStickerFrame(ctx, canvas.width, canvas.height);
-  let image = canvas.toDataURL('image/jpeg', 0.65);
-  if (image.length > 440000) image = canvas.toDataURL('image/jpeg', 0.55);
-  if (image.length > 440000) throw new Error('الصورة كبيرة كثيرًا، جرّب صورة أصغر.');
+  let image = canvas.toDataURL('image/jpeg', 0.6);
+  for (const q of [0.5, 0.4, 0.3]) { if (image.length <= 440000) break; image = canvas.toDataURL('image/jpeg', q); }
+  if (image.length > 440000) {
+    const small = document.createElement('canvas');
+    small.width = Math.round(canvas.width / 2); small.height = Math.round(canvas.height / 2);
+    small.getContext('2d').drawImage(canvas, 0, 0, small.width, small.height);
+    image = small.toDataURL('image/jpeg', 0.5);
+  }
   return image;
 }
 
