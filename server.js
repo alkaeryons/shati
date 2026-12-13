@@ -238,7 +238,7 @@ const DATABASE_URL = (process.env.DATABASE_URL || '').trim();
 let dbStatus = DATABASE_URL ? 'configured' : 'not-configured';
 async function neonQuery(query, params = []) {
   const host = new URL(DATABASE_URL).hostname;
-  const apiHost = 'api.' + host.split('.').slice(1).join('.');
+  const apiHost = host.replace('-pooler.', '.');
   const res = await fetch(`https://${apiHost}/sql`, {
     method: 'POST',
     headers: { 'Content-Type': 'application/json', 'Neon-Connection-String': DATABASE_URL },
