@@ -2094,3 +2094,16 @@ document.getElementById('recordBtn').addEventListener('click', async (e) => {
   });
   document.body.appendChild(btn);
 })();
+
+(function installBtn() {
+  let deferred = null;
+  window.addEventListener('beforeinstallprompt', (e) => { e.preventDefault(); deferred = e; });
+  const btn = document.createElement('button');
+  btn.type = 'button'; btn.textContent = '📲 تثبيت التطبيق';
+  btn.style.cssText = 'position:fixed;left:6px;top:112px;z-index:8;min-height:40px;border-radius:14px;background:#1b2447;color:#fff;box-shadow:0 2px 8px rgba(0,0,0,.4)';
+  btn.addEventListener('click', async () => {
+    if (deferred) { deferred.prompt(); await deferred.userChoice; deferred = null; return; }
+    alert('للتثبيت مع تطبيقاتك:\nآيفون: افتح بسفاري ← زر المشاركة ⬆️ ← «إضافة إلى الشاشة الرئيسية» ← إضافة.\nأندرويد: من قائمة المتصفح ← «تثبيت التطبيق».');
+  });
+  document.body.appendChild(btn);
+})();
