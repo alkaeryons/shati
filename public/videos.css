@@ -127,3 +127,16 @@ button.btn{padding:10px 14px;font-size:17px}
 .voiceActions .btn{font-size:17px;padding:11px 14px}
 .bar{padding:8px 6px calc(8px + env(safe-area-inset-bottom))}
 .view{padding-bottom:96px}
+
+/* كاميرا الكروب + أصدقاء بالقرب: هادي ومرتب */
+.videoGrid{display:grid;grid-template-columns:1fr 1fr;gap:10px;padding:6px 14px}
+.videoTile{position:relative;background:#0b1226;border-radius:16px;overflow:hidden;aspect-ratio:4/3;margin:0;width:auto;text-align:right}
+.videoTile.speaking{outline:3px solid #22c55e}
+.peerVideo{width:100%;height:100%;object-fit:cover;display:block;background:#000}
+.peerVideo[hidden]{display:none}
+.selfVideo{transform:scaleX(-1)}
+.videoAvatar{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;font-size:52px}
+.videoName{position:absolute;right:0;left:0;bottom:0;padding:6px 10px;background:rgba(11,18,38,.78);font-size:15px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.nearbyBox{background:#1d2939;margin:12px 14px;border-radius:18px;padding:8px 0 14px}
+.nearbyRow{cursor:default}
+@media(max-width:420px){.videoGrid{grid-template-columns:1fr 1fr;gap:8px;padding:6px 10px}}

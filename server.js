@@ -806,7 +806,17 @@ function normalizeCommunity(input) {
       if (/^guest:[a-z0-9-]{8,64}$/.test(k)) guests[k] = cleanText(v, 24) || 'زائر';
     }
   }
-  return { communities, posts, chats, follows, guests,
+  const nearby = {};
+  if (input.nearby && typeof input.nearby === 'object') {
+    for (const [k, v] of Object.entries(input.nearby).slice(-5000)) {
+      if (v && Number.isFinite(v.lat) && Number.isFinite(v.lng)) {
+        nearby[lowerEarly(k)] = { lat: Math.round(v.lat * 20) / 20,
+          lng: Math.round(v.lng * 20) / 20, at: Number(v.at) || 0,
+          username: cleanText(v.username, 24), isGuest: Boolean(v.isGuest) };
+      }
+    }
+  }
+  return { communities, posts, chats, follows, guests, nearby,
     polls: polls.filter((p) => p.question && p.options.length >= 2) };
 }
 function ensureCommunity() {
@@ -818,6 +828,7 @@ function ensureCommunity() {
   if (!comm.chats || typeof comm.chats !== 'object') comm.chats = {};
   if (!comm.follows || typeof comm.follows !== 'object') comm.follows = {};
   if (!comm.guests || typeof comm.guests !== 'object') comm.guests = {};
+  if (!comm.nearby || typeof comm.nearby !== 'object') comm.nearby = {};
   for (const c of comm.communities) {
     if (!Array.isArray(c.mods)) c.mods = [];
     if (typeof c.wiki !== 'string') c.wiki = '';
@@ -847,7 +858,7 @@ function commVoicePeers(commId) {
 function commVoicePublic(peer) {
   return { id: peer.id, username: peer.username, role: peer.role,
     isGuest: Boolean(peer.isGuest), isOwner: peer.role === 'owner',
-    muted: Boolean(peer.muted), joinedAt: peer.joinedAt };
+    muted: Boolean(peer.muted), camera: Boolean(peer.camera), joinedAt: peer.joinedAt };
 }
 function commVoiceBroadcast(commId) {
   const peers = commVoicePeers(commId).map(commVoicePublic);
@@ -1244,6 +1255,54 @@ async function handleCommunityApi(req, res, url) {
     saveState();
     return sendJson(res, 200, { ok: true, poll: commPollPublic(poll, meLower) });
   }
+
+  if (url.pathname === '/api/community/nearby') {
+    // أصدقاء بالقرب: اختياري وبإذن الموقع فقط. نخزّن منطقة تقريبية (~5كم)
+    // ونرجّع نطاق مسافة فقط، بلا موقع دقيق وبلا إحداثيات لأي حدا.
+    if (body.enabled === false) {
+      delete comm.nearby[meLower];
+      saveState();
+      return sendJson(res, 200, { ok: true, enabled: false, people: [] });
+    }
+    const lat = Number(body.lat), lng = Number(body.lng);
+    if (!Number.isFinite(lat) || !Number.isFinite(lng) ||
+        lat < -90 || lat > 90 || lng < -180 || lng > 180) {
+      return sendJson(res, 400, { error: 'ما وصلنا موقع تقريبي صحيح.' });
+    }
+    if (commRateLimited(meLower, 'nearby', 30, 60 * 60 * 1000)) {
+      return sendJson(res, 429, { error: 'على مهلك، جرّب بعد شوي.' });
+    }
+    const coarse = (n) => Math.round(n * 20) / 20; // شبكة ~5كم
+    comm.nearby[meLower] = { lat: coarse(lat), lng: coarse(lng), at: Date.now(),
+      username: me.username, isGuest: Boolean(me.isGuest) };
+    const rad = (d) => d * Math.PI / 180;
+    const distKm = (a, b) => {
+      const dLat = rad(b.lat - a.lat), dLng = rad(b.lng - a.lng);
+      const h = Math.sin(dLat / 2) ** 2 +
+        Math.cos(rad(a.lat)) * Math.cos(rad(b.lat)) * Math.sin(dLng / 2) ** 2;
+      return 6371 * 2 * Math.asin(Math.sqrt(h));
+    };
+    const band = (km) => km < 5 ? 'قريب جدًا (أقل من ٥ كم)'
+      : km < 15 ? 'قريب (٥–١٥ كم)' : km < 30 ? 'حوالي ١٥–٣٠ كم' : 'حوالي ٣٠–٥٠ كم';
+    const now = Date.now();
+    for (const [k, v] of Object.entries(comm.nearby)) {
+      if (!v || now - (v.at || 0) > 7 * 24 * 60 * 60 * 1000) delete comm.nearby[k];
+    }
+    saveState();
+    const mine = comm.nearby[meLower];
+    const people = Object.entries(comm.nearby)
+      .filter(([k]) => k !== meLower)
+      .map(([k, v]) => ({ k, v, km: distKm(mine, v) }))
+      .filter((x) => x.km <= 50)
+      .sort((a, b) => a.km - b.km).slice(0, 50)
+      .map(({ k, v, km }) => ({
+        username: v.username || k, isGuest: Boolean(v.isGuest),
+        isOwner: k === lower(OWNER_USERNAME), band: band(km),
+        followedByMe: (comm.follows[k] || []).includes(meLower),
+        canFollow: !me.isGuest && !v.isGuest,
+      }));
+    return sendJson(res, 200, { ok: true, enabled: true, people });
+  }
   if (url.pathname === '/api/community/follow') {
     if (me.isGuest) return sendJson(res, 403, { error: 'المتابعة تحتاج حسابًا. سوّي حساب مجانًا بنفس صفحة مجتمعي.' });
     const target = cleanText(body.username, 24);
@@ -1277,7 +1336,7 @@ function securityHeaders(res) {
   res.setHeader('X-Content-Type-Options', 'nosniff');
   res.setHeader('X-Frame-Options', 'DENY');
   res.setHeader('Referrer-Policy', 'no-referrer');
-  res.setHeader('Permissions-Policy', 'camera=(self), microphone=(self), display-capture=(self)');
+  res.setHeader('Permissions-Policy', 'camera=(self), microphone=(self), geolocation=(self), display-capture=(self)');
   res.setHeader('Content-Security-Policy',
     "default-src 'self'; script-src 'self'; style-src 'self'; img-src 'self' data: blob:; " +
     "media-src 'self' blob:; connect-src 'self' ws: wss:; worker-src 'self'; manifest-src 'self'; " +
@@ -1726,6 +1785,11 @@ function handleCommunityVoiceMessage(conn, msg) {
     commVoiceBroadcast(conn.commId);
     return;
   }
+  if (msg.type === 'voiceCamera') {
+    me.camera = Boolean(msg.camera);
+    commVoiceBroadcast(conn.commId);
+    return;
+  }
   if (msg.type === 'voiceLeave') { conn.close(1000, 'voice-leave'); return; }
   if (msg.type === 'voiceSignal') {
     const target = room.get(String(msg.to || ''));
@@ -1733,7 +1797,7 @@ function handleCommunityVoiceMessage(conn, msg) {
     if (!target || target.conn === conn || !signal || typeof signal !== 'object' ||
         !['offer', 'answer', 'ice'].includes(signal.kind)) return;
     if ((signal.kind === 'offer' || signal.kind === 'answer') &&
-        (typeof signal.sdp !== 'string' || signal.sdp.length > 32768)) return;
+        (typeof signal.sdp !== 'string' || signal.sdp.length > 65536)) return;
     if (signal.kind === 'ice' && signal.candidate != null &&
         (typeof signal.candidate !== 'object' ||
          JSON.stringify(signal.candidate).length > 4096)) return;
@@ -1777,7 +1841,7 @@ server.on('upgrade', (req, socket) => {
     const existing = commVoicePeers(c.id).map(commVoicePublic);
     commVoiceRooms.get(c.id).set(conn.id, {
       id: conn.id, username: grant.username, role: grant.role,
-      isGuest: grant.isGuest, muted: false, joinedAt: Date.now(), conn,
+      isGuest: grant.isGuest, muted: false, camera: false, joinedAt: Date.now(), conn,
     });
     const ice = iceServers();
     conn.send({
@@ -3133,7 +3197,7 @@ function handleMessage(conn, msg) {
         return fail(conn, 'إشارة اتصال غير صالحة.');
       }
       if ((signal.kind === 'offer' || signal.kind === 'answer') &&
-          (typeof signal.sdp !== 'string' || signal.sdp.length > 32768)) {
+          (typeof signal.sdp !== 'string' || signal.sdp.length > 65536)) {
         return fail(conn, 'إشارة اتصال غير صالحة.');
       }
       if (signal.kind === 'ice' && signal.candidate != null &&

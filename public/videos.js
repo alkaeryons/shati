@@ -8,6 +8,7 @@ let commTab = 'posts';
 let openComments = {};
 let chatTimer = null;
 let pendingImage = '';
+let nearbyState = { enabled: false, people: [], busy: false };
 
 const esc = (s) => String(s == null ? '' : s)
   .replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;')
@@ -199,6 +200,7 @@ function renderDiscoverHome() {
     '<h2 class="section">📰 آخر المنشورات</h2>' +
     (data.posts.length ? data.posts.map(postHtml).join('')
       : '<p class="empty">لسا ما في منشورات. انضم لمجتمع وانشر أول منشور 🌟</p>') +
+    nearbyHtml() +
     '<h2 class="section">➕ سوّي مجتمعك مجانًا</h2>' + createCommHtml();
   const search = document.getElementById('search');
   if (search) search.addEventListener('input', () => {
@@ -208,6 +210,64 @@ function renderDiscoverHome() {
       list.length ? list.map(commCard).join('') : '<p class="empty">ما لقينا مجتمع بهالاسم.</p>';
   });
 }
+
+function nearbyHtml() {
+  const people = nearbyState.people.length
+    ? nearbyState.people.map((p) =>
+      '<div class="mrow nearbyRow"><span class="ava">' + (p.isOwner ? '👑' : '👤') + '</span>' +
+      '<span class="grow"><b>' + esc(p.username) + '</b>' +
+      (p.isGuest ? ' <span class="badge mod">زائر</span>' : '') +
+      '<div class="sub">📍 ' + esc(p.band) + '</div></span>' +
+      (p.canFollow
+        ? '<button class="btn small" data-act="nearbyFollow" data-user="' + esc(p.username) + '">' +
+          (p.followedByMe ? '✅ تتابع' : '➕ طلب صداقة') + '</button>'
+        : '<span class="sub">' + (p.isGuest ? 'زائر' : 'سوّي حساب للمتابعة') + '</span>') +
+      '</div>').join('')
+    : (nearbyState.enabled
+      ? '<p class="empty">لسا ما في حدا قريب مفعّل الميزة. ادعُ أصحابك يجربوا 🌟</p>' : '');
+  return '<h2 class="section">📍 أصدقاء بالقرب</h2><div class="nearbyBox">' +
+    '<p class="voiceHint">اختياري وبإذنك بس. منشوف منطقة تقريبية ومسافة تقريبية ' +
+    '(مثل ٥–١٥ كم) — موقعك الدقيق ما بيبين لحدا أبدًا، وتقدر توقفها أي وقت.</p>' +
+    (nearbyState.enabled
+      ? '<div class="actions voiceActions">' +
+        '<button class="btn green" data-act="nearbyOn">' + (nearbyState.busy ? 'جاري التحديث…' : '🔄 حدّث القريبين') + '</button>' +
+        '<button class="btn ghost" data-act="nearbyOff">إيقاف وحذف موقعي</button></div>'
+      : '<button class="btn green voiceJoin" data-act="nearbyOn">' +
+        (nearbyState.busy ? 'جاري طلب إذن الموقع…' : '📍 فعّل أصدقاء بالقرب') + '</button>') +
+    people + '</div>';
+}
+async function enableNearby() {
+  if (!data.me) { ensureGuest(''); }
+  if (!navigator.geolocation) { toast('متصفحك ما يدعم الموقع.'); return; }
+  nearbyState.busy = true; renderDiscover();
+  navigator.geolocation.getCurrentPosition(async (pos) => {
+    try {
+      // نرسل إحداثيات مقربة أصلًا من الجهاز (~5كم) مو الموقع الدقيق
+      const coarse = (n) => Math.round(n * 20) / 20;
+      const r = await api('/api/community/nearby', {
+        enabled: true,
+        lat: coarse(pos.coords.latitude), lng: coarse(pos.coords.longitude),
+      });
+      nearbyState = { enabled: true, people: r.people || [], busy: false };
+      toast('✅ شفنا القريبين منك بمسافة تقريبية بس');
+    } catch (err) {
+      nearbyState.busy = false;
+      toast(err.message || 'ما قدرنا نشوف القريبين.');
+    }
+    renderDiscover();
+  }, () => {
+    nearbyState.busy = false;
+    toast('ما عطيت إذن الموقع، عادي — الميزة اختيارية.');
+    renderDiscover();
+  }, { enableHighAccuracy: false, timeout: 12000, maximumAge: 300000 });
+}
+async function disableNearby() {
+  try { await api('/api/community/nearby', { enabled: false }); } catch (e) {}
+  nearbyState = { enabled: false, people: [], busy: false };
+  toast('انوقفت الميزة وانحذف موقعك التقريبي.');
+  renderDiscover();
+}
+
 function renderDiscover() { renderDiscoverHome(); }
 async function renderComm(id, skipLoad) {
   view = 'comm'; currentComm = id; setNav();
@@ -469,7 +529,9 @@ async function publishPost(commId) {
 /* -------- محادثة صوتية داخل المجتمع (WebRTC mesh) -------- */
 const voice = {
   commId: null, ws: null, selfId: null, stream: null, muted: false,
+  camStream: null, camOn: false, camBusy: false,
   peers: [], pcs: {}, audios: {}, analysers: {}, status: '', joining: false,
+  videoSenders: {}, remoteStreams: {},
 };
 function voiceActive() { return Boolean(voice.ws && voice.commId); }
 function voiceSend(obj) {
@@ -493,11 +555,13 @@ function renderCommVoice(c) {
         '<div class="actions voiceActions">' +
         '<button class="btn" data-act="voiceMute">' +
           (voice.muted ? '🔇 المايك مكتوم — افتحه' : '🎤 المايك مفتوح — اكتمه') + '</button>' +
+        '<button class="btn" data-act="voiceCamera">' +
+          (voice.camBusy ? '📷 جاري…' : voice.camOn ? '📷 الكاميرا شغالة — طفّيها' : '📷 شغّل الكاميرا') + '</button>' +
         '<button class="btn red" data-act="voiceLeave">📴 اطلع من المحادثة</button></div>' +
         '<p class="voiceHint" id="voiceStatus">' + esc(voice.status || 'متصل ✅') + '</p>'
       : '<button class="btn green voiceJoin" data-act="voiceJoin" data-id="' + c.id + '">' +
         (voice.joining ? 'جاري الدخول…' : '🎙️ ادخل المحادثة الصوتية') + '</button>' +
-        '<p class="voiceHint">مجانًا للضيوف والمسجلين. المتصفح بيطلب إذن المايك أول مرة — كبس «سماح».</p>') +
+        '<p class="voiceHint">مجانًا للضيوف والمسجلين. المتصفح بيطلب إذن المايك أول مرة — كبس «سماح». الكاميرا اختيارية بزر 📷 بعد الدخول.</p>') +
     '</div>';
   if (mine) paintVoicePeers();
 }
@@ -505,15 +569,28 @@ function paintVoicePeers() {
   const box = document.getElementById('voicePeers');
   if (!box) return;
   box.innerHTML = voice.peers.length
-    ? voice.peers.map((p) =>
-      '<div class="mrow voiceRow" data-peer="' + esc(p.id) + '">' +
-      '<span class="ava">' + (p.isOwner ? '👑' : '🎙️') + '</span>' +
-      '<span class="grow"><b>' + esc(p.username) + '</b>' +
-      (p.id === voice.selfId ? ' (أنت)' : '') +
-      (p.isOwner ? ' <span class="badge">مالك المنصة</span>' : '') +
-      (p.isGuest ? ' <span class="badge mod">زائر</span>' : '') + '</span>' +
-      '<span class="voiceMic">' + (p.muted ? '🔇' : '🎤') + '</span></div>').join('')
+    ? '<div class="videoGrid">' + voice.peers.map((p) => {
+      const self = p.id === voice.selfId;
+      const cam = self ? voice.camOn : Boolean(p.camera);
+      return '<div class="videoTile voiceRow" data-peer="' + esc(p.id) + '">' +
+        '<video class="peerVideo' + (self ? ' selfVideo' : '') + '" data-video="' + esc(p.id) +
+          '" autoplay playsinline' + (self ? ' muted' : '') + (cam ? '' : ' hidden') + '></video>' +
+        (cam ? '' : '<div class="videoAvatar">' + (p.isOwner ? '👑' : '🎙️') + '</div>') +
+        '<div class="videoName"><b>' + esc(p.username) + '</b>' +
+        (self ? ' (أنت)' : '') +
+        (p.isOwner ? ' <span class="badge">مالك</span>' : '') +
+        (p.isGuest ? ' <span class="badge mod">زائر</span>' : '') +
+        ' <span class="voiceMic">' + (p.muted ? '🔇' : '🎤') + (cam ? ' 📷' : '') + '</span></div></div>';
+    }).join('') + '</div>'
     : '<p class="empty">أنت لحالك هسه، ناطرين الباقي…</p>';
+  // إعادة ربط البثوث بعد إعادة الرسم
+  for (const p of voice.peers) {
+    const el = box.querySelector('video[data-video="' + p.id + '"]');
+    if (!el) continue;
+    const stream = p.id === voice.selfId ? voice.camStream : voice.remoteStreams[p.id];
+    if (stream && el.srcObject !== stream) el.srcObject = stream;
+    if (stream) { const pr = el.play(); if (pr && pr.catch) pr.catch(() => {}); }
+  }
 }
 function refreshVoiceUi() {
   if (view === 'comm' && commTab === 'voice' && currentComm) {
@@ -537,6 +614,8 @@ function closePeer(peerId) {
   const au = voice.audios[peerId];
   if (au) { au.srcObject = null; au.remove(); delete voice.audios[peerId]; }
   delete voice.analysers[peerId];
+  delete voice.videoSenders[peerId];
+  delete voice.remoteStreams[peerId];
 }
 function watchSpeaking(peerId, stream) {
   try {
@@ -570,7 +649,17 @@ function makePeer(peer, initiator, iceServers) {
   pc._pendingIce = [];
   voice.pcs[peer.id] = pc;
   if (voice.stream) {
-    for (const track of voice.stream.getTracks()) pc.addTrack(track, voice.stream);
+    for (const track of voice.stream.getAudioTracks()) pc.addTrack(track, voice.stream);
+  }
+  if (initiator) {
+    // قناة فيديو جاهزة من الأول حتى تشغيل الكاميرا ما يحتاج إعادة تفاوض
+    try {
+      const camTrack = voice.camStream && voice.camStream.getVideoTracks()[0];
+      const tr = camTrack
+        ? pc.addTransceiver(camTrack, { direction: 'sendrecv', streams: [voice.camStream] })
+        : pc.addTransceiver('video', { direction: 'sendrecv' });
+      voice.videoSenders[peer.id] = tr.sender;
+    } catch (e) {}
   }
   pc.onicecandidate = (e) => {
     if (e.candidate) {
@@ -579,6 +668,13 @@ function makePeer(peer, initiator, iceServers) {
     }
   };
   pc.ontrack = (e) => {
+    if (e.track && e.track.kind === 'video') {
+      voice.remoteStreams[peer.id] = e.streams[0] || new MediaStream([e.track]);
+      e.track.onunmute = () => refreshVoiceUi();
+      e.track.onmute = () => refreshVoiceUi();
+      refreshVoiceUi();
+      return;
+    }
     let au = voice.audios[peer.id];
     if (!au) {
       au = document.createElement('audio');
@@ -619,7 +715,21 @@ async function handleVoiceSignal(msg) {
   const sig = msg.signal || {};
   try {
     if (sig.kind === 'offer') {
+      if (pc.signalingState !== 'stable') {
+        try { await pc.setLocalDescription({ type: 'rollback' }); } catch (e) {}
+      }
       await pc.setRemoteDescription({ type: 'offer', sdp: sig.sdp });
+      const vtr = pc.getTransceivers().find((t) =>
+        (t.receiver && t.receiver.track && t.receiver.track.kind === 'video') ||
+        (t.sender && t.sender.track && t.sender.track.kind === 'video'));
+      if (vtr) {
+        try { vtr.direction = 'sendrecv'; } catch (e) {}
+        voice.videoSenders[msg.from] = vtr.sender;
+        const camTrack = voice.camStream && voice.camStream.getVideoTracks()[0];
+        if (camTrack && vtr.sender.track !== camTrack) {
+          try { await vtr.sender.replaceTrack(camTrack); } catch (e) {}
+        }
+      }
       for (const cand of pc._pendingIce.splice(0)) {
         try { await pc.addIceCandidate(cand); } catch (e) {}
       }
@@ -672,7 +782,7 @@ async function joinVoice(commId) {
         voice.iceServers = msg.iceServers || [];
         voice.peers = msg.peers.concat([{
           id: msg.selfId, username: msg.username, role: msg.role,
-          isGuest: msg.isGuest, isOwner: msg.role === 'owner', muted: false,
+          isGuest: msg.isGuest, isOwner: msg.role === 'owner', muted: false, camera: voice.camOn,
         }]);
         voice.status = 'متصل ✅ المايك مفتوح';
         for (const peer of msg.peers) makePeer(peer, true, msg.iceServers);
@@ -720,6 +830,12 @@ function cleanupVoice() {
     for (const track of voice.stream.getTracks()) track.stop();
     voice.stream = null;
   }
+  if (voice.camStream) {
+    for (const track of voice.camStream.getTracks()) track.stop();
+    voice.camStream = null;
+  }
+  voice.camOn = false; voice.camBusy = false;
+  voice.videoSenders = {}; voice.remoteStreams = {};
   voice.ws = null; voice.commId = null; voice.selfId = null;
   voice.peers = []; voice.muted = false; voice.status = '';
   delete voice.analysers.self;
@@ -740,6 +856,71 @@ function toggleVoiceMute() {
   if (me) me.muted = voice.muted;
   voiceSend({ type: 'voiceMute', muted: voice.muted });
   refreshVoiceUi();
+}
+
+async function toggleVoiceCamera() {
+  if (!voiceActive() || voice.camBusy) return;
+  voice.camBusy = true; refreshVoiceUi();
+  try {
+    if (voice.camOn) {
+      for (const sender of Object.values(voice.videoSenders)) {
+        try { await sender.replaceTrack(null); } catch (e) {}
+      }
+      if (voice.camStream) {
+        for (const track of voice.camStream.getTracks()) track.stop();
+        voice.camStream = null;
+      }
+      voice.camOn = false;
+      voice.status = 'الكاميرا مطفية 📷';
+    } else {
+      if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) {
+        toast('متصفحك ما يدعم الكاميرا.');
+        return;
+      }
+      voice.camStream = await navigator.mediaDevices.getUserMedia({
+        video: { facingMode: 'user', width: { ideal: 640 }, height: { ideal: 480 },
+          frameRate: { ideal: 24, max: 30 } },
+        audio: false,
+      });
+      const track = voice.camStream.getVideoTracks()[0];
+      track.onended = () => { if (voice.camOn) toggleVoiceCamera(); };
+      for (const [peerId, pc] of Object.entries(voice.pcs)) {
+        const sender = voice.videoSenders[peerId];
+        if (sender) {
+          try { await sender.replaceTrack(track); } catch (e) {}
+        } else {
+          // احتياط: ما في قناة جاهزة، ضيف وعدّي عرض جديد
+          try {
+            voice.videoSenders[peerId] = pc.addTrack(track, voice.camStream);
+            const offer = await pc.createOffer();
+            await pc.setLocalDescription(offer);
+            voiceSend({ type: 'voiceSignal', to: peerId,
+              signal: { kind: 'offer', sdp: pc.localDescription.sdp } });
+          } catch (e) {}
+        }
+      }
+      voice.camOn = true;
+      voice.status = 'الكاميرا شغالة 📷✅';
+    }
+    const me = voice.peers.find((p) => p.id === voice.selfId);
+    if (me) me.camera = voice.camOn;
+    voiceSend({ type: 'voiceCamera', camera: voice.camOn });
+  } catch (err) {
+    if (voice.camStream && !voice.camOn) {
+      for (const track of voice.camStream.getTracks()) track.stop();
+      voice.camStream = null;
+    }
+    if (err && (err.name === 'NotAllowedError' || err.name === 'SecurityError')) {
+      toast('لازم تسمح بالكاميرا: كبس «سماح» أو فعّلها من إعدادات المتصفح.');
+    } else if (err && err.name === 'NotFoundError') {
+      toast('ما لقينا كاميرا بجهازك.');
+    } else {
+      toast((err && err.message) || 'ما قدرنا نشغّل الكاميرا.');
+    }
+  } finally {
+    voice.camBusy = false;
+    refreshVoiceUi();
+  }
 }
 window.addEventListener('beforeunload', () => { leaveVoice(); });
 
@@ -922,6 +1103,18 @@ document.addEventListener('click', async (e) => {
       toast('طلعت من المحادثة الصوتية.');
     } else if (act === 'voiceMute') {
       toggleVoiceMute();
+    } else if (act === 'voiceCamera') {
+      await toggleVoiceCamera();
+    } else if (act === 'nearbyOn') {
+      await enableNearby();
+    } else if (act === 'nearbyOff') {
+      await disableNearby();
+    } else if (act === 'nearbyFollow') {
+      await api('/api/community/follow', { username: t.dataset.user });
+      const person = nearbyState.people.find((p) => p.username === t.dataset.user);
+      if (person) person.followedByMe = !person.followedByMe;
+      toast(person && person.followedByMe ? '✅ صرت تتابع ' + t.dataset.user : 'لغيت المتابعة');
+      renderDiscover();
     } else if (act === 'installApp') {
       await installApp();
     } else if (act === 'closeInstall') {
