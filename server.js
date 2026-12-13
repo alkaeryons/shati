@@ -1061,6 +1061,7 @@ class WsConnection {
 }
 
 const connections = new Set();
+const randomCallQueue = [];
 server.on('upgrade', (req, socket) => {
   const url = new URL(req.url, 'http://localhost');
   if (url.pathname !== '/ws') { socket.destroy(); return; }
@@ -1281,6 +1282,7 @@ function leaveCurrentRoom(conn, notify = true) {
   return room;
 }
 function handleDisconnect(conn) {
+  const qi = randomCallQueue.indexOf(conn); if (qi >= 0) randomCallQueue.splice(qi, 1);
   const room = conn.roomId ? state.rooms[conn.roomId] : null;
   connections.delete(conn);
   if (room) broadcastRoom(room); else broadcastPresence();
@@ -1595,6 +1597,27 @@ function handleMessage(conn, msg) {
         return fail(conn, 'الغرفة ممتلئة حاليًا.');
       }
       joinRoom(conn, room);
+      return;
+    }
+    case 'randomCall': {
+      const qi = randomCallQueue.indexOf(conn);
+      if (qi >= 0) { randomCallQueue.splice(qi, 1); conn.send({ type: 'randomWaiting', waiting: false }); return; }
+      const partner = randomCallQueue.find((c) => c !== conn && lower(c.account.username) !== lower(conn.account.username));
+      if (!partner) {
+        randomCallQueue.push(conn);
+        conn.send({ type: 'randomWaiting', waiting: true });
+        return;
+      }
+      randomCallQueue.splice(randomCallQueue.indexOf(partner), 1);
+      const room = makeRoom({ name: '📹 مكالمة عشوائية', ownerUsername: OWNER_USERNAME, topic: 'مكالمة فيديو عشوائية بين شخصين', capacity: 2 });
+      room.expiresAt = Date.now() + 60 * 60 * 1000;
+      room.privateEnabled = true;
+      state.rooms[room.id] = room;
+      saveState(); broadcastPresence();
+      for (const c of [partner, conn]) {
+        joinRoom(c, room);
+        c.send({ type: 'randomMatched', roomId: room.id, voiceRoomId: room.voiceRooms[0].id });
+      }
       return;
     }
     case 'leaveRoom': {

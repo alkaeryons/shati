@@ -180,6 +180,21 @@ function handleServerMessage(msg) {
       posts = msg.posts || [];
       renderPosts();
       break;
+    case 'randomWaiting': {
+      const btn = document.getElementById('randomCallBtn');
+      if (btn) btn.textContent = msg.waiting ? '⏳ بانتظار شخص… اضغط للإلغاء' : '📹 مكالمة فيديو عشوائية';
+      break;
+    }
+    case 'randomMatched': {
+      const btn = document.getElementById('randomCallBtn');
+      if (btn) btn.textContent = '📹 مكالمة فيديو عشوائية';
+      setTimeout(async () => {
+        await joinVoice(msg.voiceRoomId, 'المجلس الصوتي');
+        await setMic(true);
+        await setCam(true);
+      }, 400);
+      break;
+    }
     case 'roomPending':
       showError(els.appError, msg.message);
       alert(msg.message);
@@ -1661,7 +1676,7 @@ els.requestMic3.addEventListener('click', () => els.requestMic.click());
 updateMediaButtons();
 
 if ('serviceWorker' in navigator) {
-  navigator.serviceWorker.register('/sw.js?v=23').catch(() => { /* اختياري */ });
+  navigator.serviceWorker.register('/sw.js?v=24').catch(() => { /* اختياري */ });
 }
 boot();
 
@@ -1681,6 +1696,7 @@ document.getElementById('randomRoomBtn').addEventListener('click', () => {
   const pick = open[Math.floor(Math.random() * open.length)];
   send({ type: 'joinRoom', roomId: pick.id });
 });
+document.getElementById('randomCallBtn').addEventListener('click', () => send({ type: 'randomCall' }));
 document.querySelectorAll('#emojiBar button').forEach((btn) => {
   btn.addEventListener('click', () => {
     if (!room || !activeChannelId) return alert('ادخل غرفة أولًا.');
