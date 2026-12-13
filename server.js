@@ -1772,7 +1772,7 @@ function handleMessage(conn, msg) {
       room.stats.messages += 1;
       state.analytics.messages += 1;
       const day = analyticsDay(); day.messages += 1; day.users[lower(conn.account.username)] = true;
-      if (account) account.stats.messages += 1;
+      if (account) { account.stats.messages += 1; account.points = (account.points || 0) + 1; }
       const message = {
         id: newId(), channelId: channel.id, text, image: image || undefined,
         authorUsername: displayNameOf(conn), authorId: conn.account.username,
@@ -1801,7 +1801,7 @@ function handleMessage(conn, msg) {
       if (!text && !image && !videoId) return fail(conn, 'اكتب منشورًا أو أضف صورة أو فيديو.');
       state.posts.push({ id: newId(), authorUsername: conn.account.username, authorDisplayName: displayNameOf(conn),
         text, image: image || undefined, videoId: videoId || undefined, likes: [], comments: [], at: Date.now() });
-      if (state.posts.length > 200) state.posts = state.posts.slice(-200);
+      { const u = userRecord(conn.account.username); if (u) u.points = (u.points || 0) + 5; } if (state.posts.length > 200) state.posts = state.posts.slice(-200);
       let keptImages = 0;
       for (let i = state.posts.length - 1; i >= 0; i -= 1) {
         if (!state.posts[i].image) continue;
@@ -2542,7 +2542,7 @@ function handleMessage(conn, msg) {
     case 'liveStart': {
       const room = state.rooms[conn.roomId];
       if (!room) return fail(conn, 'ادخل غرفة أولًا.');
-      room.live = { hostId: conn.id, hostUsername: conn.account.username, hostName: displayNameOf(conn), startedAt: Date.now(), hearts: 0, guests: [], battle: null };
+      { const u = userRecord(conn.account.username); if (u) u.points = (u.points || 0) + 10; } room.live = { hostId: conn.id, hostUsername: conn.account.username, hostName: displayNameOf(conn), startedAt: Date.now(), hearts: 0, guests: [], battle: null };
       broadcastRoom(room); saveState(); return;
     }
     case 'liveStop': {
