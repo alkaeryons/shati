@@ -17,3 +17,7 @@ function post(t,b){const d=document.createElement('div');d.className='post';d.in
 function publish(){const t=document.getElementById('title').value,b=document.getElementById('body').value;if(t||b)post(t||'منشور جديد',b)}
 post('أهلًا بيكم بمجتمعي','اختار مجتمعك وانشر أول منشور 🌟');
 </script></body></html>
+<script>
+document.querySelectorAll('.card').forEach(c=>c.onclick=()=>alert('فتحت مجتمع '+c.querySelector('b').textContent+' 🌟'));
+document.querySelectorAll('.bar button').forEach(b=>b.onclick=()=>alert(b.textContent+' — قريبًا بهالنسخة التجريبية'));
+</script>
