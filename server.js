@@ -1640,15 +1640,6 @@ function handleMessage(conn, msg) {
         vipOnly: Boolean(msg.vipOnly) && (isPlatformOwner(conn) || isVip(conn.account.username)),
         passwordHash: password ? hashPassword(password) : null,
       };
-      if (!isPlatformOwner(conn)) {
-        if (state.pendingRooms.some((r) => lower(r.ownerUsername) === lower(conn.account.username))) {
-          return fail(conn, 'عندك طلب غرفة ينتظر موافقة مالك المنصة.');
-        }
-        state.pendingRooms.push({ id: newId(), ...spec, requestedBy: displayNameOf(conn), at: Date.now() });
-        saveState(); broadcastPresence();
-        conn.send({ type: 'roomPending', message: 'أُرسل طلب الغرفة إلى مالك المنصة، ولن تُفتح إلا بعد موافقته.' });
-        return;
-      }
       const room = makeRoom(spec);
       state.rooms[room.id] = room;
       saveState();
