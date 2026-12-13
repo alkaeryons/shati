@@ -2238,3 +2238,39 @@ document.getElementById('recordBtn').addEventListener('click', async (e) => {
   });
   document.body.appendChild(btn);
 })();
+
+(function radioYt() {
+  const btn = document.createElement('button');
+  btn.type = 'button'; btn.textContent = '📻 راديو وأغاني';
+  btn.style.cssText = 'position:fixed;left:6px;top:352px;z-index:8;min-height:40px;border-radius:14px;background:#1b2447;color:#fff';
+  btn.addEventListener('click', () => {
+    const ov = document.createElement('div');
+    ov.style.cssText = 'position:fixed;inset:0;background:#0b1226;z-index:98;overflow-y:auto;padding:60px 14px 90px;color:#fff';
+    const close = document.createElement('button'); close.textContent = '⬅️ رجوع';
+    close.style.cssText = 'position:fixed;bottom:20px;left:14px;right:14px;z-index:99;min-height:56px;font-size:1.2rem;background:#7c3aed;color:#fff;border-radius:16px';
+    close.addEventListener('click', () => ov.remove()); ov.appendChild(close);
+    ov.innerHTML += '<h2>📻 راديو وأغاني يوتيوب</h2>';
+    const input = document.createElement('input'); input.placeholder = 'الصق رابط أغنية يوتيوب هنا'; input.style.width = '100%';
+    const play = document.createElement('button'); play.textContent = '▶️ شغّل من يوتيوب';
+    play.style.cssText = 'min-height:52px;width:100%;margin-top:8px;background:#dc2626;color:#fff;border-radius:14px;font-size:1.1rem';
+    const frame = document.createElement('div'); frame.style.marginTop = '14px';
+    play.addEventListener('click', () => {
+      const m = input.value.match(/(?:v=|youtu\.be\/|shorts\/)([\w-]{6,})/);
+      if (!m) return alert('الصق رابط يوتيوب صحيح');
+      frame.innerHTML = '<iframe width="100%" height="260" src="https://www.youtube.com/embed/' + m[1] + '?autoplay=1" allow="autoplay; encrypted-media" allowfullscreen style="border:0;border-radius:16px"></iframe>';
+    });
+    ov.append(input, play, frame);
+    const stations = [
+      ['🎵 راديو عربي', 'https://stream.zeno.fm/0r0xa792kwzuv'],
+      ['🎶 أغاني عربية', 'https://stream.zeno.fm/f3wvbbqmdg8uv'],
+    ];
+    for (const [name, url] of stations) {
+      const b = document.createElement('button'); b.textContent = name;
+      b.style.cssText = 'display:block;width:100%;min-height:52px;margin-top:10px;border-radius:14px;background:#16204a;color:#fff';
+      b.addEventListener('click', () => { frame.innerHTML = '<audio controls autoplay src="' + url + '" style="width:100%"></audio>'; });
+      ov.appendChild(b);
+    }
+    document.body.appendChild(ov);
+  });
+  document.body.appendChild(btn);
+})();
