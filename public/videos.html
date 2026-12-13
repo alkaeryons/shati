@@ -21,3 +21,8 @@ post('أهلًا بيكم بمجتمعي','اختار مجتمعك وانشر أ
 document.querySelectorAll('.card').forEach(c=>c.onclick=()=>alert('فتحت مجتمع '+c.querySelector('b').textContent+' 🌟'));
 document.querySelectorAll('.bar button').forEach(b=>b.onclick=()=>alert(b.textContent+' — قريبًا بهالنسخة التجريبية'));
 </script>
+<script>
+// أقسام حقيقية
+const sections={home:'🏠 الرئيسية — آخر المنشورات والمجتمعات',discover:'🧭 اكتشف — مجتمعات جديدة',chat:'💬 دردشة — افتح شاتي للدردشة الحقيقية',me:'👤 ملفي — Yons 👑 مالك'};
+document.querySelectorAll('.bar button').forEach((b,i)=>{b.onclick=()=>{const keys=['home','discover','add','chat','me'];const k=keys[i];if(k=='add'){document.getElementById('title').focus();return}if(k=='chat'){location.href='/';return}alert(sections[k])}});
+</script>
