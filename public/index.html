@@ -11,7 +11,7 @@
   <meta name="apple-mobile-web-app-capable" content="yes">
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
   <meta name="apple-mobile-web-app-title" content="شاتي">
-  <link rel="stylesheet" href="/styles.css?v=85">
+  <link rel="stylesheet" href="/styles.css?v=86">
 </head>
 <body>
   <main id="auth" class="landing">
@@ -66,10 +66,10 @@
       <input id="roomSearchInput" maxlength="60" placeholder="ابحث عن غرفة…">
       <div id="categoryFilters" class="row wrap category-filters"></div>
       <button id="randomRoomBtn" class="primary" style="width:100%;min-height:48px">🎲 ادخل غرفة عشوائية</button>
-      <button id="randomCallBtn" class="primary" style="width:100%;min-height:52px;margin-top:8px">📹 مكالمة فيديو عشوائية</button>
+      <h3 style="margin-top:16px">📞 مكالمات عشوائية</h3><button id="randomCallBtn" class="primary" style="width:100%;min-height:52px;margin-top:8px">📹 مكالمة فيديو عشوائية</button>
       <button id="randomVoiceBtn" class="primary" style="width:100%;min-height:52px;margin-top:8px">🎙️ مكالمة صوت عشوائية</button>
-      <button id="randomPriorityBtn" class="primary" style="width:100%;min-height:52px;margin-top:8px">⭐ أولوية مكالمة 10 عملات</button>
-      <nav id="roomList" class="list room-lobby"></nav>
+      
+      <h3 style="margin-top:16px">🎙️ الغرف</h3><nav id="roomList" class="list room-lobby"></nav>
       <details id="createRoomBox">
         <summary>إنشاء غرفة جديدة</summary>
         <div class="stack">
@@ -82,10 +82,10 @@
           <input id="newRoomTopic" maxlength="160" placeholder="موضوع/وصف الغرفة">
           <input id="newRoomCapacity" type="number" min="2" max="1000" value="200" aria-label="سعة الغرفة">
           <input id="newRoomPassword" type="password" maxlength="64" placeholder="كلمة سر الغرفة (اختيارية)">
-          <button id="createRoomBtn" class="primary">طلب فتح غرفة</button>
+          <button id="createRoomBtn" class="primary">افتح غرفة مجانًا</button>
         </div>
       </details>
-      <p class="muted small">أي غرفة جديدة تحتاج موافقة مالك المنصة قبل فتحها، وهو مشرف عام فوق كل الغرف.</p>
+      <p class="muted small">كل شي مجاني، أي حدا يقدر يفتح غرفة، ومالك المنصة مشرف عام فوق الكل.</p>
       <div id="roomTools" hidden>
         <h3>القنوات النصية</h3>
         <nav id="channelList" class="list"></nav>
@@ -311,6 +311,6 @@
   </main>
 
   <!-- مكتبة LiveKit مضمّنة محليًا وتُحمّل عند الحاجة في وضع SFU فقط -->
-  <script src="/app.js?v=85"></script>
+  <script src="/app.js?v=86"></script>
 </body>
 </html>
