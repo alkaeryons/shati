@@ -755,9 +755,21 @@ input,textarea,select{max-width:calc(100% - 28px)}
 /* 🧭 اكتشف: أربعة أربعة يتبدلوا تلقائيًا حسب التفاعل */
 .discHint{margin:0;padding:0 16px;color:#cbd5e1;font-size:15px}
 .hotTitle{font-size:22px;margin-top:2px}
-.mrow.hotGroup{border:1px solid rgba(249,115,22,.6);background:linear-gradient(135deg,#2a1a2e,#1d2939)}
-.mrow.hotGroup .enter{color:#fdba74;font-weight:bold;white-space:nowrap}
-.mrow.hotGroup.hotPinned{border-color:#f472b6;box-shadow:0 0 0 1px rgba(244,114,182,.5),0 6px 18px rgba(249,115,22,.25)}
+.mrow.hotGroup{border:0;color:#fff;box-shadow:0 6px 18px rgba(0,0,0,.35);overflow:hidden}
+.mrow.hotGroup.c0{background:linear-gradient(135deg,#7c3aed,#db2777)}
+.mrow.hotGroup.c1{background:linear-gradient(135deg,#db2777,#f97316)}
+.mrow.hotGroup.c2{background:linear-gradient(135deg,#0891b2,#2563eb)}
+.mrow.hotGroup.c3{background:linear-gradient(135deg,#16a34a,#0891b2)}
+.mrow.hotGroup.c4{background:linear-gradient(135deg,#d97706,#db2777)}
+.mrow.hotGroup.c5{background:linear-gradient(135deg,#2563eb,#7c3aed)}
+.mrow.hotGroup .enter{color:#fff;font-weight:bold;white-space:nowrap;background:rgba(255,255,255,.22);border-radius:999px;padding:6px 12px}
+.mrow.hotGroup .sub{color:rgba(255,255,255,.92)}
+.hotName{display:inline-block;font-weight:bold;font-size:20px;animation:hotTextMove 2.6s ease-in-out infinite}
+.hotSub{overflow:hidden}
+.hotSubMove{display:inline-block;white-space:nowrap;animation:hotSubMove 7s linear infinite}
+@keyframes hotTextMove{0%,100%{transform:translateX(0)}50%{transform:translateX(-10px)}}
+@keyframes hotSubMove{0%{transform:translateX(0)}50%{transform:translateX(-28px)}100%{transform:translateX(0)}}
+@media (prefers-reduced-motion: reduce){.hotName,.hotSubMove{animation:none}}
 #hotRotate.hotSwap .hotGroup{animation:discSwapIn .45s ease both}
 @media (prefers-reduced-motion: reduce){#hotRotate.hotSwap .hotGroup{animation:none}}
 .discDots{display:flex;justify-content:center;gap:7px;padding:2px 0 8px;min-height:10px}
