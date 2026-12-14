@@ -310,7 +310,7 @@ function toast(msg) {
   setTimeout(() => { t.hidden = true; }, 3200);
 }
 function inviteUrl(commId, groupId) {
-  return location.origin + '/videos.html?v=75&lang=' + lang + (commId ? '&comm=' + encodeURIComponent(commId) : '') +
+  return location.origin + '/videos.html?v=76&lang=' + lang + (commId ? '&comm=' + encodeURIComponent(commId) : '') +
     (groupId ? '&group=' + encodeURIComponent(groupId) : '');
 }
 async function shareInvite(commId, name, groupId) {
@@ -1189,7 +1189,7 @@ function paintComm(c) {
       ? '<div class="ownerBar"><b>👑 خيارات المالك</b>' +
         '<button class="btn small" data-act="tab" data-tab="members">👥 الأعضاء: حظر/طرد/مشرفين' +
         (curGroup ? '/نقل القروب' : '') + '</button>' +
-        '<button class="btn small" data-act="tab" data-tab="members">👑 خود المجتمع من القائد واعطيه لغيره</button>' +
+        '<button class="btn small" data-act="tab" data-tab="members">👑 خود المجتمع لحالك أو اعطيه لغيره</button>' +
         (curGroup
           ? '<button class="btn red small" data-act="deleteGroup" data-id="' + curGroup.id +
             '" data-name="' + esc(curGroup.name) + '">🔒 سكّر القروب</button>'
@@ -2717,7 +2717,16 @@ async function renderCommMembers(c) {
     const iAmLeaderTier = Boolean(data.me && (data.me.isOwner || c.isAnyLeader));
     const iAmCoordinator = Boolean(c.isCoordinator);
     const rankBtns = (m) => {
-      if (!data.me || m.isOwner) return '';
+      if (!data.me) return '';
+      // مالك المنصة نفسه: زر ياخذ المجتمع لحاله من قائده الحالي (كان مخفيًا فما لقاه)
+      if (m.isOwner) {
+        if (!data.me.isOwner) return '';
+        return m.isLeaderOwner
+          ? '<button class="btn gold small" disabled>👑 المجتمع إلك أصلًا</button>'
+          : '<button class="btn gold small" data-act="toggleMod" data-rank="owner" data-id="' + c.id +
+            '" data-ref="" data-user="' + esc(data.me.username) +
+            '" data-from="' + esc(c.owner) + '">👑 خود المجتمع لحالك</button>';
+      }
       let out = '';
       // صاحب القروب يعيّن مضيف ثاني بقروبه ويشيله، من الأعضاء وهو داخل القروب
       if (curGroup && curGroup.canAppointHost && !m.isGroupOwner && (!m.isGuest || m.isGroupHost)) {
@@ -2732,7 +2741,13 @@ async function renderCommMembers(c) {
           '" data-ref="' + esc(m.memberRef || '') + '" data-user="' + esc(m.username) +
           '" data-from="' + esc(curGroup.owner) + '">🎤 خود القروب واعطيه له</button>';
       }
-      if (data.me.isOwner && !m.isLeaderOwner && !m.isLeader) {
+      if (data.me.isOwner && (m.isLeaderOwner || m.isLeader)) {
+        // عند القائد الحالي نفسه: خود المجتمع منه لحالك، حتى الزر يبين بمطرح ما يدور عليه
+        out += '<button class="btn gold small" data-act="toggleMod" data-rank="owner" data-id="' + c.id +
+          '" data-ref="" data-user="' + esc(data.me.username) +
+          '" data-from="' + esc(c.owner) + '">👑 خود المجتمع منه لحالك</button>';
+      } else if (data.me.isOwner) {
+        // عند كل عضو ثاني: خود المجتمع من قائده الحالي واعطيه لهالعضو
         out += '<button class="btn gold small" data-act="toggleMod" data-rank="owner" data-id="' + c.id +
           '" data-ref="' + esc(m.memberRef || '') + '" data-user="' + esc(m.username) +
           '" data-from="' + esc(c.owner) + '">👑 خود المجتمع واعطيه له</button>';
@@ -2809,7 +2824,7 @@ async function renderCommMembers(c) {
     body.innerHTML = '<h2 class="section">👥 أعضاء ' + esc(c.name) + '</h2>' +
       '<p class="voiceStatus">👑 قائد المجتمع فوق الكل بمجتمعه · ⭐ القادة الثانين بعده · 🛡️ المنسقين بعدهم · 🌐 مشرف عام يعيّنه مالك المنصة وصلاحياته بكل المجتمعات والقروبات · 🎤 مضيف القروب' +
       (data.me && data.me.isOwner
-        ? ' — إنت مالك المنصة: عند كل عضو زر «👑 خود المجتمع واعطيه له» حتى تاخذ المجتمع من قائده الحالي «' + esc(c.owner) + '» وتعطيه لهالعضو.'
+        ? ' — إنت مالك المنصة: عند اسمك زر «👑 خود المجتمع لحالك»، وعند القائد الحالي «' + esc(c.owner) + '» زر «👑 خود المجتمع منه لحالك»، وعند كل عضو ثاني زر «👑 خود المجتمع واعطيه له» حتى تعطي المجتمع لشخص ثاني.'
         : '') +
       (curGroup ? ' — إنت بقروب «' + esc(curGroup.name) + '» وصاحبه «' + esc(curGroup.owner) + '»' +
         (curGroup.canAppointHost ? '، عيّن مضيف ثاني من عند اسمه 🎤' : '') +
@@ -4606,7 +4621,9 @@ document.addEventListener('click', async (e) => {
             '» وتعطيها لـ«' + (t.dataset.user || '') + '» ويصير القائد المالك، والقائد القديم يصير عضو عادي؟')) return;
       const rr = await api('/api/community/mod', { id: t.dataset.id, memberRef: t.dataset.ref,
         username: t.dataset.user, rank: t.dataset.rank || 'coordinator' });
-      toast(rr.transferred ? '👑 أخذت القيادة من «' + (rr.previousOwner || t.dataset.from || '') + '» وأعطيتها لـ«' + (t.dataset.user || '') + '»'
+      toast(rr.transferred ? (data.me && t.dataset.user === data.me.username
+          ? '👑 أخذت المجتمع من «' + (rr.previousOwner || t.dataset.from || '') + '» وصار إلك'
+          : '👑 أخذت القيادة من «' + (rr.previousOwner || t.dataset.from || '') + '» وأعطيتها لـ«' + (t.dataset.user || '') + '»')
         : rr.removed ? '✅ انشالت الرتبة' : '🎉 صار ' + (rr.rankLabel || 'برتبة جديدة'));
       await renderComm(t.dataset.id);
     } else if (act === 'createPoll') {

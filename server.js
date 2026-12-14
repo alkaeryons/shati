@@ -2197,7 +2197,10 @@ async function handleCommunityApi(req, res, url) {
     if (commBanned(c, meLower) || commGroupBanned(grp, meLower)) {
       return sendJson(res, 403, { error: 'أنت محظور من هالمجتمع/القروب 🚫' });
     }
-    const members = c.members.slice(-500).map((m) => ({ ...commMemberPublic(c, m), isMe: m === meLower, memberRef: commMemberRef(m),
+    const memberKeys = c.members.slice(-500);
+    // مالك المنصة يبين دائمًا بالأعضاء حتى لو ما انضم، حتى يلقى زر «خود المجتمع لحالك» عند اسمه
+    if (meLower === lower(OWNER_USERNAME) && !memberKeys.includes(meLower)) memberKeys.unshift(meLower);
+    const members = memberKeys.map((m) => ({ ...commMemberPublic(c, m), isMe: m === meLower, memberRef: commMemberRef(m),
       isFriend: commAreFriends(meLower, m),
       iFollow: meLower ? (comm.follows[m] || []).includes(meLower) : false,
       followsMe: meLower ? (comm.follows[meLower] || []).includes(m) : false,
@@ -2638,9 +2641,14 @@ async function handleCommunityApi(req, res, url) {
     if (want === 'coordinator' && !iAmLeaderTier && !iAmCoordinator) {
       return sendJson(res, 403, { error: 'تعيين المنسقين للقادة والمنسقين بس 🛡️' });
     }
-    const target = commResolveMember(c, body);
+    let target = commResolveMember(c, body);
+    // مالك المنصة يقدر ياخذ المجتمع لحاله حتى لو ما كان منضمًا له أصلًا
+    if (!target && want === 'owner' && isOwner &&
+        lower(cleanText(body.username, 24)) === lower(OWNER_USERNAME)) {
+      target = lower(OWNER_USERNAME);
+    }
     if (!target) return sendJson(res, 400, { error: 'لازم يكون عضو بالمجتمع أولًا.' });
-    if (target === lower(OWNER_USERNAME)) {
+    if (target === lower(OWNER_USERNAME) && want !== 'owner') {
       return sendJson(res, 400, { error: 'مالك المنصة فوق الرتب أصلًا 👑' });
     }
     if (!Array.isArray(c.leaders)) c.leaders = [];
@@ -2657,16 +2665,20 @@ async function handleCommunityApi(req, res, url) {
       }
       const previousOwnerKey = c.ownerKey || lower(c.owner);
       const previousOwner = c.owner;
+      if (!c.members.includes(target)) c.members.unshift(target);
       commStripRanks(c, target);
       // القائد القديم يفقد القيادة والرتب تمامًا ويصير عضوًا عاديًا
       if (previousOwnerKey && previousOwnerKey !== target) commStripRanks(c, previousOwnerKey);
       c.ownerKey = target;
       c.owner = commMemberPublic(c, target).username;
-      commNotify(target, '👑', 'صرت 👑 قائد مالك في «' + c.name + '»');
+      if (target !== lower(OWNER_USERNAME)) {
+        commNotify(target, '👑', 'صرت 👑 قائد مالك في «' + c.name + '»');
+      }
       if (previousOwnerKey && previousOwnerKey !== target &&
           previousOwnerKey !== lower(OWNER_USERNAME)) {
-        commNotify(previousOwnerKey, 'ℹ️',
-          'مالك المنصة أخذ قيادة «' + c.name + '» منك وأعطاها لعضو ثاني.');
+        commNotify(previousOwnerKey, 'ℹ️', target === lower(OWNER_USERNAME)
+          ? 'مالك المنصة أخذ قيادة «' + c.name + '» منك وصارت له.'
+          : 'مالك المنصة أخذ قيادة «' + c.name + '» منك وأعطاها لعضو ثاني.');
       }
       saveState();
       return sendJson(res, 200, { ok: true, removed: false, transferred: true,
