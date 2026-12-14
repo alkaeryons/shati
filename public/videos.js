@@ -66,6 +66,9 @@ Object.assign(I18N.tr, {'مجتمعك':'Topluluğun','أربعة أربعة يت
 Object.assign(I18N.en, {'مشرف عام':'Global moderator','عيّنه مشرف عام':'Make global moderator','إزالة الإشراف العام':'Remove global moderator','المشرفون العامون':'Global moderators','صلاحياته بكل المجتمعات والقروبات':'Powers in all communities and groups','صار مشرف عام':'is now a global moderator','انشال الإشراف العام':'global moderator removed'});
 Object.assign(I18N.de, {'مشرف عام':'Globaler Moderator','عيّنه مشرف عام':'Zum globalen Moderator machen','إزالة الإشراف العام':'Globalen Moderator entfernen','المشرفون العامون':'Globale Moderatoren','صلاحياته بكل المجتمعات والقروبات':'Rechte in allen Communities und Gruppen','صار مشرف عام':'ist jetzt globaler Moderator','انشال الإشراف العام':'globaler Moderator entfernt'});
 Object.assign(I18N.tr, {'مشرف عام':'Genel moderatör','عيّنه مشرف عام':'Genel moderatör yap','إزالة الإشراف العام':'Genel moderatörlüğü kaldır','المشرفون العامون':'Genel moderatörler','صلاحياته بكل المجتمعات والقروبات':'Tüm topluluk ve gruplarda yetkili','صار مشرف عام':'artık genel moderatör','انشال الإشراف العام':'genel moderatörlük kaldırıldı'});
+Object.assign(I18N.en, {'قروبات نشطة ومتفاعلة':'Active, lively groups','مشاهدة شغالة':'Watch party on','متفاعل':'Lively','لسا ما في قروبات نشطة هسه، ادخل مجتمع وافتح قروب وحرّكه':'No active groups yet — join a community, open a group and get it moving','ادخل القروب':'Enter group'});
+Object.assign(I18N.de, {'قروبات نشطة ومتفاعلة':'Aktive Gruppen','مشاهدة شغالة':'Watch-Party läuft','متفاعل':'Aktiv','لسا ما في قروبات نشطة هسه، ادخل مجتمع وافتح قروب وحرّكه':'Noch keine aktiven Gruppen — tritt einer Community bei, öffne eine Gruppe und bring sie in Schwung','ادخل القروب':'Gruppe betreten'});
+Object.assign(I18N.tr, {'قروبات نشطة ومتفاعلة':'Aktif gruplar','مشاهدة شغالة':'Birlikte izleme açık','متفاعل':'Aktif','لسا ما في قروبات نشطة هسه، ادخل مجتمع وافتح قروب وحرّكه':'Henüz aktif grup yok — bir topluluğa katıl, grup aç ve hareketlendir','ادخل القروب':'Gruba gir'});
 const LANGS = ['ar', 'en', 'de', 'tr'];
 let lang = 'ar';
 try {
@@ -303,7 +306,7 @@ function toast(msg) {
   setTimeout(() => { t.hidden = true; }, 3200);
 }
 function inviteUrl(commId, groupId) {
-  return location.origin + '/videos.html?v=64&lang=' + lang + (commId ? '&comm=' + encodeURIComponent(commId) : '') +
+  return location.origin + '/videos.html?v=65&lang=' + lang + (commId ? '&comm=' + encodeURIComponent(commId) : '') +
     (groupId ? '&group=' + encodeURIComponent(groupId) : '');
 }
 async function shareInvite(commId, name, groupId) {
@@ -804,6 +807,37 @@ function startDiscRotation(force) {
     paintDiscGrid();
   }, DISC_ROTATE_MS);
 }
+function hotGroupsHtml() {
+  // 🔥 أي قروب نشط ومتفاعل يطلع هون تحت «اكتشف المجتمعات» مباشرة:
+  // صوت هسه ومشاهدة شغالة ودردشة آخر ٢٤ ساعة (activityScore من السيرفر).
+  const rows = [];
+  for (const c of data.communities || []) {
+    if (c.banned) continue;
+    for (const g of c.groups || []) {
+      const score = typeof g.activityScore === 'number' ? g.activityScore
+        : (g.voiceCount || 0) * 20 + (g.watchActive ? 10 : 0) +
+          (g.lastChat && Date.now() - g.lastChat.at < 864e5 ? 5 : 0);
+      if (score > 0) rows.push({ c, g, score });
+    }
+  }
+  rows.sort((a, b) => b.score - a.score ||
+    (b.g.voiceCount || 0) - (a.g.voiceCount || 0) ||
+    (b.g.lastActivity || (b.g.lastChat ? b.g.lastChat.at : 0)) -
+    (a.g.lastActivity || (a.g.lastChat ? a.g.lastChat.at : 0)));
+  const top = rows.slice(0, 4);
+  return '<h3 class="section hotTitle">🔥 قروبات نشطة ومتفاعلة</h3>' +
+    (top.length ? top.map(({ c, g }) =>
+      '<button type="button" class="mrow hotGroup" data-act="openChat" data-id="' + c.id +
+      '" data-group="' + g.id + '">' +
+      coverThumb(g.cover, g.icon) + '<span class="grow"><b>' + esc(g.name) + '</b>' +
+      '<div class="sub">قروب بقلب ' + esc(c.icon) + ' ' + esc(c.name) +
+      (g.voiceCount ? ' · 🎙️ ' + g.voiceCount + ' بالصوت هسه' : '') +
+      (g.watchActive ? ' · 🎬 مشاهدة شغالة' : '') +
+      (!g.voiceCount && !g.watchActive ? ' · 🔥 متفاعل' : '') +
+      (g.lastChat ? ' · ' + timeAgo(g.lastChat.at) : '') +
+      '</div></span><span class="enter">ادخل القروب ⬅️</span></button>').join('')
+      : '<p class="empty">لسا ما في قروبات نشطة هسه، ادخل مجتمع وافتح قروب وحرّكه 🌟</p>');
+}
 function renderDiscoverHome() {
   view = 'discover'; currentComm = null; setNav();
   const mine = data.communities.filter((c) => c.joined);
@@ -811,7 +845,7 @@ function renderDiscoverHome() {
     .sort((a, b) => (b.activityScore || 0) - (a.activityScore || 0)).slice(0, 4);
   const xp = data.me && data.me.xp;
   app.innerHTML = aiCardHtml() +
-    '<h2 class="section">🧭 اكتشف المجتمعات</h2>' +
+    '<h2 class="section">🧭 اكتشف المجتمعات</h2>' + hotGroupsHtml() +
     (data.communities.length > DISC_PAGE_SIZE
       ? '<p class="discHint">🔄 أربعة أربعة يتبدلوا لحالهم حسب تفاعل المجتمع 🔥' +
         (data.communities.some((c) => discIsOwn(c) || c.joined) ? ' · ومجتمعك واللي منضم إلهن يضلوا يبينولك 👑' : '') + '</p>' : '') +

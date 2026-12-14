@@ -1811,6 +1811,10 @@ function commGroupPublic(g, meLower) {
   const last = chatList[chatList.length - 1] || null;
   const hostNames = (Array.isArray(g.hosts) ? g.hosts : [])
     .map((m) => commNameOf(m));
+  // 🔥 تفاعل القروب لعرضه باكتشف: صوت هسه + مشاهدة شغالة + دردشة آخر ٢٤ ساعة
+  const nowMs = Date.now();
+  const recentChat = chatList.filter((m) => nowMs - m.at < 864e5).length;
+  const voicePeers = commVoicePeers(g.id);
   return {
     id: g.id, commId: g.commId, name: g.name, icon: g.icon, owner: g.owner,
     host: g.owner, hostLabel: '🎤 مضيف',
@@ -1824,9 +1828,11 @@ function commGroupPublic(g, meLower) {
       (meLower === lower(OWNER_USERNAME) || commIsGlobalMod(meLower) || g.ownerKey === meLower),
     canDelete: Boolean(meLower) && (meLower === lower(OWNER_USERNAME) ||
       g.ownerKey === meLower || (parent && commRankInfo(parent, null, meLower).score >= 250)),
-    voiceCount: commVoicePeers(g.id).length,
-    voiceSpeakers: commVoicePeers(g.id).filter((p) => p.canMic && !p.muted).map((p) => p.username),
+    voiceCount: voicePeers.length,
+    voiceSpeakers: voicePeers.filter((p) => p.canMic && !p.muted).map((p) => p.username),
     watchActive: Boolean(comm.watch[g.id]),
+    activityScore: voicePeers.length * 20 + (comm.watch[g.id] ? 10 : 0) + recentChat,
+    lastActivity: Math.max(g.createdAt || 0, last ? last.at : 0),
     lastChat: last ? { author: last.author, text: last.text, at: last.at } : null,
   };
 }

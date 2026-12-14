@@ -754,6 +754,9 @@ input,textarea,select{max-width:calc(100% - 28px)}
 
 /* 🧭 اكتشف: أربعة أربعة يتبدلوا تلقائيًا حسب التفاعل */
 .discHint{margin:0;padding:0 16px;color:#cbd5e1;font-size:15px}
+.hotTitle{font-size:22px;margin-top:2px}
+.mrow.hotGroup{border:1px solid rgba(249,115,22,.6);background:linear-gradient(135deg,#2a1a2e,#1d2939)}
+.mrow.hotGroup .enter{color:#fdba74;font-weight:bold;white-space:nowrap}
 .discDots{display:flex;justify-content:center;gap:7px;padding:2px 0 8px;min-height:10px}
 .discDot{width:9px;height:9px;border-radius:999px;border:0;padding:0;background:#475569;cursor:pointer}
 .discDot.on{background:#f472b6;width:22px}
