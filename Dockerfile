@@ -1,7 +1,7 @@
 FROM node:22-alpine
 WORKDIR /app
 ENV NODE_ENV=production PORT=3000 HOST=0.0.0.0 DATA_FILE=/app/data/state.json
-COPY package.json server.js ./
+COPY package.json server.js assistant.js ./
 COPY public ./public
 RUN mkdir -p /app/data && chown -R node:node /app
 USER node

@@ -32,3 +32,6 @@ services:
         value: stun:stun.l.google.com:19302
       - key: MESH_VOICE_LIMIT
         value: "30"
+      # ذكاء المساعد الخارجي اختياري: اتركه فارغًا ليعمل المساعد محليًا
+      - key: AI_API_KEY
+        sync: false

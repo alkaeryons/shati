@@ -294,7 +294,7 @@ function toast(msg) {
   setTimeout(() => { t.hidden = true; }, 3200);
 }
 function inviteUrl(commId, groupId) {
-  return location.origin + '/videos.html?v=59&lang=' + lang + (commId ? '&comm=' + encodeURIComponent(commId) : '') +
+  return location.origin + '/videos.html?v=60&lang=' + lang + (commId ? '&comm=' + encodeURIComponent(commId) : '') +
     (groupId ? '&group=' + encodeURIComponent(groupId) : '');
 }
 async function shareInvite(commId, name, groupId) {
@@ -618,14 +618,18 @@ function paintNotifBadge() {
   const n = data.notifUnread || 0;
   btn.textContent = trText('ملفي') + (n ? ' 🔴' + n : '');
 }
-/* ✨ غرفة مساعد مجتمعي: تشرح للجدد عن البرنامج وتساعدهم.
- * بصراحة بالواجهة: مساعد البرنامج يرد بقواعد جاهزة، مو ربط حي مع زين. */
+/* ✨ غرفة مساعد مجتمعي: يناقش مثل شخص عن كل شي ويتابع الحوار،
+ * ويشرح البرنامج إذا احتاج الشخص. بصراحة بالواجهة: مو ربط حي مع زين. */
 let aiMsgs = [];
 try { aiMsgs = JSON.parse(localStorage.getItem('majtamaiAiMsgs') || '[]'); } catch (e) { aiMsgs = []; }
 if (!Array.isArray(aiMsgs)) aiMsgs = [];
 let aiBusy = false;
-const AI_QUICK = ['شلون أفتح مجتمع؟', 'شلون أفتح قروب؟', 'شلون أطلب مايك؟',
-  'شلون أبعت هدية؟', 'شلون أصير صديق حدا؟', 'شلون أثبّت البرنامج؟'];
+const AI_QUICK = ['سولف معي عن أي شي', 'احكيلي نكتة', 'شلون أفتح قروب؟', 'نلعب لعبة؟'];
+let aiSugg = AI_QUICK;
+try {
+  const savedSugg = JSON.parse(localStorage.getItem('majtamaiAiSugg') || 'null');
+  if (Array.isArray(savedSugg) && savedSugg.length) aiSugg = savedSugg.slice(0, 4);
+} catch (e) {}
 function aiSave() {
   aiMsgs = aiMsgs.slice(-60);
   try { localStorage.setItem('majtamaiAiMsgs', JSON.stringify(aiMsgs)); } catch (e) {}
@@ -642,8 +646,8 @@ function aiCardHtml() {
   try { visited = Boolean(localStorage.getItem('majtamaiAiVisited')); } catch (e) {}
   return '<button type="button" class="aiCard" data-act="openAi">' +
     '<span class="aiCardIcon">' + AI_ICON + '</span><span class="aiCardText"><b>غرفة مساعد مجتمعي</b>' +
-    '<span>' + (visited ? 'اسألني عن البرنامج: مجتمع، قروب، مايك، هدايا، صداقة، تثبيت'
-      : 'جديد هنا؟ تعال أشرحلك البرنامج وأساعدك خطوة خطوة 🌟') + '</span></span>' +
+    '<span>' + (visited ? 'سولف وناقشني عن كل شي، واسألني عن البرنامج كمان'
+      : 'جديد هنا؟ تعال نسولف وأشرحلك البرنامج خطوة خطوة 🌟') + '</span></span>' +
     '<span class="aiCardGo">ادخل ⬅️</span></button>';
 }
 function aiBubble(m) {
@@ -653,7 +657,8 @@ function aiBubble(m) {
   return '<div class="msgRow' + (mine ? ' mine' : '') + '">' +
     '<div class="msgAva ' + (mine ? 'ava1' : 'ava4') + '">' + (mine ? '👤' : AI_ICON) + '</div>' +
     '<div class="msgCol"><div class="msgName">' + (mine ? 'أنت' : 'مساعد مجتمعي ✨') + '</div>' +
-    '<div class="bubble ' + (mine ? 'bub1' : 'bub4') + '">' + esc(m.text) + '</div>' +
+    '<div class="bubble ' + (mine ? 'bub1' : 'bub4') + '">' +
+    esc(m.text).replace(/\n/g, '<br>') + '</div>' +
     '<div class="msgMeta"><span class="time">' + hh + '</span></div></div></div>';
 }
 function renderAiRoom() {
@@ -663,9 +668,9 @@ function renderAiRoom() {
     const nm = data.me && data.me.username && data.me.username !== 'زائر'
       ? ' ' + data.me.username : '';
     aiMsgs.push({ from: 'ai', at: Date.now(),
-      text: 'أهلًا وسهلًا بيك' + nm + ' في مجتمعي 🌟 أنا مساعد البرنامج الذكي، ' +
-        'أشرحلك كل شي وأساعدك: فتح مجتمع وقروب، طلب المايك، الهدايا، الصداقة، والتثبيت. ' +
-        'اسألني أو كبس سؤال جاهز تحت 👇' });
+      text: 'أهلًا وسهلًا بيك' + nm + ' في مجتمعي 🌟 أنا مساعدك هنا: ' +
+        'أسولف وأناقش معك عن كل شي مثل شخص — يومك، أفكارك، أحلامك — ' +
+        'وأشرحلك البرنامج إذا احتجت. احكيلي، شو ببالك اليوم؟' });
     aiSave();
   }
   app.innerHTML =
@@ -673,31 +678,38 @@ function renderAiRoom() {
     '<button class="iconBtn" data-act="backAi" title="رجوع" aria-label="رجوع">⬅️</button>' +
     '<div class="roomHeadIcon">' + AI_ICON + '</div>' +
     '<div class="roomHeadText"><h2>غرفة مساعد مجتمعي</h2>' +
-    '<p>يشرح للجدد عن البرنامج ويساعدهم 🌟</p></div></div></div>' +
-    '<p class="aiNote">✨ أنا مساعد البرنامج داخل مجتمعي، أجاوبك بقواعد جاهزة عن البرنامج — ' +
-    'مو ربط حي مع زين.</p>' +
+    '<p>يسولف ويناقش معك عن كل شي 🌟</p></div></div></div>' +
+    '<p class="aiNote">✨ أنا مساعد مجتمعي: احكيلي عن أي شي وأنا أناقشك وأتابع حوارنا، ' +
+    'وأشرح البرنامج إذا احتجت. بصراحة: مو ربط حي مع زين، وبلا أخبار أو طقس مباشر. ' +
+    '<button type="button" class="aiClear" data-act="aiClear">🗑️ محادثة جديدة</button></p>' +
     '<div class="chatBox aiBox" id="aiBox">' + aiMsgs.map(aiBubble).join('') +
     (aiBusy ? '<div class="msgRow"><div class="msgAva ava4">' + AI_ICON + '</div>' +
       '<div class="msgCol"><div class="bubble bub4">عم أكتب… ✍️</div></div></div>' : '') +
     '</div>' +
-    '<div class="aiQuick">' + AI_QUICK.map((q) =>
+    '<div class="aiQuick">' + aiSugg.map((q) =>
       '<button type="button" class="chipBtn" data-act="aiChip" data-q="' + esc(q) + '">' +
       esc(q) + '</button>').join('') + '</div>' +
     '<div class="composer aiComposer">' +
-    '<input id="aiText" placeholder="اسأل المساعد عن البرنامج…" maxlength="300" autocomplete="off">' +
+    '<input id="aiText" placeholder="اكتب أي شي وناقشني…" maxlength="500" autocomplete="off">' +
     '<button class="sendBtn" data-act="aiSend">ابعت</button></div>';
   const box = document.getElementById('aiBox');
   if (box) box.scrollTop = box.scrollHeight;
   window.scrollTo(0, 0);
 }
 async function aiAsk(text) {
-  const q = String(text || '').trim().slice(0, 300);
+  const q = String(text || '').trim().slice(0, 500);
   if (!q || aiBusy) return;
   aiMsgs.push({ from: 'me', text: q, at: Date.now() });
   aiBusy = true; aiSave(); renderAiRoom();
   try {
-    const r = await api('/api/community/ai', { text: q });
+    const history = aiMsgs.slice(0, -1).slice(-24)
+      .map((m) => ({ from: m.from, text: m.text, at: m.at }));
+    const r = await api('/api/community/ai', { text: q, history });
     aiMsgs.push({ from: 'ai', text: r.reply, at: Date.now() });
+    if (Array.isArray(r.suggestions) && r.suggestions.length) {
+      aiSugg = r.suggestions.slice(0, 4);
+      try { localStorage.setItem('majtamaiAiSugg', JSON.stringify(aiSugg)); } catch (e) {}
+    }
   } catch (err) {
     aiMsgs.push({ from: 'ai', at: Date.now(),
       text: 'صار خطأ وما وصلني سؤالك 🙏 جرّب مرة ثانية بعد شوي.' });
@@ -4413,11 +4425,18 @@ document.addEventListener('click', async (e) => {
     } else if (act === 'aiSend') {
       const input = document.getElementById('aiText');
       const text = input ? input.value.trim() : '';
-      if (!text) { toast('اكتب سؤالك للمساعد ✨'); return; }
+      if (!text) { toast('اكتب شي للمساعد ✨'); return; }
       if (input) input.value = '';
       await aiAsk(text);
     } else if (act === 'aiChip') {
       await aiAsk(t.dataset.q || '');
+    } else if (act === 'aiClear') {
+      aiMsgs = []; aiSugg = AI_QUICK;
+      try {
+        localStorage.removeItem('majtamaiAiMsgs');
+        localStorage.removeItem('majtamaiAiSugg');
+      } catch (e) {}
+      renderAiRoom();
     } else if (act === 'dmSend') {
       const input = document.getElementById('dmText');
       const text = input ? input.value.trim() : '';
