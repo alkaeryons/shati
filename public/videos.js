@@ -1175,7 +1175,8 @@ function watchControlsHtml(rid, control) {
       '<button class="iconBtn" id="watchToggleBtn" data-act="watchToggle" data-id="' + rid + '" title="تشغيل/إيقاف">' +
         (watch.playing ? '⏸️' : '▶️') + '</button>' +
       '<button class="iconBtn" data-act="watchSeek" data-id="' + rid + '" data-delta="10" title="تقديم 10 ثواني">⏩</button>' +
-      '<button class="iconBtn danger" data-act="watchStop" data-id="' + rid + '" title="إغلاق المشاهدة">✕</button></span>'
+      '<button class="watchCloseBtn" data-act="watchStop" data-id="' + rid +
+      '" title="إغلاق المشاهدة" aria-label="إغلاق المشاهدة">✕ إغلاق المشاهدة</button></span>'
     : '<span class="watchMeta">التحكم للقادة والمنسقين والمضيف 🎬</span>';
 }
 function paintWatch(c) {
@@ -1229,7 +1230,9 @@ function paintWatch(c) {
         encodeURIComponent(watch.videoId) + '">▶️ افتحه على يوتيوب</a>' +
       (control
         ? '<button class="btn small ghost" data-act="watchRetry" data-id="' + rid +
-          '">🔄 جرّب رابط ثاني</button></div>' + watchSuggestionsHtml(rid)
+          '">🔄 جرّب رابط ثاني</button>' +
+          '<button class="watchCloseBtn" data-act="watchStop" data-id="' + rid +
+          '" aria-label="إغلاق المشاهدة">✕ إغلاق المشاهدة</button></div>' + watchSuggestionsHtml(rid)
         : '</div>') + '</div>'
     : '<div class="watchFrameWrap"><iframe id="watchFrame" data-vid="' + esc(watch.videoId) + '"' +
       ' src="https://www.youtube-nocookie.com/embed/' + encodeURIComponent(watch.videoId) +
@@ -2739,8 +2742,11 @@ document.addEventListener('click', async (e) => {
       const c3 = parentCommOf(t.dataset.id); if (c3) await refreshWatch(c3);
     } else if (act === 'watchStop') {
       await api('/api/community/watch/stop', { commId: t.dataset.id });
+      watch.active = false; watch.videoId = null; watch.embedErrorFor = null;
+      watch.paintedKey = ''; watch.serverPlaying = null; watchBoxOpen = false;
       toast('انغلقت المشاهدة 🎬');
-      const c4 = parentCommOf(t.dataset.id); if (c4) await refreshWatch(c4, true);
+      const c4 = parentCommOf(t.dataset.id);
+      if (c4) { paintWatch(c4); paintComposer(c4); await refreshWatch(c4, true); }
     } else if (act === 'sendChat') {
       await sendChat(t.dataset.id);
     } else if (act === 'profile') {

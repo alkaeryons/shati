@@ -1462,10 +1462,21 @@ function commGroupBanned(group, key) {
   return Boolean(group) && key !== lower(OWNER_USERNAME) &&
     Array.isArray(group.bans) && group.bans.includes(key);
 }
-function commWatchPublic(c, meLower, roomId, group) {
+const COMM_WATCH_MAX_MS = 6 * 60 * 60 * 1000;
+function commWatchFresh(rid) {
   const comm = ensureCommunity();
-  const rid = roomId || c.id;
   const w = comm.watch[rid] || null;
+  if (w && Date.now() - (Number(w.updatedAt) || 0) > COMM_WATCH_MAX_MS) {
+    // مشاهدة عالقة من زمان (بدأها حدا وراح): تنغلق لحالها حتى ما تضل طالعة
+    delete comm.watch[rid];
+    saveState();
+    return null;
+  }
+  return w;
+}
+function commWatchPublic(c, meLower, roomId, group) {
+  const rid = roomId || c.id;
+  const w = commWatchFresh(rid);
   const canControl = commCanWatch(c, group || null, meLower);
   const viewersMap = commWatchViewers.get(rid) || new Map();
   for (const [k, t] of viewersMap) if (Date.now() - t > 12000) viewersMap.delete(k);
@@ -1839,7 +1850,7 @@ async function handleCommunityApi(req, res, url) {
     const room = resolveRoom(body.commId || body.id);
     if (!room) return sendJson(res, 404, { error: 'المجتمع غير موجود.' });
     const c = room.c;
-    const w = comm.watch[room.roomId];
+    const w = commWatchFresh(room.roomId);
     if (!w) return sendJson(res, 404, { error: 'ما في مشاهدة شغالة.' });
     if (commBanned(c, meLower) || commGroupBanned(room.group, meLower)) {
       return sendJson(res, 403, { error: 'أنت محظور من هالمجتمع/القروب 🚫' });
@@ -1865,7 +1876,7 @@ async function handleCommunityApi(req, res, url) {
     const room = resolveRoom(body.commId || body.id);
     if (!room) return sendJson(res, 404, { error: 'المجتمع غير موجود.' });
     const c = room.c;
-    const w = comm.watch[room.roomId];
+    const w = commWatchFresh(room.roomId);
     if (!w) return sendJson(res, 200, { ok: true, watch: { active: false, viewers: 0 } });
     if (commBanned(c, meLower) || commGroupBanned(room.group, meLower)) {
       return sendJson(res, 403, { error: 'أنت محظور من هالمجتمع/القروب 🚫' });
