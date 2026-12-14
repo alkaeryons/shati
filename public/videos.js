@@ -71,7 +71,7 @@ function toast(msg) {
   setTimeout(() => { t.hidden = true; }, 3200);
 }
 function inviteUrl(commId, groupId) {
-  return location.origin + '/videos.html?v=18' + (commId ? '&comm=' + encodeURIComponent(commId) : '') +
+  return location.origin + '/videos.html?v=19' + (commId ? '&comm=' + encodeURIComponent(commId) : '') +
     (groupId ? '&group=' + encodeURIComponent(groupId) : '');
 }
 async function shareInvite(commId, name, groupId) {
@@ -87,6 +87,16 @@ async function shareInvite(commId, name, groupId) {
     }
     try { localStorage.setItem('majtamaiShared', '1'); } catch (e) {}
   } catch (e) { /* المستخدم لغى المشاركة */ }
+}
+async function copyInvite(commId, groupId) {
+  const url = inviteUrl(commId, groupId);
+  try {
+    await navigator.clipboard.writeText(url);
+    toast('📋 انسخ الرابط، ابعته لأصحابك');
+  } catch (e) {
+    prompt('انسخ رابط القروب:', url);
+  }
+  try { localStorage.setItem('majtamaiShared', '1'); } catch (e) {}
 }
 function lastSeenMap() {
   try { return JSON.parse(localStorage.getItem('majtamaiSeen') || '{}'); } catch (e) { return {}; }
@@ -446,6 +456,9 @@ function paintComm(c) {
     '<button class="iconBtn" data-act="shareComm" data-id="' + c.id + '" data-name="' +
       esc(curGroup ? curGroup.name : c.name) + '" data-group="' + (curGroup ? curGroup.id : '') +
       '" title="ادعُ أصحابك" aria-label="ادعُ أصحابك">📤</button>' +
+    '<button class="iconBtn" data-act="copyLink" data-id="' + c.id +
+      '" data-group="' + (curGroup ? curGroup.id : '') +
+      '" title="انسخ رابط القروب" aria-label="انسخ رابط القروب">🔗</button>' +
     (data.me && (data.me.isOwner || c.isLeader)
       ? '<button class="iconBtn" data-act="editComm" data-id="' + c.id +
         '" title="تعديل المجتمع" aria-label="تعديل المجتمع">✏️</button>' : '') +
@@ -489,6 +502,10 @@ function renderCommGroups(c) {
       '<button type="button" class="groupMain" data-act="openGroup" data-id="' + g.id + '">' +
       '<span class="ava">' + esc(g.icon) + '</span><span class="grow"><b>' + esc(g.name) + '</b>' +
       '<div class="sub">فتحه ' + esc(g.owner) + ' · ' + sub + '</div></span><span>⬅️</span></button>' +
+      '<button class="iconBtn" data-act="shareComm" data-id="' + c.id + '" data-name="' + esc(g.name) +
+        '" data-group="' + g.id + '" title="شارك رابط القروب" aria-label="شارك رابط القروب">📤</button>' +
+      '<button class="iconBtn" data-act="copyLink" data-id="' + c.id + '" data-group="' + g.id +
+        '" title="انسخ رابط القروب" aria-label="انسخ رابط القروب">🔗</button>' +
       (g.canDelete
         ? '<button class="iconBtn dangerBtn" data-act="deleteGroup" data-id="' + g.id +
           '" data-name="' + esc(g.name) + '" title="حذف القروب" aria-label="حذف القروب">🗑️</button>'
@@ -1626,6 +1643,8 @@ document.addEventListener('click', async (e) => {
       await shareInvite('', '');
     } else if (act === 'shareComm') {
       await shareInvite(t.dataset.id, t.dataset.name || '', t.dataset.group || '');
+    } else if (act === 'copyLink') {
+      await copyInvite(t.dataset.id, t.dataset.group || '');
     } else if (act === 'guestQuick') {
       window.scrollTo(0, 0);
       const nameEl = document.getElementById('guestName');
