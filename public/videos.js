@@ -316,12 +316,14 @@ function ensureGuest(name) {
   const clean = String(name || '').trim().slice(0, 24);
   if (clean) g.name = clean;
   if (!g.name || /^زائر [A-Z0-9]{4}$/.test(g.name)) g.name = 'زائر';
+  // نفس هوية الجهاز ترجع بعد الخروج، فالمنصب والنقاط ما يروحون بتغيير الاسم.
+  g.active = true;
   try { localStorage.setItem('majtamaiGuest', JSON.stringify(g)); } catch (e) {}
   return g;
 }
 async function api(path, body) {
   const g = guestIdentity();
-  const guestHeaders = g && g.id
+  const guestHeaders = g && g.id && g.active !== false
     ? { 'X-Guest-Id': g.id, 'X-Guest-Name': encodeURIComponent(g.name || '') } : {};
   const res = await fetch(path, body === undefined
     ? { credentials: 'same-origin', headers: guestHeaders }
@@ -2404,10 +2406,17 @@ document.addEventListener('click', async (e) => {
       aiMsgs = []; aiSave();
       currentProfileUser = null;
       try {
-        localStorage.removeItem('majtamaiGuest');
+        // الخروج ما يمسح هوية الجهاز السرية؛ بس يوقفها حتى يرجع يدخل.
+        // هيك المنصب والهوية يضلون له إذا رجع بنفس الاسم أو اسم ثاني من نفس الجهاز.
+        const g = guestIdentity();
+        if (g && g.id) {
+          g.active = false;
+          localStorage.setItem('majtamaiGuest', JSON.stringify(g));
+        }
         localStorage.removeItem('majtamaiSeen');
         localStorage.removeItem('majtamaiAiMsgs');
       } catch (e) {}
+      toast('خرجت، ومنصبك وهويتك محفوظين على هالجهاز 🌟');
       await load(); renderDiscover();
     } else if (act === 'login' || act === 'register') {
       const username = document.getElementById('authUser').value.trim();

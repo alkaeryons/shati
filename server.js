@@ -1663,6 +1663,7 @@ async function handleCommunityApi(req, res, url) {
         }
         for (const poll of comm.polls || []) if (poll.authorKey === key) poll.author = gname;
         for (const st of comm.stories || []) if (st.authorKey === key) st.author = gname;
+        for (const c of comm.communities || []) if (c.ownerKey === key) c.owner = gname;
         for (const g of comm.groups || []) if (g.ownerKey === key) g.owner = gname;
         for (const t of Object.values(comm.dms || {})) {
           for (const m of t.messages || []) if (m.fromKey === key) m.author = gname;
