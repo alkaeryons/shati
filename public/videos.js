@@ -301,25 +301,62 @@ function paintChatBadge() {
   const n = unreadCount();
   btn.textContent = trText('دردشات') + (n ? ' 🔴' + n : '');
 }
+// هوية زائر محفوظة لكل اسم على هالجهاز: تغيير الاسم = هوية جديدة بلا مناصب قديمة،
+// والرجوع للاسم القديم من نفس الجهاز يرجّع هوية صاحبه ومنصبه. الاسم لحاله ما يعطي منصب.
+function guestNameKey(name) {
+  return String(name || '').trim().replace(/\s+/g, ' ').toLowerCase();
+}
+function guestStore() {
+  let raw = null;
+  try { raw = JSON.parse(localStorage.getItem('majtamaiGuest') || 'null'); } catch (e) {}
+  if (!raw || typeof raw !== 'object') return { active: false, current: '', identities: {} };
+  if (raw.identities && typeof raw.identities === 'object') {
+    return { active: raw.active !== false, current: String(raw.current || ''), identities: raw.identities };
+  }
+  // ترحيل الشكل القديم: هوية وحدة {id, name}
+  if (raw.id) {
+    const name = String(raw.name || 'زائر').trim().slice(0, 24) || 'زائر';
+    const key = guestNameKey(name);
+    return { active: raw.active !== false, current: key,
+      identities: { [key]: { id: String(raw.id), name, lastUsed: Date.now() } } };
+  }
+  return { active: false, current: '', identities: {} };
+}
+function saveGuestStore(store) {
+  try { localStorage.setItem('majtamaiGuest', JSON.stringify(store)); } catch (e) {}
+}
 function guestIdentity() {
-  try { return JSON.parse(localStorage.getItem('majtamaiGuest') || 'null'); }
-  catch (e) { return null; }
+  const store = guestStore();
+  if (!store.active) return null;
+  const g = store.identities[store.current];
+  return g && g.id ? { id: g.id, name: g.name, active: true } : null;
 }
 function ensureGuest(name) {
-  let g = guestIdentity();
+  const store = guestStore();
+  let clean = String(name || '').trim().replace(/\s+/g, ' ').slice(0, 24);
+  if (!clean || /^زائر [A-Z0-9]{4}$/.test(clean)) clean = 'زائر';
+  const key = guestNameKey(clean);
+  let g = store.identities[key];
   if (!g || !g.id) {
     const rand = (window.crypto && crypto.randomUUID)
       ? crypto.randomUUID().replace(/-/g, '')
       : Math.random().toString(36).slice(2) + Date.now().toString(36);
-    g = { id: rand.slice(0, 32), name: '' };
+    g = { id: rand.slice(0, 32), name: clean, lastUsed: Date.now() };
+    store.identities[key] = g;
   }
-  const clean = String(name || '').trim().slice(0, 24);
-  if (clean) g.name = clean;
-  if (!g.name || /^زائر [A-Z0-9]{4}$/.test(g.name)) g.name = 'زائر';
-  // نفس هوية الجهاز ترجع بعد الخروج، فالمنصب والنقاط ما يروحون بتغيير الاسم.
-  g.active = true;
-  try { localStorage.setItem('majtamaiGuest', JSON.stringify(g)); } catch (e) {}
-  return g;
+  g.name = clean;
+  g.lastUsed = Date.now();
+  store.current = key;
+  store.active = true;
+  const keys = Object.keys(store.identities);
+  if (keys.length > 50) {
+    keys.filter((k) => k !== key)
+      .sort((a, b) => (store.identities[a].lastUsed || 0) - (store.identities[b].lastUsed || 0))
+      .slice(0, keys.length - 50)
+      .forEach((k) => { delete store.identities[k]; });
+  }
+  saveGuestStore(store);
+  return { id: g.id, name: g.name, active: true };
 }
 async function api(path, body) {
   const g = guestIdentity();
@@ -2398,7 +2435,7 @@ document.addEventListener('click', async (e) => {
       const name = nameEl ? nameEl.value.trim() : '';
       if (!name) { toast('حط اسمك الجديد 🌟'); if (nameEl) nameEl.focus(); return; }
       ensureGuest(name);
-      toast('✅ صار اسمك ' + name);
+      toast('✅ صار اسمك ' + name + ' — مناصب اسمك القديم محفوظة وترجع بس ترجع له');
       await refreshAndRender();
     } else if (act === 'toggleRename') {
       const box = document.getElementById('renameBox');
@@ -2411,17 +2448,15 @@ document.addEventListener('click', async (e) => {
       aiMsgs = []; aiSave();
       currentProfileUser = null;
       try {
-        // الخروج ما يمسح هوية الجهاز السرية؛ بس يوقفها حتى يرجع يدخل.
-        // هيك المنصب والهوية يضلون له إذا رجع بنفس الاسم أو اسم ثاني من نفس الجهاز.
-        const g = guestIdentity();
-        if (g && g.id) {
-          g.active = false;
-          localStorage.setItem('majtamaiGuest', JSON.stringify(g));
-        }
+        // الخروج ما يمسح هويات الأسماء المحفوظة على الجهاز؛ بس يوقف الدخول الحالي.
+        // بس يرجع يدخل بنفس اسمه من نفس الجهاز، ترجع هويته ومنصبه.
+        const store = guestStore();
+        store.active = false;
+        saveGuestStore(store);
         localStorage.removeItem('majtamaiSeen');
         localStorage.removeItem('majtamaiAiMsgs');
       } catch (e) {}
-      toast('خرجت، ومنصبك وهويتك محفوظين على هالجهاز 🌟');
+      toast('خرجت، ومنصبك محفوظ ويرجع بس تدخل بنفس اسمك من هالجهاز 🌟');
       await load(); renderDiscover();
     } else if (act === 'login' || act === 'register') {
       const username = document.getElementById('authUser').value.trim();
