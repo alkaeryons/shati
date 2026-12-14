@@ -113,6 +113,18 @@ const FRAME_CATALOG = [
   { id: 'diamond', name: 'ماسي', icon: '💎', cost: 500 },
 ];
 const FRAME_IDS = new Set(FRAME_CATALOG.map((f) => f.id));
+/* 💬 فقاعات دردشة مميزة للشراء بالعملات مثل الهدايا والإطارات:
+ * شراء مرة وحدة ولبس دائم، وتبين بالدردشة العامة والخاصة.
+ * المالك يجرّبها كلها مجانًا ويلبس أي وحدة فورًا (اختياره ينحفظ). */
+const BUBBLE_CATALOG = [
+  { id: 'sunset', name: 'غروب', icon: '🌅', cost: 50 },
+  { id: 'ocean', name: 'محيط', icon: '🌊', cost: 50 },
+  { id: 'neon', name: 'نيون', icon: '⚡', cost: 100 },
+  { id: 'gold', name: 'ذهبي', icon: '👑', cost: 200 },
+  { id: 'royal', name: 'ملكي', icon: '💜', cost: 300 },
+  { id: 'diamond', name: 'ماسي', icon: '💎', cost: 500 },
+];
+const BUBBLE_IDS = new Set(BUBBLE_CATALOG.map((b) => b.id));
 function defaultCommerce() {
   return {
     settings: {
@@ -127,6 +139,7 @@ function defaultCommerce() {
         coins1200: { id: 'coins1200', type: 'coins', label: '١٢٠٠ عملة', priceCents: 1499, coins: 1200 },
       },
       frames: FRAME_CATALOG.map((f) => ({ ...f })),
+      bubbles: BUBBLE_CATALOG.map((b) => ({ ...b })),
       gifts: [
         { id: 'rose', name: 'وردة', icon: '🌹', cost: 10 },
         { id: 'coffee', name: 'قهوة', icon: '☕', cost: 20 },
@@ -136,8 +149,8 @@ function defaultCommerce() {
       ],
       ads: [], creatorSharePercent: 70,
       paypalEmail: 'alkaeryons@gmail.com',
-      terms: 'كل شيء مجاني: الغرف والمجتمعات والقروبات. الهدايا وإطارات البروفايل بس بعملات مدفوعة: اشتري باقة عملات، ادفع عبر PayPal للمالك، وهو يفعّل طلبك يدويًا بعد وصول الدفع.',
-      refund: 'العملات والهدايا والإطارات المستعملة لا تُسترد. أي مشكلة بالدفع راجع المالك.',
+      terms: 'كل شيء مجاني: الغرف والمجتمعات والقروبات. الهدايا وإطارات البروفايل وفقاعات الدردشة بس بعملات مدفوعة: اشتري باقة عملات، ادفع عبر PayPal للمالك، وهو يفعّل طلبك يدويًا بعد وصول الدفع.',
+      refund: 'العملات والهدايا والإطارات وفقاعات الدردشة المستعملة لا تُسترد. أي مشكلة بالدفع راجع المالك.',
     },
     orders: {}, transactions: [], audit: [], payoutRequests: {},
   };
@@ -156,6 +169,13 @@ function normalizeCommerce(input) {
   }
   for (const g of settings.gifts) { if (!(g.cost > 0)) g.cost = (base.settings.gifts.find((x) => x.id === g.id) || {}).cost || 10; }
   settings.frames = FRAME_CATALOG.map((f) => ({ ...f })); // أسعار الإطارات ثابتة بالعملات
+  settings.bubbles = BUBBLE_CATALOG.map((b) => ({ ...b })); // أسعار الفقاعات ثابتة بالعملات
+  if (typeof settings.terms === 'string' && settings.terms.includes('الهدايا وإطارات البروفايل بس')) {
+    settings.terms = settings.terms.replace('الهدايا وإطارات البروفايل بس', 'الهدايا وإطارات البروفايل وفقاعات الدردشة بس');
+  }
+  if (typeof settings.refund === 'string' && settings.refund.includes('الهدايا والإطارات المستعملة')) {
+    settings.refund = settings.refund.replace('الهدايا والإطارات المستعملة', 'الهدايا والإطارات وفقاعات الدردشة المستعملة');
+  }
   if (!settings.paypalEmail) settings.paypalEmail = base.settings.paypalEmail;
   // شروط/استرداد/نسبة المبدع المضبوطة من المالك تبقى كما هي، لا تُصفَّر عند التحميل
   if (typeof settings.terms !== 'string' || !settings.terms) settings.terms = base.settings.terms;
@@ -214,6 +234,26 @@ function frameOf(key) {
   ensureUserFields(user);
   return FRAME_IDS.has(user.frame) && user.ownedFrames.includes(user.frame) ? user.frame : 'none';
 }
+function ownedBubblesOf(key) {
+  const k = String(key || '').trim().toLowerCase();
+  if (k === String(OWNER_USERNAME).toLowerCase()) return BUBBLE_CATALOG.map((b) => b.id);
+  const user = userRecord(k);
+  if (!user) return [];
+  ensureUserFields(user);
+  return [...user.ownedBubbles];
+}
+function bubbleOf(key) {
+  const k = String(key || '').trim().toLowerCase();
+  if (!k) return 'none';
+  if (k === String(OWNER_USERNAME).toLowerCase()) {
+    // اختيار المالك ينحفظ حتى يجرّب كل الفقاعات ويلبس أي وحدة فورًا
+    return BUBBLE_IDS.has(state.ownerBubble) ? state.ownerBubble : 'none';
+  }
+  const user = userRecord(k);
+  if (!user) return 'none';
+  ensureUserFields(user);
+  return BUBBLE_IDS.has(user.bubble) && user.ownedBubbles.includes(user.bubble) ? user.bubble : 'none';
+}
 function defaultState() {
   const rooms = {};
   for (const seed of SEED_ROOMS) {
@@ -230,6 +270,7 @@ function defaultState() {
     reports: [], moderationLog: [],
     analytics: { joins: 0, messages: 0, peakOnline: 0, days: {} },
     posts: [], stories: [], videos: {}, pendingRooms: [], market: [],
+    ownerBubble: 'diamond', // فقاعة المالك الملبوسة (يجرّب الكل مجانًا)
     avatars: {}, // key (usernameLower | guest:<id> | guest-xxxx) -> data URL صورة بروفايل مضغوطة
     community: defaultCommunity(),
     rooms,
@@ -293,6 +334,7 @@ try {
         market: Array.isArray(parsed.market) ? parsed.market.slice(0, 100) : [],
         community: normalizeCommunity(parsed.community),
         avatars: normalizeAvatars(parsed.avatars),
+        ownerBubble: BUBBLE_IDS.has(parsed.ownerBubble) || parsed.ownerBubble === 'none' ? parsed.ownerBubble : 'diamond',
       };
       if (!state.categories.length) state.categories = DEFAULT_CATEGORIES;
       for (const room of Object.values(state.rooms)) normalizeRoom(room);
@@ -360,6 +402,7 @@ async function loadRemoteState() {
   state.market = Array.isArray(parsed.market) ? parsed.market.slice(0, 100) : [];
   state.community = normalizeCommunity(parsed.community);
   state.avatars = normalizeAvatars(parsed.avatars);
+  state.ownerBubble = BUBBLE_IDS.has(parsed.ownerBubble) || parsed.ownerBubble === 'none' ? parsed.ownerBubble : 'diamond';
   state.reports = Array.isArray(parsed.reports) ? parsed.reports : [];
   state.moderationLog = Array.isArray(parsed.moderationLog) ? parsed.moderationLog : [];
   state.analytics = parsed.analytics || state.analytics;
@@ -586,6 +629,10 @@ function ensureUserFields(user) {
   user.ownedFrames = [...new Set(user.ownedFrames.filter((f) => FRAME_IDS.has(f)))];
   // اللي كان لابس إطار من قبل (مجاني قديمًا) يضل عنده، ما ينخصم منه شي
   if (user.frame !== 'none' && !user.ownedFrames.includes(user.frame)) user.ownedFrames.push(user.frame);
+  user.bubble = BUBBLE_IDS.has(user.bubble) ? user.bubble : 'none';
+  if (!Array.isArray(user.ownedBubbles)) user.ownedBubbles = [];
+  user.ownedBubbles = [...new Set(user.ownedBubbles.filter((b) => BUBBLE_IDS.has(b)))];
+  if (user.bubble !== 'none' && !user.ownedBubbles.includes(user.bubble)) user.ownedBubbles.push(user.bubble);
   user.points = Math.max(0, Math.floor(user.points || 0));
   user.earningsCoins = Math.max(0, Math.floor(user.earningsCoins || 0));
   for (const key of ['followers', 'following', 'friends', 'friendRequests', 'notifications']) {
@@ -625,14 +672,16 @@ function publicProfile(username) {
   if (!user) {
     if (lower(username) === lower(OWNER_USERNAME)) {
       return { username: OWNER_USERNAME, avatar: avatarOf(lower(OWNER_USERNAME)),
-        bio: '👑 مالك المنصة', frame: 'diamond', ownedFrames: FRAME_CATALOG.map((f) => f.id), vip: true, vipUntil: 0, level: 50, points: 9999,
+        bio: '👑 مالك المنصة', frame: 'diamond', ownedFrames: FRAME_CATALOG.map((f) => f.id),
+        bubble: bubbleOf(lower(OWNER_USERNAME)), ownedBubbles: BUBBLE_CATALOG.map((b) => b.id), vip: true, vipUntil: 0, level: 50, points: 9999,
         followers: 0, following: 0, friends: 0, followerNames: [], followingNames: [],
         achievements: ['👑 مالك المنصة'], stats: { messages: 0, giftsSent: 0, giftsReceived: 0, quizCorrect: 0, tipsReceived: 0 } };
     }
     return null;
   }
   return {
-    username: user.username, avatar: avatarOf(lower(user.username)), bio: user.bio, frame: frameOf(lower(user.username)), ownedFrames: ownedFramesOf(lower(user.username)), vip: user.vipUntil > Date.now(),
+    username: user.username, avatar: avatarOf(lower(user.username)), bio: user.bio, frame: frameOf(lower(user.username)), ownedFrames: ownedFramesOf(lower(user.username)),
+    bubble: bubbleOf(lower(user.username)), ownedBubbles: ownedBubblesOf(lower(user.username)), vip: user.vipUntil > Date.now(),
     vipUntil: user.vipUntil, level: levelOf(user), points: user.points,
     followers: user.followers.length, following: user.following.length, friends: user.friends.length, followerNames: user.followers.slice(-30), followingNames: user.following.slice(-30),
     achievements: achievementsOf(user), stats: user.stats,
@@ -730,6 +779,9 @@ function commercePublic(username) {
     frames: FRAME_CATALOG,
     myFrame: username ? frameOf(lower(username)) : 'none',
     myFrames: username ? ownedFramesOf(lower(username)) : [],
+    bubbles: BUBBLE_CATALOG,
+    myBubble: username ? bubbleOf(lower(username)) : 'none',
+    myBubbles: username ? ownedBubblesOf(lower(username)) : [],
     vipUntil: user ? user.vipUntil || 0 : 0,
     vip: username ? isVip(username) : false,
     earningsCoins: user ? ensureUserFields(user).earningsCoins : 0,
@@ -790,6 +842,58 @@ function equipFrameFor(username, frameId, isOwnerFlag) {
   return { ok: true, charged: 0, balance: user.coins, frame: id,
     ownedFrames: [...user.ownedFrames],
     message: id === 'none' ? '🖼️ شلت الإطار.' : '🖼️ انلبس الإطار.' };
+}
+function buyBubbleFor(username, bubbleId, isOwnerFlag) {
+  const bubble = BUBBLE_CATALOG.find((b) => b.id === String(bubbleId || ''));
+  if (!bubble) return { status: 400, error: 'الفقاعة غير موجودة.' };
+  if (isOwnerFlag || lower(username) === lower(OWNER_USERNAME)) {
+    state.ownerBubble = bubble.id; saveState();
+    return { ok: true, charged: 0, balance: 0, bubble: bubble.id,
+      ownedBubbles: BUBBLE_CATALOG.map((b) => b.id),
+      message: `💬 لبست فقاعة ${bubble.icon} ${bubble.name} — للمالك كل الفقاعات مجانية، جرّبهن كلهن 👑` };
+  }
+  const user = ensureUserFields(userRecord(username));
+  if (!user) return { status: 401, error: 'فقاعات الدردشة تحتاج حسابًا مسجلًا وعملات 💬 سجّل مجانًا أولًا.' };
+  if (user.ownedBubbles.includes(bubble.id)) {
+    user.bubble = bubble.id; saveState();
+    return { ok: true, charged: 0, balance: user.coins, bubble: bubble.id,
+      ownedBubbles: [...user.ownedBubbles],
+      message: `💬 فقاعة ${bubble.icon} ${bubble.name} عندك أصلًا، لبستها هسه.` };
+  }
+  const cost = Math.max(0, Math.floor(bubble.cost || 0));
+  if (Math.floor(user.coins || 0) < cost) {
+    return { status: 402, error: `رصيدك غير كافٍ: فقاعة ${bubble.icon} ${bubble.name} ${cost} عملة ورصيدك ${Math.floor(user.coins || 0)}. اشتري عملات من ملفك 🎁` };
+  }
+  user.coins = Math.floor(user.coins) - cost;
+  user.ownedBubbles.push(bubble.id);
+  user.bubble = bubble.id;
+  addTransaction({ type: 'bubble_purchase', username: user.username, bubbleId: bubble.id,
+    coins: -cost, balance: user.coins });
+  audit(user.username, 'bubble.purchased', { bubbleId: bubble.id, cost });
+  saveState();
+  return { ok: true, charged: cost, balance: user.coins, bubble: bubble.id,
+    ownedBubbles: [...user.ownedBubbles],
+    message: `💬 مبروك! اشتريت ولبست فقاعة ${bubble.icon} ${bubble.name} بـ${cost} عملة. رصيدك ${user.coins}.` };
+}
+function equipBubbleFor(username, bubbleId, isOwnerFlag) {
+  const id = String(bubbleId || 'none');
+  if (id !== 'none' && !BUBBLE_IDS.has(id)) return { status: 400, error: 'فقاعة غير معروفة.' };
+  if (isOwnerFlag || lower(username) === lower(OWNER_USERNAME)) {
+    state.ownerBubble = id; saveState();
+    return { ok: true, charged: 0, balance: 0, bubble: id,
+      ownedBubbles: BUBBLE_CATALOG.map((b) => b.id),
+      message: id === 'none' ? '💬 شلت الفقاعة.' : '💬 انلبست الفقاعة، جرّب غيرها متى ما بدك 👑' };
+  }
+  const user = ensureUserFields(userRecord(username));
+  if (!user) return { status: 401, error: 'فقاعات الدردشة تحتاج حسابًا مسجلًا 💬' };
+  if (id !== 'none' && !user.ownedBubbles.includes(id)) {
+    const bubble = BUBBLE_CATALOG.find((b) => b.id === id);
+    return { status: 403, error: `فقاعة ${bubble.icon} ${bubble.name} مو عندك بعد، اشتريها بـ${bubble.cost} عملة 💬` };
+  }
+  user.bubble = id; saveState();
+  return { ok: true, charged: 0, balance: user.coins, bubble: id,
+    ownedBubbles: [...user.ownedBubbles],
+    message: id === 'none' ? '💬 شلت الفقاعة.' : '💬 انلبست الفقاعة.' };
 }
 function activateOrder(order, actor, provider) {
   if (!order || order.status === 'activated') return order;
@@ -1214,11 +1318,14 @@ function commAiReply(rawText, me) {
   if (has('مايك', 'ميكروفون', 'صوت', 'كاميرا', 'كامره', 'مكالمه', 'مكالمة', 'اتكلم', 'احكي', 'اسولف')) {
     return R('mic', 'المايك بإذن صاحب القروب 🎙️: ادخل القروب وكبس زر 🎙️ جنب خانة الكتابة، بتدخل طالب مايك ✋ ومكتوم، وبس يقبلك المضيف أو المشرف بيطلع صوتك. زر 📷 يدخّلك صوت وكاميرا مع بعض بإذن واحد من تلفونك. المضيف والقادة والمنسقون مايكهم مباشر، وهم يقدرون يعطون مايك ويكتمون ويطردون. إذا ما اشتغل الصوت: تأكد إنك عطيت إذن المايك للمتصفح، وجرّب تطلع وترجع تدخل.');
   }
+  if (has('فقاعه', 'فقاعة', 'فقاعات', 'فقاعتي')) {
+    return R('bubbles', 'فقاعات الدردشة 💬 شكل مميز لرسائلك بالدردشة العامة والخاصة: غروب 🌅 ومحيط 🌊 ٥٠ عملة، نيون ⚡ ١٠٠، ذهبي 👑 ٢٠٠، ملكي 💜 ٣٠٠، ماسي 💎 ٥٠٠. تلاقيها بـ«👤 ملفي» تحت «فقاعات الدردشة»: تشتري الفقاعة مرة وحدة بالعملات وتضل إلك على طول، وتبديلها أو شيلها مجاني. العملات تنشرى من ملفك عبر PayPal والمالك يفعّل الطلب، وتحتاج حساب مسجل مو زائر.');
+  }
   if (has('اطار', 'إطار', 'اطارات', 'إطارات')) {
     return R('frames', 'إطارات البروفايل 🖼️ حلقة ملونة حول صورتك تبين بكل مكان. تلاقيها بـ«👤 ملفي» تحت «إطارات البروفايل»: تشتري الإطار مرة وحدة بالعملات ويضل إلك على طول، وتبديله أو شيله مجاني. العملات تنشرى من ملفك عبر PayPal والمالك يفعّل الطلب، وتحتاج حساب مسجل مو زائر.');
   }
   if (has('هديه', 'هدية', 'هدايا', 'عملات', 'عمله', 'عملة', 'اشتري', 'شراء', 'ادفع', 'باي بال', 'paypal', 'فلوس', 'سعر', 'مجاني')) {
-    return R('gifts', 'كل شي بمجتمعي مجاني إلا الهدايا والإطارات 🎁: الهدايا تنشرى بعملات (وردة 🌹 ١٠، قهوة ☕ ٢٠، نجمة ⭐ ٥٠، تاج 👑 ١٠٠، صاروخ 🚀 ٢٠٠). لتشتري عملات: روح «👤 ملفي» واختار باقة عملات، ادفع PayPal وحط رقم الطلب بملاحظة الدفع، والمالك يفعّل طلبك فتوصل عملاتك. بعدين بالقروب كبس 🎁 جنب الكتابة، اختر الشخص والهدية وابعتها. ملاحظة: شراء العملات يحتاج حساب مسجل، مو زائر.');
+    return R('gifts', 'كل شي بمجتمعي مجاني إلا الهدايا والإطارات والفقاعات 🎁: الهدايا تنشرى بعملات (وردة 🌹 ١٠، قهوة ☕ ٢٠، نجمة ⭐ ٥٠، تاج 👑 ١٠٠، صاروخ 🚀 ٢٠٠). لتشتري عملات: روح «👤 ملفي» واختار باقة عملات، ادفع PayPal وحط رقم الطلب بملاحظة الدفع، والمالك يفعّل طلبك فتوصل عملاتك. بعدين بالقروب كبس 🎁 جنب الكتابة، اختر الشخص والهدية وابعتها. ملاحظة: شراء العملات يحتاج حساب مسجل، مو زائر.');
   }
   if (has('صديق', 'صداقه', 'صداقة', 'اصدقاء', 'أصدقاء', 'خاص', 'مراسله', 'مراسلة', 'راسل')) {
     return R('friends', 'الصداقة والمراسلة الخاصة 🤝: ادخل ملف الشخص (كبس اسمه أو دوّر عليه ببحث الأشخاص باكتشف) وكبس «🤝 اطلب صداقة». بس يقبل طلبك وتصيرون أصدقاء، بيطلع زر «💬 راسله خاص» وتقدرون تتراسلون خاص، والمحادثة تبين بقسم «💬 دردشات». المراسلة الخاصة بس بين الأصدقاء، حتى ما حدا يزعجك. وتقدر تحظر أي شخص من داخل المحادثة 🚫');
@@ -1227,7 +1334,7 @@ function commAiReply(rawText, me) {
     return R('install', 'تثبيت مجتمعي مع تطبيقاتك 📲: كبس زر «📲 تثبيت البرنامج مع التطبيقات» فوق الصفحة. آيفون: افتح الرابط بـSafari، كبس زر المشاركة ⬆️ تحت، اختار «إضافة إلى الشاشة الرئيسية»، بعدين «إضافة» — بيصير أيقونة مع تطبيقاتك. أندرويد: زر التثبيت بيشتغل بكبسة وحدة، وإذا ما طلع: قائمة ⋮ ← «تثبيت التطبيق».');
   }
   if (has('زائر', 'دخول', 'ادخل', 'حساب', 'تسجيل', 'كلمه سر', 'كلمة سر', 'باسورد', 'اسم')) {
-    return R('guest', 'الدخول سهل ومجاني 🚪: حط اسمك فوق وكبس «🚪 ادخل»، بلا كلمة سر وبلا حساب، وتقدر تفتح مجتمعات وقروبات وتنشر وتسولف. إذا بدك تشتري عملات وهدايا وإطارات أو تحفظ حسابك على طول، سوّي حساب مجاني من «عندي حساب» ← «حساب جديد مجانًا» باسم وكلمة سر من عندك.');
+    return R('guest', 'الدخول سهل ومجاني 🚪: حط اسمك فوق وكبس «🚪 ادخل»، بلا كلمة سر وبلا حساب، وتقدر تفتح مجتمعات وقروبات وتنشر وتسولف. إذا بدك تشتري عملات وهدايا وإطارات وفقاعات أو تحفظ حسابك على طول، سوّي حساب مجاني من «عندي حساب» ← «حساب جديد مجانًا» باسم وكلمة سر من عندك.');
   }
   if (has('منشور', 'انشر', 'نشر', 'قصه', 'قصة', 'قصص', 'ستوري', 'صوره', 'صورة')) {
     return R('post', 'النشر 📝: كبس تبويب «➕ انشر» تحت، اختر المجتمع، اكتب منشورك وحط صورة إذا بدك، وانشره — بيبين لأعضاء المجتمع وباكتشف. والقصص ⏳ من شريط «قصص اليوم» باكتشف: حط قصة نص أو صورة بتضل ٢٤ ساعة وبتروح لحالها، وتاخذ نقاط عليها. وصورة بروفايلك من «👤 ملفي» 📷');
@@ -1254,7 +1361,7 @@ function commAiReply(rawText, me) {
     return R('thanks', 'العفو' + name + ' 🌟 أنا موجود هنا أي وقت تحتاج شرح. جرّب تفتح مجتمعك أو ادخل قروب وسولف مع العالم، وإذا وقفت عند شي اسألني.');
   }
   if (has('شو هاذا', 'شو هذا', 'شنو', 'ايش', 'شو البرنامج', 'عن البرنامج', 'اشرح', 'علمني', 'جديد')) {
-    return R('intro', 'مجتمعي 🌟 برنامج مجتمعات عربية: كل مجتمع بقلبه قروبات، وكل قروب فيه دردشة كتابية وصوت وكاميرا ومشاهدة يوتيوب مع بعض. فيه منشورات وقصص اليوم وتحدي يومي ونقاط ومستويات وصداقة ومراسلة خاصة بين الأصدقاء وأصدقاء بالقرب. كل شي مجاني إلا الهدايا والإطارات، وتدخل باسمك بس بلا حساب. ابدأ من «🧭 اكتشف»: ادخل مجتمع يعجبك أو افتح مجتمعك بنفسك.');
+    return R('intro', 'مجتمعي 🌟 برنامج مجتمعات عربية: كل مجتمع بقلبه قروبات، وكل قروب فيه دردشة كتابية وصوت وكاميرا ومشاهدة يوتيوب مع بعض. فيه منشورات وقصص اليوم وتحدي يومي ونقاط ومستويات وصداقة ومراسلة خاصة بين الأصدقاء وأصدقاء بالقرب. كل شي مجاني إلا الهدايا والإطارات والفقاعات، وتدخل باسمك بس بلا حساب. ابدأ من «🧭 اكتشف»: ادخل مجتمع يعجبك أو افتح مجتمعك بنفسك.');
   }
   return R('fallback', 'أنا مساعد مجتمعي 🤖 أقدر أشرحلك عن البرنامج: فتح مجتمع أو قروب، طلب المايك، الهدايا والعملات، الصداقة والمراسلة الخاصة، التثبيت مع التطبيقات، الرتب والصلاحيات، النقاط والتحدي. جرّب تسألني مثل: «شلون أفتح قروب؟» أو كبس سؤال جاهز تحت 👇');
 }
@@ -1681,7 +1788,8 @@ function commProfile(username, meLower) {
   const name = isOwner ? OWNER_USERNAME : account.username;
   const chatProfile = isOwner ? null : publicProfile(name);
   return {
-    username: name, avatar: avatarOf(key), frame: frameOf(key), ownedFrames: ownedFramesOf(key), isOwner,
+    username: name, avatar: avatarOf(key), frame: frameOf(key), ownedFrames: ownedFramesOf(key),
+    bubble: bubbleOf(key), ownedBubbles: ownedBubblesOf(key), isOwner,
     bio: chatProfile ? chatProfile.bio : '👑 مالك مجتمعي وشاتي',
     level: chatProfile ? chatProfile.level : 50,
     joined: comm.communities.filter((c) => c.members.includes(key)).map((c) => c.id),
@@ -1759,7 +1867,7 @@ async function handleCommunityApi(req, res, url) {
     return sendJson(res, 200, {
       ok: true, owner: OWNER_USERNAME, free: true,
       me: me ? { username: me.username, avatar: avatarOf(meLower), frame: frameOf(meLower),
-        myFrames: ownedFramesOf(meLower), role: me.role, isOwner, isGuest: Boolean(me.isGuest),
+        myFrames: ownedFramesOf(meLower), bubble: bubbleOf(meLower), myBubbles: ownedBubblesOf(meLower), role: me.role, isOwner, isGuest: Boolean(me.isGuest),
         xp: commXpPublic(meLower, me.username),
         followers: (comm.follows[meLower] || []).length,
         following: Object.entries(comm.follows).filter(([, v]) => v.includes(meLower)).length,
@@ -1769,7 +1877,7 @@ async function handleCommunityApi(req, res, url) {
           level: commLevel(v.points), streak: v.streak || 0, isGuest: k.startsWith('guest:') }))
         .sort((a, b) => b.points - a.points).slice(0, 10),
       reports: isOwner ? comm.reports.slice(-50).reverse() : [],
-      gifts: state.commerce.settings.gifts, frames: FRAME_CATALOG,
+      gifts: state.commerce.settings.gifts, frames: FRAME_CATALOG, bubbles: BUBBLE_CATALOG,
       coinPlans: Object.values(state.commerce.settings.plans).filter((pl) => pl.type === 'coins'),
       currency: state.commerce.settings.currency || 'EUR',
       paypalEmail: state.commerce.settings.paypalEmail,
@@ -1796,7 +1904,7 @@ async function handleCommunityApi(req, res, url) {
     const room = resolveRoom(url.searchParams.get('comm'));
     if (!room) return sendJson(res, 404, { error: 'المجتمع غير موجود.' });
     return sendJson(res, 200, { ok: true, messages: (comm.chats[room.roomId] || []).slice(-100)
-      .map((m) => ({ id: m.id, author: m.author, authorAvatar: avatarOf(m.authorKey || lower(m.author)), authorFrame: frameOf(m.authorKey || lower(m.author)), text: m.text, at: m.at,
+      .map((m) => ({ id: m.id, author: m.author, authorAvatar: avatarOf(m.authorKey || lower(m.author)), authorFrame: frameOf(m.authorKey || lower(m.author)), authorBubble: bubbleOf(m.authorKey || lower(m.author)), text: m.text, at: m.at,
         authorRef: commMemberRef(m.authorKey || lower(m.author)),
         authorRankLabel: commRankInfo(room.c, room.group, m.authorKey || lower(m.author)).label,
         isFriend: commAreFriends(meLower, m.authorKey || lower(m.author)),
@@ -1885,7 +1993,7 @@ async function handleCommunityApi(req, res, url) {
     saveState();
     return sendJson(res, 200, { ok: true, thread: commDmPublic(thread, meLower),
       messages: thread.messages.slice(-100).map((m) => ({ id: m.id, author: m.author,
-        authorAvatar: avatarOf(m.fromKey), authorFrame: frameOf(m.fromKey),
+        authorAvatar: avatarOf(m.fromKey), authorFrame: frameOf(m.fromKey), authorBubble: bubbleOf(m.fromKey),
         text: m.text, at: m.at, mine: m.fromKey === meLower })),
       dmUnread: commDmUnreadFor(meLower) });
   }
@@ -2535,6 +2643,14 @@ async function handleCommunityApi(req, res, url) {
     const result = body.action === 'equip'
       ? equipFrameFor(me.username, body.frameId, isOwner)
       : buyFrameFor(me.username, body.frameId, isOwner);
+    if (!result.ok) return sendJson(res, result.status || 400, { error: result.error });
+    return sendJson(res, 200, result);
+  }
+  if (url.pathname === '/api/community/bubble') {
+    if (me.isGuest) return sendJson(res, 401, { error: 'فقاعات الدردشة تحتاج حسابًا مسجلًا وعملات 💬 سجّل مجانًا من فوق.' });
+    const result = body.action === 'equip'
+      ? equipBubbleFor(me.username, body.bubbleId, isOwner)
+      : buyBubbleFor(me.username, body.bubbleId, isOwner);
     if (!result.ok) return sendJson(res, result.status || 400, { error: result.error });
     return sendJson(res, 200, result);
   }
