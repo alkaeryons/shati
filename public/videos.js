@@ -273,7 +273,7 @@ function toast(msg) {
   setTimeout(() => { t.hidden = true; }, 3200);
 }
 function inviteUrl(commId, groupId) {
-  return location.origin + '/videos.html?v=37&lang=' + lang + (commId ? '&comm=' + encodeURIComponent(commId) : '') +
+  return location.origin + '/videos.html?v=38&lang=' + lang + (commId ? '&comm=' + encodeURIComponent(commId) : '') +
     (groupId ? '&group=' + encodeURIComponent(groupId) : '');
 }
 async function shareInvite(commId, name, groupId) {
@@ -1051,13 +1051,13 @@ function renderCommGroups(c) {
   };
   body.innerHTML =
     '<div class="groupCreate">' +
-    '<input id="groupName" placeholder="اسم القروب الجديد" maxlength="40">' +
-    '<select id="groupIcon">' +
+    '<input id="groupName" placeholder="اسم القروب الجديد" maxlength="40" aria-label="اسم القروب الجديد">' +
+    '<select id="groupIcon" aria-label="أيقونة القروب">' +
     ['💬', '🎙️', '🎮', '🎬', '🎵', '⚽', '🌙', '📱', '🍔', '✈️', '📚', '🎨', '🚗', '🌟']
       .map((i) => '<option>' + i + '</option>').join('') + '</select>' +
-    '<button class="btn green" data-act="createGroup" data-id="' + c.id + '">➕ افتح قروب</button>' +
-    '<label class="btn ghost small avatarPick">🖼️ صورة واجهة أو GIF (اختياري)' +
+    '<label class="btn ghost small avatarPick groupCoverPick">🖼️ صورة واجهة أو GIF (اختياري)' +
     '<input type="file" id="groupCoverFile" accept="image/jpeg,image/png,image/webp,image/gif" hidden></label>' +
+    '<button type="button" id="createGroupBtn" class="btn green createGroupBtn" data-act="createGroup" data-id="' + c.id + '">➕ افتح قروب</button>' +
     '<span id="groupCoverState" class="sub">' + (pendingGroupCover ? '✅ الصورة جاهزة' : '') + '</span></div>' +
     (pendingGroupCover ? coverImg(pendingGroupCover, 'coverPreview') : '') +
     '<p class="voiceStatus">أي عضو يقدر يفتح قروب مجانًا، حتى الزائر باسمه 🌟</p>' +
@@ -1068,6 +1068,13 @@ function renderCommGroups(c) {
       : 'غرفة المجتمع الرئيسية') + '</div></span><span>⬅️</span></button>' +
     (groups.length ? groups.map(row).join('')
       : '<p class="empty">لسا ما في قروبات بهالمجتمع. افتح أول قروب ➕</p>');
+  const gn = document.getElementById('groupName');
+  if (gn) gn.addEventListener('keydown', (e) => {
+    if (e.key !== 'Enter') return;
+    e.preventDefault();
+    const btn = document.getElementById('createGroupBtn');
+    if (btn) btn.click();
+  });
   const gf = document.getElementById('groupCoverFile');
   if (gf) gf.addEventListener('change', async () => {
     const file = gf.files && gf.files[0];
@@ -2505,15 +2512,21 @@ document.addEventListener('click', async (e) => {
       commTab = 'groups';
       await renderComm(currentComm);
     } else if (act === 'createGroup') {
+      const nameEl = document.getElementById('groupName');
+      const gname = nameEl ? nameEl.value.trim() : '';
+      const gicon = (document.getElementById('groupIcon') || {}).value || '💬';
+      if (gname.length < 2) {
+        toast('حط اسم القروب 🌟');
+        if (nameEl) nameEl.focus();
+        return;
+      }
       if (!data.me) {
         ensureGuest('');
         await load(t.dataset.id);
       }
-      const gname = document.getElementById('groupName').value.trim();
-      if (gname.length < 2) { toast('حط اسم القروب 🌟'); return; }
       const gr = await api('/api/community/group-create', {
         commId: t.dataset.id, name: gname,
-        icon: document.getElementById('groupIcon').value,
+        icon: gicon,
         cover: pendingGroupCover || '',
       });
       pendingGroupCover = '';
