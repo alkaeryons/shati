@@ -11,7 +11,7 @@
   <meta name="apple-mobile-web-app-capable" content="yes">
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
   <meta name="apple-mobile-web-app-title" content="شاتي">
-  <link rel="stylesheet" href="/styles.css?v=93">
+  <link rel="stylesheet" href="/styles.css?v=94">
 </head>
 <body>
   <main id="auth" class="landing">
@@ -19,7 +19,7 @@
       <div class="logo" aria-hidden="true">💬</div>
       <h1>شاتي</h1>
       <p class="muted">ملتقى غرف صوتية عربية على سيرفر صاحبها: غرف عامة ودول ومناطق، متحدثون على المايك ومستمعون، وصاحب المنصة مشرف عام على كل الغرف.</p>
-      <button id="quickGuestBtn" class="primary big" style="width:100%;min-height:60px;font-size:22px">🚪 ادخل فورًا كزائر — بدون تسجيل</button>
+      <button id="quickGuestBtn" class="primary big full-btn-xl">🚪 ادخل فورًا كزائر — بدون تسجيل</button>
       <div class="row wrap">
         <button id="tabLogin">تسجيل الدخول</button>
         <button id="tabRegister">حساب جديد</button>
@@ -27,14 +27,14 @@
       </div>
       <form id="authForm">
         <label id="usernameLabel">اسم المستخدم
-          <input id="usernameInput" autocomplete="username" maxlength="24" placeholder="مثال: Yons">
+          <input id="usernameInput" autocomplete="username" maxlength="24" placeholder="مثال: أبو علي">
         </label>
         <label id="passwordLabel">كلمة السر
           <input id="passwordInput" type="password" autocomplete="current-password" placeholder="كلمة السر">
         </label>
         <button id="authSubmit" class="primary big" type="submit">دخول</button>
       </form>
-      <p class="muted small">الزائر يدخل باسم مستعار بسرعة ويقدر يسمع ويطلب المايك، بس إنشاء الغرف والإشراف للحسابات المسجلة. 👑 مالك المنصة يسجّل دخوله باسمه وكلمة سره من إعدادات السيرفر.</p>
+      <p class="muted small">الزائر يدخل باسم مستعار بسرعة ويقدر يسمع ويطلب المايك، بس إنشاء الغرف والإشراف للحسابات المسجلة.</p>
       <p id="authError" class="error" role="alert"></p>
     </section>
   </main>
@@ -58,18 +58,18 @@
         <button data-tab="owner" id="ownerTabBtn" hidden>👑 المالك</button>
       </nav>
       <div data-tab-panel="home">
-      <div class="welcome-hero"><div style="font-size:56px">🎙️</div><h2>شاتي</h2><p>القائمة الرسمية — غرف صوتية عربية، لايف وتحديات وهدايا</p></div>
+      <div class="welcome-hero"><div class="hero-emoji">🎙️</div><h2>شاتي</h2><p>القائمة الرسمية — غرف صوتية عربية، لايف وتحديات وهدايا</p></div>
       <div id="homeMenu"></div>
       </div>
       <div data-tab-panel="rooms" hidden>
       <h3>لوبي الغرف الصوتية</h3>
       <input id="roomSearchInput" maxlength="60" placeholder="ابحث عن غرفة…">
       <div id="categoryFilters" class="row wrap category-filters"></div>
-      <button id="randomRoomBtn" class="primary" style="width:100%;min-height:48px">🎲 ادخل غرفة عشوائية</button>
-      <h3 style="margin-top:16px">📞 مكالمات عشوائية</h3><button id="randomCallBtn" class="primary" style="width:100%;min-height:52px;margin-top:8px">📹 مكالمة فيديو عشوائية</button>
-      <button id="randomVoiceBtn" class="primary" style="width:100%;min-height:52px;margin-top:8px">🎙️ مكالمة صوت عشوائية</button>
+      <button id="randomRoomBtn" class="primary full-btn">🎲 ادخل غرفة عشوائية</button>
+      <h3 class="section-gap">📞 مكالمات عشوائية</h3><button id="randomCallBtn" class="primary full-btn-lg">📹 مكالمة فيديو عشوائية</button>
+      <button id="randomVoiceBtn" class="primary full-btn-lg">🎙️ مكالمة صوت عشوائية</button>
       
-      <h3 style="margin-top:16px">🎙️ الغرف</h3><nav id="roomList" class="list room-lobby"></nav>
+      <h3 class="section-gap">🎙️ الغرف</h3><nav id="roomList" class="list room-lobby"></nav>
       <details id="createRoomBox">
         <summary>إنشاء غرفة جديدة</summary>
         <div class="stack">
@@ -85,7 +85,7 @@
           <button id="createRoomBtn" class="primary">افتح غرفة مجانًا</button>
         </div>
       </details>
-      <p class="muted small">كل شي مجاني، أي حدا يقدر يفتح غرفة، ومالك المنصة مشرف عام فوق الكل.</p>
+      <p class="muted small">كل شي مجاني، وأي حدا يقدر يفتح غرفة.</p>
       <div id="roomTools" hidden>
         <h3>القنوات النصية</h3>
         <nav id="channelList" class="list"></nav>
@@ -316,6 +316,6 @@
   </main>
 
   <!-- مكتبة LiveKit مضمّنة محليًا وتُحمّل عند الحاجة في وضع SFU فقط -->
-  <script src="/app.js?v=94"></script>
+  <script src="/app.js?v=96"></script>
 </body>
 </html>

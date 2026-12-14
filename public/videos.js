@@ -37,7 +37,7 @@ function authorColor(name) {
 const FRAME_IDS = ['pink', 'blue', 'neon', 'gold', 'royal', 'diamond'];
 const frameCls = (frame) => FRAME_IDS.includes(frame) ? ' ava-frame frame-' + frame : '';
 function avatarImg(avatar, cls, frame) {
-  return avatar ? '<img class="' + (cls || 'avaImg') + frameCls(frame) + '" alt="" src="' + avatar + '">' : '';
+  return avatar ? '<img class="' + (cls || 'avaImg') + frameCls(frame) + '" alt="" src="' + esc(avatar) + '">' : '';
 }
 function avaHtml(avatar, fallback, frame) {
   return '<span class="ava' + frameCls(frame) + '">' + (avatar ? avatarImg(avatar) : fallback) + '</span>';
@@ -156,7 +156,7 @@ async function api(path, body) {
 async function load(commId) {
   data = await api('/api/community' + (commId ? '?comm=' + encodeURIComponent(commId) : ''));
   document.getElementById('ownerLine').textContent =
-    '👑 المالك: ' + data.owner + ' — كل شي مجاني إلا الهدايا والإطارات 🎁🖼️';
+    'كل شي مجاني إلا الهدايا والإطارات 🎁🖼️';
   renderAuth();
 }
 function accountBoxHtml() {

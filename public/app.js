@@ -78,7 +78,7 @@ const displayName = (u) => (u && (u.displayName || u.username)) || '';
 const FRAME_IDS = ['pink', 'blue', 'neon', 'gold', 'royal', 'diamond'];
 const frameCls = (frame) => FRAME_IDS.includes(frame) ? ` ava-frame frame-${frame}` : '';
 function avatarImg(avatar, cls, frame) {
-  return avatar ? `<img class="${cls || 'avatar-img'}${frameCls(frame)}" alt="" src="${avatar}">` : '';
+  return avatar ? `<img class="${cls || 'avatar-img'}${frameCls(frame)}" alt="" src="${esc(avatar)}">` : '';
 }
 async function compressAvatar(file) {
   const img = await new Promise((resolve, reject) => {
@@ -129,7 +129,7 @@ function setAuthMode(mode) {
   els.tabGuest.classList.toggle('primary', mode === 'guest');
   els.passwordLabel.hidden = mode === 'guest';
   els.usernameLabel.firstChild.textContent = mode === 'guest' ? 'الاسم المستعار\n        ' : 'اسم المستخدم\n        ';
-  els.username.placeholder = mode === 'guest' ? 'مثال: أبو علي' : 'مثال: Yons';
+  els.username.placeholder = 'مثال: أبو علي';
   els.authSubmit.textContent = mode === 'login' ? 'دخول'
     : mode === 'register' ? 'إنشاء الحساب والدخول' : 'دخول زائر بسرعة';
   els.password.autocomplete = mode === 'login' ? 'current-password' : 'new-password';
@@ -538,7 +538,7 @@ function renderRoom() {
     els.channelTitle.textContent = '';
     els.roomTopic.textContent = '';
     els.pinnedBox.hidden = true;
-    els.messages.innerHTML = '<div class="welcome-hero"><div style="font-size:64px">🎙️</div><h2>أهلًا بك في شاتي</h2><p>غرف صوتية عربية، لايف، تحديات وهدايا. جارٍ دخولك أول غرفة…</p></div>';
+    els.messages.innerHTML = '<div class="welcome-hero"><div class="hero-emoji-lg">🎙️</div><h2>أهلًا بك في شاتي</h2><p>غرف صوتية عربية، لايف، تحديات وهدايا. جارٍ دخولك أول غرفة…</p></div>';
     renderRooms();
     return;
   }
@@ -871,7 +871,7 @@ function renderCommerce() {
       const wearing = commerce.myFrame === fr.id;
       const row = document.createElement('div');
       row.className = 'list-item';
-      row.innerHTML = `<span class="avatar-placeholder ava-frame frame-${fr.id}" style="width:40px;height:40px;font-size:20px;display:inline-flex;align-items:center;justify-content:center;border-radius:50%">${fr.icon}</span><span class="grow">إطار ${esc(fr.name)}<span class="room-sub">${owned ? 'عندك ✅' : fr.cost + ' عملة'}</span></span>`;
+      row.innerHTML = `<span class="avatar-placeholder ava-frame frame-${fr.id}" >${fr.icon}</span><span class="grow">إطار ${esc(fr.name)}<span class="room-sub">${owned ? 'عندك ✅' : fr.cost + ' عملة'}</span></span>`;
       row.appendChild(actionBtn(wearing ? 'لابسه ✅' : owned ? 'البس' : `اشتري ${fr.cost} 🪙`, () => {
         if (wearing) return;
         if (!owned && !confirm(`تشتري إطار ${fr.icon} ${fr.name} بـ${fr.cost} عملة؟ رصيدك ${commerce.balance || 0}.`)) return;
@@ -1972,7 +1972,7 @@ document.getElementById('randomRoomBtn').addEventListener('click', () => {
 });
 document.getElementById('randomCallBtn').addEventListener('click', () => send({ type: 'randomCall', mode: 'video' }));
 document.getElementById('randomVoiceBtn').addEventListener('click', () => send({ type: 'randomCall', mode: 'voice' }));
-document.getElementById('randomPriorityBtn').addEventListener('click', () => {
+document.getElementById('randomPriorityBtn')?.addEventListener('click', () => {
   if (confirm('أولوية مكالمة فيديو عشوائية مجانًا؟')) send({ type: 'randomCall', mode: 'video', priority: true });
 });
 document.getElementById('dailyRewardBtn').addEventListener('click', () => send({ type: 'dailyReward' }));
@@ -2265,7 +2265,7 @@ document.getElementById('recordBtn').addEventListener('click', async (e) => {
     const close = document.createElement('button'); close.textContent = '✕ إغلاق';
     close.style.cssText = 'position:fixed;top:44px;left:10px;z-index:99';
     close.addEventListener('click', () => ov.remove()); ov.appendChild(close);
-    if (!vids.length) ov.insertAdjacentHTML('beforeend','<p style="color:#fff;text-align:center;margin-top:40vh">لسا ما في فيديوهات قصيرة. انشر أول فيديو من المنشورات 🎬</p>');
+    if (!vids.length) ov.insertAdjacentHTML('beforeend','<p class="overlay-empty-light">لسا ما في فيديوهات قصيرة. انشر أول فيديو من المنشورات 🎬</p>');
     for (const p of vids) {
       const sec = document.createElement('div');
       sec.style.cssText = 'height:100dvh;scroll-snap-align:start;position:relative;display:flex;align-items:center;justify-content:center';
@@ -2305,7 +2305,7 @@ document.getElementById('recordBtn').addEventListener('click', async (e) => {
     });
     ov.appendChild(add);
     const items = window.__market || [];
-    if (!items.length) ov.insertAdjacentHTML('beforeend','<p style="text-align:center;margin-top:30px">السوق فاضي لسا، اعرض أول منتج 🛍️</p>');
+    if (!items.length) ov.insertAdjacentHTML('beforeend','<p class="overlay-empty">السوق فاضي لسا، اعرض أول منتج 🛍️</p>');
     for (const it of items) {
       const card = document.createElement('div');
       card.style.cssText = 'background:#16204a;border-radius:16px;padding:14px;margin-top:12px';
@@ -2374,7 +2374,7 @@ document.getElementById('recordBtn').addEventListener('click', async (e) => {
     play.addEventListener('click', () => {
       const m = input.value.match(/(?:v=|youtu\.be\/|shorts\/)([\w-]{6,})/);
       if (!m) return alert('الصق رابط يوتيوب صحيح');
-      frame.innerHTML = '<iframe width="100%" height="260" src="https://www.youtube.com/embed/' + m[1] + '?playsinline=1" allow="autoplay; encrypted-media" allowfullscreen style="border:0;border-radius:16px"></iframe><p><a href="https://www.youtube.com/watch?v=' + m[1] + '" target="_blank" style="color:#7dd3fc">إذا ما اشتغل هنا، افتحه بيوتيوب ▶️</a></p>';
+      frame.innerHTML = '<iframe class="yt-frame" width="100%" height="260" referrerpolicy="strict-origin-when-cross-origin" src="https://www.youtube-nocookie.com/embed/' + m[1] + '?playsinline=1&origin=' + encodeURIComponent(location.origin) + '" allow="autoplay; encrypted-media" allowfullscreen></iframe><p><a class="yt-link" href="https://www.youtube.com/watch?v=' + m[1] + '" target="_blank" rel="noopener">إذا ما اشتغل هنا، افتحه بيوتيوب ▶️</a></p>';
     });
     ov.append(input, play, frame);
     const stations = [
@@ -2384,7 +2384,7 @@ document.getElementById('recordBtn').addEventListener('click', async (e) => {
     for (const [name, url] of stations) {
       const b = document.createElement('button'); b.textContent = name;
       b.style.cssText = 'display:block;width:100%;min-height:52px;margin-top:10px;border-radius:14px;background:#16204a;color:#fff';
-      b.addEventListener('click', () => { frame.innerHTML = '<audio controls src="' + url + '" style="width:100%"></audio><p>اكبس ▶️ للتشغيل</p>'; const au = frame.querySelector('audio'); au.play().catch(() => {}); });
+      b.addEventListener('click', () => { frame.innerHTML = '<audio class="full-audio" controls src="' + url + '"></audio><p>اكبس ▶️ للتشغيل</p>'; const au = frame.querySelector('audio'); au.play().catch(() => {}); });
       ov.appendChild(b);
     }
     document.body.appendChild(ov);

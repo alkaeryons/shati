@@ -167,10 +167,8 @@ async function main() {
 
     alice.send({ type: 'createRoom', name: 'مجلس أليس', category: 'countries',
       topic: 'سوالف وموسيقى', capacity: 2, password: 'room-pass' });
-    const pendingDash = await owner.waitFor((m) => m.type === 'dashboard' && m.pendingRooms && m.pendingRooms.length, 'pending room');
-    owner.send({ type: 'roomApprove', requestId: pendingDash.pendingRooms[0].id });
-    const approvedRooms = await alice.waitFor((m) => m.type === 'rooms' && m.rooms.some((r) => r.name === pendingDash.pendingRooms[0].name), 'approved room listed');
-    alice.send({ type: 'joinRoom', roomId: approvedRooms.rooms.find((r) => r.name === pendingDash.pendingRooms[0].name).id, password: 'room-pass' });
+    const approvedRooms = await alice.waitFor((m) => m.type === 'rooms' && m.rooms.some((r) => r.name === 'مجلس أليس'), 'free room listed immediately');
+    alice.send({ type: 'joinRoom', roomId: approvedRooms.rooms.find((r) => r.name === 'مجلس أليس').id, password: 'room-pass' });
     const aliceJoined = await alice.waitFor((m) => m.type === 'joined', 'alice joined');
     const roomId = aliceJoined.room.id;
     const voiceRoomId = aliceJoined.room.voiceRooms[0].id;
@@ -221,64 +219,42 @@ async function main() {
     assert.strictEqual(dm.message.text, 'رسالة خاصة سرية');
     console.log('✓ private message');
 
-    // ربح: طلب VIP يدوي لا يُفعّل قبل موافقة المالك
+    // كل شي مجاني إلا باقات العملات: VIP ما ينطلب، والعملات يدوية بتفعيل المالك
     const vipOrderRes = await request('POST', '/api/orders', { planId: 'vip30' }, cookieOf(aliceRes));
-    assert.strictEqual(vipOrderRes.status, 201, JSON.stringify(vipOrderRes.json));
-    assert.strictEqual(vipOrderRes.json.order.status, 'pending_manual');
-    assert.strictEqual(vipOrderRes.json.manual, true);
+    assert.strictEqual(vipOrderRes.status, 400, 'VIP is free, not orderable');
+    const coinsOrderRes = await request('POST', '/api/orders', { planId: 'coins550' }, cookieOf(aliceRes));
+    assert.strictEqual(coinsOrderRes.status, 201, JSON.stringify(coinsOrderRes.json));
+    assert.strictEqual(coinsOrderRes.json.order.status, 'pending_manual');
+    assert.strictEqual(coinsOrderRes.json.manual, true);
     let commerce = (await request('GET', '/api/commerce', null, cookieOf(aliceRes))).json;
-    assert.strictEqual(commerce.vip, false, 'manual order must not auto-activate');
+    assert.strictEqual(commerce.balance, 0, 'manual order must not auto-activate');
     bob.messages.length = 0;
-    bob.send({ type: 'commerceAdmin', action: 'approveOrder', orderId: vipOrderRes.json.order.id });
+    bob.send({ type: 'commerceAdmin', action: 'approveOrder', orderId: coinsOrderRes.json.order.id });
     await bob.waitFor((m) => m.type === 'error' && m.error.includes('مالك المنصة'), 'non-owner commerce denied');
-    owner.send({ type: 'commerceAdmin', action: 'approveOrder', orderId: vipOrderRes.json.order.id });
+    owner.send({ type: 'commerceAdmin', action: 'approveOrder', orderId: coinsOrderRes.json.order.id });
     await sleep(250);
     commerce = (await request('GET', '/api/commerce', null, cookieOf(aliceRes))).json;
-    assert.strictEqual(commerce.vip, true);
-    assert.strictEqual(commerce.balance, 500);
-    console.log('✓ VIP manual order, owner-only approval, activation + coins');
+    assert.strictEqual(commerce.balance, 550);
+    console.log('✓ coins manual order, owner-only approval, activation');
 
     alice.send({ type: 'gift', giftId: 'rose', toId: bobMember.id });
     await bob.waitFor((m) => m.type === 'gift' && m.gift.gift.id === 'rose', 'gift delivered');
     commerce = (await request('GET', '/api/commerce', null, cookieOf(aliceRes))).json;
-    assert.strictEqual(commerce.balance, 490);
+    assert.strictEqual(commerce.balance, 540);
     owner.send({ type: 'commerceAdmin', action: 'grantCoins', targetUsername: 'alice', amount: -450 });
     await sleep(200);
     alice.messages.length = 0;
     alice.send({ type: 'gift', giftId: 'crown', toId: bobMember.id });
     await alice.waitFor((m) => m.type === 'error' && m.error.includes('غير كافٍ'), 'insufficient coins');
     commerce = (await request('GET', '/api/commerce', null, cookieOf(aliceRes))).json;
-    assert.strictEqual(commerce.balance, 40, 'balance never negative / no deduction on failure');
+    assert.strictEqual(commerce.balance, 90, 'balance never negative / no deduction on failure');
     console.log('✓ gift deduction + insufficient balance rejected');
 
     const premiumOrder = await request('POST', '/api/orders',
       { planId: 'room30', newRoom: { name: 'غرفة بوب المميزة', category: 'general', topic: 'VIP' } },
       cookieOf(bobRes));
-    assert.strictEqual(premiumOrder.status, 201, JSON.stringify(premiumOrder.json));
-    owner.send({ type: 'commerceAdmin', action: 'approveOrder', orderId: premiumOrder.json.order.id });
-    const dashPremium = await owner.waitNew((m) => m.type === 'dashboard' &&
-      m.rooms.some((r) => r.name === 'غرفة بوب المميزة' && r.premium), 'premium room in lobby');
-    const premiumRoom = dashPremium.rooms.find((r) => r.name === 'غرفة بوب المميزة');
-    const promoOrder = await request('POST', '/api/orders',
-      { planId: 'promotion7', roomId: premiumRoom.id }, cookieOf(bobRes));
-    owner.send({ type: 'commerceAdmin', action: 'approveOrder', orderId: promoOrder.json.order.id });
-    await owner.waitNew((m) => m.type === 'dashboard' &&
-      m.rooms.some((r) => r.id === premiumRoom.id && r.promoted), 'room promoted');
-    console.log('✓ premium paid room + promotion');
-
-    // انتهاء VIP تلقائيًا بمدة قصيرة جدًا يضبطها المالك للاختبار
-    const carolRes = await request('POST', '/api/register', { username: 'carol', password: 'carol-password-1' });
-    owner.send({ type: 'commerceAdmin', action: 'updateSettings',
-      settings: { plans: { vip30: { days: 0.000001 } } } });
-    await sleep(200);
-    const carolOrder = await request('POST', '/api/orders', { planId: 'vip30' }, cookieOf(carolRes));
-    owner.send({ type: 'commerceAdmin', action: 'approveOrder', orderId: carolOrder.json.order.id });
-    await sleep(350);
-    commerce = (await request('GET', '/api/commerce', null, cookieOf(carolRes))).json;
-    assert.strictEqual(commerce.vip, false, 'VIP expires automatically');
-    owner.send({ type: 'commerceAdmin', action: 'updateSettings',
-      settings: { plans: { vip30: { days: 30 } } } });
-    console.log('✓ VIP expiry');
+    assert.strictEqual(premiumOrder.status, 400, 'premium rooms are free, not orderable');
+    console.log('✓ rooms/VIP free, only coins for gifts/frames are paid');
 
     // Webhook: توقيع خاطئ لا يفعّل، وتوقيع صحيح يفعّل
     const daveRes = await request('POST', '/api/register', { username: 'dave', password: 'dave-password-123' });
@@ -321,12 +297,14 @@ async function main() {
 
     bob.send({ type: 'follow', targetUsername: 'alice' });
     bob.send({ type: 'friendRequest', targetUsername: 'alice' });
-    alice.send({ type: 'profile', bio: 'مضيفة المجلس', frame: 'gold' });
-    const profileMsg = await alice.waitFor((m) => m.type === 'profile' && m.profile.frame === 'gold', 'vip frame');
+    alice.send({ type: 'buyFrame', frame: 'pink' });
+    await sleep(200);
+    alice.send({ type: 'profile', bio: 'مضيفة المجلس', frame: 'pink' });
+    const profileMsg = await alice.waitNew((m) => m.type === 'profile' && m.profile.frame === 'pink' && m.profile.bio === 'مضيفة المجلس', 'paid frame');
     assert.strictEqual(profileMsg.profile.bio, 'مضيفة المجلس');
     alice.send({ type: 'friendAccept', targetUsername: 'bob' });
     await sleep(200);
-    console.log('✓ profile, VIP frame, follow, friends');
+    console.log('✓ profile, paid frame, follow, friends');
 
     owner.send({ type: 'commerceAdmin', action: 'grantCoins', targetUsername: 'bob', amount: 100 });
     await sleep(200);

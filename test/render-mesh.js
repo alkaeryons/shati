@@ -172,10 +172,8 @@ async function main() {
 
     // أليس تنشئ غرفتها؛ المالك يدخلها مشرفًا عامًا كما في وضع SFU
     alice.send({ type: 'createRoom', name: 'غرفة أليس' });
-    const pendingDash = await owner.waitFor((m) => m.type === 'dashboard' && m.pendingRooms && m.pendingRooms.length, 'pending room');
-    owner.send({ type: 'roomApprove', requestId: pendingDash.pendingRooms[0].id });
-    const approvedRooms = await alice.waitFor((m) => m.type === 'rooms' && m.rooms.some((r) => r.name === pendingDash.pendingRooms[0].name), 'approved room listed');
-    alice.send({ type: 'joinRoom', roomId: approvedRooms.rooms.find((r) => r.name === pendingDash.pendingRooms[0].name).id, password: 'room-pass' });
+    const approvedRooms = await alice.waitFor((m) => m.type === 'rooms' && m.rooms.some((r) => r.name === 'غرفة أليس'), 'free room listed immediately');
+    alice.send({ type: 'joinRoom', roomId: approvedRooms.rooms.find((r) => r.name === 'غرفة أليس').id, password: 'room-pass' });
     const aliceJoined = await alice.waitFor((m) => m.type === 'joined', 'alice joined');
     const roomId = aliceJoined.room.id;
     const voiceRoomId = aliceJoined.room.voiceRooms[0].id;

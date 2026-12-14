@@ -1696,8 +1696,11 @@ async function handleCommunityApi(req, res, url) {
       if (!Array.isArray(c.bans)) c.bans = [];
       if (!c.bans.includes(target)) c.bans.push(target);
     }
-    for (const peer of commVoicePeers(c.id)) {
-      if (peer.key === target) { try { peer.conn.close(1000, 'kicked'); } catch (e) {} }
+    const voiceRoomsToClear = [c.id, ...comm.groups.filter((g) => g.commId === c.id).map((g) => g.id)];
+    for (const rid of voiceRoomsToClear) {
+      for (const peer of commVoicePeers(rid)) {
+        if (peer.key === target) { try { peer.conn.close(1000, 'kicked'); } catch (e) {} }
+      }
     }
     saveState();
     return sendJson(res, 200, { ok: true, community: commPublic(c, meLower) });
@@ -1916,7 +1919,7 @@ function securityHeaders(res) {
   res.setHeader('Permissions-Policy', 'camera=(self), microphone=(self), geolocation=(self), display-capture=(self)');
   res.setHeader('Content-Security-Policy',
     "default-src 'self'; script-src 'self'; style-src 'self'; img-src 'self' data: blob:; " +
-    "media-src 'self' blob:; connect-src 'self' ws: wss:; worker-src 'self'; manifest-src 'self'; " +
+    "media-src 'self' blob: https://stream.zeno.fm; connect-src 'self' ws: wss:; worker-src 'self'; manifest-src 'self'; " +
     "frame-src https://www.youtube-nocookie.com; " +
     "base-uri 'none'; form-action 'self'; frame-ancestors 'none'");
 }
