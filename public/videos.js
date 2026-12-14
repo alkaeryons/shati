@@ -86,7 +86,7 @@ function ensureGuest(name) {
   }
   const clean = String(name || '').trim().slice(0, 24);
   if (clean) g.name = clean;
-  if (!g.name) g.name = 'زائر ' + g.id.slice(0, 4).toUpperCase();
+  if (!g.name || /^زائر [A-Z0-9]{4}$/.test(g.name)) g.name = 'زائر';
   try { localStorage.setItem('majtamaiGuest', JSON.stringify(g)); } catch (e) {}
   return g;
 }
@@ -111,6 +111,13 @@ async function load(commId) {
     '👑 المالك: ' + data.owner + ' — كل شي مجاني';
   renderAuth();
 }
+function accountBoxHtml() {
+  return '<div id="accountBox" class="accountBox" hidden>' +
+    '<input id="authUser" placeholder="اسم المستخدم" autocomplete="username">' +
+    '<input id="authPass" type="password" placeholder="كلمة السر" autocomplete="current-password">' +
+    '<div class="row"><button class="btn" data-act="login">دخول بحسابي</button>' +
+    '<button class="btn green" data-act="register">حساب جديد مجانًا</button></div></div>';
+}
 function renderAuth() {
   if (data.me && !data.me.isGuest) {
     authBar.innerHTML = '<div class="auth"><p>' +
@@ -119,21 +126,20 @@ function renderAuth() {
         (data.me.xp.streak ? ' · 🔥 ' + data.me.xp.streak + ' يوم' : '') : '') + '</p>' +
       '<div class="row"><button class="btn ghost small" data-act="logout">تسجيل الخروج</button></div></div>';
   } else if (data.me && data.me.isGuest) {
-    authBar.innerHTML = '<div class="auth"><p>🌟 أنت داخل كزائر: <b>' + esc(data.me.username) +
-      '</b> — تقدر تفتح مجتمع وتنضم وتنشر مجانًا بلا حساب.' + (data.me.xp ? ' ⭐ مستوى ' + data.me.xp.level + ' · ' + data.me.xp.points + ' نقطة' : '') + '</p>' +
-      '<input id="authUser" placeholder="اسم المستخدم (اختياري: سوّي حساب)" autocomplete="username">' +
-      '<input id="authPass" type="password" placeholder="كلمة السر" autocomplete="current-password">' +
-      '<div class="row"><button class="btn" data-act="login">دخول بحسابي</button>' +
-      '<button class="btn green" data-act="register">حساب جديد مجانًا</button>' +
-      '<button class="btn ghost small" data-act="guestLogout">خروج الزائر</button></div></div>';
+    authBar.innerHTML = '<div class="auth"><p>🌟 أهلًا <b>' + esc(data.me.username) +
+      '</b> — أنت داخل كزائر، كل شي مجاني وبلا كلمة سر.' +
+      (data.me.xp ? ' ⭐ مستوى ' + data.me.xp.level + ' · ' + data.me.xp.points + ' نقطة' : '') + '</p>' +
+      '<div class="row"><input id="guestNameEdit" class="growInput" placeholder="اسمك" value="' + esc(data.me.username === 'زائر' ? '' : data.me.username) + '">' +
+      '<button class="btn green" data-act="guestRename">✏️ غيّر اسمي</button></div>' +
+      '<div class="row smallRow"><button class="linkBtn" data-act="toggleAccount">عندي حساب</button>' +
+      '<button class="linkBtn" data-act="guestLogout">خروج الزائر</button></div>' +
+      accountBoxHtml() + '</div>';
   } else {
-    authBar.innerHTML = '<div class="auth"><p>🌟 ادخل كزائر وافتح مجتمعك مجانًا بلا حساب، أو سجّل دخولك بنفس اسم وكلمة سر الشات.</p>' +
-      '<input id="guestName" placeholder="اسمك كزائر (اختياري)">' +
-      '<div class="row"><button class="btn green" data-act="guestEnter">🚪 دخول كزائر مجانًا</button></div>' +
-      '<input id="authUser" placeholder="اسم المستخدم" autocomplete="username">' +
-      '<input id="authPass" type="password" placeholder="كلمة السر" autocomplete="current-password">' +
-      '<div class="row"><button class="btn" data-act="login">دخول</button>' +
-      '<button class="btn green" data-act="register">حساب جديد مجانًا</button></div></div>';
+    authBar.innerHTML = '<div class="auth"><p>🌟 حط اسمك وادخل كزائر مجانًا — بلا كلمة سر وبلا حساب.</p>' +
+      '<div class="row"><input id="guestName" class="growInput" placeholder="اسمك">' +
+      '<button class="btn green" data-act="guestEnter">🚪 ادخل</button></div>' +
+      '<div class="row smallRow"><button class="linkBtn" data-act="toggleAccount">عندي حساب</button></div>' +
+      accountBoxHtml() + '</div>';
   }
 }
 function setNav() {
@@ -218,7 +224,7 @@ function renderChats() {
 }
 function createCommHtml() {
   return (!data.me
-      ? '<label>اسمك كزائر (اختياري)</label><input id="guestName2" placeholder="مثال: أبو فهد">'
+      ? '<label>اسمك</label><input id="guestName2" placeholder="مثال: أبو فهد">'
       : '') +
     '<label>اسم المجتمع</label><input id="newName" placeholder="مثال: أهل العراق">' +
     '<label>وصف قصير</label><input id="newDesc" placeholder="عن شو هالمجتمع؟">' +
@@ -1120,9 +1126,21 @@ document.addEventListener('click', async (e) => {
   try {
     if (act === 'guestEnter') {
       const nameEl = document.getElementById('guestName');
-      ensureGuest(nameEl ? nameEl.value : '');
-      toast('🌟 أهلًا بيك كزائر، كل شي مجاني');
+      const name = nameEl ? nameEl.value.trim() : '';
+      if (!name) { toast('حط اسمك وادخل 🌟'); if (nameEl) nameEl.focus(); return; }
+      ensureGuest(name);
+      toast('🌟 أهلًا بيك ' + name + '، كل شي مجاني');
       await refreshAndRender();
+    } else if (act === 'guestRename') {
+      const nameEl = document.getElementById('guestNameEdit');
+      const name = nameEl ? nameEl.value.trim() : '';
+      if (!name) { toast('حط اسمك الجديد 🌟'); if (nameEl) nameEl.focus(); return; }
+      ensureGuest(name);
+      toast('✅ صار اسمك ' + name);
+      await refreshAndRender();
+    } else if (act === 'toggleAccount') {
+      const box = document.getElementById('accountBox');
+      if (box) { box.hidden = !box.hidden; if (!box.hidden) { const u = document.getElementById('authUser'); if (u) u.focus(); } }
     } else if (act === 'guestLogout') {
       leaveVoice();
       try { localStorage.removeItem('majtamaiGuest'); } catch (e) {}
@@ -1150,9 +1168,9 @@ document.addEventListener('click', async (e) => {
     } else if (act === 'shareComm') {
       await shareInvite(t.dataset.id, t.dataset.name || '');
     } else if (act === 'guestQuick') {
-      ensureGuest('');
-      toast('🌟 دخلت كزائر، كل شي مجاني');
-      await refreshAndRender();
+      window.scrollTo(0, 0);
+      const nameEl = document.getElementById('guestName');
+      if (nameEl) nameEl.focus();
     } else if (act === 'checkin') {
       if (!data.me) { ensureGuest(''); await load(); }
       const r = await api('/api/community/checkin', {});
@@ -1318,6 +1336,10 @@ document.addEventListener('keydown', (e) => {
   }
   if (e.target && e.target.id === 'guestName') {
     const btn = document.querySelector('[data-act="guestEnter"]');
+    if (btn) btn.click();
+  }
+  if (e.target && e.target.id === 'guestNameEdit') {
+    const btn = document.querySelector('[data-act="guestRename"]');
     if (btn) btn.click();
   }
 });

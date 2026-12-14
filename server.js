@@ -1029,11 +1029,25 @@ async function handleCommunityApi(req, res, url) {
     const gid = String(req.headers['x-guest-id'] || '').trim().toLowerCase();
     if (/^[a-z0-9-]{8,64}$/.test(gid)) {
       let gname = cleanText(decodeURIComponent(String(req.headers['x-guest-name'] || '')), 24);
-      if (!gname || lower(gname) === lower(OWNER_USERNAME) || state.users[lower(gname)]) {
-        gname = 'زائر ' + gid.slice(0, 4).toUpperCase();
+      if (!gname || /^زائر [A-Z0-9]{4}$/.test(gname) ||
+          lower(gname) === lower(OWNER_USERNAME) || state.users[lower(gname)]) {
+        gname = 'زائر';
       }
       const key = 'guest:' + gid;
-      if (comm.guests[key] !== gname) { comm.guests[key] = gname; saveState(); }
+      if (comm.guests[key] !== gname) {
+        comm.guests[key] = gname;
+        // تغيير اسم الزائر يبين بكل مكان: منشورات وتعليقات ودردشة واستطلاعات ونقاط
+        for (const post of comm.posts) {
+          if (post.authorKey === key) post.author = gname;
+          for (const cm of post.comments || []) if (cm.authorKey === key) cm.author = gname;
+        }
+        for (const list of Object.values(comm.chats || {})) {
+          for (const m of list) if (m.authorKey === key) m.author = gname;
+        }
+        for (const poll of comm.polls || []) if (poll.authorKey === key) poll.author = gname;
+        if (comm.xp[key]) comm.xp[key].name = gname;
+        saveState();
+      }
       me = { username: gname, role: 'guest', key, isGuest: true };
     }
   }
