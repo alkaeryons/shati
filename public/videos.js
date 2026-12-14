@@ -42,6 +42,9 @@ Object.assign(I18N.tr, {'اختر صورة أو GIF متحركة':'Fotoğraf vey
 Object.assign(I18N.en, {'عيّنه مضيف':'Make host','إزالة مضيف':'Remove host','المضيفون':'Hosts','صار مضيف القروب':'is now a group host','انشالت مضيفيته':'host removed'});
 Object.assign(I18N.de, {'عيّنه مضيف':'Zum Host machen','إزالة مضيف':'Host entfernen','المضيفون':'Hosts','صار مضيف القروب':'ist jetzt Gruppen-Host','انشالت مضيفيته':'Host entfernt'});
 Object.assign(I18N.tr, {'عيّنه مضيف':'Ev sahibi yap','إزالة مضيف':'Ev sahipliğini kaldır','المضيفون':'Ev sahipleri','صار مضيف القروب':'artık grup ev sahibi','انشالت مضيفيته':'ev sahipliği kaldırıldı'});
+Object.assign(I18N.en, {'اكتب اسم أغنية أو أي شي':'Type a song name or anything','ابحث':'Search','عم نبحث':'Searching','ما لقينا شي، جرّب كلمات ثانية':'Nothing found, try other words','اكتب اسم الأغنية أو أي شي بدك ياه':'Type the song name or anything you want','جرّب أغنية ثانية':'Try another song','هداياك مجانًا كمالك':'Your gifts are free as owner','مجانًا':'free','تقدر تهدي أي شخص بالقروب مجانًا، حتى الزائر باسمه':'You can gift anyone in the group for free, even a guest by name'});
+Object.assign(I18N.de, {'اكتب اسم أغنية أو أي شي':'Songname oder irgendetwas eingeben','ابحث':'Suchen','عم نبحث':'Suche läuft','ما لقينا شي، جرّب كلمات ثانية':'Nichts gefunden, versuch andere Wörter','اكتب اسم الأغنية أو أي شي بدك ياه':'Gib den Songnamen oder irgendetwas ein','جرّب أغنية ثانية':'Anderen Song versuchen','هداياك مجانًا كمالك':'Deine Geschenke sind als Inhaber kostenlos','مجانًا':'kostenlos','تقدر تهدي أي شخص بالقروب مجانًا، حتى الزائر باسمه':'Du kannst jedem in der Gruppe kostenlos schenken, auch einem Gast'});
+Object.assign(I18N.tr, {'اكتب اسم أغنية أو أي شي':'Şarkı adı veya herhangi bir şey yaz','ابحث':'Ara','عم نبحث':'Aranıyor','ما لقينا شي، جرّب كلمات ثانية':'Bir şey bulunamadı, başka kelimeler dene','اكتب اسم الأغنية أو أي شي بدك ياه':'Şarkı adını veya istediğin herhangi bir şeyi yaz','جرّب أغنية ثانية':'Başka şarkı dene','هداياك مجانًا كمالك':'Sahip olarak hediyelerin ücretsiz','مجانًا':'ücretsiz','تقدر تهدي أي شخص بالقروب مجانًا، حتى الزائر باسمه':'Gruptaki herkese ücretsiz hediye verebilirsin, misafire bile'});
 const LANGS = ['ar', 'en', 'de', 'tr'];
 let lang = 'ar';
 try {
@@ -103,7 +106,8 @@ function trText(s) {
   return out;
 }
 const TR_SKIP = '.bubble,.storyText,.post h3,.post>p,.comment,.msgName,.wiki,.welcomeMsg,' +
-  '.roomDesc,.card p,.card b,.chip,.mrow b,.profileCard>h2,.profileCard>p,#langSel,script,style';
+  '.roomDesc,.card p,.card b,.chip,.mrow b,.profileCard>h2,.profileCard>p,#langSel,script,style,' +
+  '.ytTitle,.ytChan';
 let translating = false;
 function translatePage() {
   if (lang === 'ar' || translating || !document.body) return;
@@ -277,7 +281,7 @@ function toast(msg) {
   setTimeout(() => { t.hidden = true; }, 3200);
 }
 function inviteUrl(commId, groupId) {
-  return location.origin + '/videos.html?v=43&lang=' + lang + (commId ? '&comm=' + encodeURIComponent(commId) : '') +
+  return location.origin + '/videos.html?v=44&lang=' + lang + (commId ? '&comm=' + encodeURIComponent(commId) : '') +
     (groupId ? '&group=' + encodeURIComponent(groupId) : '');
 }
 async function shareInvite(commId, name, groupId) {
@@ -1191,12 +1195,17 @@ function paintGiftBox(c) {
   if (!giftBoxOpen) { slot.innerHTML = ''; return; }
   const rid = roomIdOf(c);
   const others = (c.members || []).filter((m) => !data.me || m.toLowerCase() !== data.me.username.toLowerCase());
-  slot.innerHTML = '<div class="watchRow giftRow"><span>🎁 رصيدك ' + (data.balance || 0) + ' عملة</span>' +
+  const ownerFree = Boolean(data.me && data.me.isOwner);
+  slot.innerHTML = '<div class="watchRow giftRow"><span>' +
+    (ownerFree ? '👑 هداياك مجانًا كمالك' : '🎁 رصيدك ' + (data.balance || 0) + ' عملة') + '</span>' +
     '<select id="giftTo">' + others.map((m) => '<option value="' + esc(m) + '">' + esc(m) + '</option>').join('') + '</select>' +
     (data.gifts || []).map((g) => '<button class="chipBtn" data-act="sendGift" data-id="' + rid +
-      '" data-gift="' + g.id + '">' + g.icon + ' ' + esc(g.name) + ' · ' + g.cost + '</button>').join('') +
+      '" data-gift="' + g.id + '">' + g.icon + ' ' + esc(g.name) +
+      (ownerFree ? ' · مجانًا' : ' · ' + g.cost) + '</button>').join('') +
     '<button class="iconBtn" data-act="giftBox" data-id="' + rid + '" aria-label="إخفاء">✕</button></div>' +
-    '<div class="sub">الهدايا بعملات مدفوعة، وكل شي ثاني مجاني. اشتري عملات من ملفك 👤</div>';
+    '<div class="sub">' + (ownerFree
+      ? 'تقدر تهدي أي شخص بالقروب مجانًا، حتى الزائر باسمه 👑'
+      : 'الهدايا بعملات مدفوعة، وكل شي ثاني مجاني. اشتري عملات من ملفك 👤') + '</div>';
 }
 
 /* -------- 🎬 مشاهدة معًا: يوتيوب فوق الدردشة، المضيف يتحكم والكل يتزامن -------- */
@@ -1213,6 +1222,28 @@ function watchSuggestionsHtml(rid) {
   return '<div class="watchSuggest"><span>جرّب واحد من هدول، بيشتغلوا هنا أكيد:</span>' +
     WATCH_SUGGESTIONS.map((s) => '<button class="chipBtn" data-act="watchSuggest" data-id="' +
       rid + '" data-vid="' + s.id + '">' + s.label + '</button>').join('') + '</div>';
+}
+/* 🔍 بحث بالاسم: يكتب اسم أغنية/أي شي وتطلعله نتائج، كبسة وحدة تشغّل للكل */
+const watchSearch = { q: '', results: null, busy: false, error: '', wantFocus: false };
+function watchSearchReset() {
+  watchSearch.q = ''; watchSearch.results = null;
+  watchSearch.busy = false; watchSearch.error = '';
+}
+function watchResultsHtml(rid) {
+  if (watchSearch.busy) return '<div class="watchSuggest"><span>🔍 عم نبحث…</span></div>';
+  if (watchSearch.error) return '<div class="watchSuggest"><span>' + esc(watchSearch.error) + '</span></div>';
+  if (!watchSearch.results) return '';
+  if (!watchSearch.results.length) {
+    return '<div class="watchSuggest"><span>ما لقينا شي، جرّب كلمات ثانية 🎬</span></div>';
+  }
+  return '<div class="watchResults">' + watchSearch.results.map((r) =>
+    '<button class="watchResult" data-act="watchSuggest" data-id="' + rid +
+    '" data-vid="' + esc(r.videoId) + '">' +
+    '<img class="ytThumb" alt="" loading="lazy" src="' + esc(r.thumb) + '">' +
+    '<span class="ytInfo"><span class="ytTitle">' + esc(r.title) + '</span>' +
+    '<span class="ytChan">' + esc(r.channel) +
+    (r.duration ? ' · ' + esc(r.duration) : '') + '</span></span>' +
+    '<span class="ytPlay">▶️ شغّل للكل</span></button>').join('') + '</div>';
 }
 function canWatchControl(c) {
   if (!data.me) return false;
@@ -1262,19 +1293,26 @@ function paintWatch(c) {
   const rid = roomIdOf(c);
   const control = canWatchControl(c) || watch.canControl;
   if (!watch.active) {
-    const key = 'off:' + rid + ':' + (watchBoxOpen && control ? 'open' : 'closed');
+    const searchKey = watchSearch.busy ? 'busy'
+      : watchSearch.error ? 'err:' + watchSearch.error
+      : watchSearch.results ? 'res:' + watchSearch.q + ':' + watchSearch.results.length : 'idle';
+    const key = 'off:' + rid + ':' + (watchBoxOpen && control ? 'open:' + searchKey : 'closed');
     if (watch.paintedKey === key && slot.innerHTML) return;
     watch.paintedKey = key;
-    const oldUrl = document.getElementById('watchUrl');
-    const oldVal = oldUrl ? oldUrl.value : '';
+    const oldEl = document.getElementById('watchSearch');
+    const oldVal = oldEl ? oldEl.value : watchSearch.q;
     slot.innerHTML = (watchBoxOpen && control)
-      ? '<div class="watchRow"><input id="watchUrl" placeholder="رابط يوتيوب 🎬" dir="ltr">' +
-        '<button class="btn small" data-act="watchStart" data-id="' + rid + '">🎬 شغّل للكل</button>' +
+      ? '<div class="watchRow"><input id="watchSearch" placeholder="اكتب اسم أغنية أو أي شي 🎬">' +
+        '<button class="btn small" data-act="watchSearch" data-id="' + rid + '">🔍 ابحث</button>' +
         '<button class="iconBtn" data-act="watchBox" data-id="' + rid +
-        '" title="إخفاء" aria-label="إخفاء">✕</button></div>' + watchSuggestionsHtml(rid)
+        '" title="إخفاء" aria-label="إخفاء">✕</button></div>' +
+        watchResultsHtml(rid) + watchSuggestionsHtml(rid)
       : '';
-    const urlEl = document.getElementById('watchUrl');
-    if (urlEl) { urlEl.value = oldVal; urlEl.focus(); }
+    const searchEl = document.getElementById('watchSearch');
+    if (searchEl) {
+      searchEl.value = oldVal;
+      if (watchSearch.wantFocus) { watchSearch.wantFocus = false; searchEl.focus(); }
+    }
     return;
   }
   const blocked = watch.embedErrorFor === watch.videoId;
@@ -1307,7 +1345,7 @@ function paintWatch(c) {
         encodeURIComponent(watch.videoId) + '">▶️ افتحه على يوتيوب</a>' +
       (control
         ? '<button class="btn small ghost" data-act="watchRetry" data-id="' + rid +
-          '">🔄 جرّب رابط ثاني</button>' +
+          '">🔄 جرّب أغنية ثانية</button>' +
           '<button class="watchCloseBtn" data-act="watchStop" data-id="' + rid +
           '" aria-label="إغلاق المشاهدة">✕ إغلاق المشاهدة</button></div>' + watchSuggestionsHtml(rid)
         : '</div>') + '</div>'
@@ -2834,6 +2872,7 @@ document.addEventListener('click', async (e) => {
         if (slotEl) slotEl.scrollIntoView({ behavior: 'smooth', block: 'start' });
       } else {
         watchBoxOpen = !watchBoxOpen;
+        if (watchBoxOpen) watchSearch.wantFocus = true; else watchSearchReset();
         if (cw) { paintWatch(cw); paintComposer(cw); }
       }
     } else if (act === 'nearbyOn') {
@@ -2851,15 +2890,33 @@ document.addEventListener('click', async (e) => {
     } else if (act === 'closeInstall') {
       const box = document.getElementById('installSteps');
       if (box) box.hidden = true;
-    } else if (act === 'watchStart') {
+    } else if (act === 'watchSearch') {
       if (!data.me) { toast('حط اسمك وادخل كزائر من فوق أولًا 🌟'); window.scrollTo(0, 0); return; }
-      const urlEl = document.getElementById('watchUrl');
-      const url = urlEl ? urlEl.value.trim() : '';
-      if (!url) { toast('حط رابط يوتيوب 🎬'); if (urlEl) urlEl.focus(); return; }
-      await api('/api/community/watch/start', { commId: t.dataset.id, url });
-      watchBoxOpen = false;
-      toast('🎬 بدأت المشاهدة، الكل يشوف معك');
-      const c1 = parentCommOf(t.dataset.id); if (c1) await refreshWatch(c1, true);
+      const searchEl = document.getElementById('watchSearch');
+      const q = searchEl ? searchEl.value.trim() : '';
+      if (!q) { toast('اكتب اسم الأغنية أو أي شي بدك ياه 🎬'); if (searchEl) searchEl.focus(); return; }
+      const c1 = parentCommOf(t.dataset.id);
+      // إذا لصق رابط يوتيوب بنفس الخانة يشتغل فورًا، بلا بحث
+      const pasted = q.match(/(?:youtube\.com\/(?:watch\?[^#]*v=|shorts\/|live\/|embed\/)|youtu\.be\/)([A-Za-z0-9_-]{11})/);
+      if (pasted) {
+        await api('/api/community/watch/start', { commId: t.dataset.id, url: q });
+        watchBoxOpen = false; watchSearchReset();
+        toast('🎬 بدأت المشاهدة، الكل يشوف معك');
+        if (c1) await refreshWatch(c1, true);
+        return;
+      }
+      watchSearch.q = q; watchSearch.busy = true;
+      watchSearch.results = null; watchSearch.error = '';
+      if (searchEl) searchEl.blur();
+      if (c1) paintWatch(c1);
+      try {
+        const r = await api('/api/community/watch/search', { commId: t.dataset.id, q });
+        watchSearch.results = r.results || [];
+      } catch (err) {
+        watchSearch.error = err.message || 'البحث ما اشتغل هسه 🎬';
+      }
+      watchSearch.busy = false;
+      if (c1 && watchBoxOpen && !watch.active) paintWatch(c1);
     } else if (act === 'watchRetry' || act === 'watchSuggest') {
       if (!data.me) { toast('حط اسمك وادخل كزائر من فوق أولًا 🌟'); window.scrollTo(0, 0); return; }
       if (watch.active) {
@@ -2871,11 +2928,12 @@ document.addEventListener('click', async (e) => {
       if (act === 'watchSuggest') {
         await api('/api/community/watch/start',
           { commId: t.dataset.id, url: 'https://youtu.be/' + t.dataset.vid });
-        watchBoxOpen = false;
+        watchBoxOpen = false; watchSearchReset();
         toast('🎬 بدأت المشاهدة، الكل يشوف معك');
         if (cRetry) await refreshWatch(cRetry, true);
       } else {
-        watchBoxOpen = true;
+        watchBoxOpen = true; watchSearchReset(); watchSearch.wantFocus = true;
+        watch.paintedKey = '';
         if (cRetry) { paintWatch(cRetry); paintComposer(cRetry); }
       }
     } else if (act === 'watchToggle') {
@@ -3001,8 +3059,8 @@ document.addEventListener('keydown', (e) => {
     const btn = document.querySelector('[data-act="login"]');
     if (btn) btn.click();
   }
-  if (e.target && e.target.id === 'watchUrl') {
-    const btn = document.querySelector('[data-act="watchStart"]');
+  if (e.target && e.target.id === 'watchSearch') {
+    const btn = document.querySelector('[data-act="watchSearch"]');
     if (btn) btn.click();
   }
   if (e.target && e.target.id === 'guestName') {

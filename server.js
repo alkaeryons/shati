@@ -1340,7 +1340,7 @@ function commAiReply(rawText, me) {
     return R('post', 'النشر 📝: كبس تبويب «➕ انشر» تحت، اختر المجتمع، اكتب منشورك وحط صورة إذا بدك، وانشره — بيبين لأعضاء المجتمع وباكتشف. والقصص ⏳ من شريط «قصص اليوم» باكتشف: حط قصة نص أو صورة بتضل ٢٤ ساعة وبتروح لحالها، وتاخذ نقاط عليها. وصورة بروفايلك من «👤 ملفي» 📷');
   }
   if (has('يوتيوب', 'مشاهده', 'مشاهدة', 'فيديو')) {
-    return R('watch', 'مشاهدة يوتيوب مع بعض 🎬: بقلب القروب، القادة والمنسقون ومضيف القروب يقدرون يبدون المشاهدة: يكبسون 🎬 جنب خانة الكتابة ويحطون رابط يوتيوب، والفيديو يشتغل عند الكل بنفس الوقت وهم يتحكمون بالتشغيل والإيقاف. باقي الأعضاء يتفرجون ويسولفون بالدردشة تحت الفيديو. إذا فيديو ما اشتغل، صاحبه مانع تشغيله برا يوتيوب، جرّب رابط ثاني.');
+    return R('watch', 'مشاهدة يوتيوب مع بعض 🎬: بقلب القروب، القادة والمنسقون ومضيف القروب يقدرون يبدون المشاهدة: يكبسون 🎬 جنب خانة الكتابة، ويكتبون اسم أغنية أو أي شي بدّهم ياه، وتطلعلهم نتائج يختارون منها، والفيديو يشتغل عند الكل بنفس الوقت وهم يتحكمون بالتشغيل والإيقاف. ما في داعي تجيب رابط، وإذا لصقت رابط بنفس الخانة يشتغل كمان. باقي الأعضاء يتفرجون ويسولفون بالدردشة تحت الفيديو. إذا فيديو ما اشتغل، صاحبه مانع تشغيله برا يوتيوب، جرّب نتيجة ثانية.');
   }
   if (has('مشرف', 'قائد', 'منسق', 'مضيف', 'صلاحيات', 'طرد', 'حظر', 'كتم', 'اشراف', 'إشراف')) {
     return R('ranks', 'رتب الإشراف بكل مجتمع 🏅: 👑 قائد مالك (صاحب المجتمع) فوق الكل بمجتمعه، بعده ⭐ قائد ٢ وقائد ٣…، بعده 🛡️ منسق ١ ومنسق ٢…، وصاحب القروب 🎤 مضيف بقروبه بس. القائد يقدر يعيّن قادة ثانين ومنسقين، والقادة يعطون منسقين، والمنسق يعيّن منسقين بعده. التعيين من تبويب «👥 الأعضاء» بالمجتمع، وصاحب القروب يقدر يعيّن مضيف ثاني بقروبه من نفس التبويب وهو داخل القروب ويشيله متى ما بده. القادة والمنسقون والمضيف عندهم صلاحيات: إعطاء مايك وكتم وطرد وحظر.');
@@ -1654,6 +1654,55 @@ function commYoutubeId(input) {
   if (/^[A-Za-z0-9_-]{11}$/.test(str)) return str;
   const m = str.match(/(?:youtube\.com\/(?:watch\?[^#]*v=|shorts\/|live\/|embed\/)|youtu\.be\/)([A-Za-z0-9_-]{11})/);
   return m ? m[1] : '';
+}
+/* 🔍 بحث يوتيوب بالاسم: الواحد يكتب اسم أغنية/أي شي وتطلعله نتائج يختار منها،
+ * بلا ما يجيب رابط وبلا مفتاح API مدفوع. نستخدم واجهة بحث عميل الويب تبع
+ * يوتيوب نفسه (المفتاح العام المضمّن بصفحات يوتيوب، مو حساب ولا دفع).
+ * حدود صريحة: واجهة غير رسمية، يوتيوب يقدر يغيّرها أو يحجبها عن السيرفر
+ * بأي وقت؛ وقتها البحث يفشل برسالة واضحة ولصق الرابط يضل يشتغل. */
+const commYtSearchCache = new Map(); // q -> {at, results}
+async function commYoutubeSearch(q) {
+  const cached = commYtSearchCache.get(q);
+  if (cached && Date.now() - cached.at < 10 * 60 * 1000) return cached.results;
+  const ctrl = new AbortController();
+  const timer = setTimeout(() => ctrl.abort(), 8000);
+  let data;
+  try {
+    const res = await fetch(
+      'https://www.youtube.com/youtubei/v1/search?key=AIzaSyAO_FJ2SlqU8Q4STEHLGCilw_Y9_11qcW8',
+      { method: 'POST', signal: ctrl.signal,
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ context: { client: {
+          clientName: 'WEB', clientVersion: '2.20241201.00.00', hl: 'ar', gl: 'DE' } },
+          query: q }) });
+    if (!res.ok) return null;
+    data = await res.json();
+  } catch (e) { return null; } finally { clearTimeout(timer); }
+  const sections = (((data || {}).contents || {}).twoColumnSearchResultsRenderer || {})
+    .primaryContents?.sectionListRenderer?.contents || [];
+  const results = [];
+  const seen = new Set();
+  for (const sec of sections) {
+    const items = (sec && sec.itemSectionRenderer && sec.itemSectionRenderer.contents) || [];
+    for (const it of items) {
+      const v = it && it.videoRenderer;
+      if (!v || !/^[A-Za-z0-9_-]{11}$/.test(v.videoId || '') || seen.has(v.videoId)) continue;
+      seen.add(v.videoId);
+      const runs = (x) => ((x && x.runs) || []).map((r) => r.text || '').join('');
+      results.push({
+        videoId: v.videoId,
+        title: cleanText(runs(v.title), 140) || 'فيديو يوتيوب',
+        channel: cleanText(runs(v.ownerText), 60),
+        duration: cleanText((v.lengthText && v.lengthText.simpleText) || '', 16),
+        thumb: 'https://i.ytimg.com/vi/' + v.videoId + '/mqdefault.jpg',
+      });
+      if (results.length >= 10) break;
+    }
+    if (results.length >= 10) break;
+  }
+  if (commYtSearchCache.size >= 50) commYtSearchCache.clear();
+  commYtSearchCache.set(q, { at: Date.now(), results });
+  return results;
 }
 function commGroupPublic(g, meLower) {
   const comm = ensureCommunity();
@@ -2001,6 +2050,26 @@ async function handleCommunityApi(req, res, url) {
   if (!me) return needLogin();
   const body = await readJsonBody(req, 900 * 1024); // يكفي GIF واجهة متحركة بحدّها (800 ألف حرف) مع بقية الطلب
 
+  if (url.pathname === '/api/community/watch/search') {
+    const room = resolveRoom(body.commId || body.id);
+    if (!room) return sendJson(res, 404, { error: 'المجتمع غير موجود.' });
+    const c = room.c;
+    if (!commAutoJoin(c, me, meLower)) return sendJson(res, 403, { error: 'أنت محظور من هالمجتمع.' });
+    if (commGroupBanned(room.group, meLower)) return sendJson(res, 403, { error: 'أنت محظور من هالقروب 🚫' });
+    if (!commCanWatch(c, room.group, meLower)) {
+      return sendJson(res, 403, { error: 'المشاهدة يبداها القادة والمنسقون ومضيف القروب بس 🎬' });
+    }
+    const q = cleanText(body.q, 80);
+    if (q.length < 2) return sendJson(res, 400, { error: 'اكتب اسم الأغنية أو أي شي بدك ياه 🎬' });
+    if (commRateLimited(meLower, 'ytsearch', 20, 60 * 1000)) {
+      return sendJson(res, 429, { error: 'بحث كثير بسرعة، انتظر شوي.' });
+    }
+    const results = await commYoutubeSearch(q);
+    if (!results) {
+      return sendJson(res, 502, { error: 'البحث ما اشتغل هسه 🎬 جرّب بعد شوي، أو الصق رابط يوتيوب بنفس الخانة.' });
+    }
+    return sendJson(res, 200, { ok: true, q, results });
+  }
   if (url.pathname === '/api/community/watch/start') {
     const room = resolveRoom(body.commId || body.id);
     if (!room) return sendJson(res, 404, { error: 'المجتمع غير موجود.' });
@@ -2011,7 +2080,7 @@ async function handleCommunityApi(req, res, url) {
       return sendJson(res, 403, { error: 'المشاهدة يبداها القادة والمنسقون ومضيف القروب بس 🎬' });
     }
     const videoId = commYoutubeId(body.url || body.videoId);
-    if (!videoId) return sendJson(res, 400, { error: 'حط رابط يوتيوب صحيح 🎬' });
+    if (!videoId) return sendJson(res, 400, { error: 'ما قدرنا نشغّل هالفيديو 🎬 ابحث بالاسم وجرّب نتيجة ثانية.' });
     if (commRateLimited(meLower, 'watch', 10, 60 * 1000)) {
       return sendJson(res, 429, { error: 'مشاهدات كثيرة بسرعة، انتظر شوي.' });
     }
@@ -2665,8 +2734,20 @@ async function handleCommunityApi(req, res, url) {
     const toName = cleanText(body.toUsername, 64);
     if (!toName || lower(toName) === lower(me.username)) return sendJson(res, 400, { error: 'اختر شخصًا غيرك تهديه.' });
     const recipient = userRecord(toName);
+    // المالك يقدر يهدي أي شخص بالقروب مجانًا، حتى الزائر باسمه بلا حساب:
+    // الهدية توصل إعلانًا بالدردشة وإشعارًا، بلا عملات تنخصم منه أو تنضاف لزائر.
+    let recipientKey = recipient ? lower(recipient.username)
+      : (lower(toName) === lower(OWNER_USERNAME) ? lower(OWNER_USERNAME) : '');
     if (!recipient && lower(toName) !== lower(OWNER_USERNAME)) {
-      return sendJson(res, 404, { error: 'هالشخص ما عنده حساب مسجل، الهدايا للحسابات المسجلة بس.' });
+      if (isOwner) {
+        recipientKey = (room.c.members || [])
+          .find((m) => lower(commNameOf(m)) === lower(toName)) || '';
+        if (!recipientKey) {
+          return sendJson(res, 404, { error: 'اختر شخصًا من أعضاء القروب تهديه 🎁' });
+        }
+      } else {
+        return sendJson(res, 404, { error: 'هالشخص ما عنده حساب مسجل، الهدايا للحسابات المسجلة بس.' });
+      }
     }
     const sender = userRecord(me.username);
     const cost = isOwner ? 0 : Math.max(0, Math.floor(gift.cost || 0));
@@ -2685,7 +2766,7 @@ async function handleCommunityApi(req, res, url) {
     if (comm.chats[room.roomId].length > 300) comm.chats[room.roomId] = comm.chats[room.roomId].slice(-300);
     addTransaction({ type: 'gift_sent', username: me.username, toUsername: toName,
       giftId: gift.id, coins: -cost, balance: sender ? sender.coins : 0, where: 'community' });
-    commNotify(lower(toName), '🎁', me.username + ' أهداك ' + gift.icon + ' ' + gift.name);
+    if (recipientKey) commNotify(recipientKey, '🎁', me.username + ' أهداك ' + gift.icon + ' ' + gift.name);
     if (recipient) addTransaction({ type: 'gift_received', username: recipient.username,
       fromUsername: me.username, giftId: gift.id, coins: recipientCoins, balance: recipient.coins, where: 'community' });
     audit(me.username, 'gift.sent', { giftId: gift.id, to: toName, cost, where: 'community' });
@@ -2939,7 +3020,7 @@ function securityHeaders(res) {
   res.setHeader('Referrer-Policy', 'strict-origin-when-cross-origin');
   res.setHeader('Permissions-Policy', 'camera=(self), microphone=(self), geolocation=(self), display-capture=(self)');
   res.setHeader('Content-Security-Policy',
-    "default-src 'self'; script-src 'self'; style-src 'self'; img-src 'self' data: blob:; " +
+    "default-src 'self'; script-src 'self'; style-src 'self'; img-src 'self' data: blob: https://i.ytimg.com; " +
     "media-src 'self' blob: data: https:; connect-src 'self' ws: wss:; worker-src 'self'; manifest-src 'self'; " +
     "frame-src https://www.youtube-nocookie.com; " +
     "base-uri 'none'; form-action 'self'; frame-ancestors 'none'");

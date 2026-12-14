@@ -276,6 +276,14 @@ body.inComm .view{padding-top:0}
 .watchBlockedBtns{display:flex;gap:8px;justify-content:center;flex-wrap:wrap}
 .watchBlockedBtns .btn{text-decoration:none}
 .watchSuggest{display:flex;gap:7px;align-items:center;flex-wrap:wrap;padding:8px 0 2px;color:#94a3b8;font-size:15px}
+.watchResults{display:flex;flex-direction:column;gap:8px;padding:10px 0 2px;max-width:100%}
+.watchResult{display:flex;gap:10px;align-items:center;width:100%;max-width:100%;text-align:start;background:#1d2939;border:1px solid #334155;border-radius:14px;padding:8px;cursor:pointer;touch-action:manipulation;color:#e2e8f0}
+.watchResult:active{transform:scale(.99)}
+.ytThumb{width:96px;height:54px;flex:0 0 96px;object-fit:cover;border-radius:10px;background:#0f172a}
+.ytInfo{flex:1;min-width:0;display:flex;flex-direction:column;gap:3px}
+.ytTitle{font-size:16px;font-weight:bold;line-height:1.45;overflow-wrap:anywhere;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
+.ytChan{font-size:14px;color:#94a3b8;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.ytPlay{flex:0 0 auto;background:#7c3aed;color:#fff;border-radius:999px;padding:8px 12px;font-size:15px;font-weight:bold;white-space:nowrap}
 .chipBtn{border:1px solid #334155;background:#1d2939;color:#e2e8f0;border-radius:999px;padding:8px 14px;font-size:16px;cursor:pointer;touch-action:manipulation}
 .chipBtn:active{transform:scale(.96)}
 
