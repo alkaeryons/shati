@@ -554,7 +554,30 @@ function paintComposer(c, prevText) {
 
 /* -------- 🎬 مشاهدة معًا: يوتيوب فوق الدردشة، المضيف يتحكم والكل يتزامن -------- */
 const watch = { commId: null, videoId: null, playing: false, basePos: 0, baseAt: 0,
-  isHost: false, hostName: '', viewers: 0, timer: null, active: false };
+  isHost: false, hostName: '', viewers: 0, timer: null, active: false, embedErrorFor: null };
+// فيديوهات معروفة تقبل التضمين، كبدائل سريعة إذا صاحب الفيديو منع التشغيل هنا
+const WATCH_SUGGESTIONS = [
+  { id: 'jfKfPfyJRdk', label: '🎧 موسيقى هادية' },
+  { id: 'aqz-KE-bpKQ', label: '🐰 فيلم كرتون قصير' },
+  { id: 'jNQXAC9IVRw', label: '🐘 أول فيديو بيوتيوب' },
+];
+function watchSuggestionsHtml(rid) {
+  return '<div class="watchSuggest"><span>جرّب واحد من هدول، بيشتغلوا هنا أكيد:</span>' +
+    WATCH_SUGGESTIONS.map((s) => '<button class="chipBtn" data-act="watchSuggest" data-id="' +
+      rid + '" data-vid="' + s.id + '">' + s.label + '</button>').join('') + '</div>';
+}
+// يوتيوب يبلّغنا إذا منع التضمين (101/150) أو صار خطأ بالمشغّل (153 وغيره)
+window.addEventListener('message', (e) => {
+  if (e.origin !== 'https://www.youtube-nocookie.com') return;
+  let msg = e.data;
+  try { if (typeof msg === 'string') msg = JSON.parse(msg); } catch (err) { return; }
+  if (msg && msg.event === 'onError' && watch.active &&
+      watch.embedErrorFor !== watch.videoId) {
+    watch.embedErrorFor = watch.videoId;
+    const c = parentCommOf(watch.commId);
+    if (c) paintWatch(c);
+  }
+});
 function watchLocalPos() {
   return Math.max(0, watch.basePos + (watch.playing ? (Date.now() - watch.baseAt) / 1000 : 0));
 }
@@ -579,18 +602,30 @@ function paintWatch(c) {
       ? '<div class="watchRow"><input id="watchUrl" placeholder="رابط يوتيوب 🎬" dir="ltr">' +
         '<button class="btn small" data-act="watchStart" data-id="' + rid + '">🎬 شغّل للكل</button>' +
         '<button class="iconBtn" data-act="watchBox" data-id="' + rid +
-        '" title="إخفاء" aria-label="إخفاء">✕</button></div>'
+        '" title="إخفاء" aria-label="إخفاء">✕</button></div>' + watchSuggestionsHtml(rid)
       : '';
     const urlEl = document.getElementById('watchUrl');
     if (urlEl) { urlEl.value = oldVal; urlEl.focus(); }
     return;
   }
   const existing = document.getElementById('watchFrame');
-  const keepFrame = existing && watch.videoId === existing.dataset.vid;
-  const frameHtml = keepFrame ? '<div id="watchFrameWrap"></div>'
+  const blocked = watch.embedErrorFor === watch.videoId;
+  const keepFrame = !blocked && existing && watch.videoId === existing.dataset.vid;
+  const frameHtml = blocked
+    ? '<div class="watchBlocked"><div class="watchBlockedIcon">🎬</div>' +
+      '<p><b>هالفيديو ما بيشتغل هنا</b><br>صاحبه مانع تشغيله برا يوتيوب، مو ذنبك ولا ذنبنا 🙂</p>' +
+      '<div class="watchBlockedBtns">' +
+      '<a class="btn small" target="_blank" rel="noopener" href="https://www.youtube.com/watch?v=' +
+        encodeURIComponent(watch.videoId) + '">▶️ افتحه على يوتيوب</a>' +
+      '<button class="btn small ghost" data-act="watchRetry" data-id="' + rid +
+        '">🔄 جرّب رابط ثاني</button></div>' +
+      watchSuggestionsHtml(rid) + '</div>'
+    : keepFrame ? '<div id="watchFrameWrap"></div>'
     : '<div class="watchFrameWrap"><iframe id="watchFrame" data-vid="' + esc(watch.videoId) + '"' +
       ' src="https://www.youtube-nocookie.com/embed/' + encodeURIComponent(watch.videoId) +
-      '?autoplay=1&playsinline=1&rel=0&enablejsapi=1&start=' + Math.floor(watchLocalPos()) + '"' +
+      '?autoplay=1&playsinline=1&rel=0&enablejsapi=1&origin=' +
+      encodeURIComponent(location.origin) + '&start=' + Math.floor(watchLocalPos()) + '"' +
+      ' referrerpolicy="strict-origin-when-cross-origin"' +
       ' title="مشاهدة معًا" allow="autoplay; encrypted-media; picture-in-picture" allowfullscreen></iframe></div>';
   slot.innerHTML = '<div class="watchBox"><div class="watchHead">' +
     '<span class="watchBadge">🎬 مشاهدة معًا</span>' +
@@ -611,6 +646,19 @@ function paintWatch(c) {
     wrap.className = 'watchFrameWrap';
     wrap.appendChild(existing);
   }
+  const frame = document.getElementById('watchFrame');
+  if (frame && !frame.dataset.listening) {
+    frame.dataset.listening = '1';
+    const hello = () => {
+      try {
+        frame.contentWindow.postMessage(
+          JSON.stringify({ event: 'listening', id: 1, channel: 'widget' }),
+          'https://www.youtube-nocookie.com');
+      } catch (e) {}
+    };
+    frame.addEventListener('load', hello);
+    hello();
+  }
 }
 async function refreshWatch(c, first) {
   const rid = roomIdOf(c);
@@ -619,12 +667,13 @@ async function refreshWatch(c, first) {
     const w = r.watch || { active: false };
     if (!w.active) {
       if (watch.active || first) {
-        watch.active = false; watch.videoId = null; watch.commId = rid;
+        watch.active = false; watch.videoId = null; watch.embedErrorFor = null; watch.commId = rid;
         paintWatch(c);
       }
       return;
     }
     const newVideo = watch.videoId !== w.videoId || !watch.active;
+    if (newVideo) watch.embedErrorFor = null;
     const wasPlaying = watch.playing;
     const localPos = watchLocalPos();
     watch.active = true; watch.commId = rid; watch.videoId = w.videoId;
@@ -643,7 +692,7 @@ async function refreshWatch(c, first) {
 }
 function renderWatch(c) {
   const rid = roomIdOf(c);
-  if (watch.commId !== rid) { watch.active = false; watch.videoId = null; }
+  if (watch.commId !== rid) { watch.active = false; watch.videoId = null; watch.embedErrorFor = null; }
   watch.commId = rid;
   const seed = currentRoom ? null : c.watch;
   if (seed && seed.active && watch.videoId !== seed.videoId) {
@@ -1609,6 +1658,24 @@ document.addEventListener('click', async (e) => {
       watchBoxOpen = false;
       toast('🎬 بدأت المشاهدة، الكل يشوف معك');
       const c1 = parentCommOf(t.dataset.id); if (c1) await refreshWatch(c1, true);
+    } else if (act === 'watchRetry' || act === 'watchSuggest') {
+      if (!data.me) { toast('حط اسمك وادخل كزائر من فوق أولًا 🌟'); window.scrollTo(0, 0); return; }
+      if (watch.active) {
+        try { await api('/api/community/watch/stop', { commId: t.dataset.id }); }
+        catch (err) { toast('المضيف أو المشرف بس يقدر يبدّل الفيديو 🎬'); return; }
+        watch.active = false; watch.videoId = null; watch.embedErrorFor = null;
+      }
+      const cRetry = parentCommOf(t.dataset.id);
+      if (act === 'watchSuggest') {
+        await api('/api/community/watch/start',
+          { commId: t.dataset.id, url: 'https://youtu.be/' + t.dataset.vid });
+        watchBoxOpen = false;
+        toast('🎬 بدأت المشاهدة، الكل يشوف معك');
+        if (cRetry) await refreshWatch(cRetry, true);
+      } else {
+        watchBoxOpen = true;
+        if (cRetry) { paintWatch(cRetry); paintComposer(cRetry); }
+      }
     } else if (act === 'watchToggle') {
       await api('/api/community/watch/control',
         { commId: t.dataset.id, action: watch.playing ? 'pause' : 'play' });

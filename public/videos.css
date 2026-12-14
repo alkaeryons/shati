@@ -263,3 +263,11 @@ body.inComm .view{padding-top:0}
 .groupRow .grow{flex:1;min-width:0}
 .groupRow .sub{color:#94a3b8;font-size:15px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .dangerBtn{background:#b42318}
+.watchBlocked{margin:7px 0 2px;padding:22px 16px;border-radius:16px;background:linear-gradient(135deg,#1d2939,#312e81);text-align:center}
+.watchBlockedIcon{font-size:44px}
+.watchBlocked p{margin:8px 0 14px;font-size:18px;line-height:1.7;color:#e2e8f0}
+.watchBlockedBtns{display:flex;gap:8px;justify-content:center;flex-wrap:wrap}
+.watchBlockedBtns .btn{text-decoration:none}
+.watchSuggest{display:flex;gap:7px;align-items:center;flex-wrap:wrap;padding:8px 0 2px;color:#94a3b8;font-size:15px}
+.chipBtn{border:1px solid #334155;background:#1d2939;color:#e2e8f0;border-radius:999px;padding:8px 14px;font-size:16px;cursor:pointer;touch-action:manipulation}
+.chipBtn:active{transform:scale(.96)}
