@@ -57,6 +57,9 @@ Object.assign(I18N.tr, {'اكتب اسم أغنية أو أي شي':'Şarkı ad�
 Object.assign(I18N.en, {'رش فلوس ورقية':'Paper money shower','بوسة':'Kiss','كيس فلوس':'Money bag','سفينة':'Ship','يخت':'Yacht','طيارة':'Plane','أخطبوط':'Octopus','فراشة':'Butterfly','نسر':'Eagle','نمر':'Tiger','طاووس':'Peacock','وردة حمراء':'Red rose','كركديه':'Hibiscus','كرز':'Cherries','كأس بيرة':'Beer mug','كأس ويسكي':'Whiskey glass','سكوتر':'Scooter','ظرف':'Envelope','رسالة حب':'Love letter','قلب ناري':'Heart on fire','قلب يتعافى':'Mending heart','قلب مكسور':'Broken heart','قلب هدية':'Gift heart','قلب باليدين':'Heart hands','عضّة شفة':'Lip bite','فم':'Mouth','بوسة وردية':'Pink kiss','حضن':'Hug','عروس':'Bride','عريس':'Groom','تنين':'Dragon','سيارة':'Car','حوت':'Whale','أسد':'Lion','متحركة ✨':'Animated ✨','هدية كبيرة متحركة على الشاشة':'Big animated gift across the screen'});
 Object.assign(I18N.de, {'رش فلوس ورقية':'Geldscheinregen','بوسة':'Kuss','كيس فلوس':'Geldsack','سفينة':'Schiff','يخت':'Yacht','طيارة':'Flugzeug','أخطبوط':'Oktopus','فراشة':'Schmetterling','نسر':'Adler','نمر':'Tiger','طاووس':'Pfau','وردة حمراء':'Rote Rose','كركديه':'Hibiskus','كرز':'Kirschen','كأس بيرة':'Bierkrug','كأس ويسكي':'Whiskyglas','سكوتر':'Roller','ظرف':'Briefumschlag','رسالة حب':'Liebesbrief','قلب ناري':'Brennendes Herz','قلب يتعافى':'Heilendes Herz','قلب مكسور':'Gebrochenes Herz','قلب هدية':'Geschenkherz','قلب باليدين':'Herzhände','عضّة شفة':'Lippenbiss','فم':'Mund','بوسة وردية':'Rosa Kuss','حضن':'Umarmung','عروس':'Braut','عريس':'Bräutigam','تنين':'Drache','سيارة':'Auto','حوت':'Wal','أسد':'Löwe','متحركة ✨':'Animiert ✨','هدية كبيرة متحركة على الشاشة':'Großes animiertes Geschenk über den Bildschirm'});
 Object.assign(I18N.tr, {'رش فلوس ورقية':'Kağıt para yağmuru','بوسة':'Öpücük','كيس فلوس':'Para kesesi','سفينة':'Gemi','يخت':'Yat','طيارة':'Uçak','أخطبوط':'Ahtapot','فراشة':'Kelebek','نسر':'Kartal','نمر':'Kaplan','طاووس':'Tavus kuşu','وردة حمراء':'Kırmızı gül','كركديه':'Hibiskus','كرز':'Kiraz','كأس بيرة':'Bira kupası','كأس ويسكي':'Viski bardağı','سكوتر':'Scooter','ظرف':'Zarf','رسالة حب':'Aşk mektubu','قلب ناري':'Alevli kalp','قلب يتعافى':'İyileşen kalp','قلب مكسور':'Kırık kalp','قلب هدية':'Hediye kalp','قلب باليدين':'Kalp eller','عضّة شفة':'Dudak ısırma','فم':'Ağız','بوسة وردية':'Pembe öpücük','حضن':'Sarılma','عروس':'Gelin','عريس':'Damat','تنين':'Ejderha','سيارة':'Araba','حوت':'Balina','أسد':'Aslan','متحركة ✨':'Hareketli ✨','هدية كبيرة متحركة على الشاشة':'Ekranda büyük hareketli hediye'});
+Object.assign(I18N.en, {'مشرف عام':'Global moderator','عيّنه مشرف عام':'Make global moderator','إزالة الإشراف العام':'Remove global moderator','المشرفون العامون':'Global moderators','صلاحياته بكل المجتمعات والقروبات':'Powers in all communities and groups','صار مشرف عام':'is now a global moderator','انشال الإشراف العام':'global moderator removed'});
+Object.assign(I18N.de, {'مشرف عام':'Globaler Moderator','عيّنه مشرف عام':'Zum globalen Moderator machen','إزالة الإشراف العام':'Globalen Moderator entfernen','المشرفون العامون':'Globale Moderatoren','صلاحياته بكل المجتمعات والقروبات':'Rechte in allen Communities und Gruppen','صار مشرف عام':'ist jetzt globaler Moderator','انشال الإشراف العام':'globaler Moderator entfernt'});
+Object.assign(I18N.tr, {'مشرف عام':'Genel moderatör','عيّنه مشرف عام':'Genel moderatör yap','إزالة الإشراف العام':'Genel moderatörlüğü kaldır','المشرفون العامون':'Genel moderatörler','صلاحياته بكل المجتمعات والقروبات':'Tüm topluluk ve gruplarda yetkili','صار مشرف عام':'artık genel moderatör','انشال الإشراف العام':'genel moderatörlük kaldırıldı'});
 const LANGS = ['ar', 'en', 'de', 'tr'];
 let lang = 'ar';
 try {
@@ -294,7 +297,7 @@ function toast(msg) {
   setTimeout(() => { t.hidden = true; }, 3200);
 }
 function inviteUrl(commId, groupId) {
-  return location.origin + '/videos.html?v=61&lang=' + lang + (commId ? '&comm=' + encodeURIComponent(commId) : '') +
+  return location.origin + '/videos.html?v=62&lang=' + lang + (commId ? '&comm=' + encodeURIComponent(commId) : '') +
     (groupId ? '&group=' + encodeURIComponent(groupId) : '');
 }
 async function shareInvite(commId, name, groupId) {
@@ -2462,7 +2465,14 @@ async function renderCommMembers(c) {
         out += '<button class="btn small" data-act="toggleMod" data-rank="owner" data-id="' + c.id +
           '" data-ref="' + esc(m.memberRef || '') + '" data-user="' + esc(m.username) + '">👑 انقل القيادة له</button>';
       }
-      if (m.isLeader) return out;
+      if (data.me.isOwner && !m.isGuest) {
+        out += m.isGlobalMod
+          ? '<button class="btn ghost small" data-act="toggleGlobalMod" data-ref="' + esc(m.memberRef || '') +
+            '" data-user="' + esc(m.username) + '">إزالة الإشراف العام</button>'
+          : '<button class="btn small" data-act="toggleGlobalMod" data-ref="' + esc(m.memberRef || '') +
+            '" data-user="' + esc(m.username) + '">🌐 عيّنه مشرف عام</button>';
+      }
+      if (m.isLeader && !(data.me.isOwner || data.me.isGlobalMod)) return out;
       const isSelf = Boolean(m.isMe);
       if (iAmLeaderTier && m.rankTier !== 'leader' && !m.isGuest) {
         out += '<button class="btn small" data-act="toggleMod" data-rank="leader" data-id="' + c.id +
@@ -2484,7 +2494,7 @@ async function renderCommMembers(c) {
       return out;
     };
     body.innerHTML = '<h2 class="section">👥 أعضاء ' + esc(c.name) + '</h2>' +
-      '<p class="voiceStatus">👑 قائد مالك · ⭐ قائد ٢، ٣… · 🛡️ منسق ١، ٢… · 🎤 مضيف القروب' +
+      '<p class="voiceStatus">🌐 مشرف عام (يعيّنه مالك المنصة، صلاحياته بكل المجتمعات والقروبات) · 👑 قائد مالك · ⭐ قائد ٢، ٣… · 🛡️ منسق ١، ٢… · 🎤 مضيف القروب' +
       (curGroup ? ' — إنت بقروب «' + esc(curGroup.name) + '»' +
         (curGroup.canAppointHost ? '، عيّن مضيف ثاني من عند اسمه 🎤' : '') : '') + '</p>' +
       r.members.map((m) =>
@@ -2505,7 +2515,7 @@ async function renderCommMembers(c) {
               (m.followsMe && !m.iFollow ? '✅ اقبل الصداقة' : m.iFollow ? '⏳ طلب صداقة مرسل' : '🤝 اطلب صداقة') + '</button>')
           : '') +
         rankBtns(m) +
-        (myScore >= 250 && !m.isOwner && !m.isLeader && myScore > m.rankScore &&
+        (myScore >= 250 && !m.isOwner && m.rankTier !== 'leaderOwner' && myScore > m.rankScore &&
           !(data.me && m.isMe)
           ? '<button class="btn red small" data-act="kickMember" data-id="' + c.id +
             '" data-ref="' + esc(m.memberRef || '') + '" data-user="' + esc(m.username) + '">طرد</button>' +
@@ -2842,11 +2852,26 @@ async function renderProfile(username) {
           '</div>'
         : '') +
       '<h2>' + esc(p.username) + (p.isOwner ? ' 👑 مالك مجتمعي' : '') +
+      (p.isGlobalMod ? ' <span class="badge mod">🌐 مشرف عام</span>' : '') +
       (p.isGuest ? ' <span class="badge mod">حساب زائر قديم</span>' : '') + '</h2>' +
       '<p>' + esc(p.bio || '') + '</p><p>⭐ المستوى ' + p.level +
       (p.xp ? ' · ' + p.xp.points + ' نقطة' + (p.xp.streak ? ' · 🔥 ' + p.xp.streak + ' يوم متتالي' : '') : '') + '</p>' +
+      (data.me && data.me.isOwner && !p.isOwner && !p.isGuest
+        ? '<div class="row"><button class="btn' + (p.isGlobalMod ? ' ghost' : '') + '" data-act="toggleGlobalMod" data-ref="' +
+          esc(p.dmRef || '') + '" data-user="' + esc(p.username) + '">' +
+          (p.isGlobalMod ? 'إزالة الإشراف العام' : '🌐 عيّنه مشرف عام') + '</button></div>' +
+          '<p class="sub">🌐 المشرف العام إشراف بس بكل المجتمعات والقروبات: ما يقدر يبيع هدايا ولا عملات ولا يفعّل طلبات شراء، وإنت تقدر تشيله بأي وقت.</p>'
+        : '') +
+      (data.me && data.me.isOwner && p.isOwner
+        ? '<div class="reports"><h3>🌐 المشرفون العامون (' + ((data.globalMods || []).length) + ')</h3>' +
+          ((data.globalMods || []).length
+            ? data.globalMods.map((g) => '<div class="row"><span class="growInput">🌐 ' + esc(g.username) + '</span>' +
+              '<button class="btn ghost small" data-act="toggleGlobalMod" data-user="' + esc(g.username) + '">إزالة الإشراف العام</button></div>').join('')
+            : '<p class="sub">لسا ما عيّنت مشرف عام. افتح ملف أي شخص أو أعضاء أي مجتمع وكبس «🌐 عيّنه مشرف عام».</p>') + '</div>'
+        : '') +
       coinsBoxHtml(p) +
-      (p.isOwner && data.reports && data.reports.length
+      ((p.isOwner || (data.me && data.me.isGlobalMod &&
+        data.me.username.toLowerCase() === p.username.toLowerCase())) && data.reports && data.reports.length
         ? '<div class="reports"><h3>🚩 بلاغات (' + data.reports.length + ')</h3>' +
           data.reports.slice(0, 10).map((r) => '<p>من ' + esc(r.by) + ' · ' +
             esc(r.commName || '') + ' · ' + esc(r.text || r.kind) + ' · ' + timeAgo(r.at) + '</p>').join('') + '</div>'
@@ -4184,6 +4209,14 @@ document.addEventListener('click', async (e) => {
       toast('🎤 انتقلت ملكية القروب لـ«' + (t.dataset.user || '') + '»');
       commTab = 'members';
       await renderComm(currentComm);
+    } else if (act === 'toggleGlobalMod') {
+      const rr = await api('/api/community/global-mod', { memberRef: t.dataset.ref || '',
+        username: t.dataset.user });
+      toast(rr.removed ? '✅ انشال الإشراف العام عن «' + (t.dataset.user || '') + '»'
+        : '🌐 صار «' + (t.dataset.user || '') + '» مشرف عام بكل المجتمعات والقروبات 🎉');
+      await load();
+      if (view === 'comm' && currentComm) { commTab = 'members'; await renderComm(currentComm); }
+      else if (view === 'profile') await renderProfile(currentProfileUser || undefined);
     } else if (act === 'toggleMod') {
       if (t.dataset.rank === 'owner' &&
           !confirm('تنقل قيادة المجتمع لـ«' + (t.dataset.user || '') + '» ويصير القائد المالك؟')) return;
