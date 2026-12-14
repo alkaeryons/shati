@@ -481,51 +481,83 @@ input,textarea,select{max-width:calc(100% - 28px)}
 .giftCost{color:#facc15;font-size:14px;max-width:100%;overflow-wrap:anywhere}
 .giftNote{margin-top:8px;text-align:center}
 
-/* 🎁 هدايا كبيرة متحركة مثل تيك توك: أول ما تنبعث تسكّر الشاشة كلها بحجم ضخم،
- * تضل لحظة بالنص، وبعدين تصغر وتروح. */
+/* 🎁 هدايا كبيرة مثل تيك توك v51: تفقع فقع بالنص مثل الألعاب النارية،
+ * ما تروح يمين ولا يسار: تكبر بالنص، شرارات بكل الاتجاهات، وبعدين تصغر وتروح. */
 .giftBtnBig{border-color:#f59e0b;background:linear-gradient(160deg,#3b2f12,#1d2939)}
 .giftBtnBig .giftIcon{font-size:38px}
 .giftAnimated{color:#fde68a;font-size:13px;font-weight:bold}
 .giftFx{position:fixed;inset:0;z-index:9999;pointer-events:none;overflow:hidden}
 .giftFx::before{content:"";position:absolute;inset:0;background:radial-gradient(circle at 50% 45%,rgba(245,158,11,.42),rgba(88,28,135,.72) 48%,rgba(2,6,23,.96) 100%);animation:giftFxBackdrop 4.6s ease-in-out both}
 .giftFxIcon{position:absolute;inset:0;display:grid;place-items:center;font-size:min(215vw,122vh);line-height:1;filter:drop-shadow(0 24px 38px rgba(0,0,0,.65));will-change:transform,opacity}
-.giftFxSparkles{position:absolute;top:max(18px,env(safe-area-inset-top));left:0;right:0;z-index:2;text-align:center;font-size:38px;letter-spacing:16px;animation:giftFxSparkle 1s ease-in-out infinite alternate}
-.giftFxCaption{position:absolute;left:50%;bottom:max(28px,env(safe-area-inset-bottom));z-index:2;width:max-content;max-width:88vw;transform:translateX(-50%);padding:10px 20px;border-radius:999px;background:rgba(10,15,30,.86);border:1px solid #f59e0b;color:#fff;font-size:19px;font-weight:bold;text-align:center;animation:giftFxCaptionIn .5s ease-out both}
+.giftFxSparkles{position:absolute;top:max(18px,env(safe-area-inset-top));left:0;right:0;z-index:3;text-align:center;font-size:38px;letter-spacing:16px;animation:giftFxSparkle 1s ease-in-out infinite alternate}
+.giftFxCaption{position:absolute;left:50%;bottom:max(28px,env(safe-area-inset-bottom));z-index:3;width:max-content;max-width:88vw;transform:translateX(-50%);padding:10px 20px;border-radius:999px;background:rgba(10,15,30,.86);border:1px solid #f59e0b;color:#fff;font-size:19px;font-weight:bold;text-align:center;animation:giftFxCaptionIn .5s ease-out both}
+/* 🎆 شرارة ألعاب نارية: تبدأ بالنص وتفقع لبرا وتطفي */
+.giftFxParticle{position:absolute;left:50%;top:45%;z-index:2;width:var(--s,10px);height:var(--s,10px);margin:calc(var(--s,10px) / -2);border-radius:50%;background:var(--c,#facc15);box-shadow:0 0 14px 3px var(--c,#facc15);opacity:0;animation:giftFxParticle 1.7s cubic-bezier(.12,.7,.3,1) var(--d,0s) both;will-change:transform,opacity}
+@keyframes giftFxParticle{
+  0%{transform:translate(0,0) scale(1.25);opacity:0}
+  10%{opacity:1}
+  70%{opacity:1}
+  100%{transform:translate(var(--x,0),calc(var(--y,0) + 9vmin)) scale(.25);opacity:0}}
+/* موجة الفقع: حلقة تكبر من النص */
+.giftFxRing{position:absolute;left:50%;top:45%;z-index:1;width:24vmin;height:24vmin;margin:-12vmin;border-radius:50%;border:5px solid rgba(250,204,21,.85);opacity:0;animation:giftFxRing 1.5s ease-out both}
+.giftFxRing2{border-color:rgba(244,114,182,.8);animation-delay:.55s}
+@keyframes giftFxRing{0%{transform:scale(.25);opacity:0}14%{opacity:1}100%{transform:scale(4.4);opacity:0}}
+/* 🪙 عملات رش العملات تنزل من فوق */
+.giftFxCoinRain{position:absolute;left:var(--left,50vw);top:-12vh;z-index:2;font-size:var(--s,36px);line-height:1;opacity:0;animation:giftFxCoinRain 2.9s ease-in var(--d,0s) both;will-change:transform,opacity}
+@keyframes giftFxCoinRain{
+  0%{transform:translateY(0) rotateY(0);opacity:0}
+  8%{opacity:1}
+  85%{opacity:1}
+  100%{transform:translateY(122vh) rotateY(720deg);opacity:0}}
+.giftFx-coins .giftFxIcon{animation:giftFxCoins 4.6s ease-in-out both}
 .giftFx-car .giftFxIcon{animation:giftFxCar 4.6s ease-in-out both}
 .giftFx-whale .giftFxIcon{animation:giftFxWhale 4.6s ease-in-out both}
 .giftFx-lion .giftFxIcon{animation:giftFxLion 4.6s ease-in-out both}
 @keyframes giftFxBackdrop{0%{opacity:0}8%{opacity:1}72%{opacity:1}100%{opacity:0}}
 @keyframes giftFxSparkle{from{opacity:.35;transform:scale(.92)}to{opacity:1;transform:scale(1.12)}}
 @keyframes giftFxCaptionIn{from{opacity:0;transform:translate(-50%,24px)}to{opacity:1;transform:translate(-50%,0)}}
+/* كل الهدايا: فقع بالنص (تكبر بسرعة) ثم نبض خفيف بالنص ثم تصغر وتروح — بلا يمين/يسار */
+@keyframes giftFxCoins{
+  0%{transform:scale(.15);opacity:0}
+  9%{transform:scale(1.16);opacity:1}
+  18%{transform:scale(1)}
+  34%{transform:scale(1.06) rotateY(24deg)}
+  50%{transform:scale(1) rotateY(-18deg)}
+  64%{transform:scale(1.04) rotateY(10deg)}
+  80%{transform:scale(.42);opacity:1}
+  100%{transform:scale(.1);opacity:0}}
 @keyframes giftFxCar{
-  0%{transform:scale(.82);opacity:0}
-  10%{transform:scale(1.08) rotate(-1deg);opacity:1}
-  24%{transform:scale(1) rotate(0)}
-  52%{transform:scale(1.03) translateX(-1vw)}
-  68%{transform:scale(.42) translateX(-22vw) translateY(8vh) rotate(-2deg);opacity:1}
-  84%{transform:scale(.18) translateX(-58vw) translateY(14vh);opacity:1}
-  100%{transform:scale(.08) translateX(-105vw) translateY(18vh);opacity:0}}
+  0%{transform:scale(.15);opacity:0}
+  9%{transform:scale(1.16) rotate(-2deg);opacity:1}
+  18%{transform:scale(1) rotate(0)}
+  30%{transform:scale(1.05) translateY(-1vh)}
+  42%{transform:scale(1) translateY(0)}
+  54%{transform:scale(1.05) translateY(-1vh)}
+  66%{transform:scale(1.02);opacity:1}
+  82%{transform:scale(.42);opacity:1}
+  100%{transform:scale(.1);opacity:0}}
 @keyframes giftFxWhale{
-  0%{transform:scale(.82) rotate(-3deg);opacity:0}
-  10%{transform:scale(1.08) rotate(2deg);opacity:1}
-  26%{transform:scale(1) translateY(-2vh) rotate(-2deg)}
-  42%{transform:scale(1.03) translateY(2vh) rotate(2deg)}
-  56%{transform:scale(1) translateY(-1vh) rotate(-1deg)}
-  70%{transform:scale(.42) translateX(24vw) translateY(-4vh) rotate(4deg);opacity:1}
-  86%{transform:scale(.18) translateX(60vw) translateY(-8vh) rotate(6deg);opacity:1}
-  100%{transform:scale(.08) translateX(105vw) translateY(-12vh) rotate(8deg);opacity:0}}
+  0%{transform:scale(.15) rotate(-4deg);opacity:0}
+  9%{transform:scale(1.16) rotate(2deg);opacity:1}
+  20%{transform:scale(1) translateY(-2vh) rotate(-2deg)}
+  36%{transform:scale(1.04) translateY(2vh) rotate(2deg)}
+  52%{transform:scale(1) translateY(-1vh) rotate(-1deg)}
+  66%{transform:scale(1.02) translateY(0);opacity:1}
+  82%{transform:scale(.42);opacity:1}
+  100%{transform:scale(.1);opacity:0}}
 @keyframes giftFxLion{
-  0%{transform:scale(.82);opacity:0}
-  10%{transform:scale(1.12) rotate(-2deg);opacity:1}
-  24%{transform:scale(1) rotate(2deg)}
-  38%{transform:scale(1.06) rotate(-2deg)}
-  52%{transform:scale(1) rotate(1deg)}
-  68%{transform:scale(.44) translateY(16vh) rotate(-2deg);opacity:1}
-  84%{transform:scale(.2) translateY(34vh);opacity:1}
-  100%{transform:scale(.08) translateY(55vh);opacity:0}}
+  0%{transform:scale(.15);opacity:0}
+  9%{transform:scale(1.2) rotate(-2deg);opacity:1}
+  18%{transform:scale(1) rotate(2deg)}
+  30%{transform:scale(1.08) rotate(-2deg)}
+  42%{transform:scale(1.02) rotate(1deg)}
+  54%{transform:scale(1.08) rotate(-1deg)}
+  66%{transform:scale(1.02);opacity:1}
+  82%{transform:scale(.42);opacity:1}
+  100%{transform:scale(.1);opacity:0}}
 @media (prefers-reduced-motion:reduce){
-  .giftFx-car .giftFxIcon,.giftFx-whale .giftFxIcon,.giftFx-lion .giftFxIcon{animation:giftFxReduced 4.6s ease-out both}
-  .giftFxSparkles{animation:none}
+  .giftFx-coins .giftFxIcon,.giftFx-car .giftFxIcon,.giftFx-whale .giftFxIcon,.giftFx-lion .giftFxIcon{animation:giftFxReduced 4.6s ease-out both}
+  .giftFxSparkles,.giftFxParticle,.giftFxRing,.giftFxCoinRain{animation:none}
 }
 @keyframes giftFxReduced{0%{transform:scale(.92);opacity:0}12%{transform:scale(1);opacity:1}72%{transform:scale(.72);opacity:1}100%{transform:scale(.45);opacity:0}}
 

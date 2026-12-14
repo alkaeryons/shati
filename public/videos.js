@@ -54,9 +54,9 @@ Object.assign(I18N.tr, {'عيّنه مضيف':'Ev sahibi yap','إزالة مضي
 Object.assign(I18N.en, {'اكتب اسم أغنية أو أي شي':'Type a song name or anything','ابحث':'Search','عم نبحث':'Searching','ما لقينا شي، جرّب كلمات ثانية':'Nothing found, try other words','اكتب اسم الأغنية أو أي شي بدك ياه':'Type the song name or anything you want','جرّب أغنية ثانية':'Try another song','هداياك مجانًا كمالك':'Your gifts are free as owner','مجانًا':'free','تقدر تهدي أي شخص بالقروب مجانًا، حتى الزائر باسمه':'You can gift anyone in the group for free, even a guest by name'});
 Object.assign(I18N.de, {'اكتب اسم أغنية أو أي شي':'Songname oder irgendetwas eingeben','ابحث':'Suchen','عم نبحث':'Suche läuft','ما لقينا شي، جرّب كلمات ثانية':'Nichts gefunden, versuch andere Wörter','اكتب اسم الأغنية أو أي شي بدك ياه':'Gib den Songnamen oder irgendetwas ein','جرّب أغنية ثانية':'Anderen Song versuchen','هداياك مجانًا كمالك':'Deine Geschenke sind als Inhaber kostenlos','مجانًا':'kostenlos','تقدر تهدي أي شخص بالقروب مجانًا، حتى الزائر باسمه':'Du kannst jedem in der Gruppe kostenlos schenken, auch einem Gast'});
 Object.assign(I18N.tr, {'اكتب اسم أغنية أو أي شي':'Şarkı adı veya herhangi bir şey yaz','ابحث':'Ara','عم نبحث':'Aranıyor','ما لقينا شي، جرّب كلمات ثانية':'Bir şey bulunamadı, başka kelimeler dene','اكتب اسم الأغنية أو أي شي بدك ياه':'Şarkı adını veya istediğin herhangi bir şeyi yaz','جرّب أغنية ثانية':'Başka şarkı dene','هداياك مجانًا كمالك':'Sahip olarak hediyelerin ücretsiz','مجانًا':'ücretsiz','تقدر تهدي أي شخص بالقروب مجانًا، حتى الزائر باسمه':'Gruptaki herkese ücretsiz hediye verebilirsin, misafire bile'});
-Object.assign(I18N.en, {'سيارة':'Car','حوت':'Whale','أسد':'Lion','متحركة ✨':'Animated ✨','هدية كبيرة متحركة على الشاشة':'Big animated gift across the screen'});
-Object.assign(I18N.de, {'سيارة':'Auto','حوت':'Wal','أسد':'Löwe','متحركة ✨':'Animiert ✨','هدية كبيرة متحركة على الشاشة':'Großes animiertes Geschenk über den Bildschirm'});
-Object.assign(I18N.tr, {'سيارة':'Araba','حوت':'Balina','أسد':'Aslan','متحركة ✨':'Hareketli ✨','هدية كبيرة متحركة على الشاشة':'Ekranda büyük hareketli hediye'});
+Object.assign(I18N.en, {'رش عملات':'Coin shower','سيارة':'Car','حوت':'Whale','أسد':'Lion','متحركة ✨':'Animated ✨','هدية كبيرة متحركة على الشاشة':'Big animated gift across the screen'});
+Object.assign(I18N.de, {'رش عملات':'Münzregen','سيارة':'Auto','حوت':'Wal','أسد':'Löwe','متحركة ✨':'Animiert ✨','هدية كبيرة متحركة على الشاشة':'Großes animiertes Geschenk über den Bildschirm'});
+Object.assign(I18N.tr, {'رش عملات':'Para yağmuru','سيارة':'Araba','حوت':'Balina','أسد':'Aslan','متحركة ✨':'Hareketli ✨','هدية كبيرة متحركة على الشاشة':'Ekranda büyük hareketli hediye'});
 const LANGS = ['ar', 'en', 'de', 'tr'];
 let lang = 'ar';
 try {
@@ -294,7 +294,7 @@ function toast(msg) {
   setTimeout(() => { t.hidden = true; }, 3200);
 }
 function inviteUrl(commId, groupId) {
-  return location.origin + '/videos.html?v=50&lang=' + lang + (commId ? '&comm=' + encodeURIComponent(commId) : '') +
+  return location.origin + '/videos.html?v=51&lang=' + lang + (commId ? '&comm=' + encodeURIComponent(commId) : '') +
     (groupId ? '&group=' + encodeURIComponent(groupId) : '');
 }
 async function shareInvite(commId, name, groupId) {
@@ -1133,12 +1133,121 @@ function paintComposer(c, prevText) {
   }
   paintGiftBox(c);
 }
-/* 🎁 هدايا كبيرة متحركة مثل تيك توك: سيارة/حوت/أسد تسكّر الشاشة كلها أول ما تنبعث، وبعدين تصغر وتروح.
- * المرسل يشوفها فورًا، وكل اللي بالقروب يشوفونها بس توصل رسالة الهدية بالتحديث. */
-const ANIMATED_GIFT_KINDS = ['car', 'whale', 'lion'];
+/* 🎁 هدايا كبيرة مثل تيك توك: رش عملات/سيارة/حوت/أسد تفقع فقع بالنص مثل الألعاب النارية
+ * (ما تروح يمين ولا يسار)، مع صوت كل هدية مولّد بالمتصفح بلا ملفات خارجية.
+ * المرسل يشوفها ويسمعها فورًا، وكل اللي بالقروب بس توصل رسالة الهدية بالتحديث
+ * (الصوت عندهم يحتاج يكونوا لمسوا الشاشة قبل، قاعدة المتصفحات). */
+const ANIMATED_GIFT_KINDS = ['coins', 'car', 'whale', 'lion'];
 const seenGiftFx = new Set();
 const giftFxQueue = [];
 let giftFxPlaying = false;
+let giftAudioCtx = null;
+function giftAudio() {
+  try {
+    const AC = window.AudioContext || window.webkitAudioContext;
+    if (!AC) return null;
+    if (!giftAudioCtx) giftAudioCtx = new AC();
+    if (giftAudioCtx.state === 'suspended') giftAudioCtx.resume().catch(() => {});
+    return giftAudioCtx;
+  } catch (e) { return null; }
+}
+function giftNoiseBuffer(ctx) {
+  const len = Math.floor(ctx.sampleRate * 1.2);
+  const buf = ctx.createBuffer(1, len, ctx.sampleRate);
+  const d = buf.getChannelData(0);
+  for (let i = 0; i < len; i++) d[i] = Math.random() * 2 - 1;
+  return buf;
+}
+function giftTone(ctx, out, type, f0, f1, at, dur, vol) {
+  const o = ctx.createOscillator(); const g = ctx.createGain();
+  o.type = type;
+  o.frequency.setValueAtTime(Math.max(20, f0), at);
+  o.frequency.exponentialRampToValueAtTime(Math.max(20, f1), at + dur);
+  g.gain.setValueAtTime(0.0001, at);
+  g.gain.exponentialRampToValueAtTime(vol, at + Math.min(0.06, dur / 3));
+  g.gain.exponentialRampToValueAtTime(0.0001, at + dur);
+  o.connect(g); g.connect(out); o.start(at); o.stop(at + dur + 0.05);
+  return o;
+}
+function giftNoise(ctx, out, at, dur, vol, filterType, f0, f1) {
+  const src = ctx.createBufferSource(); src.buffer = giftNoiseBuffer(ctx); src.loop = true;
+  const flt = ctx.createBiquadFilter(); flt.type = filterType; flt.Q.value = 0.9;
+  flt.frequency.setValueAtTime(f0, at);
+  flt.frequency.exponentialRampToValueAtTime(Math.max(30, f1), at + dur);
+  const g = ctx.createGain();
+  g.gain.setValueAtTime(0.0001, at);
+  g.gain.exponentialRampToValueAtTime(vol, at + 0.03);
+  g.gain.exponentialRampToValueAtTime(0.0001, at + dur);
+  src.connect(flt); flt.connect(g); g.connect(out);
+  src.start(at); src.stop(at + dur + 0.05);
+}
+/* صوت كل هدية مولّد بـ WebAudio: فقع ألعاب نارية + صوت الهدية نفسها */
+function playGiftSound(kind) {
+  const ctx = giftAudio();
+  if (!ctx) return;
+  try {
+    const t = ctx.currentTime + 0.02;
+    const master = ctx.createGain(); master.gain.value = 0.55;
+    const comp = ctx.createDynamicsCompressor();
+    master.connect(comp); comp.connect(ctx.destination);
+    // 💥 فقع الألعاب النارية: فرقعة + دوي منخفض، وفرقعتين صغار بعدها
+    giftNoise(ctx, master, t, 0.5, 0.5, 'bandpass', 2400, 300);
+    giftTone(ctx, master, 'sine', 150, 42, t, 0.55, 0.65);
+    giftNoise(ctx, master, t + 0.55, 0.35, 0.28, 'bandpass', 3000, 500);
+    giftNoise(ctx, master, t + 1.1, 0.35, 0.22, 'bandpass', 3400, 600);
+    if (kind === 'car') {
+      // 🚗 محرك يدعس + زمور مرتين
+      const eng = giftTone(ctx, master, 'sawtooth', 55, 55, t + 0.1, 1.7, 0.20);
+      const f = eng.frequency;
+      f.setValueAtTime(55, t + 0.1);
+      f.exponentialRampToValueAtTime(190, t + 0.75);
+      f.exponentialRampToValueAtTime(90, t + 1.05);
+      f.exponentialRampToValueAtTime(230, t + 1.55);
+      f.exponentialRampToValueAtTime(70, t + 1.8);
+      giftNoise(ctx, master, t + 0.1, 1.7, 0.10, 'lowpass', 500, 1400);
+      for (const at of [t + 1.85, t + 2.25]) {
+        giftTone(ctx, master, 'square', 370, 370, at, 0.28, 0.10);
+        giftTone(ctx, master, 'square', 466, 466, at, 0.28, 0.10);
+      }
+    } else if (kind === 'lion') {
+      // 🦁 زئير: صوت منخفض خشن يهتز ويعلا وبعدين ينزل
+      const roar = giftTone(ctx, master, 'sawtooth', 85, 85, t + 0.08, 1.9, 0.34);
+      const f = roar.frequency;
+      f.setValueAtTime(85, t + 0.08);
+      f.exponentialRampToValueAtTime(140, t + 0.55);
+      f.exponentialRampToValueAtTime(62, t + 1.95);
+      const lfo = ctx.createOscillator(); const lfoG = ctx.createGain();
+      lfo.frequency.value = 24; lfoG.gain.value = 26;
+      lfo.connect(lfoG); lfoG.connect(f); lfo.start(t + 0.08); lfo.stop(t + 2.0);
+      giftTone(ctx, master, 'triangle', 170, 120, t + 0.08, 1.9, 0.20);
+      giftNoise(ctx, master, t + 0.08, 1.9, 0.20, 'lowpass', 700, 260);
+    } else if (kind === 'whale') {
+      // 🐋 غناء حوت: نغمة تنزلق طالعة نازلة مع صدى مائي
+      const delay = ctx.createDelay(1); delay.delayTime.value = 0.28;
+      const fb = ctx.createGain(); fb.gain.value = 0.38;
+      const wet = ctx.createGain(); wet.gain.value = 0.45;
+      delay.connect(fb); fb.connect(delay); delay.connect(wet); wet.connect(master);
+      const sing = ctx.createGain(); sing.connect(master); sing.connect(delay);
+      const w1 = giftTone(ctx, sing, 'sine', 520, 520, t + 0.1, 2.3, 0.30);
+      const f = w1.frequency;
+      f.setValueAtTime(520, t + 0.1);
+      f.exponentialRampToValueAtTime(920, t + 0.85);
+      f.exponentialRampToValueAtTime(640, t + 1.5);
+      f.exponentialRampToValueAtTime(980, t + 1.95);
+      f.exponentialRampToValueAtTime(430, t + 2.4);
+      giftTone(ctx, sing, 'sine', 1040, 860, t + 0.1, 2.3, 0.07);
+    } else if (kind === 'coins') {
+      // 🪙 رش عملات: رنين معدني كثير متتابع مثل عملات تنكب
+      for (let i = 0; i < 26; i++) {
+        const at = t + 0.08 + Math.random() * 1.5;
+        const base = 1900 + Math.random() * 1500;
+        giftTone(ctx, master, 'triangle', base, base * 0.98, at, 0.22, 0.10);
+        giftTone(ctx, master, 'sine', base * 1.5, base * 1.48, at, 0.16, 0.05);
+      }
+      giftNoise(ctx, master, t + 0.08, 1.4, 0.06, 'highpass', 5000, 7000);
+    }
+  } catch (e) { /* الصوت اختياري، الحركة تكمل */ }
+}
 function playGiftAnimation(gift, fromName, toName) {
   if (!gift || !ANIMATED_GIFT_KINDS.includes(gift.animated)) return;
   giftFxQueue.push({ gift, fromName: fromName || '', toName: toName || '' });
@@ -1151,11 +1260,41 @@ function nextGiftAnimation() {
   const fx = document.createElement('div');
   fx.className = 'giftFx giftFx-' + item.gift.animated;
   fx.setAttribute('aria-hidden', 'true');
-  fx.innerHTML = '<div class="giftFxSparkles">✨⭐✨</div>' +
+  fx.innerHTML = '<div class="giftFxRing"></div><div class="giftFxRing giftFxRing2"></div>' +
+    '<div class="giftFxSparkles">✨⭐✨</div>' +
     '<div class="giftFxIcon">' + esc(item.gift.icon) + '</div>' +
     '<div class="giftFxCaption">🎁 ' + esc(item.fromName) + ' أهدى ' + esc(item.gift.icon) + ' ' +
     esc(item.gift.name) + (item.toName ? ' إلى ' + esc(item.toName) : '') + '</div>';
+  // 🎆 شرارات ألعاب نارية تفقع من النص بكل الاتجاهات (٣ دفعات)
+  const colors = ['#facc15', '#f472b6', '#38bdf8', '#a78bfa', '#4ade80', '#fb923c', '#ffffff'];
+  for (let burst = 0; burst < 3; burst++) {
+    for (let i = 0; i < 16; i++) {
+      const p = document.createElement('span');
+      p.className = 'giftFxParticle';
+      const ang = (i / 16) * Math.PI * 2 + burst * 0.4 + Math.random() * 0.25;
+      const dist = 26 + Math.random() * 30;
+      p.style.setProperty('--x', (Math.cos(ang) * dist).toFixed(1) + 'vmin');
+      p.style.setProperty('--y', (Math.sin(ang) * dist).toFixed(1) + 'vmin');
+      p.style.setProperty('--c', colors[(i + burst * 2) % colors.length]);
+      p.style.setProperty('--d', (burst * 0.55 + Math.random() * 0.12).toFixed(2) + 's');
+      p.style.setProperty('--s', (7 + Math.random() * 8).toFixed(0) + 'px');
+      fx.appendChild(p);
+    }
+  }
+  // 🪙 رش العملات: عملات تنزل من فوق الشاشة كلها
+  if (item.gift.animated === 'coins') {
+    for (let i = 0; i < 28; i++) {
+      const coin = document.createElement('span');
+      coin.className = 'giftFxCoinRain';
+      coin.textContent = '🪙';
+      coin.style.setProperty('--left', (Math.random() * 96).toFixed(1) + 'vw');
+      coin.style.setProperty('--d', (Math.random() * 1.6).toFixed(2) + 's');
+      coin.style.setProperty('--s', (26 + Math.random() * 34).toFixed(0) + 'px');
+      fx.appendChild(coin);
+    }
+  }
   document.body.appendChild(fx);
+  playGiftSound(item.gift.animated);
   setTimeout(() => { fx.remove(); nextGiftAnimation(); }, 4700);
 }
 function paintGiftBox(c) {
@@ -3379,9 +3518,11 @@ document.addEventListener('click', async (e) => {
       const toEl = document.getElementById('giftTo');
       const toUsername = toEl ? toEl.value : '';
       if (!toUsername) { toast('اختر شخصًا تهديه 🎁'); return; }
+      giftAudio(); // لمسة الدعم تفتح الصوت حتى يسمع هدية الألعاب النارية
       const r = await api('/api/community/gift',
         { commId: t.dataset.id, giftId: t.dataset.gift, toUsername });
       data.balance = r.balance;
+      giftBoxOpen = false; // لائحة الدعم تروح تلقائيًا حتى يشوف الدعم على الشاشة
       toast(r.message);
       if (r.messageId) seenGiftFx.add(r.messageId);
       if (r.gift && r.gift.animated) {
