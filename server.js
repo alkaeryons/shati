@@ -332,7 +332,7 @@ try {
         videos: parsed.videos && typeof parsed.videos === 'object' ? parsed.videos : {},
         pendingRooms: Array.isArray(parsed.pendingRooms) ? parsed.pendingRooms.slice(-100) : [],
         market: Array.isArray(parsed.market) ? parsed.market.slice(0, 100) : [],
-        community: normalizeCommunity(parsed.community),
+        community: normalizeCommunity(parsed.community, parsed.users),
         avatars: normalizeAvatars(parsed.avatars),
         ownerBubble: BUBBLE_IDS.has(parsed.ownerBubble) || parsed.ownerBubble === 'none' ? parsed.ownerBubble : 'diamond',
       };
@@ -400,7 +400,7 @@ async function loadRemoteState() {
   state.videos = parsed.videos && typeof parsed.videos === 'object' ? parsed.videos : {};
   state.pendingRooms = Array.isArray(parsed.pendingRooms) ? parsed.pendingRooms.slice(-100) : [];
   state.market = Array.isArray(parsed.market) ? parsed.market.slice(0, 100) : [];
-  state.community = normalizeCommunity(parsed.community);
+  state.community = normalizeCommunity(parsed.community, parsed.users);
   state.avatars = normalizeAvatars(parsed.avatars);
   state.ownerBubble = BUBBLE_IDS.has(parsed.ownerBubble) || parsed.ownerBubble === 'none' ? parsed.ownerBubble : 'diamond';
   state.reports = Array.isArray(parsed.reports) ? parsed.reports : [];
@@ -1037,10 +1037,10 @@ function communitySeeds() { return [
   { id: 'arab', icon: '🌙', name: 'سوالف عربية', desc: 'سوالف وضحك وأجواء عربية', color: '#d97706' },
   { id: 'tech', icon: '📱', name: 'تقنية', desc: 'هواتف وتطبيقات وأخبار التقنية', color: '#2563eb' },
   // 🌍 مجتمعات بداية بلغات ثانية حتى ينتشر البرنامج لكل مكان مو بس عرب
-  { id: 'global-en', icon: '🌍', name: 'Global Friends', desc: 'Chat, voice and meet people from everywhere — free, join as guest', color: '#0891b2' },
-  { id: 'deutschland', icon: '🇩🇪', name: 'Deutschland', desc: 'Treffe Leute, chatte und sprich Deutsch — kostenlos, als Gast dabei', color: '#d97706' },
-  { id: 'turkce', icon: '🇹🇷', name: 'Türkçe Sohbet', desc: 'Sohbet, sesli oda ve kamera — ücretsiz, misafir olarak katıl', color: '#db2777' },
-  { id: 'espanol', icon: '🌎', name: 'Español', desc: 'Comunidades, chat de voz y cámara — gratis, entra como invitado', color: '#16a34a' },
+  { id: 'global-en', icon: '🌍', name: 'Global Friends', desc: 'Chat, voice and meet people from everywhere — free, create your free account', color: '#0891b2' },
+  { id: 'deutschland', icon: '🇩🇪', name: 'Deutschland', desc: 'Treffe Leute, chatte und sprich Deutsch — kostenlos, mit kostenlosem Konto', color: '#d97706' },
+  { id: 'turkce', icon: '🇹🇷', name: 'Türkçe Sohbet', desc: 'Sohbet, sesli oda ve kamera — ücretsiz, ücretsiz hesabınla katıl', color: '#db2777' },
+  { id: 'espanol', icon: '🌎', name: 'Español', desc: 'Comunidades, chat de voz y cámara — gratis, entra con tu cuenta gratuita', color: '#16a34a' },
 ]; }
 function defaultCommunity() {
   return {
@@ -1052,7 +1052,7 @@ function defaultCommunity() {
     chats: {},   // commId -> [{id, author, text, at}]
     follows: {}, // targetLower -> [followerLower]
     polls: [],   // {id, commId, author, question, options:[{text, votes:[lower]}], at}
-    guests: {},  // 'guest:<id>' -> اسم العرض (فتح مجتمعات بلا حساب)
+    guests: {},  // هويات زوار قدامى بس (الدخول كزائر انلغى): أسماؤهم وملكياتهم محفوظة للعرض والنقل
     xp: {},      // key -> {name, points, streak, lastDay, checkins}
     reports: [], // بلاغات للمالك
     watch: {},   // roomId (مجتمع أو قروب داخله) -> {videoId, hostKey, hostName, playing, position, updatedAt}
@@ -1062,7 +1062,7 @@ function defaultCommunity() {
     challenges: {}, // key -> {day, count, done} تحدي اليوم
   };
 }
-function normalizeCommunity(input) {
+function normalizeCommunity(input, users) {
   const base = defaultCommunity();
   if (!input || typeof input !== 'object') return base;
   const communities = Array.isArray(input.communities)
@@ -1079,7 +1079,8 @@ function normalizeCommunity(input) {
     // ولا نضيف اسم العرض كعضو وهمي (كان يخلق «لولو» ثانية بلا هوية).
     if (c.ownerKey.startsWith('guest:')) {
       const phantom = lowerEarly(c.owner);
-      if (phantom && phantom !== c.ownerKey && !userRecord(phantom) &&
+      if (phantom && phantom !== c.ownerKey &&
+          !(users && Object.prototype.hasOwnProperty.call(users, phantom)) &&
           phantom !== lowerEarly(OWNER_USERNAME)) {
         c.members = c.members.filter((m) => m !== phantom);
       }
@@ -1246,7 +1247,18 @@ function ensureCommunity() {
   if (!Array.isArray(comm.stories)) comm.stories = [];
   if (!comm.notifs || typeof comm.notifs !== 'object') comm.notifs = {};
   if (!comm.challenges || typeof comm.challenges !== 'object') comm.challenges = {};
+  const OLD_SEED_DESC = {
+    'global-en': ['Chat, voice and meet people from everywhere — free, join as guest',
+      'Chat, voice and meet people from everywhere — free, create your free account'],
+    deutschland: ['Treffe Leute, chatte und sprich Deutsch — kostenlos, als Gast dabei',
+      'Treffe Leute, chatte und sprich Deutsch — kostenlos, mit kostenlosem Konto'],
+    turkce: ['Sohbet, sesli oda ve kamera — ücretsiz, misafir olarak katıl',
+      'Sohbet, sesli oda ve kamera — ücretsiz, ücretsiz hesabınla katıl'],
+    espanol: ['Comunidades, chat de voz y cámara — gratis, entra como invitado',
+      'Comunidades, chat de voz y cámara — gratis, entra con tu cuenta gratuita'],
+  };
   for (const c of comm.communities) {
+    if (OLD_SEED_DESC[c.id] && c.desc === OLD_SEED_DESC[c.id][0]) c.desc = OLD_SEED_DESC[c.id][1];
     if (!Array.isArray(c.leaders)) c.leaders = [];
     if (!Array.isArray(c.mods)) c.mods = [];
     // الرتب ما تنمسح إذا ترك العضو المجتمع مؤقتًا: تضل محفوظة وترجع بس يرجع.
@@ -1307,25 +1319,25 @@ function commAiReply(rawText, me) {
     return R('about', 'أنا مساعد مجتمعي الذكي 🤖 موجود داخل البرنامج حتى أشرح للجدد وأساعدهم. بصراحة: أنا مو ربط حي مع زين، أجاوبك بقواعد جاهزة عن البرنامج. اسألني عن فتح مجتمع أو قروب، المايك، الهدايا، الصداقة، أو التثبيت 🌟');
   }
   if (has('مرحبا', 'هلا', 'اهلا', 'سلام', 'صباح', 'مسا', 'هاي', 'hello', 'hi')) {
-    return R('greeting', 'أهلًا وسهلًا بيك' + name + ' في مجتمعي 🌟 أنا مساعد البرنامج، أشرحلك كل شي خطوة خطوة. تقدر تدخل باسمك بس كزائر مجانًا، تفتح مجتمعك وقروبك، وتسولف صوت وكاميرا. شو بدك تعرف أول شي؟');
+    return R('greeting', 'أهلًا وسهلًا بيك' + name + ' في مجتمعي 🌟 أنا مساعد البرنامج، أشرحلك كل شي خطوة خطوة. الدخول بحساب مسجل بس حتى تثبت ملكيتك ومنصبك: سوّي حساب مجاني أو سجّل دخولك، وافتح مجتمعك وقروبك وسولف صوت وكاميرا. شو بدك تعرف أول شي؟');
   }
   if (has('قروب', 'مجموعه', 'مجموعة')) {
-    return R('group', 'فتح قروب مجاني 👥: ادخل أي مجتمع، كبس تبويب «👥 قروبات»، بعدين «➕ افتح قروب»، حط اسم القروب وأيقونة وصورة واجهة إذا بدك، وكبس إنشاء. أي عضو يقدر يفتح قروب، حتى الزائر باسمه، وإنت تصير «🎤 مضيف» قروبك: تعطي مايك وتكتم وتطرد وتحظر من قروبك. وكل قروب فيه دردشة وصوت وكاميرا ومشاهدة يوتيوب مع بعض 🎬');
+    return R('group', 'فتح قروب مجاني 👥: ادخل أي مجتمع، كبس تبويب «👥 قروبات»، بعدين «➕ افتح قروب»، حط اسم القروب وأيقونة وصورة واجهة إذا بدك، وكبس إنشاء. أي عضو بحسابه يقدر يفتح قروب، وإنت تصير «🎤 مضيف» قروبك: تعطي مايك وتكتم وتطرد وتحظر من قروبك. وكل قروب فيه دردشة وصوت وكاميرا ومشاهدة يوتيوب مع بعض 🎬');
   }
   if (has('مجتمع', 'منتدى', 'افتح', 'انشاء', 'إنشاء', 'اسوي', 'أعمل', 'اعمل')) {
-    return R('community', 'فتح مجتمع مجاني 🌟: روح لتبويب «🧭 اكتشف»، انزل لآخر الصفحة عند «➕ سوّي مجتمعك مجانًا»، حط اسم المجتمع ووصفه وأيقونة وصورة واجهة إذا بدك، وكبس «إنشاء المجتمع». حتى الزائر باسمه يقدر يفتح مجتمع، وإنت تصير «👑 قائد مالك» مجتمعك، وتقدر تعيّن قادة ومنسقين يساعدوك. وبقلب مجتمعك أي عضو يقدر يفتح قروب 👥');
+    return R('community', 'فتح مجتمع مجاني 🌟: روح لتبويب «🧭 اكتشف»، انزل لآخر الصفحة عند «➕ سوّي مجتمعك مجانًا»، حط اسم المجتمع ووصفه وأيقونة وصورة واجهة إذا بدك، وكبس «إنشاء المجتمع». وإنت تصير «👑 قائد مالك» مجتمعك، وتقدر تعيّن قادة ومنسقين يساعدوك. وبقلب مجتمعك أي عضو يقدر يفتح قروب 👥');
   }
   if (has('مايك', 'ميكروفون', 'صوت', 'كاميرا', 'كامره', 'مكالمه', 'مكالمة', 'اتكلم', 'احكي', 'اسولف')) {
     return R('mic', 'المايك بإذن صاحب القروب 🎙️: ادخل القروب وكبس زر 🎙️ جنب خانة الكتابة، بتدخل طالب مايك ✋ ومكتوم، وبس يقبلك المضيف أو المشرف بيطلع صوتك. زر 📷 يدخّلك صوت وكاميرا مع بعض بإذن واحد من تلفونك. المضيف والقادة والمنسقون مايكهم مباشر، وهم يقدرون يعطون مايك ويكتمون ويطردون. إذا ما اشتغل الصوت: تأكد إنك عطيت إذن المايك للمتصفح، وجرّب تطلع وترجع تدخل.');
   }
   if (has('فقاعه', 'فقاعة', 'فقاعات', 'فقاعتي')) {
-    return R('bubbles', 'فقاعات الدردشة 💬 شكل مميز لرسائلك بالدردشة العامة والخاصة: غروب 🌅 ومحيط 🌊 ٥٠ عملة، نيون ⚡ ١٠٠، ذهبي 👑 ٢٠٠، ملكي 💜 ٣٠٠، ماسي 💎 ٥٠٠. تلاقيها بـ«👤 ملفي» تحت «فقاعات الدردشة»: تشتري الفقاعة مرة وحدة بالعملات وتضل إلك على طول، وتبديلها أو شيلها مجاني. العملات تنشرى من ملفك عبر PayPal والمالك يفعّل الطلب، وتحتاج حساب مسجل مو زائر.');
+    return R('bubbles', 'فقاعات الدردشة 💬 شكل مميز لرسائلك بالدردشة العامة والخاصة: غروب 🌅 ومحيط 🌊 ٥٠ عملة، نيون ⚡ ١٠٠، ذهبي 👑 ٢٠٠، ملكي 💜 ٣٠٠، ماسي 💎 ٥٠٠. تلاقيها بـ«👤 ملفي» تحت «فقاعات الدردشة»: تشتري الفقاعة مرة وحدة بالعملات وتضل إلك على طول، وتبديلها أو شيلها مجاني. العملات تنشرى من ملفك عبر PayPal والمالك يفعّل الطلب، بحسابك المسجل.');
   }
   if (has('اطار', 'إطار', 'اطارات', 'إطارات')) {
-    return R('frames', 'إطارات البروفايل 🖼️ حلقة ملونة حول صورتك تبين بكل مكان. تلاقيها بـ«👤 ملفي» تحت «إطارات البروفايل»: تشتري الإطار مرة وحدة بالعملات ويضل إلك على طول، وتبديله أو شيله مجاني. العملات تنشرى من ملفك عبر PayPal والمالك يفعّل الطلب، وتحتاج حساب مسجل مو زائر.');
+    return R('frames', 'إطارات البروفايل 🖼️ حلقة ملونة حول صورتك تبين بكل مكان. تلاقيها بـ«👤 ملفي» تحت «إطارات البروفايل»: تشتري الإطار مرة وحدة بالعملات ويضل إلك على طول، وتبديله أو شيله مجاني. العملات تنشرى من ملفك عبر PayPal والمالك يفعّل الطلب، بحسابك المسجل.');
   }
   if (has('هديه', 'هدية', 'هدايا', 'عملات', 'عمله', 'عملة', 'اشتري', 'شراء', 'ادفع', 'باي بال', 'paypal', 'فلوس', 'سعر', 'مجاني')) {
-    return R('gifts', 'كل شي بمجتمعي مجاني إلا الهدايا والإطارات والفقاعات 🎁: الهدايا تنشرى بعملات (وردة 🌹 ١٠، قهوة ☕ ٢٠، نجمة ⭐ ٥٠، تاج 👑 ١٠٠، صاروخ 🚀 ٢٠٠). لتشتري عملات: روح «👤 ملفي» واختار باقة عملات، ادفع PayPal وحط رقم الطلب بملاحظة الدفع، والمالك يفعّل طلبك فتوصل عملاتك. بعدين بالقروب كبس 🎁 جنب الكتابة، اختر الشخص والهدية وابعتها. ملاحظة: شراء العملات يحتاج حساب مسجل، مو زائر.');
+    return R('gifts', 'كل شي بمجتمعي مجاني إلا الهدايا والإطارات والفقاعات 🎁: الهدايا تنشرى بعملات (وردة 🌹 ١٠، قهوة ☕ ٢٠، نجمة ⭐ ٥٠، تاج 👑 ١٠٠، صاروخ 🚀 ٢٠٠). لتشتري عملات: روح «👤 ملفي» واختار باقة عملات، ادفع PayPal وحط رقم الطلب بملاحظة الدفع، والمالك يفعّل طلبك فتوصل عملاتك. بعدين بالقروب كبس 🎁 جنب الكتابة، اختر الشخص والهدية وابعتها. شراء العملات والهدايا بحسابك المسجل.');
   }
   if (has('صديق', 'صداقه', 'صداقة', 'اصدقاء', 'أصدقاء', 'خاص', 'مراسله', 'مراسلة', 'راسل')) {
     return R('friends', 'الصداقة والمراسلة الخاصة 🤝: ادخل ملف الشخص (كبس اسمه أو دوّر عليه ببحث الأشخاص باكتشف) وكبس «🤝 اطلب صداقة». بس يقبل طلبك وتصيرون أصدقاء، بيطلع زر «💬 راسله خاص» وتقدرون تتراسلون خاص، والمحادثة تبين بقسم «💬 دردشات». المراسلة الخاصة بس بين الأصدقاء، حتى ما حدا يزعجك. وتقدر تحظر أي شخص من داخل المحادثة 🚫');
@@ -1334,7 +1346,7 @@ function commAiReply(rawText, me) {
     return R('install', 'تثبيت مجتمعي مع تطبيقاتك 📲: كبس زر «📲 تثبيت البرنامج مع التطبيقات» فوق الصفحة. آيفون: افتح الرابط بـSafari، كبس زر المشاركة ⬆️ تحت، اختار «إضافة إلى الشاشة الرئيسية»، بعدين «إضافة» — بيصير أيقونة مع تطبيقاتك. أندرويد: زر التثبيت بيشتغل بكبسة وحدة، وإذا ما طلع: قائمة ⋮ ← «تثبيت التطبيق».');
   }
   if (has('زائر', 'دخول', 'ادخل', 'حساب', 'تسجيل', 'كلمه سر', 'كلمة سر', 'باسورد', 'اسم')) {
-    return R('guest', 'الدخول سهل ومجاني 🚪: حط اسمك فوق وكبس «🚪 ادخل»، بلا كلمة سر وبلا حساب، وتقدر تفتح مجتمعات وقروبات وتنشر وتسولف. إذا بدك تشتري عملات وهدايا وإطارات وفقاعات أو تحفظ حسابك على طول، سوّي حساب مجاني من «عندي حساب» ← «حساب جديد مجانًا» باسم وكلمة سر من عندك.');
+    return R('account', 'الدخول بحساب مسجل بس 🔐 ما في دخول كزائر، حتى ملكية مجتمعك وقروبك ومنصبك يضلون ثابتين بحسابك وما يروحون إذا خرجت ورجعت. جديد؟ اكتب اسم مستخدم وكلمة سر من عندك فوق وكبس «حساب جديد مجانًا». عندك حساب؟ اكتب اسمك وكلمة سرك وكبس «دخول بحسابي». حسابك هو نفسه حساب الشات إذا عندك واحد.');
   }
   if (has('منشور', 'انشر', 'نشر', 'قصه', 'قصة', 'قصص', 'ستوري', 'صوره', 'صورة')) {
     return R('post', 'النشر 📝: كبس تبويب «➕ انشر» تحت، اختر المجتمع، اكتب منشورك وحط صورة إذا بدك، وانشره — بيبين لأعضاء المجتمع وباكتشف. والقصص ⏳ من شريط «قصص اليوم» باكتشف: حط قصة نص أو صورة بتضل ٢٤ ساعة وبتروح لحالها، وتاخذ نقاط عليها. وصورة بروفايلك من «👤 ملفي» 📷');
@@ -1352,7 +1364,7 @@ function commAiReply(rawText, me) {
     return R('nearby', 'أصدقاء بالقرب 📍 اختياري وبإذنك بس: من قسم «📍 أصدقاء بالقرب» باكتشف فعّل الميزة وعطي إذن الموقع، وبيبين لك ناس قريبين بمسافة تقريبية بس (مثل ٥–١٥ كم). موقعك الدقيق ما بيبين لحدا أبدًا، وتقدر توقف الميزة وتحذف موقعك أي وقت من نفس القسم.');
   }
   if (has('دعوه', 'دعوة', 'رابط', 'شارك', 'ادعو', 'ادعُ', 'اصحابي', 'أصحابي')) {
-    return R('invite', 'دعوة أصحابك 📤: من واجهة أي مجتمع أو قروب كبس 📤 للمشاركة أو 🔗 لنسخ الرابط المباشر، وابعته لأصحابك واتساب أو تيك توك. بس يفتحون الرابط بيدخلون على نفس المجتمع أو القروب فورًا، ويقدرون يدخلون باسمهم بس بلا حساب 🌟');
+    return R('invite', 'دعوة أصحابك 📤: من واجهة أي مجتمع أو قروب كبس 📤 للمشاركة أو 🔗 لنسخ الرابط المباشر، وابعته لأصحابك واتساب أو تيك توك. بس يفتحون الرابط بيطلب منهم يسوّون حساب مجاني أو يسجلون دخولهم، وبعدها بيدخلون على نفس المجتمع أو القروب فورًا 🌟');
   }
   if (has('مشكله', 'مشكلة', 'مايشتغل', 'ما يشتغل', 'خطا', 'خطأ', 'عطل', 'علق', 'بطيء', 'مايفتح', 'ما يفتح')) {
     return R('problem', 'إذا شي ما اشتغل 🔧 جرّب بالترتيب: ١) حدّث الصفحة وافتح أحدث رابط. ٢) الصوت/الكاميرا: تأكد إنك عطيت إذن المايك والكاميرا للمتصفح، واطلع من الصوت وارجع ادخل. ٣) المايك ما يطلع؟ لأنه بإذن المضيف، اطلب مايك وانتظر يقبلك ✋. ٤) الفيديو ما اشتغل؟ صاحبه مانع تشغيله برا يوتيوب، جرّب رابط ثاني. وإذا ضلت المشكلة، قول لصاحب المجتمع أو المالك شو صار بالضبط.');
@@ -1361,7 +1373,7 @@ function commAiReply(rawText, me) {
     return R('thanks', 'العفو' + name + ' 🌟 أنا موجود هنا أي وقت تحتاج شرح. جرّب تفتح مجتمعك أو ادخل قروب وسولف مع العالم، وإذا وقفت عند شي اسألني.');
   }
   if (has('شو هاذا', 'شو هذا', 'شنو', 'ايش', 'شو البرنامج', 'عن البرنامج', 'اشرح', 'علمني', 'جديد')) {
-    return R('intro', 'مجتمعي 🌟 برنامج مجتمعات عربية: كل مجتمع بقلبه قروبات، وكل قروب فيه دردشة كتابية وصوت وكاميرا ومشاهدة يوتيوب مع بعض. فيه منشورات وقصص اليوم وتحدي يومي ونقاط ومستويات وصداقة ومراسلة خاصة بين الأصدقاء وأصدقاء بالقرب. كل شي مجاني إلا الهدايا والإطارات والفقاعات، وتدخل باسمك بس بلا حساب. ابدأ من «🧭 اكتشف»: ادخل مجتمع يعجبك أو افتح مجتمعك بنفسك.');
+    return R('intro', 'مجتمعي 🌟 برنامج مجتمعات عربية: كل مجتمع بقلبه قروبات، وكل قروب فيه دردشة كتابية وصوت وكاميرا ومشاهدة يوتيوب مع بعض. فيه منشورات وقصص اليوم وتحدي يومي ونقاط ومستويات وصداقة ومراسلة خاصة بين الأصدقاء وأصدقاء بالقرب. كل شي مجاني إلا الهدايا والإطارات والفقاعات، والدخول بحساب مسجل بس حتى تثبت ملكيتك ومنصبك. ابدأ من «🧭 اكتشف»: ادخل مجتمع يعجبك أو افتح مجتمعك بنفسك.');
   }
   return R('fallback', 'أنا مساعد مجتمعي 🤖 أقدر أشرحلك عن البرنامج: فتح مجتمع أو قروب، طلب المايك، الهدايا والعملات، الصداقة والمراسلة الخاصة، التثبيت مع التطبيقات، الرتب والصلاحيات، النقاط والتحدي. جرّب تسألني مثل: «شلون أفتح قروب؟» أو كبس سؤال جاهز تحت 👇');
 }
@@ -1821,7 +1833,7 @@ function commProfile(username, meLower) {
     return {
       username: cleanText(username, 24), isOwner: false, isGuest: true,
       avatar: avatarOf(Object.keys(comm0.guests).find((k) => lower(comm0.guests[k]) === key) || ''), frame: 'none',
-      bio: 'زائر في مجتمعي 🌟', level: 1,
+      bio: 'حساب زائر قديم — الدخول صار بحساب مسجل بس 🌟', level: 1,
       joined: comm0.communities.filter((cc) => cc.members.some((m) =>
         commMemberPublic(cc, m).username.toLowerCase() === key)).map((cc) => cc.id),
       posts: comm0.posts.filter((pp) => lower(pp.author) === key)
@@ -1857,45 +1869,14 @@ function commProfile(username, meLower) {
 async function handleCommunityApi(req, res, url) {
   const comm = ensureCommunity();
   const sess = sessionFromRequest(req);
-  let me = sess && sess.role !== 'guest'
+  // الدخول كزائر انلغى نهائيًا: الكل بحساب مسجل (أو المالك) حتى تثبت
+  // ملكية المنتدى والقروب والمنصب بالحساب، مو بهوية جهاز تنمسح.
+  const me = sess && sess.role !== 'guest'
     ? { username: sess.username, role: sess.role, key: lower(sess.username), isGuest: false }
-    : null; // الحساب المسجل أو المالك
-  if (!me) {
-    // زائر بلا حساب: هوية محفوظة بجهازه (معرّف سري + اسم اختياري)
-    const gid = String(req.headers['x-guest-id'] || '').trim().toLowerCase();
-    if (/^[a-z0-9-]{8,64}$/.test(gid)) {
-      let gname = cleanText(decodeURIComponent(String(req.headers['x-guest-name'] || '')), 24);
-      if (!gname || /^زائر [A-Z0-9]{4}$/.test(gname) ||
-          lower(gname) === lower(OWNER_USERNAME) || userRecord(gname)) {
-        gname = 'زائر';
-      }
-      const key = 'guest:' + gid;
-      if (comm.guests[key] !== gname) {
-        comm.guests[key] = gname;
-        // تغيير اسم الزائر يبين بكل مكان: منشورات وتعليقات ودردشة واستطلاعات ونقاط
-        for (const post of comm.posts) {
-          if (post.authorKey === key) post.author = gname;
-          for (const cm of post.comments || []) if (cm.authorKey === key) cm.author = gname;
-        }
-        for (const list of Object.values(comm.chats || {})) {
-          for (const m of list) if (m.authorKey === key) m.author = gname;
-        }
-        for (const poll of comm.polls || []) if (poll.authorKey === key) poll.author = gname;
-        for (const st of comm.stories || []) if (st.authorKey === key) st.author = gname;
-        for (const c of comm.communities || []) if (c.ownerKey === key) c.owner = gname;
-        for (const g of comm.groups || []) if (g.ownerKey === key) g.owner = gname;
-        for (const t of Object.values(comm.dms || {})) {
-          for (const m of t.messages || []) if (m.fromKey === key) m.author = gname;
-        }
-        if (comm.xp[key]) comm.xp[key].name = gname;
-        saveState();
-      }
-      me = { username: gname, role: 'guest', key, isGuest: true };
-    }
-  }
+    : null;
   const meLower = me ? me.key : '';
   const isOwner = Boolean(me && me.role === 'owner');
-  const needLogin = () => sendJson(res, 401, { error: 'سجّل دخولك بنفس حساب الشات، أو ادخل كزائر مجانًا.' });
+  const needLogin = () => sendJson(res, 401, { error: 'الدخول بحساب مسجل بس 🔐 سوّي حساب مجاني أو سجّل دخولك حتى تكمل — ما في دخول كزائر.' });
   const findComm = (id) => comm.communities.find((c) => c.id === String(id || ''));
   // الغرفة: مجتمع نفسه أو قروب داخله — الدردشة والصوت والمشاهدة بنفس المفتاح
   const resolveRoom = (id) => {
@@ -1908,7 +1889,21 @@ async function handleCommunityApi(req, res, url) {
     return parent ? { c: parent, roomId: group.id, group } : null;
   };
 
+  if (!me && !(url.pathname === '/api/community' && req.method === 'GET')) {
+    return needLogin();
+  }
   if (url.pathname === '/api/community' && req.method === 'GET') {
+    if (!me) {
+      // بلا حساب: بس ما يكفي لشاشة التسجيل/الدخول، بلا محتوى المجتمعات
+      return sendJson(res, 200, {
+        ok: true, owner: OWNER_USERNAME, free: true, me: null,
+        leaderboard: [], reports: [], gifts: [], frames: [], bubbles: [],
+        coinPlans: [], currency: 'EUR', paypalEmail: '', balance: 0,
+        myOrders: [], ownerOrders: [], dmUnread: 0, stories: [],
+        challenge: null, notifs: [], notifUnread: 0,
+        communities: [], posts: [], polls: [],
+      });
+    }
     const commId = url.searchParams.get('comm') || '';
     let posts = [...comm.posts].sort((a, b) =>
       (Number(b.pinned) - Number(a.pinned)) || (b.at - a.at));
@@ -1922,6 +1917,7 @@ async function handleCommunityApi(req, res, url) {
         following: Object.entries(comm.follows).filter(([, v]) => v.includes(meLower)).length,
         nearbyEnabled: Boolean(comm.nearby[meLower]) } : null,
       leaderboard: Object.entries(comm.xp)
+        .filter(([k]) => !k.startsWith('guest:'))
         .map(([k, v]) => ({ username: v.name || k, avatar: avatarOf(k), frame: frameOf(k), points: v.points,
           level: commLevel(v.points), streak: v.streak || 0, isGuest: k.startsWith('guest:') }))
         .sort((a, b) => b.points - a.points).slice(0, 10),
@@ -2006,7 +2002,6 @@ async function handleCommunityApi(req, res, url) {
     };
     pushPerson(lower(OWNER_USERNAME), OWNER_USERNAME, false);
     for (const acc of Object.values(state.users)) pushPerson(lower(acc.username), acc.username, false);
-    for (const [k, v] of Object.entries(comm.guests)) if (v && v !== 'زائر') pushPerson(k, v, true);
     people.sort((a, b) => (Number(b.isOwner) - Number(a.isOwner)) || (b.points - a.points));
     return sendJson(res, 200, { ok: true, people: people.slice(0, 30) });
   }
@@ -2179,15 +2174,8 @@ async function handleCommunityApi(req, res, url) {
       return sendJson(res, 409, { error: 'في مجتمع بنفس الاسم.' });
     }
     const mine = comm.communities.filter((c) => commIsLeader(c, meLower)).length;
-    const createLimit = me.isGuest ? 2 : 5;
-    if (!isOwner && mine >= createLimit) {
-      return sendJson(res, 400, { error: me.isGuest
-        ? 'وصلت حد مجتمعات الزائر (٢). سوّي حساب مجانًا حتى تفتح أكثر.'
-        : 'وصلت حد إنشاء المجتمعات (٥).' });
-    }
-    const ip = clientIp(req);
-    if (me.isGuest && commRateLimited('ip:' + ip, 'guest-create', 4, 60 * 60 * 1000)) {
-      return sendJson(res, 429, { error: 'مجتمعات كثيرة من هالجهاز، جرّب بعد ساعة أو سوّي حساب.' });
+    if (!isOwner && mine >= 5) {
+      return sendJson(res, 400, { error: 'وصلت حد إنشاء المجتمعات (٥).' });
     }
     if (commRateLimited(meLower, 'create', 5, 60 * 60 * 1000)) {
       return sendJson(res, 429, { error: 'على مهلك، جرّب بعد شوي.' });
@@ -2358,6 +2346,11 @@ async function handleCommunityApi(req, res, url) {
     }
     if (!Array.isArray(c.leaders)) c.leaders = [];
     if (!Array.isArray(c.mods)) c.mods = [];
+    if (String(target).startsWith('guest:') &&
+        (want === 'owner' || !((want === 'leader' && c.leaders.includes(target)) ||
+          (want === 'coordinator' && c.mods.includes(target))))) {
+      return sendJson(res, 400, { error: 'هاد حساب زائر قديم وما عاد يقدر يدخل. لازم يسجّل حساب وينضم، وبعدها تعطيه الرتبة أو تنقل له القيادة.' });
+    }
     if (want === 'owner') {
       // استرجاع آمن: مالك المنصة بس ينقل القيادة لصاحبها الحقيقي، مو بالاسم لحاله.
       if (target === (c.ownerKey || lower(c.owner))) {
@@ -2547,10 +2540,8 @@ async function handleCommunityApi(req, res, url) {
       return sendJson(res, 409, { error: 'في قروب بنفس الاسم بهالمجتمع.' });
     }
     const mineHere = comm.groups.filter((g) => g.commId === c.id && g.ownerKey === meLower).length;
-    if (!isOwner && mineHere >= (me.isGuest ? 3 : 10)) {
-      return sendJson(res, 400, { error: me.isGuest
-        ? 'وصلت حد قروبات الزائر بهالمجتمع (٣). سوّي حساب مجانًا حتى تفتح أكثر.'
-        : 'وصلت حد القروبات بهالمجتمع (١٠).' });
+    if (!isOwner && mineHere >= 10) {
+      return sendJson(res, 400, { error: 'وصلت حد القروبات بهالمجتمع (١٠).' });
     }
     if (comm.groups.filter((g) => g.commId === c.id).length >= 100) {
       return sendJson(res, 400, { error: 'هالمجتمع وصل حد القروبات (١٠٠).' });
@@ -2618,6 +2609,9 @@ async function handleCommunityApi(req, res, url) {
     if (removing) {
       g.hosts = g.hosts.filter((m) => m !== target);
     } else {
+      if (String(target).startsWith('guest:')) {
+        return sendJson(res, 400, { error: 'هاد حساب زائر قديم وما عاد يقدر يدخل. لازم يسجّل حساب وينضم، وبعدها تعيّنه مضيف.' });
+      }
       if (commBanned(c, target) || commGroupBanned(g, target)) {
         return sendJson(res, 400, { error: 'هالعضو محظور، فك حظره أولًا.' });
       }
@@ -2658,6 +2652,9 @@ async function handleCommunityApi(req, res, url) {
     }
     if (target === g.ownerKey) {
       return sendJson(res, 400, { error: 'هاد صاحب القروب أصلًا 🎤' });
+    }
+    if (String(target).startsWith('guest:')) {
+      return sendJson(res, 400, { error: 'هاد حساب زائر قديم وما عاد يقدر يدخل. انقل الملكية لحساب مسجل.' });
     }
     g.hosts = (g.hosts || []).filter((m) => m !== target);
     g.ownerKey = target;
@@ -2708,7 +2705,6 @@ async function handleCommunityApi(req, res, url) {
     return sendJson(res, 200, { ok: true, community: c ? commPublic(c, meLower) : null });
   }
   if (url.pathname === '/api/community/frame') {
-    if (me.isGuest) return sendJson(res, 401, { error: 'إطارات البروفايل تحتاج حسابًا مسجلًا وعملات 🖼️ سجّل مجانًا من فوق.' });
     const result = body.action === 'equip'
       ? equipFrameFor(me.username, body.frameId, isOwner)
       : buyFrameFor(me.username, body.frameId, isOwner);
@@ -2716,7 +2712,6 @@ async function handleCommunityApi(req, res, url) {
     return sendJson(res, 200, result);
   }
   if (url.pathname === '/api/community/bubble') {
-    if (me.isGuest) return sendJson(res, 401, { error: 'فقاعات الدردشة تحتاج حسابًا مسجلًا وعملات 💬 سجّل مجانًا من فوق.' });
     const result = body.action === 'equip'
       ? equipBubbleFor(me.username, body.bubbleId, isOwner)
       : buyBubbleFor(me.username, body.bubbleId, isOwner);
@@ -2724,7 +2719,6 @@ async function handleCommunityApi(req, res, url) {
     return sendJson(res, 200, result);
   }
   if (url.pathname === '/api/community/gift') {
-    if (me.isGuest) return sendJson(res, 401, { error: 'الهدايا تحتاج حسابًا مسجلًا وعملات 🎁 سجّل مجانًا من فوق.' });
     const room = resolveRoom(body.commId);
     if (!room) return sendJson(res, 404, { error: 'المجتمع غير موجود.' });
     if (!commAutoJoin(room.c, me, meLower)) return sendJson(res, 403, { error: 'أنت محظور من هالمجتمع.' });
@@ -2734,8 +2728,8 @@ async function handleCommunityApi(req, res, url) {
     const toName = cleanText(body.toUsername, 64);
     if (!toName || lower(toName) === lower(me.username)) return sendJson(res, 400, { error: 'اختر شخصًا غيرك تهديه.' });
     const recipient = userRecord(toName);
-    // المالك يقدر يهدي أي شخص بالقروب مجانًا، حتى الزائر باسمه بلا حساب:
-    // الهدية توصل إعلانًا بالدردشة وإشعارًا، بلا عملات تنخصم منه أو تنضاف لزائر.
+    // المالك يقدر يهدي أي شخص بالقروب مجانًا، حتى عضو زائر قديم باسمه:
+    // الهدية توصل إعلانًا بالدردشة وإشعارًا، بلا عملات تنخصم منه أو تنضاف للمستلم.
     let recipientKey = recipient ? lower(recipient.username)
       : (lower(toName) === lower(OWNER_USERNAME) ? lower(OWNER_USERNAME) : '');
     if (!recipient && lower(toName) !== lower(OWNER_USERNAME)) {
@@ -2861,7 +2855,7 @@ async function handleCommunityApi(req, res, url) {
     saveState();
     const mine = comm.nearby[meLower];
     const people = Object.entries(comm.nearby)
-      .filter(([k]) => k !== meLower)
+      .filter(([k]) => k !== meLower && !k.startsWith('guest:'))
       .map(([k, v]) => ({ k, v, km: distKm(mine, v) }))
       .filter((x) => x.km <= 50)
       .sort((a, b) => a.km - b.km).slice(0, 50)
@@ -2869,7 +2863,7 @@ async function handleCommunityApi(req, res, url) {
         username: v.username || k, avatar: avatarOf(k), frame: frameOf(k), isGuest: Boolean(v.isGuest),
         isOwner: k === lower(OWNER_USERNAME), band: band(km),
         followedByMe: (comm.follows[k] || []).includes(meLower),
-        canFollow: !me.isGuest && !v.isGuest,
+        canFollow: true,
       }));
     return sendJson(res, 200, { ok: true, enabled: true, people });
   }
@@ -2930,6 +2924,10 @@ async function handleCommunityApi(req, res, url) {
     const target = key ? commNameOf(key) : cleanText(body.username, 24);
     if (!key || key === meLower) return sendJson(res, 400, { error: 'ما تقدر تطلب صداقة نفسك.' });
     if (commDmBlocked(meLower, key)) return sendJson(res, 403, { error: '🚫 في حظر بينكم.' });
+    if (String(key).startsWith('guest:') &&
+        !(comm.follows[key] || []).includes(meLower)) {
+      return sendJson(res, 400, { error: 'هاد حساب زائر قديم وما عاد يقدر يدخل. لازم يسجّل حساب أولًا.' });
+    }
     if (!Array.isArray(comm.follows[key])) comm.follows[key] = [];
     let followedNow = false;
     if (comm.follows[key].includes(meLower)) {
@@ -3113,15 +3111,10 @@ const server = http.createServer(async (req, res) => {
       return res.end(buf);
     }
     if (url.pathname === '/api/avatar' && req.method === 'POST') {
-      // صورة البروفايل: مسجل/مالك/زائر شات بالجلسة، أو زائر مجتمعي بهوية جهازه
+      // صورة البروفايل: بحساب مسجل/مالك، أو زائر شاتي بجلسته (مجتمعي بلا زوار)
       const sess = sessionFromRequest(req);
       let key = '';
-      if (sess && sess.role !== 'guest') key = lower(sess.username);
-      else if (sess && sess.role === 'guest') key = lower(sess.username);
-      else {
-        const gid = String(req.headers['x-guest-id'] || '').trim().toLowerCase();
-        if (/^[a-z0-9-]{8,64}$/.test(gid)) key = 'guest:' + gid;
-      }
+      if (sess) key = lower(sess.username);
       if (!key) return sendJson(res, 401, { error: 'ادخل أولًا حتى تحط صورة بروفايل.' });
       const body = await readJsonBody(req, 220 * 1024);
       if (!state.avatars || typeof state.avatars !== 'object') state.avatars = {};
