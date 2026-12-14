@@ -1,7 +1,7 @@
 'use strict';
 const app = document.getElementById('app');
 const authBar = document.getElementById('authBar');
-let data = { me: null, owner: 'Yons', communities: [], posts: [], polls: [], leaderboard: [], reports: [] };
+let data = { me: null, owner: 'Yons', communities: [], posts: [], polls: [], leaderboard: [], reports: [], stories: [], challenge: null, notifs: [], notifUnread: 0 };
 let view = 'discover';
 let currentComm = null;
 let commTab = 'room';
@@ -13,7 +13,10 @@ let watchBoxOpen = false;
 let giftBoxOpen = false;
 let currentRoom = null;
 let currentDm = null;
-let dmTimer = null; // null = الغرفة العامة للمجتمع، أو id قروب داخله
+let dmTimer = null;
+let storyFormOpen = false;
+let storyImage = '';
+let notifsOpen = false; // null = الغرفة العامة للمجتمع، أو id قروب داخله
 
 const esc = (s) => String(s == null ? '' : s)
   .replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;')
@@ -75,7 +78,7 @@ function toast(msg) {
   setTimeout(() => { t.hidden = true; }, 3200);
 }
 function inviteUrl(commId, groupId) {
-  return location.origin + '/videos.html?v=20' + (commId ? '&comm=' + encodeURIComponent(commId) : '') +
+  return location.origin + '/videos.html?v=25' + (commId ? '&comm=' + encodeURIComponent(commId) : '') +
     (groupId ? '&group=' + encodeURIComponent(groupId) : '');
 }
 async function shareInvite(commId, name, groupId) {
@@ -318,6 +321,74 @@ function createCommHtml() {
     '<button class="btn marginBtn" data-act="createComm">إنشاء المجتمع</button>';
 }
 function bindCreateComm() {}
+function storiesHtml() {
+  const list = data.stories || [];
+  return '<h2 class="section">⏳ قصص اليوم</h2><div class="storyStrip">' +
+    '<button type="button" class="storyItem" data-act="storyForm">' +
+    '<span class="storyRing addRing">➕</span><span class="storyName">قصتي</span></button>' +
+    list.map((st) =>
+      '<button type="button" class="storyItem" data-act="storyView" data-id="' + st.id + '">' +
+      '<span class="storyRing">' + (st.authorAvatar ? avatarImg(st.authorAvatar, 'storyAva', st.authorFrame) : esc(st.icon || '🌟')) + '</span>' +
+      '<span class="storyName">' + esc(st.author) + '</span></button>').join('') +
+    '</div>' +
+    (storyFormOpen
+      ? '<div class="nearbyBox storyBox"><h3>⏳ حط قصة اليوم (تروح بعد ٢٤ ساعة)</h3>' +
+        '<input id="storyText" maxlength="120" placeholder="شو عندك اليوم؟ 🌟">' +
+        '<div class="row"><select id="storyIcon"><option>🌟</option><option>😂</option><option>❤️</option>' +
+        '<option>🎵</option><option>⚽</option><option>☕</option><option>🌙</option><option>🔥</option></select>' +
+        '<label class="btn ghost small avatarPick">🖼️ صورة<input type="file" id="storyFile" accept="image/*" hidden></label>' +
+        '<button class="btn green small" data-act="storyPublish">⏳ انشر القصة</button></div>' +
+        '<p class="sub" id="storyImgState">' + (storyImage ? '✅ الصورة جاهزة' : 'الصورة اختيارية') + '</p></div>'
+      : '');
+}
+function challengeHtml() {
+  const ch = data.challenge;
+  if (!ch || !data.me) return '';
+  const pct = ch.goal ? Math.round((ch.progress / ch.goal) * 100) : 0;
+  return '<div class="nearbyBox challengeBox"><h3>🏆 تحدي اليوم +' + ch.reward + ' نقطة</h3>' +
+    '<p>' + esc(ch.icon) + ' ' + esc(ch.label) + '</p>' +
+    '<div class="challengeBar"><div class="challengeFill" data-pct="' + pct + '"></div></div>' +
+    '<p class="sub">' + (ch.done ? '✅ خلّصت تحدي اليوم، برافو 🎉 تعال بكرا لتحدي جديد'
+      : 'تقدمك: ' + ch.progress + ' من ' + ch.goal) + '</p></div>';
+}
+function notifsHtml() {
+  if (!notifsOpen || !data.me) return '';
+  const list = data.notifs || [];
+  return '<div class="nearbyBox notifBox"><h3>🔔 إشعاراتي</h3>' +
+    (list.length ? list.map((n) =>
+      '<div class="mrow nearbyRow"><span class="ava">' + esc(n.icon || '🔔') + '</span>' +
+      '<span class="grow">' + esc(n.text) + '<div class="sub">' + timeAgo(n.at) + '</div></span></div>').join('')
+      : '<p class="empty">لسا ما في إشعارات. بس حدا يطلب صداقتك أو يعجبه منشورك بيبين هون 🔔</p>') +
+    '</div>';
+}
+function openStoryViewer(st) {
+  closeStoryViewer();
+  const ov = document.createElement('div');
+  ov.id = 'storyOverlay'; ov.className = 'storyOverlay';
+  ov.innerHTML = '<div class="storyCard">' +
+    '<div class="who">' + avaHtml(st.authorAvatar, '👤', st.authorFrame) +
+    '<span class="grow"><b>' + esc(st.author) + '</b><div class="sub">' + timeAgo(st.at) + ' · بتروح بعد ٢٤ ساعة</div></span>' +
+    '<button type="button" class="iconBtn" data-act="storyClose">✕</button></div>' +
+    (st.image ? '<img class="storyImg" alt="" src="' + esc(st.image) + '">'
+      : '<div class="storyBigIcon">' + esc(st.icon || '🌟') + '</div>') +
+    (st.text ? '<p class="storyText">' + esc(st.text) + '</p>' : '') +
+    '<div class="row"><button class="btn ghost small" data-act="storyLike" data-id="' + st.id + '">' +
+    (st.likedByMe ? '❤️ عجبتني' : '🤍 عجبتني') + ' ' + st.likes + '</button>' +
+    (st.mine || (data.me && data.me.isOwner)
+      ? '<button class="btn red small" data-act="storyDelete" data-id="' + st.id + '">🗑️ احذف القصة</button>' : '') +
+    '</div></div>';
+  document.body.appendChild(ov);
+}
+function closeStoryViewer() {
+  const ov = document.getElementById('storyOverlay');
+  if (ov) ov.remove();
+}
+function paintNotifBadge() {
+  const btn = document.querySelector('[data-nav="profile"] span');
+  if (!btn) return;
+  const n = data.notifUnread || 0;
+  btn.textContent = 'ملفي' + (n ? ' 🔴' + n : '');
+}
 function renderDiscoverHome() {
   view = 'discover'; currentComm = null; setNav();
   const mine = data.communities.filter((c) => c.joined);
@@ -328,12 +399,14 @@ function renderDiscoverHome() {
     '<div class="hero"><h2>🌟 أهلًا بيك في مجتمعي</h2>' +
     '<p>مجتمعات عربية: دردشة كتابية وصوت وكاميرا ومنشورات — كل شي مجاني، والضيف يدخل بلا حساب.</p>' +
     '<div class="actions"><button class="btn green" data-act="shareApp">📤 ادعُ أصحابك</button>' +
+    (data.me ? '<button class="btn ghost" data-act="notifsToggle">🔔 إشعاراتي' +
+      (data.notifUnread ? ' 🔴' + data.notifUnread : '') + '</button>' : '') +
     (data.me
       ? '<button class="btn" data-act="checkin">' +
         (xp && xp.checkedInToday ? '✅ سجّلت حضورك اليوم 🔥' + (xp.streak || 0)
           : '🎁 تسجيل حضور اليوم +نقاط') + '</button>'
       : '<button class="btn" data-act="guestQuick">🚪 ادخل كزائر فورًا</button>') +
-    '</div></div>' +
+    '</div></div>' + notifsHtml() + storiesHtml() + challengeHtml() +
     (trending.some((c) => c.activityScore > 0)
       ? '<h2 class="section">🔥 نشط الآن</h2><div class="strip">' +
         trending.filter((c) => c.activityScore > 0).map((c) =>
@@ -344,6 +417,8 @@ function renderDiscoverHome() {
       mine.map((c) => '<button type="button" class="chip ' + colorClass(c) + '" data-act="openComm" data-id="' + c.id +
         '">' + esc(c.icon) + ' ' + esc(c.name) + '</button>').join('') +
       '</div>' : '') +
+    '<input class="search" id="peopleSearch" placeholder="🔍 دوّر على شخص باسمه">' +
+    '<div id="peopleResults"></div>' +
     '<input class="search" id="search" placeholder="🔍 دوّر على مجتمع">' +
     '<h2 class="section">🧭 اكتشف المجتمعات</h2><div class="grid" id="discGrid">' +
     data.communities.map(commCard).join('') + '</div>' +
@@ -352,7 +427,45 @@ function renderDiscoverHome() {
       : '<p class="empty">لسا ما في منشورات. انضم لمجتمع وانشر أول منشور 🌟</p>') + '</div>' +
     nearbyHtml() + leaderboardHtml() +
     '<h2 class="section">➕ سوّي مجتمعك مجانًا</h2>' + createCommHtml();
-  paintChatBadge();
+  paintChatBadge(); paintNotifBadge();
+  document.querySelectorAll('.challengeFill').forEach((el) => {
+    el.style.width = (el.dataset.pct || 0) + '%';
+  });
+  const storyFile = document.getElementById('storyFile');
+  if (storyFile) storyFile.addEventListener('change', async () => {
+    const file = storyFile.files && storyFile.files[0];
+    if (!file) return;
+    try {
+      storyImage = await compressAvatar(file);
+      const st = document.getElementById('storyImgState');
+      if (st) st.textContent = '✅ الصورة جاهزة';
+    } catch (err) { toast(err.message); }
+  });
+  const peopleSearch = document.getElementById('peopleSearch');
+  if (peopleSearch) {
+    let peopleTimer = null;
+    peopleSearch.addEventListener('input', () => {
+      clearTimeout(peopleTimer);
+      peopleTimer = setTimeout(async () => {
+        const q = peopleSearch.value.trim();
+        const box = document.getElementById('peopleResults');
+        if (!box) return;
+        if (q.length < 1) { box.innerHTML = ''; return; }
+        try {
+          const r = await api('/api/community/people?q=' + encodeURIComponent(q));
+          box.innerHTML = r.people.length
+            ? '<div class="nearbyBox">' + r.people.map((pp) =>
+              '<button type="button" class="mrow nearbyRow peopleRow" data-act="profile" data-user="' + esc(pp.username) + '">' +
+              avaHtml(pp.avatar, pp.isOwner ? '👑' : '👤', pp.frame) +
+              '<span class="grow"><b>' + esc(pp.username) + '</b>' +
+              (pp.isGuest ? ' <span class="badge mod">زائر</span>' : '') +
+              (pp.isFriend ? ' <span class="badge mod">🤝 صديق</span>' : '') +
+              '<div class="sub">⭐ مستوى ' + pp.level + ' · ' + pp.points + ' نقطة</div></span></button>').join('') + '</div>'
+            : '<p class="empty">ما لقينا شخص بهالاسم.</p>';
+        } catch (err) { box.innerHTML = '<p class="empty">' + esc(err.message) + '</p>'; }
+      }, 350);
+    });
+  }
   const search = document.getElementById('search');
   if (search) search.addEventListener('input', () => {
     const q = search.value.trim();
@@ -1778,6 +1891,46 @@ document.addEventListener('click', async (e) => {
       window.scrollTo(0, 0);
       const nameEl = document.getElementById('guestName');
       if (nameEl) nameEl.focus();
+    } else if (act === 'notifsToggle') {
+      notifsOpen = !notifsOpen;
+      if (notifsOpen && data.notifUnread) {
+        try { await api('/api/community/notifs-read', {}); } catch (e) {}
+        await load();
+      }
+      renderDiscover();
+    } else if (act === 'storyForm') {
+      if (!data.me) { ensureGuest(''); await load(); }
+      storyFormOpen = !storyFormOpen;
+      renderDiscover();
+      const stEl = document.getElementById('storyText');
+      if (stEl) stEl.focus();
+    } else if (act === 'storyPublish') {
+      const text = document.getElementById('storyText').value.trim();
+      const icon = document.getElementById('storyIcon').value;
+      if (!text && !storyImage) { toast('اكتب شي بقصتك أو حط صورة ⏳'); return; }
+      const r = await api('/api/community/story', { text, icon, image: storyImage });
+      data.stories = r.stories; storyImage = ''; storyFormOpen = false;
+      toast('⏳ اننشرت قصتك، بتضل ٢٤ ساعة');
+      await load(); renderDiscover();
+    } else if (act === 'storyView') {
+      const st = (data.stories || []).find((x) => x.id === t.dataset.id);
+      if (st) openStoryViewer(st);
+    } else if (act === 'storyClose') {
+      closeStoryViewer();
+    } else if (act === 'storyLike') {
+      if (!data.me) { ensureGuest(''); await load(); }
+      const r = await api('/api/community/story-like', { storyId: t.dataset.id });
+      data.stories = r.stories;
+      const st = (data.stories || []).find((x) => x.id === t.dataset.id);
+      if (st) openStoryViewer(st);
+      if (view === 'discover') renderDiscover();
+    } else if (act === 'storyDelete') {
+      if (!confirm('متأكد تحذف هالقصة؟')) return;
+      const r = await api('/api/community/story-delete', { storyId: t.dataset.id });
+      data.stories = r.stories;
+      closeStoryViewer();
+      toast('انحذفت القصة.');
+      if (view === 'discover') renderDiscover();
     } else if (act === 'checkin') {
       if (!data.me) { ensureGuest(''); await load(); }
       const r = await api('/api/community/checkin', {});

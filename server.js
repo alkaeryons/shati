@@ -875,6 +875,9 @@ function defaultCommunity() {
     reports: [], // بلاغات للمالك
     watch: {},   // roomId (مجتمع أو قروب داخله) -> {videoId, hostKey, hostName, playing, position, updatedAt}
     groups: [],  // قروبات داخل المجتمعات {id, commId, name, icon, owner, ownerKey, createdAt}
+    stories: [], // قصص اليوم ٢٤ ساعة {id, author, authorKey, text, icon, image, likes:[], at}
+    notifs: {},  // key -> [{id, icon, text, at, read}]
+    challenges: {}, // key -> {day, count, done} تحدي اليوم
   };
 }
 function normalizeCommunity(input) {
@@ -986,6 +989,34 @@ function normalizeCommunity(input) {
         updatedAt: Number(t.updatedAt) || 0 };
     }
   }
+  const stories = Array.isArray(input.stories)
+    ? input.stories.filter((x) => x && x.id && Date.now() - (Number(x.at)||0) < 864e5).slice(-200) : [];
+  for (const x of stories) {
+    x.author = cleanText(x.author, 24) || 'زائر';
+    x.authorKey = lowerEarly(x.authorKey || x.author);
+    x.text = cleanText(x.text, 120);
+    x.icon = cleanText(x.icon, 8) || '🌟';
+    x.image = (typeof x.image === 'string' && x.image.length <= 300000 &&
+      /^data:image\/(jpeg|png|webp);base64,[a-zA-Z0-9+/=]+$/.test(x.image)) ? x.image : '';
+    x.likes = Array.isArray(x.likes) ? [...new Set(x.likes.map((m) => lowerEarly(m)).filter(Boolean))] : [];
+    x.at = Number(x.at) || Date.now();
+  }
+  const notifs = {};
+  if (input.notifs && typeof input.notifs === 'object') {
+    for (const [k, v] of Object.entries(input.notifs).slice(-5000)) {
+      if (Array.isArray(v)) notifs[lowerEarly(k)] = v.filter((n) => n && n.id).slice(-50)
+        .map((n) => ({ id: String(n.id), icon: cleanText(n.icon, 8) || '🔔',
+          text: cleanText(n.text, 200), at: Number(n.at) || 0, read: Boolean(n.read) }));
+    }
+  }
+  const challenges = {};
+  if (input.challenges && typeof input.challenges === 'object') {
+    for (const [k, v] of Object.entries(input.challenges).slice(-10000)) {
+      if (v && typeof v === 'object') challenges[lowerEarly(k)] = {
+        day: cleanText(v.day, 10), count: Math.max(0, Math.floor(Number(v.count) || 0)),
+        done: Boolean(v.done) };
+    }
+  }
   const dmBlocks = {};
   if (input.dmBlocks && typeof input.dmBlocks === 'object') {
     for (const [k, v] of Object.entries(input.dmBlocks).slice(-5000)) {
@@ -993,6 +1024,7 @@ function normalizeCommunity(input) {
     }
   }
   return { communities, posts, chats, follows, guests, nearby, xp, reports, watch, groups, dms, dmBlocks,
+    stories, notifs, challenges,
     polls: polls.filter((p) => p.question && p.options.length >= 2) };
 }
 function ensureCommunity() {
@@ -1011,6 +1043,9 @@ function ensureCommunity() {
   if (!Array.isArray(comm.groups)) comm.groups = [];
   if (!comm.dms || typeof comm.dms !== 'object') comm.dms = {};
   if (!comm.dmBlocks || typeof comm.dmBlocks !== 'object') comm.dmBlocks = {};
+  if (!Array.isArray(comm.stories)) comm.stories = [];
+  if (!comm.notifs || typeof comm.notifs !== 'object') comm.notifs = {};
+  if (!comm.challenges || typeof comm.challenges !== 'object') comm.challenges = {};
   for (const c of comm.communities) {
     if (!Array.isArray(c.mods)) c.mods = [];
     if (typeof c.wiki !== 'string') c.wiki = '';
@@ -1045,6 +1080,62 @@ function commXpPublic(key, name) {
   const points = key === lower(OWNER_USERNAME) ? 9999 : (rec ? rec.points : 0);
   return { points, level: key === lower(OWNER_USERNAME) ? 50 : commLevel(points),
     streak: rec ? rec.streak : 0, checkedInToday: Boolean(rec && rec.lastDay === new Date().toISOString().slice(0, 10)) };
+}
+/* 🔔 إشعارات مجتمعي + 🏆 تحدي اليوم + ⏳ قصص اليوم */
+function commNotify(key, icon, text) {
+  if (!key) return;
+  const comm = ensureCommunity();
+  if (!Array.isArray(comm.notifs[key])) comm.notifs[key] = [];
+  comm.notifs[key].push({ id: newId(), icon: icon || '🔔', text: cleanText(text, 200), at: Date.now(), read: false });
+  comm.notifs[key] = comm.notifs[key].slice(-50);
+}
+const COMM_CHALLENGES = [
+  { kind: 'post', goal: 1, icon: '📰', label: 'انشر منشور واحد بأي مجتمع' },
+  { kind: 'comment', goal: 2, icon: '💬', label: 'علّق على منشورين' },
+  { kind: 'chat', goal: 3, icon: '🗣️', label: 'اكتب ٣ رسائل بدردشة أي قروب' },
+  { kind: 'story', goal: 1, icon: '⏳', label: 'حط قصة اليوم' },
+  { kind: 'pollVote', goal: 1, icon: '📊', label: 'صوّت باستطلاع واحد' },
+  { kind: 'follow', goal: 1, icon: '🤝', label: 'اطلب صداقة شخص جديد' },
+  { kind: 'checkin', goal: 1, icon: '🎁', label: 'سجّل حضورك اليوم' },
+];
+function commToday() { return new Date().toISOString().slice(0, 10); }
+function commChallengeToday() {
+  const dayNum = Math.floor(Date.parse(commToday() + 'T00:00:00Z') / 864e5);
+  return COMM_CHALLENGES[((dayNum % COMM_CHALLENGES.length) + COMM_CHALLENGES.length) % COMM_CHALLENGES.length];
+}
+function commChallengePublic(key) {
+  const ch = commChallengeToday();
+  const rec = key ? ensureCommunity().challenges[key] : null;
+  const mine = rec && rec.day === commToday() ? rec : null;
+  return { icon: ch.icon, label: ch.label, goal: ch.goal, reward: 15,
+    progress: mine ? Math.min(ch.goal, mine.count) : 0, done: Boolean(mine && mine.done) };
+}
+function commChallengeBump(key, name, kind) {
+  if (!key || key === lower(OWNER_USERNAME)) return;
+  const ch = commChallengeToday();
+  if (ch.kind !== kind) return;
+  const comm = ensureCommunity();
+  let rec = comm.challenges[key];
+  if (!rec || rec.day !== commToday()) rec = { day: commToday(), count: 0, done: false };
+  if (!rec.done) {
+    rec.count += 1;
+    if (rec.count >= ch.goal) {
+      rec.done = true;
+      commAward(key, name, 15);
+      commNotify(key, '🏆', 'خلّصت تحدي اليوم وأخذت +15 نقطة 🎉');
+    }
+  }
+  comm.challenges[key] = rec;
+}
+function commStoriesPublic(meLower) {
+  const comm = ensureCommunity();
+  comm.stories = comm.stories.filter((x) => Date.now() - x.at < 864e5);
+  return [...comm.stories].sort((a, b) => b.at - a.at).slice(0, 60).map((x) => ({
+    id: x.id, author: x.author, authorAvatar: avatarOf(x.authorKey), authorFrame: frameOf(x.authorKey),
+    text: x.text, icon: x.icon, image: x.image || '', at: x.at,
+    likes: x.likes.length, likedByMe: meLower ? x.likes.includes(meLower) : false,
+    mine: meLower === x.authorKey,
+  }));
 }
 const commMemberRefs = new Map(); // ref مؤقت -> memberKey (بلا تسريب معرّف الزائر السري)
 function commMemberRef(key) {
@@ -1334,6 +1425,7 @@ async function handleCommunityApi(req, res, url) {
           for (const m of list) if (m.authorKey === key) m.author = gname;
         }
         for (const poll of comm.polls || []) if (poll.authorKey === key) poll.author = gname;
+        for (const st of comm.stories || []) if (st.authorKey === key) st.author = gname;
         for (const g of comm.groups || []) if (g.ownerKey === key) g.owner = gname;
         for (const t of Object.values(comm.dms || {})) {
           for (const m of t.messages || []) if (m.fromKey === key) m.author = gname;
@@ -1387,6 +1479,10 @@ async function handleCommunityApi(req, res, url) {
         .sort((a, b) => (b.status.startsWith('pending') - a.status.startsWith('pending')) || (b.createdAt - a.createdAt))
         .slice(0, 30).map(publicOrder) : [],
       dmUnread: meLower ? commDmUnreadFor(meLower) : 0,
+      stories: commStoriesPublic(meLower),
+      challenge: commChallengePublic(meLower),
+      notifs: meLower ? (comm.notifs[meLower] || []).slice(-30).reverse() : [],
+      notifUnread: meLower ? (comm.notifs[meLower] || []).filter((n) => !n.read).length : 0,
       communities: comm.communities.map((c) => commPublic(c, meLower)),
       posts: posts.slice(0, commId ? 60 : 40).map((p) => commPostPublic(p, meLower)),
       polls: comm.polls.filter((p) => !commId || p.commId === commId)
@@ -1431,6 +1527,24 @@ async function handleCommunityApi(req, res, url) {
     const profile = commProfile(target, meLower);
     if (!profile) return sendJson(res, 404, { error: 'الملف غير موجود.' });
     return sendJson(res, 200, { ok: true, profile });
+  }
+  if (url.pathname === '/api/community/people' && req.method === 'GET') {
+    const q = lower(cleanText(url.searchParams.get('q'), 24));
+    const people = [];
+    const seen = new Set();
+    const pushPerson = (key, name, isGuest) => {
+      if (!key || seen.has(key) || (q && !lower(name).includes(q))) return;
+      seen.add(key);
+      people.push({ username: name, avatar: avatarOf(key), frame: frameOf(key),
+        isOwner: key === lower(OWNER_USERNAME), isGuest: Boolean(isGuest),
+        level: commXpPublic(key, name).level, points: commXpPublic(key, name).points,
+        isFriend: commAreFriends(meLower, key), ref: commMemberRef(key) });
+    };
+    pushPerson(lower(OWNER_USERNAME), OWNER_USERNAME, false);
+    for (const acc of Object.values(state.users)) pushPerson(lower(acc.username), acc.username, false);
+    for (const [k, v] of Object.entries(comm.guests)) if (v && v !== 'زائر') pushPerson(k, v, true);
+    people.sort((a, b) => (Number(b.isOwner) - Number(a.isOwner)) || (b.points - a.points));
+    return sendJson(res, 200, { ok: true, people: people.slice(0, 30) });
   }
   if (url.pathname === '/api/community/dms' && req.method === 'GET') {
     if (!me) return needLogin();
@@ -1643,7 +1757,7 @@ async function handleCommunityApi(req, res, url) {
       title: title || 'منشور جديد', body: text, image,
       likes: [], comments: [], pinned: false, at: Date.now(),
     };
-    comm.posts.push(post); commAward(meLower, me.username, 5);
+    comm.posts.push(post); commAward(meLower, me.username, 5); commChallengeBump(meLower, me.username, 'post');
     if (comm.posts.length > 300) comm.posts = comm.posts.slice(-300);
     saveState();
     return sendJson(res, 201, { ok: true, post: commPostPublic(post, meLower) });
@@ -1654,7 +1768,11 @@ async function handleCommunityApi(req, res, url) {
     const pc = findComm(post.commId);
     if (pc && commBanned(pc, meLower)) return sendJson(res, 403, { error: 'أنت محظور من هالمجتمع.' });
     if (post.likes.includes(meLower)) post.likes = post.likes.filter((m) => m !== meLower);
-    else { post.likes.push(meLower); if (post.authorKey && post.authorKey !== meLower) commAward(post.authorKey, post.author, 1); }
+    else { post.likes.push(meLower);
+      if (post.authorKey && post.authorKey !== meLower) {
+        commAward(post.authorKey, post.author, 1);
+        commNotify(post.authorKey, '❤️', me.username + ' عجبه منشورك «' + post.title + '»');
+      } }
     saveState();
     return sendJson(res, 200, { ok: true, post: commPostPublic(post, meLower) });
   }
@@ -1669,7 +1787,10 @@ async function handleCommunityApi(req, res, url) {
     const cc = findComm(post.commId);
     if (cc && !commAutoJoin(cc, me, meLower)) return sendJson(res, 403, { error: 'أنت محظور من هالمجتمع.' });
     post.comments.push({ id: newId(), author: me.username, authorKey: meLower, text, at: Date.now() });
-    commAward(meLower, me.username, 2);
+    commAward(meLower, me.username, 2); commChallengeBump(meLower, me.username, 'comment');
+    if (post.authorKey && post.authorKey !== meLower) {
+      commNotify(post.authorKey, '💬', me.username + ' علّق على منشورك «' + post.title + '»');
+    }
     if (post.comments.length > 200) post.comments = post.comments.slice(-200);
     saveState();
     return sendJson(res, 201, { ok: true, post: commPostPublic(post, meLower) });
@@ -1708,7 +1829,7 @@ async function handleCommunityApi(req, res, url) {
     }
     if (!Array.isArray(comm.chats[room.roomId])) comm.chats[room.roomId] = [];
     const msg = { id: newId(), author: me.username, authorKey: meLower, text, at: Date.now(), likes: [] };
-    commAward(meLower, me.username, 1);
+    commAward(meLower, me.username, 1); commChallengeBump(meLower, me.username, 'chat');
     comm.chats[room.roomId].push(msg);
     if (comm.chats[room.roomId].length > 200) comm.chats[room.roomId] = comm.chats[room.roomId].slice(-200);
     saveState();
@@ -1774,8 +1895,10 @@ async function handleCommunityApi(req, res, url) {
     if (!Number.isInteger(idx) || !poll.options[idx]) {
       return sendJson(res, 400, { error: 'اختر خيار صحيح.' });
     }
+    const alreadyVoted = poll.options.some((o) => o.votes.includes(meLower));
     for (const o of poll.options) o.votes = o.votes.filter((m) => m !== meLower);
     poll.options[idx].votes.push(meLower);
+    if (!alreadyVoted) commChallengeBump(meLower, me.username, 'pollVote');
     saveState();
     return sendJson(res, 200, { ok: true, poll: commPollPublic(poll, meLower) });
   }
@@ -1788,7 +1911,7 @@ async function handleCommunityApi(req, res, url) {
     rec.streak = rec.lastDay === yday ? (rec.streak || 0) + 1 : 1;
     rec.lastDay = today; rec.checkins = (rec.checkins || 0) + 1;
     rec.name = me.username; rec.points += 10 + Math.min(20, rec.streak * 2);
-    comm.xp[meLower] = rec; saveState();
+    comm.xp[meLower] = rec; commChallengeBump(meLower, me.username, 'checkin'); saveState();
     return sendJson(res, 200, { ok: true, already: false, xp: commXpPublic(meLower, me.username) });
   }
   if (url.pathname === '/api/community/edit') {
@@ -1925,6 +2048,7 @@ async function handleCommunityApi(req, res, url) {
     if (comm.chats[room.roomId].length > 300) comm.chats[room.roomId] = comm.chats[room.roomId].slice(-300);
     addTransaction({ type: 'gift_sent', username: me.username, toUsername: toName,
       giftId: gift.id, coins: -cost, balance: sender ? sender.coins : 0, where: 'community' });
+    commNotify(lower(toName), '🎁', me.username + ' أهداك ' + gift.icon + ' ' + gift.name);
     if (recipient) addTransaction({ type: 'gift_received', username: recipient.username,
       fromUsername: me.username, giftId: gift.id, coins: recipientCoins, balance: recipient.coins, where: 'community' });
     audit(me.username, 'gift.sent', { giftId: gift.id, to: toName, cost, where: 'community' });
@@ -2046,6 +2170,7 @@ async function handleCommunityApi(req, res, url) {
       author: me.username, text, at: Date.now() };
     thread.messages.push(msg);
     thread.messages = thread.messages.slice(-200);
+    commNotify(targetKey, '💬', me.username + ' بعتلك رسالة خاصة');
     thread.updatedAt = msg.at;
     thread.read = thread.read || {}; thread.read[meLower] = msg.at;
     saveState();
@@ -2074,9 +2199,16 @@ async function handleCommunityApi(req, res, url) {
     if (!key || key === meLower) return sendJson(res, 400, { error: 'ما تقدر تطلب صداقة نفسك.' });
     if (commDmBlocked(meLower, key)) return sendJson(res, 403, { error: '🚫 في حظر بينكم.' });
     if (!Array.isArray(comm.follows[key])) comm.follows[key] = [];
+    let followedNow = false;
     if (comm.follows[key].includes(meLower)) {
       comm.follows[key] = comm.follows[key].filter((m) => m !== meLower);
-    } else comm.follows[key].push(meLower);
+    } else { comm.follows[key].push(meLower); followedNow = true; }
+    if (followedNow) {
+      commChallengeBump(meLower, me.username, 'follow');
+      commNotify(key, '🤝', commAreFriends(meLower, key)
+        ? me.username + ' قبل صداقتك، صرتوا أصدقاء 🤝'
+        : me.username + ' طلب صداقتك، اقبل من ملفه 🤝');
+    }
     saveState();
     const nowFriends = commAreFriends(meLower, key);
     return sendJson(res, 200, { ok: true, isFriend: nowFriends,
@@ -2085,6 +2217,54 @@ async function handleCommunityApi(req, res, url) {
           ? '📩 انبعت طلب الصداقة، بس يقبل تقدرون تتراسلون خاص.'
           : 'انلغت المتابعة.',
       profile: commProfile(target, meLower) });
+  }
+  if (url.pathname === '/api/community/story') {
+    const text = cleanText(body.text, 120);
+    let image = '';
+    if (body.image) {
+      if (typeof body.image !== 'string' || body.image.length > 300000 ||
+          !/^data:image\/(jpeg|png|webp);base64,[a-zA-Z0-9+/=]+$/.test(body.image)) {
+        return sendJson(res, 400, { error: 'الصورة كبيرة أو غير مدعومة.' });
+      }
+      image = body.image;
+    }
+    if (!text && !image) return sendJson(res, 400, { error: 'اكتب شي بقصتك أو حط صورة ⏳' });
+    if (commRateLimited(meLower, 'story', 5, 60 * 60 * 1000)) {
+      return sendJson(res, 429, { error: 'قصص كثيرة بسرعة، انتظر شوي.' });
+    }
+    comm.stories = comm.stories.filter((x) => Date.now() - x.at < 864e5);
+    comm.stories.push({ id: newId(), author: me.username, authorKey: meLower, text,
+      icon: cleanText(body.icon, 8) || '🌟', image, likes: [], at: Date.now() });
+    comm.stories = comm.stories.slice(-200);
+    commAward(meLower, me.username, 3); commChallengeBump(meLower, me.username, 'story');
+    saveState();
+    return sendJson(res, 201, { ok: true, stories: commStoriesPublic(meLower) });
+  }
+  if (url.pathname === '/api/community/story-like') {
+    const st = comm.stories.find((x) => x.id === String(body.storyId || ''));
+    if (!st || Date.now() - st.at >= 864e5) return sendJson(res, 404, { error: 'القصة خلص وقتها ⏳' });
+    if (st.likes.includes(meLower)) st.likes = st.likes.filter((m) => m !== meLower);
+    else {
+      st.likes.push(meLower);
+      if (st.authorKey !== meLower) commNotify(st.authorKey, '❤️', me.username + ' عجبته قصتك');
+    }
+    saveState();
+    return sendJson(res, 200, { ok: true, stories: commStoriesPublic(meLower) });
+  }
+  if (url.pathname === '/api/community/story-delete') {
+    const st = comm.stories.find((x) => x.id === String(body.storyId || ''));
+    if (!st) return sendJson(res, 404, { error: 'القصة غير موجودة.' });
+    if (!isOwner && st.authorKey !== meLower) {
+      return sendJson(res, 403, { error: 'حذف القصة لصاحبها بس.' });
+    }
+    comm.stories = comm.stories.filter((x) => x.id !== st.id);
+    saveState();
+    return sendJson(res, 200, { ok: true, stories: commStoriesPublic(meLower) });
+  }
+  if (url.pathname === '/api/community/notifs-read') {
+    for (const n of comm.notifs[meLower] || []) n.read = true;
+    saveState();
+    return sendJson(res, 200, { ok: true, notifUnread: 0 });
   }
   return sendJson(res, 404, { error: 'غير موجود.' });
 }
