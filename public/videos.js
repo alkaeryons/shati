@@ -1334,8 +1334,13 @@ async function renderCommMembers(c) {
     const iAmLeaderTier = Boolean(data.me && (data.me.isOwner || c.isAnyLeader));
     const iAmCoordinator = Boolean(c.isCoordinator);
     const rankBtns = (m) => {
-      if (!data.me || m.isOwner || m.isLeader) return '';
+      if (!data.me || m.isOwner) return '';
       let out = '';
+      if (data.me.isOwner && m.rankTier !== 'leaderOwner') {
+        out += '<button class="btn small" data-act="toggleMod" data-rank="owner" data-id="' + c.id +
+          '" data-ref="' + esc(m.memberRef || '') + '" data-user="' + esc(m.username) + '">👑 انقل القيادة له</button>';
+      }
+      if (m.isLeader) return out;
       const isSelf = data.me.username.toLowerCase() === m.username.toLowerCase();
       if (iAmLeaderTier && m.rankTier !== 'leader') {
         out += '<button class="btn small" data-act="toggleMod" data-rank="leader" data-id="' + c.id +
@@ -2566,9 +2571,12 @@ document.addEventListener('click', async (e) => {
       await api('/api/community/chat-react', { commId: t.dataset.id, messageId: t.dataset.msg });
       await refreshChat(t.dataset.id);
     } else if (act === 'toggleMod') {
+      if (t.dataset.rank === 'owner' &&
+          !confirm('تنقل قيادة المجتمع لـ«' + (t.dataset.user || '') + '» ويصير القائد المالك؟')) return;
       const rr = await api('/api/community/mod', { id: t.dataset.id, memberRef: t.dataset.ref,
         username: t.dataset.user, rank: t.dataset.rank || 'coordinator' });
-      toast(rr.removed ? '✅ انشالت الرتبة' : '🎉 صار ' + (rr.rankLabel || 'برتبة جديدة'));
+      toast(rr.transferred ? '👑 انتقلت القيادة لـ«' + (t.dataset.user || '') + '»'
+        : rr.removed ? '✅ انشالت الرتبة' : '🎉 صار ' + (rr.rankLabel || 'برتبة جديدة'));
       await renderComm(t.dataset.id);
     } else if (act === 'createPoll') {
       const question = document.getElementById('pollQ').value.trim();

@@ -2092,7 +2092,10 @@ async function handleCommunityApi(req, res, url) {
     // body.rank = 'leader' | 'coordinator' (الافتراضي منسق للتوافق)، والتكرار على نفس الرتبة يزيلها.
     const c = findComm(body.id);
     if (!c) return sendJson(res, 404, { error: 'المجتمع غير موجود.' });
-    const want = body.rank === 'leader' ? 'leader' : 'coordinator';
+    const want = body.rank === 'owner' ? 'owner' : body.rank === 'leader' ? 'leader' : 'coordinator';
+    if (want === 'owner' && !isOwner) {
+      return sendJson(res, 403, { error: 'نقل قيادة المجتمع لمالك المنصة بس 👑' });
+    }
     const myInfo = commRankInfo(c, null, meLower);
     const iAmLeaderTier = isOwner || myInfo.tier === 'leaderOwner' || myInfo.tier === 'leader';
     const iAmCoordinator = myInfo.tier === 'coordinator';
@@ -2104,11 +2107,27 @@ async function handleCommunityApi(req, res, url) {
     }
     const target = commResolveMember(c, body);
     if (!target) return sendJson(res, 400, { error: 'لازم يكون عضو بالمجتمع أولًا.' });
-    if (target === (c.ownerKey || lower(c.owner)) || target === lower(OWNER_USERNAME)) {
-      return sendJson(res, 400, { error: 'القائد المالك فوق الرتب أصلًا 👑' });
+    if (target === lower(OWNER_USERNAME)) {
+      return sendJson(res, 400, { error: 'مالك المنصة فوق الرتب أصلًا 👑' });
     }
     if (!Array.isArray(c.leaders)) c.leaders = [];
     if (!Array.isArray(c.mods)) c.mods = [];
+    if (want === 'owner') {
+      // استرجاع آمن: مالك المنصة بس ينقل القيادة لصاحبها الحقيقي، مو بالاسم لحاله.
+      if (target === (c.ownerKey || lower(c.owner))) {
+        return sendJson(res, 400, { error: 'هاد هو القائد المالك أصلًا 👑' });
+      }
+      commStripRanks(c, target);
+      c.ownerKey = target;
+      c.owner = commMemberPublic(c, target).username;
+      commNotify(target, '👑', 'صرت 👑 قائد مالك في «' + c.name + '»');
+      saveState();
+      return sendJson(res, 200, { ok: true, removed: false, transferred: true,
+        rankLabel: '👑 قائد مالك', community: commPublic(c, meLower) });
+    }
+    if (target === (c.ownerKey || lower(c.owner))) {
+      return sendJson(res, 400, { error: 'القائد المالك فوق الرتب أصلًا 👑' });
+    }
     const targetInfo = commRankInfo(c, null, target);
     const removing = (want === 'leader' && c.leaders.includes(target)) ||
       (want === 'coordinator' && c.mods.includes(target));
