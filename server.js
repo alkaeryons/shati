@@ -87,7 +87,7 @@ function makeRoom({ name, ownerUsername, category = 'general', topic = '', capac
     expiresAt: permanent ? 0 : Date.now() + 30 * 24 * 60 * 60 * 1000, events: [], poll: null, quiz: null,
     nowPlaying: null, quizScores: {},
     stats: { joins: 0, messages: 0, peak: 0, visitors: {}, gifts: 0, tipsCoins: 0 },
-    locked: false, pinned: null, mods: {}, modRanks: {}, bans: {},
+    locked: false, pinned: null, mods: {}, modRanks: {}, bans: {}, mutedUsers: {},
     channels: [{ id: newId(), name: 'عام', messages: [] }],
     voiceRooms: [{ id: newId(), name: 'المجلس الصوتي' }],
   };
@@ -157,7 +157,11 @@ function normalizeCommerce(input) {
   for (const g of settings.gifts) { if (!(g.cost > 0)) g.cost = (base.settings.gifts.find((x) => x.id === g.id) || {}).cost || 10; }
   settings.frames = FRAME_CATALOG.map((f) => ({ ...f })); // أسعار الإطارات ثابتة بالعملات
   if (!settings.paypalEmail) settings.paypalEmail = base.settings.paypalEmail;
-  settings.terms = base.settings.terms; settings.refund = base.settings.refund; settings.creatorSharePercent = 70;
+  // شروط/استرداد/نسبة المبدع المضبوطة من المالك تبقى كما هي، لا تُصفَّر عند التحميل
+  if (typeof settings.terms !== 'string' || !settings.terms) settings.terms = base.settings.terms;
+  if (typeof settings.refund !== 'string' || !settings.refund) settings.refund = base.settings.refund;
+  settings.creatorSharePercent = Number.isFinite(Number(settings.creatorSharePercent))
+    ? Math.min(100, Math.max(0, Number(settings.creatorSharePercent))) : 70;
   return {
     settings,
     orders: input.orders || {},
@@ -183,12 +187,14 @@ function normalizeAvatars(input) {
 }
 function avatarOf(key) {
   if (!state.avatars || typeof state.avatars !== 'object') state.avatars = {};
-  return state.avatars[String(key || '').trim().toLowerCase()] || '';
+  const k = String(key || '').trim().toLowerCase();
+  const v = Object.prototype.hasOwnProperty.call(state.avatars, k) ? state.avatars[k] : '';
+  return typeof v === 'string' ? v : '';
 }
 function ownedFramesOf(key) {
   const k = String(key || '').trim().toLowerCase();
   if (k === String(OWNER_USERNAME).toLowerCase()) return FRAME_CATALOG.map((f) => f.id);
-  const user = state.users[k];
+  const user = userRecord(k);
   if (!user) return [];
   ensureUserFields(user);
   return [...user.ownedFrames];
@@ -197,7 +203,7 @@ function frameOf(key) {
   const k = String(key || '').trim().toLowerCase();
   if (!k) return 'none';
   if (k === String(OWNER_USERNAME).toLowerCase()) return 'diamond';
-  const user = state.users[k];
+  const user = userRecord(k);
   if (!user) return 'none';
   ensureUserFields(user);
   return FRAME_IDS.has(user.frame) && user.ownedFrames.includes(user.frame) ? user.frame : 'none';
@@ -249,6 +255,7 @@ function normalizeRoom(room) {
   room.mods = room.mods || {};
   room.modRanks = room.modRanks || {};
   room.bans = room.bans || {};
+  room.mutedUsers = room.mutedUsers && typeof room.mutedUsers === 'object' ? room.mutedUsers : {};
   if (!Array.isArray(room.channels) || !room.channels.length) {
     room.channels = [{ id: newId(), name: 'عام', messages: [] }];
   }
@@ -298,32 +305,43 @@ try {
 }
 const DATABASE_URL = (process.env.DATABASE_URL || '').trim();
 let dbStatus = DATABASE_URL ? 'configured' : 'not-configured';
+/* حارس أمان: إذا فشل تحميل Neon لا نحفظ فوقها أبدًا، حتى لا نمسح
+ * البيانات الحقيقية بحالة محلية فارغة/قديمة. يبقى الحفظ المحلي فقط. */
+let dbLoadFailed = false;
 async function neonQuery(query, params = []) {
   const host = new URL(DATABASE_URL).hostname;
   const apiHost = host.replace('-pooler.', '.');
-  const res = await fetch(`https://${apiHost}/sql`, {
-    method: 'POST',
-    headers: { 'Content-Type': 'application/json', 'Neon-Connection-String': DATABASE_URL },
-    body: JSON.stringify({ query, params }),
-  });
-  if (!res.ok) throw new Error(`Neon ${res.status}: ${(await res.text()).slice(0, 200)}`);
-  return res.json();
+  const ctrl = new AbortController();
+  const timer = setTimeout(() => ctrl.abort(), 8000);
+  try {
+    const res = await fetch(`https://${apiHost}/sql`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json', 'Neon-Connection-String': DATABASE_URL },
+      body: JSON.stringify({ query, params }),
+      signal: ctrl.signal,
+    });
+    if (!res.ok) throw new Error(`Neon ${res.status}: ${(await res.text()).slice(0, 200)}`);
+    return await res.json();
+  } finally { clearTimeout(timer); }
 }
 let remoteSaveTimer = null;
 function saveRemoteState() {
-  if (!DATABASE_URL) return;
+  if (!DATABASE_URL || dbLoadFailed) return;
   clearTimeout(remoteSaveTimer);
   remoteSaveTimer = setTimeout(() => {
+    if (dbLoadFailed) return;
     neonQuery('INSERT INTO shati_state (id, data) VALUES (1, $1::jsonb) ON CONFLICT (id) DO UPDATE SET data = EXCLUDED.data',
       [JSON.stringify(state)]).then(() => { dbStatus = 'saved'; }).catch((err) => { dbStatus = 'save-error: ' + err.message; console.error('تعذّر الحفظ بقاعدة البيانات:', err.message); });
   }, 1000);
 }
 async function loadRemoteState() {
   if (!DATABASE_URL) return;
+  try {
   await neonQuery('CREATE TABLE IF NOT EXISTS shati_state (id int PRIMARY KEY, data jsonb NOT NULL)');
   const result = await neonQuery('SELECT data FROM shati_state WHERE id = 1');
   const parsed = result.rows && result.rows[0] && result.rows[0].data;
-  if (!parsed || !parsed.users || !parsed.rooms) { saveRemoteState(); return; }
+  if (!parsed) { saveRemoteState(); return; } // قاعدة جديدة فارغة: أول حفظ مشروع
+  if (!parsed.users || !parsed.rooms) throw new Error('بيانات Neon موجودة لكن غير صالحة الشكل');
   state.users = parsed.users || {};
   state.globalBans = parsed.globalBans || {};
   state.sessions = parsed.sessions || {};
@@ -339,6 +357,10 @@ async function loadRemoteState() {
   state.reports = Array.isArray(parsed.reports) ? parsed.reports : [];
   state.moderationLog = Array.isArray(parsed.moderationLog) ? parsed.moderationLog : [];
   state.analytics = parsed.analytics || state.analytics;
+  state.safety = parsed.safety && Array.isArray(parsed.safety.blockedWords) ? parsed.safety : { blockedWords: [] };
+  state.categories = Array.isArray(parsed.categories) && parsed.categories.length
+    ? parsed.categories.filter((c) => c && CATEGORY_IDS.has(c.id)) : DEFAULT_CATEGORIES;
+  if (!state.categories.length) state.categories = DEFAULT_CATEGORIES;
   for (const room of Object.values(state.rooms)) normalizeRoom(room);
   const names = new Set(Object.values(state.rooms).map((r) => lowerEarly(r.name)));
   for (const seed of SEED_ROOMS) {
@@ -349,8 +371,32 @@ async function loadRemoteState() {
   }
   dbStatus = 'loaded';
   console.log('حُمّلت البيانات الدائمة من قاعدة البيانات.');
+  } catch (err) { dbLoadFailed = true; throw err; }
 }
 let saveTimer = null;
+/* عند إيقاف السيرفر (Render يرسل SIGTERM) نفرّغ الحفظ فورًا بدل انتظار
+ * مؤقّتات التأجيل، حتى لا تضيع آخر تغييرات. لا نكتب فوق Neon إن فشل تحميلها. */
+let shuttingDown = false;
+async function flushStateAndExit() {
+  if (shuttingDown) return;
+  shuttingDown = true;
+  clearTimeout(saveTimer); clearTimeout(remoteSaveTimer);
+  try {
+    fs.mkdirSync(path.dirname(DATA_FILE), { recursive: true });
+    const tmp = DATA_FILE + '.tmp';
+    fs.writeFileSync(tmp, JSON.stringify(state, null, 2), { mode: 0o600 });
+    fs.renameSync(tmp, DATA_FILE);
+  } catch (err) { console.error('تعذّر الحفظ المحلي عند الإيقاف:', err.message); }
+  if (DATABASE_URL && !dbLoadFailed) {
+    try {
+      await neonQuery('INSERT INTO shati_state (id, data) VALUES (1, $1::jsonb) ON CONFLICT (id) DO UPDATE SET data = EXCLUDED.data',
+        [JSON.stringify(state)]);
+    } catch (err) { console.error('تعذّر الحفظ بقاعدة البيانات عند الإيقاف:', err.message); }
+  }
+  process.exit(0);
+}
+process.on('SIGTERM', flushStateAndExit);
+process.on('SIGINT', flushStateAndExit);
 function saveState() {
   saveRemoteState();
   clearTimeout(saveTimer);
@@ -525,7 +571,7 @@ function sessionCookie(req, token) {
 
 /* ---------------- ملفات وأمان وتحليلات ---------------- */
 function ensureUserFields(user) {
-  if (!user) return user;
+  if (!user || typeof user !== 'object') return null;
   user.coins = Math.max(0, Math.floor(user.coins || 0));
   user.vipUntil = user.vipUntil || 0;
   user.bio = user.bio || '';
@@ -543,7 +589,7 @@ function ensureUserFields(user) {
   return user;
 }
 function notifyUser(username, text, kind = 'info') {
-  const user = ensureUserFields(state.users[lower(username)]);
+  const user = ensureUserFields(userRecord(username));
   if (!user) return;
   user.notifications.push({ id: newId(), text: cleanText(text, 300), kind, at: Date.now(), read: false });
   if (user.notifications.length > 100) user.notifications = user.notifications.slice(-100);
@@ -569,7 +615,7 @@ function levelOf(user) {
   return Math.min(50, 1 + Math.floor((user.points + user.stats.messages + user.stats.giftsSent * 5) / 100));
 }
 function publicProfile(username) {
-  const user = ensureUserFields(state.users[lower(username)]);
+  const user = ensureUserFields(userRecord(username));
   if (!user) {
     if (lower(username) === lower(OWNER_USERNAME)) {
       return { username: OWNER_USERNAME, avatar: avatarOf(lower(OWNER_USERNAME)),
@@ -606,7 +652,14 @@ function analyticsDay() {
 }
 
 /* ---------------- التجارة والربح ---------------- */
-function userRecord(username) { return state.users[lower(username)] || null; }
+/* أسماء محجوزة تمنع تلوث البروتوتايب: لا تُسجَّل حسابات جديدة بها،
+ * والبحث بـ hasOwn حتى لا يرجع Object.prototype/constructor الموروثة
+ * كأنها مستخدم، وحتى يبقى أي حساب حقيقي قديم بهذا الاسم شغالًا. */
+const RESERVED_USER_KEYS = new Set(['__proto__', 'constructor', 'prototype']);
+function userRecord(username) {
+  const k = lower(username);
+  return Object.prototype.hasOwnProperty.call(state.users, k) ? state.users[k] : null;
+}
 function refreshExpiries() {
   const now = Date.now();
   let changed = false;
@@ -616,9 +669,16 @@ function refreshExpiries() {
   }
   for (const room of Object.values(state.rooms)) {
     if (room.expiresAt && room.expiresAt <= now) {
-      delete state.rooms[room.id];
-      changed = true;
-      continue;
+      const members = roomMembers(room.id);
+      const liveActive = Boolean(room.live && members.some((c) => c.id === room.live.hostId));
+      if (members.length || liveActive) {
+        room.expiresAt = now + 60 * 60 * 1000; // مشغولة/فيها لايف: مهلة ساعة ولا تُحذف تحت أهلها
+        changed = true;
+      } else {
+        delete state.rooms[room.id];
+        changed = true;
+        continue;
+      }
     }
     if (room.premiumUntil && room.premiumUntil <= now) {
       room.premiumUntil = 0;
@@ -626,7 +686,11 @@ function refreshExpiries() {
       if (room.capacity > 200) room.capacity = 200;
       changed = true;
     }
-    if (room.promotedUntil && room.promotedUntil <= now) { room.promotedUntil = 0; changed = true; }
+    if (room.promotedUntil && room.promotedUntil <= now) {
+      room.promotedUntil = 0;
+      if (!room.premiumUntil || room.premiumUntil <= now) room.featured = false;
+      changed = true;
+    }
   }
   if (changed) saveState();
 }
@@ -1284,7 +1348,7 @@ function commNameOf(key) {
   const comm = ensureCommunity();
   if (key === lower(OWNER_USERNAME)) return OWNER_USERNAME;
   if (String(key).startsWith('guest:')) return comm.guests[key] || 'زائر';
-  const acc = state.users[key];
+  const acc = userRecord(key);
   return acc ? acc.username : key;
 }
 function commAreFriends(a, b) {
@@ -1337,7 +1401,7 @@ function commResolvePerson(ref, username) {
   if (r && r.expires > Date.now()) return r.key;
   const key = lower(cleanText(username, 24));
   if (!key) return '';
-  if (key === lower(OWNER_USERNAME) || state.users[key]) return key;
+  if (key === lower(OWNER_USERNAME) || userRecord(key)) return key;
   const gk = Object.keys(comm.guests).find((k) => lower(comm.guests[k]) === key);
   return gk || '';
 }
@@ -1489,7 +1553,7 @@ function commMemberPublic(c, memberLower) {
   const comm = ensureCommunity();
   const isGuest = String(memberLower).startsWith('guest:');
   const isOwner = memberLower === lower(OWNER_USERNAME);
-  const account = isGuest ? null : state.users[memberLower];
+  const account = isGuest ? null : userRecord(memberLower);
   const name = isOwner ? OWNER_USERNAME
     : isGuest ? (comm.guests[memberLower] || 'زائر')
     : (account ? account.username : memberLower);
@@ -1518,7 +1582,7 @@ function commProfile(username, meLower) {
   const comm = ensureCommunity();
   const key = lower(username);
   const isOwner = key === lower(OWNER_USERNAME);
-  const account = state.users[key];
+  const account = userRecord(key);
   if (!isOwner && !account) {
     const comm0 = ensureCommunity();
     const known = comm0.posts.some((pp) => lower(pp.author) === key) ||
@@ -1572,7 +1636,7 @@ async function handleCommunityApi(req, res, url) {
     if (/^[a-z0-9-]{8,64}$/.test(gid)) {
       let gname = cleanText(decodeURIComponent(String(req.headers['x-guest-name'] || '')), 24);
       if (!gname || /^زائر [A-Z0-9]{4}$/.test(gname) ||
-          lower(gname) === lower(OWNER_USERNAME) || state.users[lower(gname)]) {
+          lower(gname) === lower(OWNER_USERNAME) || userRecord(gname)) {
         gname = 'زائر';
       }
       const key = 'guest:' + gid;
@@ -1754,6 +1818,7 @@ async function handleCommunityApi(req, res, url) {
     if (!room) return sendJson(res, 404, { error: 'المجتمع غير موجود.' });
     const c = room.c;
     if (!commAutoJoin(c, me, meLower)) return sendJson(res, 403, { error: 'أنت محظور من هالمجتمع.' });
+    if (commGroupBanned(room.group, meLower)) return sendJson(res, 403, { error: 'أنت محظور من هالقروب 🚫' });
     if (!commCanWatch(c, room.group, meLower)) {
       return sendJson(res, 403, { error: 'المشاهدة يبداها القادة والمنسقون ومضيف القروب بس 🎬' });
     }
@@ -1776,6 +1841,9 @@ async function handleCommunityApi(req, res, url) {
     const c = room.c;
     const w = comm.watch[room.roomId];
     if (!w) return sendJson(res, 404, { error: 'ما في مشاهدة شغالة.' });
+    if (commBanned(c, meLower) || commGroupBanned(room.group, meLower)) {
+      return sendJson(res, 403, { error: 'أنت محظور من هالمجتمع/القروب 🚫' });
+    }
     if (!commCanWatch(c, room.group, meLower)) {
       return sendJson(res, 403, { error: 'التحكم بالمشاهدة للقادة والمنسقين ومضيف القروب بس 🎬' });
     }
@@ -1799,6 +1867,9 @@ async function handleCommunityApi(req, res, url) {
     const c = room.c;
     const w = comm.watch[room.roomId];
     if (!w) return sendJson(res, 200, { ok: true, watch: { active: false, viewers: 0 } });
+    if (commBanned(c, meLower) || commGroupBanned(room.group, meLower)) {
+      return sendJson(res, 403, { error: 'أنت محظور من هالمجتمع/القروب 🚫' });
+    }
     if (!commCanWatch(c, room.group, meLower)) {
       return sendJson(res, 403, { error: 'إغلاق المشاهدة للقادة والمنسقين ومضيف القروب بس 🎬' });
     }
@@ -1856,8 +1927,7 @@ async function handleCommunityApi(req, res, url) {
         ? 'وصلت حد مجتمعات الزائر (٢). سوّي حساب مجانًا حتى تفتح أكثر.'
         : 'وصلت حد إنشاء المجتمعات (٥).' });
     }
-    const ip = String(req.headers['x-forwarded-for'] || req.socket.remoteAddress || '')
-      .split(',')[0].trim();
+    const ip = clientIp(req);
     if (me.isGuest && commRateLimited('ip:' + ip, 'guest-create', 4, 60 * 60 * 1000)) {
       return sendJson(res, 429, { error: 'مجتمعات كثيرة من هالجهاز، جرّب بعد ساعة أو سوّي حساب.' });
     }
@@ -2228,6 +2298,7 @@ async function handleCommunityApi(req, res, url) {
   if (url.pathname === '/api/community/cover') {
     const c = findComm(body.id);
     if (!c) return sendJson(res, 404, { error: 'المجتمع غير موجود.' });
+    if (commBanned(c, meLower)) return sendJson(res, 403, { error: 'أنت محظور من هالمجتمع.' });
     if (!isOwner && !commIsAnyLeader(c, meLower)) {
       return sendJson(res, 403, { error: 'صورة واجهة المجتمع للقادة بس 🖼️' });
     }
@@ -2244,6 +2315,10 @@ async function handleCommunityApi(req, res, url) {
   if (url.pathname === '/api/community/group-cover') {
     const g = comm.groups.find((x) => x.id === String(body.id || ''));
     if (!g) return sendJson(res, 404, { error: 'القروب غير موجود.' });
+    const gc = findComm(g.commId);
+    if ((gc && commBanned(gc, meLower)) || commGroupBanned(g, meLower)) {
+      return sendJson(res, 403, { error: 'أنت محظور من هالمجتمع/القروب 🚫' });
+    }
     if (!isOwner && g.ownerKey !== meLower) {
       return sendJson(res, 403, { error: 'صورة واجهة القروب للمضيف أو مالك المنصة بس 🖼️' });
     }
@@ -2263,6 +2338,9 @@ async function handleCommunityApi(req, res, url) {
     const g = comm.groups.find((x) => x.id === String(body.id || ''));
     if (!g) return sendJson(res, 404, { error: 'القروب غير موجود.' });
     const c = findComm(g.commId);
+    if ((c && commBanned(c, meLower)) || commGroupBanned(g, meLower)) {
+      return sendJson(res, 403, { error: 'أنت محظور من هالمجتمع/القروب 🚫' });
+    }
     const allowed = isOwner || g.ownerKey === meLower ||
       (c && commRankInfo(c, null, meLower).score >= 250);
     if (!allowed) return sendJson(res, 403, { error: 'حذف القروب للمضيف أو القادة والمنسقين بس.' });
@@ -2286,6 +2364,7 @@ async function handleCommunityApi(req, res, url) {
     const room = resolveRoom(body.commId);
     if (!room) return sendJson(res, 404, { error: 'المجتمع غير موجود.' });
     if (!commAutoJoin(room.c, me, meLower)) return sendJson(res, 403, { error: 'أنت محظور من هالمجتمع.' });
+    if (commGroupBanned(room.group, meLower)) return sendJson(res, 403, { error: 'أنت محظور من هالقروب 🚫' });
     const gift = state.commerce.settings.gifts.find((g) => g.id === String(body.giftId || ''));
     if (!gift) return sendJson(res, 400, { error: 'الهدية غير موجودة.' });
     const toName = cleanText(body.toUsername, 64);
@@ -2347,6 +2426,9 @@ async function handleCommunityApi(req, res, url) {
   if (url.pathname === '/api/community/chat-react') {
     const room = resolveRoom(body.commId);
     if (!room) return sendJson(res, 404, { error: 'المجتمع غير موجود.' });
+    if (commBanned(room.c, meLower) || commGroupBanned(room.group, meLower)) {
+      return sendJson(res, 403, { error: 'أنت محظور من هالمجتمع/القروب 🚫' });
+    }
     const msg = (comm.chats[room.roomId] || []).find((m) => m.id === String(body.messageId || ''));
     if (!msg) return sendJson(res, 404, { error: 'الرسالة غير موجودة.' });
     if (!Array.isArray(msg.likes)) msg.likes = [];
@@ -2561,7 +2643,7 @@ function securityHeaders(res) {
   res.setHeader('Permissions-Policy', 'camera=(self), microphone=(self), geolocation=(self), display-capture=(self)');
   res.setHeader('Content-Security-Policy',
     "default-src 'self'; script-src 'self'; style-src 'self'; img-src 'self' data: blob:; " +
-    "media-src 'self' blob: https://stream.zeno.fm; connect-src 'self' ws: wss:; worker-src 'self'; manifest-src 'self'; " +
+    "media-src 'self' blob: data: https:; connect-src 'self' ws: wss:; worker-src 'self'; manifest-src 'self'; " +
     "frame-src https://www.youtube-nocookie.com; " +
     "base-uri 'none'; form-action 'self'; frame-ancestors 'none'");
 }
@@ -2585,6 +2667,13 @@ function readJsonBody(req, limit = 16 * 1024) {
     });
     req.on('error', reject);
   });
+}
+/* آخر قيمة X-Forwarded-For هي التي يضيفها بروكسي Render نفسه،
+ * والأولى يقدر العميل يزوّرها لتجاوز حد المحاولات. */
+function clientIp(req) {
+  const parts = String(req.headers['x-forwarded-for'] || '')
+    .split(',').map((x) => x.trim()).filter(Boolean);
+  return parts.length ? parts[parts.length - 1] : (req.socket.remoteAddress || 'unknown');
 }
 const authAttempts = new Map();
 function authRateLimited(ip) {
@@ -2683,14 +2772,14 @@ const server = http.createServer(async (req, res) => {
     }
     if (url.pathname === '/api/guest' && req.method === 'POST') {
       if (!ALLOW_GUESTS) return sendJson(res, 403, { error: 'دخول الزوار مغلق حاليًا من صاحب الشات.' });
-      const ip = String(req.headers['x-forwarded-for'] || req.socket.remoteAddress || 'unknown').split(',')[0].trim();
+      const ip = clientIp(req);
       if (authRateLimited(ip)) return sendJson(res, 429, { error: 'محاولات كثيرة. انتظر قليلًا ثم حاول مجددًا.' });
       const body = await readJsonBody(req);
       const displayName = cleanText(body.username || body.displayName, 24);
       if (!/^[\p{L}\p{N}_ .-]{2,24}$/u.test(displayName)) {
         return sendJson(res, 400, { error: 'اكتب اسمًا مستعارًا من حرفين إلى ٢٤ حرفًا.' });
       }
-      if (lower(displayName) === lower(OWNER_USERNAME) || state.users[lower(displayName)]) {
+      if (lower(displayName) === lower(OWNER_USERNAME) || userRecord(displayName)) {
         return sendJson(res, 409, { error: 'هذا الاسم محجوز لحساب مسجل. اختر اسمًا آخر أو سجّل دخولك.' });
       }
       if (state.globalBans[lower(displayName)]) return sendJson(res, 403, { error: 'هذا الاسم محظور من المنصة.' });
@@ -2700,7 +2789,7 @@ const server = http.createServer(async (req, res) => {
         { 'Set-Cookie': sessionCookie(req, token) });
     }
     if ((url.pathname === '/api/register' || url.pathname === '/api/login') && req.method === 'POST') {
-      const ip = String(req.headers['x-forwarded-for'] || req.socket.remoteAddress || 'unknown').split(',')[0].trim();
+      const ip = clientIp(req);
       if (authRateLimited(ip)) return sendJson(res, 429, { error: 'محاولات كثيرة. انتظر قليلًا ثم حاول مجددًا.' });
       const body = await readJsonBody(req);
       const username = cleanText(body.username, 24);
@@ -2711,10 +2800,12 @@ const server = http.createServer(async (req, res) => {
       if (url.pathname === '/api/register') {
         if (!ALLOW_REGISTRATION) return sendJson(res, 403, { error: 'التسجيل مغلق حاليًا من صاحب الشات.' });
         if (key === lower(OWNER_USERNAME)) return sendJson(res, 403, { error: 'هذا الاسم محجوز لصاحب الشات.' });
+        if (RESERVED_USER_KEYS.has(key)) return sendJson(res, 403, { error: 'هذا الاسم محجوز، اختر اسمًا آخر.' });
         if (password.length < 8) return sendJson(res, 400, { error: 'كلمة السر ٨ أحرف على الأقل.' });
-        if (state.users[key]) return sendJson(res, 409, { error: 'اسم المستخدم مستخدم من قبل.' });
+        if (userRecord(key)) return sendJson(res, 409, { error: 'اسم المستخدم مستخدم من قبل.' });
         if (state.globalBans[key]) return sendJson(res, 403, { error: 'هذا الاسم محظور من المنصة.' });
         state.users[key] = ensureUserFields({ username, passHash: hashPassword(password), createdAt: Date.now(), coins: 0, vipUntil: 0 });
+        noteAuthFailure(ip); // التسجيل الناجح ينحسب ضمن الحد، منعًا لسبام الحسابات
         saveState();
         const token = createSession(username, 'user');
         return sendJson(res, 201, { ok: true, user: { username, role: 'user' } }, { 'Set-Cookie': sessionCookie(req, token) });
@@ -2730,7 +2821,7 @@ const server = http.createServer(async (req, res) => {
         const token = createSession(OWNER_USERNAME, 'owner');
         return sendJson(res, 200, { ok: true, user: { username: OWNER_USERNAME, role: 'owner' } }, { 'Set-Cookie': sessionCookie(req, token) });
       }
-      const account = state.users[key];
+      const account = userRecord(key);
       if (!account || !verifyPassword(password, account.passHash)) {
         noteAuthFailure(ip);
         return sendJson(res, 401, { error: 'اسم المستخدم أو كلمة السر غير صحيحة.' });
@@ -2932,6 +3023,7 @@ class WsConnection {
     this.account = account; // {username, displayName, role: 'owner'|'user'|'guest'}
     this.id = newId();
     this.roomId = null;
+    this.isOwner = account.role === 'owner';
     this.voiceRoomId = null;
     this.mic = false; this.cam = false; this.mutedByAdmin = false;
     this.handRaised = false; this.handRaisedAt = 0; this.micGranted = false;
@@ -3064,7 +3156,12 @@ function handleCommunityVoiceMessage(conn, msg) {
     const target = room.get(String(msg.peerId || ''));
     if (!target || target.id === me.id) return;
     if (msg.type === 'voiceMicApprove') {
-      // إعطاء المايك حتى لو ما طلب
+      // إعطاء المايك حتى لو ما طلب — بس ما يفك كتم مشرف لمن رتبته أعلى منه أو تساويه
+      if (target.modMuted) {
+        const roomInfo = commVoiceRoomOf(conn.commId);
+        if (roomInfo && commRank(roomInfo.c, roomInfo.group, target.key) >=
+            commRank(roomInfo.c, roomInfo.group, me.key)) return;
+      }
       target.canMic = true; target.micRequested = false; target.muted = false; target.modMuted = false;
       target.conn.send({ type: 'voiceMicApproved', commId: conn.commId, by: me.username });
     } else if (msg.type === 'voiceMicReject') {
@@ -3168,7 +3265,7 @@ server.on('upgrade', (req, socket) => {
     const c = comm.communities.find((x) => x.id === (grp ? grp.commId : grant.commId));
     if (!c) { socket.write('HTTP/1.1 404 Not Found\r\n\r\n'); socket.destroy(); return; }
     const voiceRoomId = grp ? grp.id : c.id;
-    if (commBanned(c, grant.key)) {
+    if (commBanned(c, grant.key) || commGroupBanned(grp, grant.key)) {
       socket.write('HTTP/1.1 403 Forbidden\r\n\r\n'); socket.destroy(); return;
     }
     if (commVoicePeers(voiceRoomId).length >= COMM_VOICE_LIMIT) {
@@ -3300,6 +3397,7 @@ function roomSummary(room) {
   };
 }
 function roomSummaries() {
+  refreshExpiries(); // قبل التجميع حتى لا تظهر غرفة منتهية حُذفت أثناء الـ map
   return Object.values(state.rooms)
     .sort((a, b) => Number(b.promotedUntil > Date.now()) - Number(a.promotedUntil > Date.now()) ||
       Number(b.featured) - Number(a.featured) ||
@@ -3394,7 +3492,7 @@ function dashboardMessage() {
   };
 }
 function broadcastRooms() {
-  const msg = { type: 'rooms', rooms: roomSummaries(), categories: state.categories, topUsers: Object.values(state.users).sort((x,y)=>(y.points||0)-(x.points||0)).slice(0,10).map((u)=>({name:u.displayName||u.username, avatar:avatarOf(lower(u.username)), frame:frameOf(lower(u.username)), level:levelOf(u), points:u.points||0})) };
+  const msg = { type: 'rooms', rooms: roomSummaries(), categories: state.categories, settings: state.commerce.settings, market: state.market || [], topUsers: Object.values(state.users).sort((x,y)=>(y.points||0)-(x.points||0)).slice(0,10).map((u)=>({name:u.displayName||u.username, avatar:avatarOf(lower(u.username)), frame:frameOf(lower(u.username)), level:levelOf(u), points:u.points||0})) };
   for (const conn of connections) conn.send(msg);
 }
 function publicPosts() {
@@ -3436,6 +3534,7 @@ function broadcastRoom(room) {
   broadcastPresence();
 }
 function fail(conn, error) { conn.send({ type: 'error', error }); }
+const sendError = fail; // اسم مستخدم في setWelcome/marketCreate
 function connsOfUsername(username) {
   return [...connections].filter((c) => lower(c.account.username) === lower(username));
 }
@@ -3460,7 +3559,9 @@ function joinRoom(conn, room) {
   const day = analyticsDay(); day.joins += 1; day.users[lower(conn.account.username)] = true;
   saveState();
   conn.roomId = room.id;
-  conn.voiceRoomId = null; conn.mic = false; conn.cam = false; conn.mutedByAdmin = false;
+  conn.voiceRoomId = null; conn.mic = false; conn.cam = false;
+  // كتم المشرف يبقى بعد الخروج والرجوع لنفس الغرفة، ما يتصفّر بالدخول
+  conn.mutedByAdmin = Boolean(room.mutedUsers && room.mutedUsers[lower(conn.account.username)]);
   conn.handRaised = false; conn.handRaisedAt = 0; conn.micGranted = false;
   room.stats.peak = Math.max(room.stats.peak, roomMembers(room.id).length + 1);
   conn.send({ type: 'joined', room: roomSnapshot(conn, room) });
@@ -3475,7 +3576,7 @@ function handleAdmin(conn, msg) {
     const targetConn = msg.targetId
       ? [...connections].find((c) => c.id === String(msg.targetId)) : null;
     const targetName = targetConn ? targetConn.account.username : cleanText(msg.targetUsername, 64);
-    if (!targetName) return fail(conn, 'اختر مستخدمًا صحيحًا.');
+    if (!targetName || RESERVED_USER_KEYS.has(lower(targetName))) return fail(conn, 'اختر مستخدمًا صحيحًا.');
     if (lower(targetName) === lower(OWNER_USERNAME)) return fail(conn, 'لا يمكن حظر مالك المنصة.');
     if (action === 'globalBan') {
       state.globalBans[lower(targetName)] = {
@@ -3525,6 +3626,14 @@ function handleAdmin(conn, msg) {
       : room.mods[lower(targetName)] ? 'mod'
       : targetConns.some((c) => c.account.role === 'guest') ? 'guest' : 'member')
     : null;
+  if (targetName && RESERVED_USER_KEYS.has(lower(targetName))) return fail(conn, 'اختر مستخدمًا صحيحًا.');
+  /* رتب المشرفين: صاحب الغرفة والمالك فوق الكل، والمشرف ما يرقّي فوق رتبته
+   * ولا يعزل من رتبته أعلى منه أو تساويه، وصاحب الغرفة محمي مطلقًا من المشرفين. */
+  const MOD_RANK_SCORE = { green: 1, blue: 2, purple: 3, gold: 4 };
+  const actorRank = role === 'mod'
+    ? (MOD_RANK_SCORE[room.modRanks[lower(conn.account.username)]] || 1) : Infinity;
+  const targetRank = targetRole === 'mod'
+    ? (MOD_RANK_SCORE[room.modRanks[lower(targetName)]] || 1) : 0;
 
   switch (action) {
     case 'deleteRoom': {
@@ -3541,16 +3650,24 @@ function handleAdmin(conn, msg) {
     }
     case 'lock': room.locked = true; break;
     case 'unlock': room.locked = false; break;
-    case 'promote':
+    case 'promote': {
       if (!targetName || targetRole === 'owner' || targetRole === 'roomOwner') return fail(conn, 'اختر مستخدمًا صحيحًا.');
-      if (targetRole === 'guest' || !state.users[lower(targetName)]) {
+      if (targetRole === 'guest' || !userRecord(targetName)) {
         return fail(conn, 'المشرف لازم يكون عنده حساب مسجل، لا زائر.');
       }
+      const newRank = ['green', 'blue', 'purple', 'gold'].includes(msg.rank) ? msg.rank : 'green';
+      if (role === 'mod' && !(actorRank > targetRank && actorRank > MOD_RANK_SCORE[newRank])) {
+        return fail(conn, 'المشرف يقدر يرقّي بس من هو تحته ولرتبة تحت رتبته، والترقية الأعلى لصاحب الغرفة والمالك.');
+      }
       room.mods[lower(targetName)] = targetName;
-      room.modRanks[lower(targetName)] = ['green', 'blue', 'purple', 'gold'].includes(msg.rank) ? msg.rank : 'green';
+      room.modRanks[lower(targetName)] = newRank;
       break;
+    }
     case 'demote':
-      if (!targetName) return fail(conn, 'اختر مستخدمًا صحيحًا.');
+      if (!targetName || targetRole === 'owner' || targetRole === 'roomOwner') return fail(conn, 'اختر مستخدمًا صحيحًا.');
+      if (role === 'mod' && actorRank <= targetRank) {
+        return fail(conn, 'المشرف ما يعزل من رتبته أعلى منه أو تساويه، العزل لصاحب الغرفة والمالك.');
+      }
       delete room.mods[lower(targetName)];
       delete room.modRanks[lower(targetName)];
       break;
@@ -3580,6 +3697,10 @@ function handleAdmin(conn, msg) {
     case 'unmute': {
       if (!targetName) return fail(conn, 'اختر مستخدمًا صحيحًا.');
       if (targetRole === 'owner' && role !== 'owner') return fail(conn, 'لا يمكن كتم مالك المنصة.');
+      if (targetRole === 'roomOwner' && role !== 'owner') return fail(conn, 'صاحب الغرفة ما يكتمه إلا مالك المنصة.');
+      room.mutedUsers = room.mutedUsers || {};
+      if (action === 'mute') room.mutedUsers[lower(targetName)] = true;
+      else delete room.mutedUsers[lower(targetName)];
       sfuBestEffort('mute', sfuSetMuted(room, targetName, action === 'mute'));
       for (const target of targetConns) {
         target.mutedByAdmin = action === 'mute';
@@ -3623,6 +3744,9 @@ function handleAdmin(conn, msg) {
     case 'revokeMic': {
       if (!targetName || !targetConns.length) return fail(conn, 'اختر حاضرًا في الغرفة.');
       if (targetRole === 'owner' && role !== 'owner') return fail(conn, 'لا يمكن سحب مايك مالك المنصة.');
+      if (action === 'revokeMic' && targetRole === 'roomOwner' && role !== 'owner') {
+        return fail(conn, 'مايك صاحب الغرفة ما يسحبه إلا مالك المنصة.');
+      }
       const grant = action === 'grantMic';
       for (const target of targetConns) {
         target.micGranted = grant;
@@ -3973,6 +4097,7 @@ function handleMessage(conn, msg) {
       if (conn.account.role === 'guest') return fail(conn, 'هذه الميزة تحتاج حسابًا مسجلًا.');
       const targetName = cleanText(msg.targetUsername, 64);
       const me = ensureUserFields(userRecord(conn.account.username));
+      if (!me) return fail(conn, 'هذه الميزة تحتاج حسابًا مسجلًا، ومالك المنصة بلا سجل متابعة.');
       const target = ensureUserFields(userRecord(targetName));
       if (!target || lower(target.username) === lower(me.username)) return fail(conn, 'اختر مستخدمًا مسجلًا صحيحًا.');
       const addUnique = (arr, v) => { if (!arr.map(lower).includes(lower(v))) arr.push(v); };
@@ -4087,7 +4212,9 @@ function handleMessage(conn, msg) {
       const room = state.rooms[conn.roomId];
       if (!room || !canModerate(conn, room)) return fail(conn, 'رفع الغرفة لصاحبها ومشرفيها.');
       room.featured = true;
-      room.promotedUntil = Math.max(room.promotedUntil || 0, Date.now()) + 60 * 60 * 1000;
+      // سقف الترويج ٢٤ ساعة حتى ما يتراكم الرفع بلا حد
+      room.promotedUntil = Math.min(Date.now() + 24 * 60 * 60 * 1000,
+        Math.max(room.promotedUntil || 0, Date.now()) + 60 * 60 * 1000);
       saveState(); broadcastPresence(); broadcastRoom(room);
       conn.send({ type: 'notice', message: '📣 رُفعت غرفتك لأعلى القائمة ساعة.' });
       return;
@@ -4276,6 +4403,7 @@ function handleMessage(conn, msg) {
       }
       const hostName = cleanText(msg.targetUsername, 64) || room.ownerUsername;
       const sender = ensureUserFields(userRecord(conn.account.username));
+      if (!sender) return fail(conn, 'دعم المضيف يحتاج حسابًا مسجلًا بعملات، ومالك المنصة بلا سجل عملات.');
       const host = ensureUserFields(userRecord(hostName));
       if (!host || lower(host.username) === lower(sender.username)) return fail(conn, 'اختر مضيفًا مسجلًا غيرك.');
       if (sender.coins < amount) return fail(conn, 'رصيد عملاتك غير كافٍ.');
@@ -4301,6 +4429,7 @@ function handleMessage(conn, msg) {
     case 'payoutRequest': {
       if (conn.account.role === 'guest') return fail(conn, 'طلب السحب يحتاج حسابًا مسجلًا.');
       const user = ensureUserFields(userRecord(conn.account.username));
+      if (!user) return fail(conn, 'طلب السحب يحتاج حسابًا مسجلًا بأرباح، ومالك المنصة بلا سجل أرباح.');
       const amount = Math.floor(Number(msg.amount));
       if (!Number.isFinite(amount) || amount <= 0 || amount > user.earningsCoins) {
         return fail(conn, 'كمية السحب أكبر من أرباحك المتاحة.');
@@ -4596,12 +4725,21 @@ function handleMessage(conn, msg) {
     case 'liveStart': {
       const room = state.rooms[conn.roomId];
       if (!room) return fail(conn, 'ادخل غرفة أولًا.');
-      { const u = userRecord(conn.account.username); if (u) u.points = (u.points || 0) + 10; } room.live = { hostId: conn.id, hostUsername: conn.account.username, hostName: displayNameOf(conn), startedAt: Date.now(), hearts: 0, guests: [], battle: null };
+      if (room.live && room.live.hostId !== conn.id) {
+        const hostConn = [...connections].find((c) => c.id === room.live.hostId && c.roomId === room.id);
+        if (hostConn) return fail(conn, 'في لايف شغال بهالغرفة هسه، ما تقدر تسرقه. انتظر يخلص أو افتح لايف بغرفة ثانية 🔴');
+      }
+      // نقاط بدء اللايف مرة بالساعة كحد أقصى، منعًا لتكرار البدء والإيقاف
+      const u = userRecord(conn.account.username);
+      if (u && Date.now() - (u.lastLivePointsAt || 0) >= 60 * 60 * 1000) {
+        u.points = (u.points || 0) + 10; u.lastLivePointsAt = Date.now();
+      }
+      room.live = { hostId: conn.id, hostUsername: conn.account.username, hostName: displayNameOf(conn), startedAt: Date.now(), hearts: 0, guests: [], battle: null };
       broadcastRoom(room); saveState(); return;
     }
     case 'liveStop': {
       const room = state.rooms[conn.roomId];
-      if (room && room.live && (room.live.hostId === conn.id || conn.isOwner)) { room.live = null; broadcastRoom(room); saveState(); }
+      if (room && room.live && (room.live.hostId === conn.id || conn.isOwner || isPlatformOwner(conn))) { room.live = null; broadcastRoom(room); saveState(); }
       return;
     }
     case 'liveInviteGuest': {
@@ -4609,12 +4747,20 @@ function handleMessage(conn, msg) {
       if (!room || !room.live || room.live.hostId !== conn.id) return fail(conn, 'ابدأ اللايف أولًا.');
       const target = [...connections].find((c) => c.id === msg.targetId && c.roomId === room.id);
       if (!target) return fail(conn, 'المشاهد غير موجود.');
+      target.liveGuestInvite = { roomId: room.id, hostId: conn.id, at: Date.now() };
       target.send({ type: 'liveGuestInvite', fromName: displayNameOf(conn), roomId: room.id });
       return;
     }
     case 'liveGuestAccept': {
       const room = state.rooms[conn.roomId];
       if (!room || !room.live) return;
+      const invite = conn.liveGuestInvite;
+      if (!invite || invite.roomId !== room.id || invite.hostId !== room.live.hostId ||
+          Date.now() - invite.at > 5 * 60 * 1000) {
+        return fail(conn, 'ما عندك دعوة صعود لهاللايف. اطلب من المضيف يدعيك أولًا 🎤');
+      }
+      if (conn.mutedByAdmin) return fail(conn, 'المشرف كاتمك في هذه الغرفة، ما تقدر تصعد بالمايك.');
+      conn.liveGuestInvite = null;
       room.live.guests = room.live.guests || [];
       if (!room.live.guests.some((g) => g.id === conn.id)) room.live.guests.push({ id: conn.id, name: displayNameOf(conn) });
       conn.micGranted = true; conn.handRaised = false;

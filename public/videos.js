@@ -13,6 +13,9 @@ let watchBoxOpen = false;
 let giftBoxOpen = false;
 let currentRoom = null;
 let currentDm = null;
+let currentProfileUser = null;
+let dmRenderSeq = 0;
+const inFlightActs = new Set();
 let dmTimer = null;
 let storyFormOpen = false;
 let storyImage = '';
@@ -27,12 +30,23 @@ const I18N = {"en": {"اكتشف": "Discover", "مجتمعاتي": "My communiti
 Object.assign(I18N.en, {'بس بين الأصدقاء':'only between friends','تعال جرّب مجتمعي 🌟 مجتمعات ودردشة وصوت وكاميرا، كل شي مجاني وبلا حساب:':'Come try Mujtamaai 🌟 communities, chat, voice and camera — everything free, no account:','تعال انضم لمجتمع «':'Come join the community «','» في مجتمعي 🌟 دردشة وصوت وكاميرا، كل شي مجاني وبلا حساب:':'» on Mujtamaai 🌟 chat, voice and camera — everything free, no account:'});
 Object.assign(I18N.de, {'بس بين الأصدقاء':'nur zwischen Freunden','تعال جرّب مجتمعي 🌟 مجتمعات ودردشة وصوت وكاميرا، كل شي مجاني وبلا حساب:':'Probier Mujtamaai 🌟 Communities, Chat, Sprache und Kamera — alles kostenlos, kein Konto:','تعال انضم لمجتمع «':'Tritt der Community « bei: ','» في مجتمعي 🌟 دردشة وصوت وكاميرا، كل شي مجاني وبلا حساب:':'» auf Mujtamaai 🌟 Chat, Sprache und Kamera — alles kostenlos, kein Konto:'});
 Object.assign(I18N.tr, {'بس بين الأصدقاء':'sadece arkadaşlar arasında','تعال جرّب مجتمعي 🌟 مجتمعات ودردشة وصوت وكاميرا، كل شي مجاني وبلا حساب:':'Mujtamaaiyi dene 🌟 topluluklar, sohbet, ses ve kamera — her şey ücretsiz, hesap yok:','تعال انضم لمجتمع «':'Şu topluluğa katıl «','» في مجتمعي 🌟 دردشة وصوت وكاميرا، كل شي مجاني وبلا حساب:':'» Mujtamaai üzerinde 🌟 sohbet, ses ve kamera — her şey ücretsiz, hesap yok:'});
+Object.assign(I18N.en, {"مشاهدة معًا": "Watch together", "أنت تتحكم": "you control", "التحكم للقادة والمنسقين والمضيف": "Leaders, coordinators and the host control playback", "هالفيديو ما بيشتغل هنا": "This video won't play here", "صاحبه مانع تشغيله برا يوتيوب، مو ذنبك ولا ذنبنا": "Its owner blocked playback outside YouTube — not your fault or ours", "افتحه على يوتيوب": "Open it on YouTube", "جرّب رابط ثاني": "Try another link", "رابط يوتيوب": "YouTube link", "شغّل للكل": "Play for everyone", "جرّب واحد من هدول، بيشتغلوا هنا أكيد:": "Try one of these, they definitely play here:", "رجوع 10 ثواني": "Back 10 seconds", "تشغيل/إيقاف": "Play/pause", "تقديم 10 ثواني": "Forward 10 seconds", "إغلاق المشاهدة": "Close watch party", "مشاهدة شغالة": "watch party live", "بدأت المشاهدة، الكل يشوف معك": "Watch party started, everyone sees it with you", "انغلقت المشاهدة": "Watch party closed", "حط رابط يوتيوب": "Paste a YouTube link", "القادة والمنسقون والمضيف بس يقدروا يبدّلوا الفيديو": "Only leaders, coordinators and the host can change the video", "موسيقى هادية": "Calm music", "فيلم كرتون قصير": "Short cartoon film", "أول فيديو بيوتيوب": "First video on YouTube", "شلون أفتح مجتمع؟": "How do I create a community?", "شلون أفتح قروب؟": "How do I open a group?", "شلون أطلب مايك؟": "How do I request the mic?", "شلون أبعت هدية؟": "How do I send a gift?", "شلون أصير صديق حدا؟": "How do I become friends with someone?", "شلون أثبّت البرنامج؟": "How do I install the app?", "أنا مساعد البرنامج داخل مجتمعي، أجاوبك بقواعد جاهزة عن البرنامج —": "I am the in-app assistant, answering with ready rules about the app —", "مو ربط حي مع زين.": "not a live link to Zain.", "اكتب سؤالك للمساعد": "Write your question for the assistant", "متأكد تحذف هالقصة؟": "Delete this story?", "متأكد تشيل صورة الواجهة؟": "Remove the cover photo?", "متأكد تحذف هالمجتمع وكل منشوراته؟": "Delete this community and all its posts?", "متأكد تحذف هالمنشور؟": "Delete this post?", "تحذف صورة بروفايلك؟": "Delete your profile photo?", "تحظر هالشخص؟ ما عاد يقدر يراسلك خاص.": "Block this person? They will no longer be able to message you privately.", "متأكد تحذف قروب": "Delete the group", "ودردشته؟": "and its chat?", "من المجتمع؟": "from the community?", "من الصوت؟": "from voice?", "ما يقدر يرجع.": "They cannot come back.", "تشتري إطار": "Buy the frame", "عملة؟ رصيدك": "coins? Your balance is", "انسخ رابط الدعوة، ابعته لأصحابك": "Invitation link copied, send it to your friends", "انسخ الرابط، ابعته لأصحابك": "Link copied, send it to your friends", "صورة الواجهة جاهزة": "Cover photo ready", "انحطت صورة الواجهة": "Cover photo set", "الصورة جاهزة مع المنشور": "Photo ready with your post", "ما قدرنا نقرأ الصورة، جرّب صورة ثانية.": "We couldn't read that photo, try another one.", "حط اسمك وادخل كزائر من فوق أولًا": "Enter your name and join as a guest above first", "انحطت صورة بروفايلك": "Your profile photo is set", "اكتب عنوان أو نص المنشور.": "Write a post title or text.", "اننشر منشورك": "Your post is published", "انقبل طلبك، مايكك مفتوح هسه": "Request accepted, your mic is open now", "صاحب القروب رفض طلب المايك هالمرة": "The group host declined the mic request this time", "صاحب القروب سحب المايك": "The group host took the mic back", "كتمك المضيف أو المنسق أو القائد": "The host, coordinator or leader muted you", "انفك الكتم عنك": "You have been unmuted", "كتمك المشرف، ناطر يفك الكتم عنك": "A moderator muted you; wait for them to unmute you", "الكاميرا ما اشتغلت، دخلت صوت بس": "Camera didn't work, you joined with voice only", "لازم تسمح بالمايك: كبس «سماح» أو فعّله من إعدادات المتصفح.": "Allow the microphone: tap Allow or enable it in browser settings.", "ما لقينا مايك بجهازك.": "No microphone found on your device.", "ألغيت طلب المايك.": "Mic request cancelled.", "تثبّت مجتمعي مع تطبيقاتك": "Mujtamaai is installed with your apps", "مجتمعي مثبّت عندك أصلًا": "Mujtamaai is already installed", "حط اسمك وادخل": "Enter your name and join", "أهلًا بيك": "Welcome", "كل شي مجاني": "everything is free", "حط اسمك الجديد": "Enter your new name", "صار اسمك": "Your name is now", "اكتب اسم المستخدم وكلمة السر.": "Enter username and password.", "صار عندك حساب، أهلًا بيك": "You have an account now, welcome", "حط اسم القروب": "Enter the group name", "انفتح قروبك": "Your group is open", "انحذف القروب.": "Group deleted.", "اكتب شي بقصتك أو حط صورة": "Write something in your story or add a photo", "اننشرت قصتك، بتضل ٢٤ ساعة": "Your story is posted, it stays 24 hours", "انحذفت القصة.": "Story deleted.", "انشالت صورة الواجهة.": "Cover photo removed.", "انحفظ تعديل المجتمع": "Community changes saved", "انحظر العضو": "Member banned", "انطرد العضو": "Member kicked", "وصل بلاغك للمالك، شكرًا": "Your report reached the owner, thank you", "اكتب سؤال وخيارين على الأقل، كل خيار بسطر.": "Write a question and at least two options, one per line.", "اننشر الاستطلاع": "Poll published", "ادخل كزائر مجانًا حتى تصوّت.": "Join free as a guest to vote.", "انحفظ الويكي": "Wiki saved", "ادخل كزائر مجانًا من فوق أولًا.": "Join free as a guest above first.", "انضممت للمجتمع": "You joined the community", "تركت المجتمع.": "You left the community.", "صار مجتمعك جاهز": "Your community is ready", "انحذف المجتمع.": "Community deleted.", "ادخل كزائر مجانًا حتى تحط لايك.": "Join free as a guest to like.", "اكتب تعليقك.": "Write your comment.", "انحذف المنشور.": "Post deleted.", "طلعت من المحادثة الصوتية.": "You left the voice chat.", "متصفحك ما يدعم الموقع.": "Your browser does not support location.", "شفنا القريبين منك بمسافة تقريبية بس": "We found people near you, approximate distance only", "ما عطيت إذن الموقع، عادي — الميزة اختيارية.": "You didn't allow location, that's fine — it's optional.", "انوقفت الميزة وانحذف موقعك التقريبي.": "Feature turned off and your approximate location deleted.", "ما قدرنا نشوف القريبين.": "We couldn't see nearby people.", "اختر شخصًا تهديه": "Choose someone to gift", "انحذفت صورة البروفايل": "Profile photo deleted", "انقطعت المحادثة الصوتية.": "Voice chat disconnected.", "ما قدرنا نوصل المكالمة، جرّب كبس": "We couldn't connect the call, try tapping", "مرة ثانية.": "again.", "انحظرت من القروب": "You were banned from the group", "انطردت من الصوت": "You were kicked from voice", "لازم تسمح بالكاميرا: كبس «سماح» أو فعّلها من إعدادات المتصفح.": "Allow the camera: tap Allow or enable it in browser settings.", "ما لقينا كاميرا بجهازك.": "No camera found on your device.", "ما قدرنا نشغّل الكاميرا.": "We couldn't start the camera.", "متصفحك ما يدعم المحادثة الصوتية. جرّب Safari أو Chrome محدّث.": "Your browser does not support voice chat. Try updated Safari or Chrome.", "متصفحك ما يدعم الكاميرا.": "Your browser does not support the camera.", "صار خطأ، جرّب مرة ثانية.": "Something went wrong, try again.", "نقطة": "points", "يوم": "day", "منشور": "posts", "مجتمع": "communities"});
+Object.assign(I18N.de, {"مشاهدة معًا": "Zusammen schauen", "أنت تتحكم": "du steuerst", "التحكم للقادة والمنسقين والمضيف": "Leiter, Koordinatoren und Host steuern die Wiedergabe", "هالفيديو ما بيشتغل هنا": "Dieses Video spielt hier nicht", "صاحبه مانع تشغيله برا يوتيوب، مو ذنبك ولا ذنبنا": "Der Inhaber hat die Wiedergabe außerhalb von YouTube blockiert — nicht deine oder unsere Schuld", "افتحه على يوتيوب": "Auf YouTube öffnen", "جرّب رابط ثاني": "Anderen Link versuchen", "رابط يوتيوب": "YouTube-Link", "شغّل للكل": "Für alle abspielen", "جرّب واحد من هدول، بيشتغلوا هنا أكيد:": "Probier eins davon, die spielen hier sicher:", "رجوع 10 ثواني": "10 Sekunden zurück", "تشغيل/إيقاف": "Abspielen/Pause", "تقديم 10 ثواني": "10 Sekunden vor", "إغلاق المشاهدة": "Watchparty schließen", "مشاهدة شغالة": "Watchparty läuft", "بدأت المشاهدة، الكل يشوف معك": "Watchparty gestartet, alle schauen mit", "انغلقت المشاهدة": "Watchparty geschlossen", "حط رابط يوتيوب": "Füge einen YouTube-Link ein", "القادة والمنسقون والمضيف بس يقدروا يبدّلوا الفيديو": "Nur Leiter, Koordinatoren und Host können das Video wechseln", "موسيقى هادية": "Ruhige Musik", "فيلم كرتون قصير": "Kurzer Trickfilm", "أول فيديو بيوتيوب": "Erstes Video auf YouTube", "شلون أفتح مجتمع؟": "Wie erstelle ich eine Community?", "شلون أفتح قروب؟": "Wie eröffne ich eine Gruppe?", "شلون أطلب مايك؟": "Wie frage ich das Mikrofon an?", "شلون أبعت هدية؟": "Wie sende ich ein Geschenk?", "شلون أصير صديق حدا؟": "Wie werde ich mit jemandem befreundet?", "شلون أثبّت البرنامج؟": "Wie installiere ich die App?", "أنا مساعد البرنامج داخل مجتمعي، أجاوبك بقواعد جاهزة عن البرنامج —": "Ich bin der Assistent in der App und antworte mit fertigen Regeln zur App —", "مو ربط حي مع زين.": "keine Live-Verbindung zu Zain.", "اكتب سؤالك للمساعد": "Schreib deine Frage an den Assistenten", "متأكد تحذف هالقصة؟": "Diese Story löschen?", "متأكد تشيل صورة الواجهة؟": "Titelbild entfernen?", "متأكد تحذف هالمجتمع وكل منشوراته؟": "Diese Community und alle Beiträge löschen?", "متأكد تحذف هالمنشور؟": "Diesen Beitrag löschen?", "تحذف صورة بروفايلك؟": "Dein Profilbild löschen?", "تحظر هالشخص؟ ما عاد يقدر يراسلك خاص.": "Diese Person sperren? Sie kann dir dann nicht mehr privat schreiben.", "متأكد تحذف قروب": "Die Gruppe löschen", "ودردشته؟": "und ihren Chat?", "من المجتمع؟": "aus der Community?", "من الصوت؟": "aus dem Sprachchat?", "ما يقدر يرجع.": "Die Person kann nicht zurückkommen.", "تشتري إطار": "Den Rahmen kaufen", "عملة؟ رصيدك": "Münzen? Dein Guthaben ist", "انسخ رابط الدعوة، ابعته لأصحابك": "Einladungslink kopiert, schick ihn deinen Freunden", "انسخ الرابط، ابعته لأصحابك": "Link kopiert, schick ihn deinen Freunden", "صورة الواجهة جاهزة": "Titelbild bereit", "انحطت صورة الواجهة": "Titelbild gesetzt", "الصورة جاهزة مع المنشور": "Foto bereit für deinen Beitrag", "ما قدرنا نقرأ الصورة، جرّب صورة ثانية.": "Wir konnten das Foto nicht lesen, versuch ein anderes.", "حط اسمك وادخل كزائر من فوق أولًا": "Gib zuerst oben deinen Namen ein und tritt als Gast bei", "انحطت صورة بروفايلك": "Dein Profilbild ist gesetzt", "اكتب عنوان أو نص المنشور.": "Schreib einen Titel oder Text für den Beitrag.", "اننشر منشورك": "Dein Beitrag ist veröffentlicht", "انقبل طلبك، مايكك مفتوح هسه": "Anfrage angenommen, dein Mikrofon ist jetzt offen", "صاحب القروب رفض طلب المايك هالمرة": "Der Gruppenhost hat die Mikrofonanfrage diesmal abgelehnt", "صاحب القروب سحب المايك": "Der Gruppenhost hat das Mikrofon entzogen", "كتمك المضيف أو المنسق أو القائد": "Host, Koordinator oder Leiter hat dich stummgeschaltet", "انفك الكتم عنك": "Deine Stummschaltung wurde aufgehoben", "كتمك المشرف، ناطر يفك الكتم عنك": "Ein Moderator hat dich stummgeschaltet; warte, bis er es aufhebt", "الكاميرا ما اشتغلت، دخلت صوت بس": "Kamera ging nicht, du bist nur mit Sprache drin", "لازم تسمح بالمايك: كبس «سماح» أو فعّله من إعدادات المتصفح.": "Erlaube das Mikrofon: tippe auf Zulassen oder aktiviere es in den Browsereinstellungen.", "ما لقينا مايك بجهازك.": "Kein Mikrofon auf deinem Gerät gefunden.", "ألغيت طلب المايك.": "Mikrofonanfrage abgebrochen.", "تثبّت مجتمعي مع تطبيقاتك": "Mujtamaai ist mit deinen Apps installiert", "مجتمعي مثبّت عندك أصلًا": "Mujtamaai ist schon installiert", "حط اسمك وادخل": "Gib deinen Namen ein und tritt bei", "أهلًا بيك": "Willkommen", "كل شي مجاني": "alles ist kostenlos", "حط اسمك الجديد": "Gib deinen neuen Namen ein", "صار اسمك": "Dein Name ist jetzt", "اكتب اسم المستخدم وكلمة السر.": "Gib Benutzername und Passwort ein.", "صار عندك حساب، أهلًا بيك": "Du hast jetzt ein Konto, willkommen", "حط اسم القروب": "Gib den Gruppennamen ein", "انفتح قروبك": "Deine Gruppe ist eröffnet", "انحذف القروب.": "Gruppe gelöscht.", "اكتب شي بقصتك أو حط صورة": "Schreib etwas in deine Story oder füge ein Foto hinzu", "اننشرت قصتك، بتضل ٢٤ ساعة": "Deine Story ist gepostet, sie bleibt 24 Stunden", "انحذفت القصة.": "Story gelöscht.", "انشالت صورة الواجهة.": "Titelbild entfernt.", "انحفظ تعديل المجتمع": "Community-Änderungen gespeichert", "انحظر العضو": "Mitglied gesperrt", "انطرد العضو": "Mitglied rausgeworfen", "وصل بلاغك للمالك، شكرًا": "Deine Meldung erreichte den Inhaber, danke", "اكتب سؤال وخيارين على الأقل، كل خيار بسطر.": "Schreib eine Frage und mindestens zwei Optionen, eine pro Zeile.", "اننشر الاستطلاع": "Umfrage veröffentlicht", "ادخل كزائر مجانًا حتى تصوّت.": "Tritt kostenlos als Gast bei, um abzustimmen.", "انحفظ الويكي": "Wiki gespeichert", "ادخل كزائر مجانًا من فوق أولًا.": "Tritt zuerst oben kostenlos als Gast bei.", "انضممت للمجتمع": "Du bist der Community beigetreten", "تركت المجتمع.": "Du hast die Community verlassen.", "صار مجتمعك جاهز": "Deine Community ist bereit", "انحذف المجتمع.": "Community gelöscht.", "ادخل كزائر مجانًا حتى تحط لايك.": "Tritt kostenlos als Gast bei, um zu liken.", "اكتب تعليقك.": "Schreib deinen Kommentar.", "انحذف المنشور.": "Beitrag gelöscht.", "طلعت من المحادثة الصوتية.": "Du hast den Sprachchat verlassen.", "متصفحك ما يدعم الموقع.": "Dein Browser unterstützt keinen Standort.", "شفنا القريبين منك بمسافة تقريبية بس": "Wir fanden Leute in deiner Nähe, nur ungefähre Entfernung", "ما عطيت إذن الموقع، عادي — الميزة اختيارية.": "Du hast keinen Standort erlaubt, kein Problem — es ist optional.", "انوقفت الميزة وانحذف موقعك التقريبي.": "Funktion ausgeschaltet und dein ungefährer Standort gelöscht.", "ما قدرنا نشوف القريبين.": "Wir konnten keine Leute in der Nähe sehen.", "اختر شخصًا تهديه": "Wähle jemanden für das Geschenk", "انحذفت صورة البروفايل": "Profilbild gelöscht", "انقطعت المحادثة الصوتية.": "Sprachchat getrennt.", "ما قدرنا نوصل المكالمة، جرّب كبس": "Wir konnten den Anruf nicht verbinden, tippe auf", "مرة ثانية.": "noch einmal.", "انحظرت من القروب": "Du wurdest aus der Gruppe gesperrt", "انطردت من الصوت": "Du wurdest aus dem Sprachchat geworfen", "لازم تسمح بالكاميرا: كبس «سماح» أو فعّلها من إعدادات المتصفح.": "Erlaube die Kamera: tippe auf Zulassen oder aktiviere sie in den Browsereinstellungen.", "ما لقينا كاميرا بجهازك.": "Keine Kamera auf deinem Gerät gefunden.", "ما قدرنا نشغّل الكاميرا.": "Wir konnten die Kamera nicht starten.", "متصفحك ما يدعم المحادثة الصوتية. جرّب Safari أو Chrome محدّث.": "Dein Browser unterstützt keinen Sprachchat. Versuch aktuelles Safari oder Chrome.", "متصفحك ما يدعم الكاميرا.": "Dein Browser unterstützt die Kamera nicht.", "صار خطأ، جرّب مرة ثانية.": "Etwas ist schiefgelaufen, versuch es noch einmal.", "نقطة": "Punkte", "يوم": "Tag", "منشور": "Beiträge", "مجتمع": "Communities"});
+Object.assign(I18N.tr, {"مشاهدة معًا": "Birlikte izle", "أنت تتحكم": "sen kontrol ediyorsun", "التحكم للقادة والمنسقين والمضيف": "Kontrol liderlerde, koordinatörlerde ve ev sahibinde", "هالفيديو ما بيشتغل هنا": "Bu video burada oynamıyor", "صاحبه مانع تشغيله برا يوتيوب، مو ذنبك ولا ذنبنا": "Sahibi YouTube dışında oynatmayı engellemiş — senin de bizim de suçumuz değil", "افتحه على يوتيوب": "YouTube'da aç", "جرّب رابط ثاني": "Başka bağlantı dene", "رابط يوتيوب": "YouTube bağlantısı", "شغّل للكل": "Herkes için oynat", "جرّب واحد من هدول، بيشتغلوا هنا أكيد:": "Bunlardan birini dene, burada kesin oynarlar:", "رجوع 10 ثواني": "10 saniye geri", "تشغيل/إيقاف": "Oynat/duraklat", "تقديم 10 ثواني": "10 saniye ileri", "إغلاق المشاهدة": "İzlemeyi kapat", "مشاهدة شغالة": "izleme açık", "بدأت المشاهدة، الكل يشوف معك": "İzleme başladı, herkes seninle izliyor", "انغلقت المشاهدة": "İzleme kapatıldı", "حط رابط يوتيوب": "YouTube bağlantısı yapıştır", "القادة والمنسقون والمضيف بس يقدروا يبدّلوا الفيديو": "Videoyu sadece liderler, koordinatörler ve ev sahibi değiştirebilir", "موسيقى هادية": "Sakin müzik", "فيلم كرتون قصير": "Kısa çizgi film", "أول فيديو بيوتيوب": "YouTube'daki ilk video", "شلون أفتح مجتمع؟": "Nasıl topluluk açarım?", "شلون أفتح قروب؟": "Nasıl grup açarım?", "شلون أطلب مايك؟": "Mikrofonu nasıl isterim?", "شلون أبعت هدية؟": "Nasıl hediye gönderirim?", "شلون أصير صديق حدا؟": "Birisiyle nasıl arkadaş olurum?", "شلون أثبّت البرنامج؟": "Uygulamayı nasıl yüklerim?", "أنا مساعد البرنامج داخل مجتمعي، أجاوبك بقواعد جاهزة عن البرنامج —": "Ben uygulama içi yardımcıyım, hazır kurallarla cevap veririm —", "مو ربط حي مع زين.": "Zain ile canlı bağlantı değil.", "اكتب سؤالك للمساعد": "Yardımcıya sorunu yaz", "متأكد تحذف هالقصة؟": "Bu hikâye silinsin mi?", "متأكد تشيل صورة الواجهة؟": "Kapak fotoğrafı kaldırılsın mı?", "متأكد تحذف هالمجتمع وكل منشوراته؟": "Bu topluluk ve tüm gönderileri silinsin mi?", "متأكد تحذف هالمنشور؟": "Bu gönderi silinsin mi?", "تحذف صورة بروفايلك؟": "Profil fotoğrafın silinsin mi?", "تحظر هالشخص؟ ما عاد يقدر يراسلك خاص.": "Bu kişi engellensin mi? Artık sana özel mesaj atamaz.", "متأكد تحذف قروب": "Şu grup silinsin mi:", "ودردشته؟": "ve sohbeti?", "من المجتمع؟": "topluluktan?", "من الصوت؟": "sesten?", "ما يقدر يرجع.": "Geri gelemez.", "تشتري إطار": "Şu çerçeveyi al:", "عملة؟ رصيدك": "jeton? Bakiyen", "انسخ رابط الدعوة، ابعته لأصحابك": "Davet bağlantısı kopyalandı, arkadaşlarına gönder", "انسخ الرابط، ابعته لأصحابك": "Bağlantı kopyalandı, arkadaşlarına gönder", "صورة الواجهة جاهزة": "Kapak fotoğrafı hazır", "انحطت صورة الواجهة": "Kapak fotoğrafı kondu", "الصورة جاهزة مع المنشور": "Fotoğraf gönderinle hazır", "ما قدرنا نقرأ الصورة، جرّب صورة ثانية.": "Fotoğrafı okuyamadık, başka birini dene.", "حط اسمك وادخل كزائر من فوق أولًا": "Önce yukarıdan adını yazıp misafir olarak gir", "انحطت صورة بروفايلك": "Profil fotoğrafın kondu", "اكتب عنوان أو نص المنشور.": "Gönderi başlığı veya metni yaz.", "اننشر منشورك": "Gönderin yayınlandı", "انقبل طلبك، مايكك مفتوح هسه": "İsteğin kabul edildi, mikrofonun şimdi açık", "صاحب القروب رفض طلب المايك هالمرة": "Grup ev sahibi mikrofon isteğini bu sefer reddetti", "صاحب القروب سحب المايك": "Grup ev sahibi mikrofonu geri aldı", "كتمك المضيف أو المنسق أو القائد": "Ev sahibi, koordinatör veya lider seni sessize aldı", "انفك الكتم عنك": "Sessizin açıldı", "كتمك المشرف، ناطر يفك الكتم عنك": "Bir yönetici seni sessize aldı; açmasını bekle", "الكاميرا ما اشتغلت، دخلت صوت بس": "Kamera çalışmadı, sadece sesle girdin", "لازم تسمح بالمايك: كبس «سماح» أو فعّله من إعدادات المتصفح.": "Mikrofona izin ver: İzin Ver düğmesine dokun veya tarayıcı ayarlarından etkinleştir.", "ما لقينا مايك بجهازك.": "Cihazında mikrofon bulunamadı.", "ألغيت طلب المايك.": "Mikrofon isteği iptal edildi.", "تثبّت مجتمعي مع تطبيقاتك": "Mujtamaai uygulamalarınla yüklendi", "مجتمعي مثبّت عندك أصلًا": "Mujtamaai zaten yüklü", "حط اسمك وادخل": "Adını yaz ve gir", "أهلًا بيك": "Hoş geldin", "كل شي مجاني": "her şey ücretsiz", "حط اسمك الجديد": "Yeni adını yaz", "صار اسمك": "Adın artık", "اكتب اسم المستخدم وكلمة السر.": "Kullanıcı adı ve şifreyi yaz.", "صار عندك حساب، أهلًا بيك": "Artık hesabın var, hoş geldin", "حط اسم القروب": "Grup adını yaz", "انفتح قروبك": "Grubun açıldı", "انحذف القروب.": "Grup silindi.", "اكتب شي بقصتك أو حط صورة": "Hikâyene bir şey yaz veya fotoğraf ekle", "اننشرت قصتك، بتضل ٢٤ ساعة": "Hikâyen yayınlandı, 24 saat kalır", "انحذفت القصة.": "Hikâye silindi.", "انشالت صورة الواجهة.": "Kapak fotoğrafı kaldırıldı.", "انحفظ تعديل المجتمع": "Topluluk değişiklikleri kaydedildi", "انحظر العضو": "Üye yasaklandı", "انطرد العضو": "Üye atıldı", "وصل بلاغك للمالك، شكرًا": "Bildirimin sahibe ulaştı, teşekkürler", "اكتب سؤال وخيارين على الأقل، كل خيار بسطر.": "Bir soru ve en az iki seçenek yaz, her satıra bir tane.", "اننشر الاستطلاع": "Anket yayınlandı", "ادخل كزائر مجانًا حتى تصوّت.": "Oy vermek için misafir olarak ücretsiz gir.", "انحفظ الويكي": "Viki kaydedildi", "ادخل كزائر مجانًا من فوق أولًا.": "Önce yukarıdan misafir olarak ücretsiz gir.", "انضممت للمجتمع": "Topluluğa katıldın", "تركت المجتمع.": "Topluluktan ayrıldın.", "صار مجتمعك جاهز": "Topluluğun hazır", "انحذف المجتمع.": "Topluluk silindi.", "ادخل كزائر مجانًا حتى تحط لايك.": "Beğenmek için misafir olarak ücretsiz gir.", "اكتب تعليقك.": "Yorumunu yaz.", "انحذف المنشور.": "Gönderi silindi.", "طلعت من المحادثة الصوتية.": "Sesli sohbetten ayrıldın.", "متصفحك ما يدعم الموقع.": "Tarayıcın konumu desteklemiyor.", "شفنا القريبين منك بمسافة تقريبية بس": "Yakınındaki kişileri bulduk, sadece yaklaşık mesafe", "ما عطيت إذن الموقع، عادي — الميزة اختيارية.": "Konuma izin vermedin, sorun değil — isteğe bağlı.", "انوقفت الميزة وانحذف موقعك التقريبي.": "Özellik kapatıldı ve yaklaşık konumun silindi.", "ما قدرنا نشوف القريبين.": "Yakındakileri göremedik.", "اختر شخصًا تهديه": "Hediye verecek birini seç", "انحذفت صورة البروفايل": "Profil fotoğrafı silindi", "انقطعت المحادثة الصوتية.": "Sesli sohbet koptu.", "ما قدرنا نوصل المكالمة، جرّب كبس": "Aramayı bağlayamadık, şuna dokunmayı dene:", "مرة ثانية.": "tekrar.", "انحظرت من القروب": "Gruptan yasaklandın", "انطردت من الصوت": "Sesten atıldın", "لازم تسمح بالكاميرا: كبس «سماح» أو فعّلها من إعدادات المتصفح.": "Kameraya izin ver: İzin Ver düğmesine dokun veya tarayıcı ayarlarından etkinleştir.", "ما لقينا كاميرا بجهازك.": "Cihazında kamera bulunamadı.", "ما قدرنا نشغّل الكاميرا.": "Kamerayı başlatamadık.", "متصفحك ما يدعم المحادثة الصوتية. جرّب Safari أو Chrome محدّث.": "Tarayıcın sesli sohbeti desteklemiyor. Güncel Safari veya Chrome dene.", "متصفحك ما يدعم الكاميرا.": "Tarayıcın kamerayı desteklemiyor.", "صار خطأ، جرّب مرة ثانية.": "Bir hata oldu, tekrar dene.", "نقطة": "puan", "يوم": "gün", "منشور": "gönderi", "مجتمع": "topluluk"});
+Object.assign(I18N.en, {'تطرد':'Kick','تحظر':'Ban'});
+Object.assign(I18N.de, {'تطرد':'Rauswerfen','تحظر':'Sperren'});
+Object.assign(I18N.tr, {'تطرد':'At','تحظر':'Yasakla'});
 const LANGS = ['ar', 'en', 'de', 'tr'];
 let lang = 'ar';
 try {
-  const savedLang = localStorage.getItem('majtamaiLang');
+  const urlLang = new URLSearchParams(location.search).get('lang');
+  if (LANGS.includes(urlLang)) {
+    lang = urlLang;
+    try { localStorage.setItem('majtamaiLang', lang); } catch (e) {}
+  }
+  const savedLang = LANGS.includes(urlLang) ? null : localStorage.getItem('majtamaiLang');
   if (LANGS.includes(savedLang)) lang = savedLang;
-  else {
+  else if (!LANGS.includes(urlLang)) {
     const navLang = String(navigator.language || 'ar').slice(0, 2).toLowerCase();
     lang = LANGS.includes(navLang) ? navLang : 'en';
   }
@@ -136,13 +150,19 @@ function applyLang() {
 }
 function rerenderCurrent() {
   renderAuth(); paintChatBadge(); paintNotifBadge();
+  if (view === 'comm' && commTab === 'room' && watch.active &&
+      document.getElementById('watchFrame')) {
+    // إعادة الرسم تدمّر إطار المشاهدة؛ الترجمة بمكانها تكفي والفيديو يضل شغال
+    scheduleTranslate();
+    return;
+  }
   if (view === 'comm' && currentComm) {
     const c = commById(currentComm);
     if (c) paintComm(c); else renderDiscover();
   } else if (view === 'mine') renderMine();
   else if (view === 'chats') renderChats();
   else if (view === 'publish') renderPublish();
-  else if (view === 'profile') renderProfile();
+  else if (view === 'profile') renderProfile(currentProfileUser || undefined);
   else if (view === 'ai') renderAiRoom();
   else if (view === 'dm' && currentDm) renderDm(null, null, currentDm);
   else renderDiscover();
@@ -234,7 +254,7 @@ function toast(msg) {
   setTimeout(() => { t.hidden = true; }, 3200);
 }
 function inviteUrl(commId, groupId) {
-  return location.origin + '/videos.html?v=31&lang=' + lang + (commId ? '&comm=' + encodeURIComponent(commId) : '') +
+  return location.origin + '/videos.html?v=33&lang=' + lang + (commId ? '&comm=' + encodeURIComponent(commId) : '') +
     (groupId ? '&group=' + encodeURIComponent(groupId) : '');
 }
 async function shareInvite(commId, name, groupId) {
@@ -392,7 +412,7 @@ function postHtml(p) {
     (p.pinned ? ' · 📌 مثبّت' : '') + '</div>' +
     '<h3>' + esc(p.title) + '</h3>' +
     (p.body ? '<p>' + esc(p.body) + '</p>' : '') +
-    (p.image ? '<img class="postImg" alt="صورة المنشور" src="' + p.image + '">' : '') +
+    (p.image ? '<img class="postImg" alt="صورة المنشور" src="' + esc(p.image) + '">' : '') +
     '<div class="actions">' +
     '<button class="btn ghost small" data-act="like" data-id="' + p.id + '">' +
     (p.likedByMe ? '❤️' : '🤍') + ' ' + p.likes + '</button>' +
@@ -798,7 +818,7 @@ function nearbyHtml() {
 async function enableNearby() {
   if (!data.me) { ensureGuest(''); }
   if (!navigator.geolocation) { toast('متصفحك ما يدعم الموقع.'); return; }
-  nearbyState.busy = true; renderDiscover();
+  nearbyState.busy = true; if (view === 'discover') renderDiscover();
   navigator.geolocation.getCurrentPosition(async (pos) => {
     try {
       // نرسل إحداثيات مقربة أصلًا من الجهاز (~5كم) مو الموقع الدقيق
@@ -813,18 +833,18 @@ async function enableNearby() {
       nearbyState.busy = false;
       toast(err.message || 'ما قدرنا نشوف القريبين.');
     }
-    renderDiscover();
+    if (view === 'discover') renderDiscover();
   }, () => {
     nearbyState.busy = false;
     toast('ما عطيت إذن الموقع، عادي — الميزة اختيارية.');
-    renderDiscover();
+    if (view === 'discover') renderDiscover();
   }, { enableHighAccuracy: false, timeout: 12000, maximumAge: 300000 });
 }
 async function disableNearby() {
   try { await api('/api/community/nearby', { enabled: false }); } catch (e) {}
   nearbyState = { enabled: false, people: [], busy: false };
   toast('انوقفت الميزة وانحذف موقعك التقريبي.');
-  renderDiscover();
+  if (view === 'discover') renderDiscover();
 }
 
 function renderDiscover() { renderDiscoverHome(); }
@@ -833,13 +853,23 @@ async function renderComm(id, skipLoad) {
   // افتح فورًا من البيانات المحمّلة حتى الكبسة تبين شغالة، بعدين حدّث من السيرفر
   let c = commById(id);
   if (c) paintComm(c);
+  const paintedFirst = Boolean(c);
   window.scrollTo(0, 0);
   if (!skipLoad) {
     try { await load(id); } catch (err) { if (!c) throw err; }
     c = commById(id);
     if (!c) { renderDiscover(); return; }
     if (currentRoom && !groupById(c, currentRoom)) currentRoom = null;
-    if (view === 'comm' && currentComm === id) paintComm(c);
+    if (view === 'comm' && currentComm === id) {
+      // رسم ثانٍ كامل يدمّر iframe المشاهدة ويعيد الفيديو من البداية:
+      // إذا الإطار شغال بنفس الغرفة، حدّث المشاهدة/الدردشة بس بلا إعادة بناء
+      const frame = document.getElementById('watchFrame');
+      if (paintedFirst && commTab === 'room' && watch.active && frame &&
+          watch.commId === roomIdOf(c)) {
+        refreshWatch(c);
+        refreshChat(roomIdOf(c));
+      } else paintComm(c);
+    }
   }
 }
 function paintComm(c) {
@@ -1045,7 +1075,8 @@ function paintComposer(c, prevText) {
   slot.innerHTML = '<div class="composer">' +
     '<button type="button" class="iconBtn micBtn' + (mine ? (voice.canMic && !voice.muted ? ' on' : ' danger') : '') + '" data-act="' +
       (mine ? 'voiceMute' : 'voiceJoin') + '" data-id="' + rid + '" title="' +
-      (mine ? (!voice.canMic
+      (mine ? (voice.modMuted ? 'كتمك المشرف، ناطر يفك الكتم عنك'
+        : !voice.canMic
         ? (voice.micRequested ? 'طلبت المايك، ناطر قبول صاحب القروب — كبس للإلغاء' : 'اطلب المايك من صاحب القروب')
         : (voice.muted ? 'افتح المايك' : 'اكتم المايك')) : 'اطلب المايك وادخل الصوت') +
       '" aria-label="المايك">' + (mine && !voice.canMic ? (voice.micRequested ? '✋' : '🔇') : (mine && voice.muted ? '🔇' : '🎙️')) + '</button>' +
@@ -1137,6 +1168,16 @@ function watchCmd(func, args) {
     } catch (e) {}
   }
 }
+function watchControlsHtml(rid, control) {
+  return control
+    ? '<span class="watchCtrls">' +
+      '<button class="iconBtn" data-act="watchSeek" data-id="' + rid + '" data-delta="-10" title="رجوع 10 ثواني">⏪</button>' +
+      '<button class="iconBtn" id="watchToggleBtn" data-act="watchToggle" data-id="' + rid + '" title="تشغيل/إيقاف">' +
+        (watch.playing ? '⏸️' : '▶️') + '</button>' +
+      '<button class="iconBtn" data-act="watchSeek" data-id="' + rid + '" data-delta="10" title="تقديم 10 ثواني">⏩</button>' +
+      '<button class="iconBtn danger" data-act="watchStop" data-id="' + rid + '" title="إغلاق المشاهدة">✕</button></span>'
+    : '<span class="watchMeta">التحكم للقادة والمنسقين والمضيف 🎬</span>';
+}
 function paintWatch(c) {
   const slot = document.getElementById('watchSlot');
   if (!slot) return;
@@ -1159,18 +1200,26 @@ function paintWatch(c) {
     return;
   }
   const blocked = watch.embedErrorFor === watch.videoId;
-  const key = 'on:' + rid + ':' + watch.videoId + ':' + (blocked ? 'blocked' : 'play') +
-    ':' + (control ? 'ctl' : 'view');
+  // control برا مفتاح إعادة البناء: تغيّر الصلاحية يحدّث الأزرار بس، ما يطفّي الفيديو
+  const key = 'on:' + rid + ':' + watch.videoId + ':' + (blocked ? 'blocked' : 'play');
   if (watch.paintedKey === key && document.getElementById(blocked ? 'watchBlockedBox' : 'watchFrame')) {
     // ما نلمس المشغّل أبدًا بالاستطلاع: نقل/إعادة بناء الإطار يطفّي الفيديو.
-    // نحدّث بس نص المشاهدين وأيقونة التشغيل بمكانها.
+    // نحدّث بس نص المشاهدين وأيقونة التشغيل وأزرار التحكم بمكانها.
     const meta = document.getElementById('watchMeta');
     if (meta) meta.textContent = watch.hostName + (control ? ' (أنت تتحكم)' : '') +
       ' · 👁️ ' + watch.viewers;
+    const wrap = document.getElementById('watchCtrlsWrap');
+    if (wrap && wrap.dataset.ctl !== (control ? '1' : '0')) {
+      wrap.dataset.ctl = control ? '1' : '0';
+      wrap.innerHTML = watchControlsHtml(rid, control);
+    }
     const tog = document.getElementById('watchToggleBtn');
     if (tog) tog.textContent = watch.playing ? '⏸️' : '▶️';
-    return;
+    if (!blocked) return;
+    if (watch.paintedControl === control) return;
+    // محظور التضمين: ما في فيديو شغال ينطفئ، إعادة الرسم آمنة لعرض أزرار التحكم
   }
+  watch.paintedControl = control;
   watch.paintedKey = key;
   const frameHtml = blocked
     ? '<div class="watchBlocked" id="watchBlockedBox"><div class="watchBlockedIcon">🎬</div>' +
@@ -1192,14 +1241,8 @@ function paintWatch(c) {
     '<span class="watchBadge">🎬 مشاهدة معًا</span>' +
     '<span class="watchMeta" id="watchMeta">' + esc(watch.hostName) +
     (control ? ' (أنت تتحكم)' : '') + ' · 👁️ ' + watch.viewers + '</span>' +
-    (control
-      ? '<span class="watchCtrls">' +
-        '<button class="iconBtn" data-act="watchSeek" data-id="' + rid + '" data-delta="-10" title="رجوع 10 ثواني">⏪</button>' +
-        '<button class="iconBtn" id="watchToggleBtn" data-act="watchToggle" data-id="' + rid + '" title="تشغيل/إيقاف">' +
-          (watch.playing ? '⏸️' : '▶️') + '</button>' +
-        '<button class="iconBtn" data-act="watchSeek" data-id="' + rid + '" data-delta="10" title="تقديم 10 ثواني">⏩</button>' +
-        '<button class="iconBtn danger" data-act="watchStop" data-id="' + rid + '" title="إغلاق المشاهدة">✕</button></span>'
-      : '<span class="watchMeta">التحكم للقادة والمنسقين والمضيف 🎬</span>') +
+    '<span id="watchCtrlsWrap" data-ctl="' + (control ? '1' : '0') + '">' +
+    watchControlsHtml(rid, control) + '</span>' +
     '</div>' + frameHtml + '</div>';
   const frame = document.getElementById('watchFrame');
   if (frame && !frame.dataset.listening) {
@@ -1238,12 +1281,16 @@ async function refreshWatch(c, first) {
     watch.isHost = Boolean(w.canControl); watch.hostName = w.hostName || '';
     watch.viewers = w.viewers || 0;
     watch.playing = Boolean(w.playing);
-    if (newVideo || drift > 10) { watch.basePos = serverPos; watch.baseAt = Date.now(); }
+    if (newVideo || drift > 3) { watch.basePos = serverPos; watch.baseAt = Date.now(); }
     paintWatch(c);
     if (!newVideo) {
-      // المزامنة ما تطفّي الفيديو: تصحيح بس عند انحراف كبير،
+      // المزامنة ما تطفّي الفيديو: تصحيح بس عند انحراف واضح (أقل من خطوة 10 ثواني)،
+      // والـseek يوصل للمشاهدين حتى والفيديو موقوف،
       // وتشغيل/إيقاف بس إذا المشرف غيّر الحالة فعليًا من آخر استطلاع.
-      if (watch.playing && drift > 10) watchCmd('seekTo', [serverPos, true]);
+      if (drift > 3) {
+        watchCmd('seekTo', [serverPos, true]);
+        if (!watch.playing) watchCmd('pauseVideo');
+      }
       if (watch.serverPlaying !== null && watch.serverPlaying !== watch.playing) {
         watchCmd(watch.playing ? 'playVideo' : 'pauseVideo');
       }
@@ -1372,6 +1419,7 @@ function renderCommWiki(c) {
       : '');
 }
 function renderCommPosts(c) {
+  pendingImage = '';
   const body = document.getElementById('commBody');
   body.innerHTML =
     (c.joined && data.me
@@ -1418,6 +1466,9 @@ async function renderCommChat(c, prevChatText) {
 async function refreshChat(id) {
   try {
     const r = await api('/api/community/chat?comm=' + encodeURIComponent(id));
+    // حارس سباق: إذا غادر المستخدم الغرفة أثناء الطلب، لا ترسم فوق شاشته الجديدة
+    const curComm = commById(currentComm);
+    if (view !== 'comm' || commTab !== 'room' || !curComm || roomIdOf(curComm) !== id) return;
     const box = document.getElementById('chatBox');
     if (!box) return;
     const nearBottom = !box.querySelector('.msgRow') ||
@@ -1454,7 +1505,11 @@ async function sendChat(id) {
   try {
     await api('/api/community/chat', { commId: id, text });
     await refreshChat(id);
-  } catch (err) { toast(err.message); }
+  } catch (err) {
+    const cur = document.getElementById('chatText');
+    if (cur && !cur.value) cur.value = text;
+    toast(err.message);
+  }
 }
 function dmBubble(m) {
   const ci = authorColor(m.author);
@@ -1469,8 +1524,10 @@ function dmBubble(m) {
 }
 async function refreshDm() {
   if (!currentDm) return;
+  const thread = currentDm;
   try {
-    const r = await api('/api/community/dm?thread=' + encodeURIComponent(currentDm));
+    const r = await api('/api/community/dm?thread=' + encodeURIComponent(thread));
+    if (view !== 'dm' || currentDm !== thread) return;
     const box = document.getElementById('dmBox');
     if (!box) return;
     const nearBottom = !box.querySelector('.msgRow') ||
@@ -1484,11 +1541,13 @@ async function refreshDm() {
 async function renderDm(ref, username, threadId) {
   if (!data.me) { toast('حط اسمك وادخل كزائر من فوق أولًا 🌟'); window.scrollTo(0, 0); return; }
   view = 'dm'; currentComm = null; setNav();
+  const dmSeq = ++dmRenderSeq;
   app.innerHTML = '<p class="loading">جاري فتح المراسلة الخاصة…</p>';
   try {
     const q = threadId ? '?thread=' + encodeURIComponent(threadId)
       : '?ref=' + encodeURIComponent(ref || '') + '&u=' + encodeURIComponent(username || '');
     const r = await api('/api/community/dm' + q);
+    if (dmSeq !== dmRenderSeq || view !== 'dm') return;
     currentDm = r.thread.id;
     data.dmUnread = r.dmUnread || 0; paintChatBadge();
     const o = r.thread.other;
@@ -1513,6 +1572,7 @@ async function renderDm(ref, username, threadId) {
       else clearInterval(dmTimer);
     }, 4000);
   } catch (err) {
+    if (dmSeq !== dmRenderSeq || view !== 'dm') return;
     toast(err.message);
     if (err.message && err.message.includes('الأصدقاء')) {
       await renderProfile(username || undefined);
@@ -1595,6 +1655,8 @@ function coinsBoxHtml(p) {
 }
 async function renderProfile(username) {
   view = 'profile'; currentComm = null; setNav();
+  currentProfileUser = username || (data.me ? data.me.username : null);
+  const reqProfileUser = currentProfileUser;
   if (!username && !data.me) {
     app.innerHTML = '<p class="empty">سجّل دخولك فوق حتى تشوف ملفك.</p>';
     return;
@@ -1602,7 +1664,9 @@ async function renderProfile(username) {
   try {
     const r = await api('/api/community/profile' +
       (username ? '?u=' + encodeURIComponent(username) : ''));
+    if (view !== 'profile' || currentProfileUser !== reqProfileUser) return;
     const p = r.profile;
+    currentProfileUser = p.username;
     const joined = data.communities.filter((c) => p.joined.includes(c.id));
     app.innerHTML =
       '<div class="profileCard"><div class="avatar">' +
@@ -1663,7 +1727,8 @@ async function renderProfile(username) {
       } catch (err) { toast(err.message); }
     });
   } catch (err) {
-    app.innerHTML = '<p class="empty">' + esc(err.message) + '</p>';
+    if (view === 'profile' && currentProfileUser === reqProfileUser)
+      app.innerHTML = '<p class="empty">' + esc(err.message) + '</p>';
   }
 }
 async function refreshAndRender() {
@@ -1673,7 +1738,7 @@ async function refreshAndRender() {
   else if (view === 'mine') renderMine();
   else if (view === 'chats') renderChats();
   else if (view === 'publish') renderPublish();
-  else if (view === 'profile') renderProfile();
+  else if (view === 'profile') renderProfile(currentProfileUser || undefined);
   else renderDiscover();
 }
 async function publishPost(commId) {
@@ -1692,7 +1757,7 @@ const voice = {
   commId: null, ws: null, selfId: null, stream: null, muted: false,
   camStream: null, camOn: false, camBusy: false,
   peers: [], pcs: {}, audios: {}, analysers: {}, status: '', joining: false,
-  canMic: false, approver: false, micRequested: false,
+  canMic: false, approver: false, micRequested: false, modMuted: false,
   videoSenders: {}, remoteStreams: {},
 };
 function voiceActive() { return Boolean(voice.ws && voice.commId); }
@@ -1951,11 +2016,20 @@ async function joinVoice(commId, withCam) {
   try {
     if (!data.me) { ensureGuest(''); }
     // المايك والكاميرا بطلب إذن واحد إذا كبس 📷 — أثبت على آيفون من طلبين ورا بعض
-    const media = await navigator.mediaDevices.getUserMedia({
-      audio: { echoCancellation: true, noiseSuppression: true, autoGainControl: true },
-      video: withCam ? { facingMode: 'user', width: { ideal: 640 },
-        height: { ideal: 480 }, frameRate: { ideal: 24, max: 30 } } : false,
-    });
+    const audioConstraints = { echoCancellation: true, noiseSuppression: true, autoGainControl: true };
+    let media;
+    try {
+      media = await navigator.mediaDevices.getUserMedia({
+        audio: audioConstraints,
+        video: withCam ? { facingMode: 'user', width: { ideal: 640 },
+          height: { ideal: 480 }, frameRate: { ideal: 24, max: 30 } } : false,
+      });
+    } catch (mediaErr) {
+      if (!withCam) throw mediaErr;
+      // رفض/غياب الكاميرا ما يطيّح الدخول كله: نرجع صوت بس
+      media = await navigator.mediaDevices.getUserMedia({ audio: audioConstraints, video: false });
+      toast('📷 الكاميرا ما اشتغلت، دخلت صوت بس');
+    }
     voice.stream = new MediaStream(media.getAudioTracks());
     if (withCam && media.getVideoTracks().length) {
       voice.camStream = new MediaStream(media.getVideoTracks());
@@ -1968,6 +2042,7 @@ async function joinVoice(commId, withCam) {
     voice.canMic = Boolean(grant.micDirect);
     voice.approver = Boolean(grant.micDirect);
     voice.micRequested = !grant.micDirect;
+    voice.modMuted = false;
     voice.muted = !grant.micDirect;
     for (const track of voice.stream.getAudioTracks()) track.enabled = Boolean(grant.micDirect);
     const proto = location.protocol === 'https:' ? 'wss:' : 'ws:';
@@ -2013,7 +2088,8 @@ async function joinVoice(commId, withCam) {
           voice.canMic = Boolean(selfPeer.canMic);
           voice.approver = Boolean(selfPeer.approver);
           voice.micRequested = Boolean(selfPeer.micRequested);
-          if (!voice.canMic) {
+          voice.modMuted = Boolean(selfPeer.modMuted);
+          if (!voice.canMic || voice.modMuted) {
             voice.muted = true;
             for (const track of (voice.stream ? voice.stream.getAudioTracks() : [])) track.enabled = false;
           }
@@ -2024,8 +2100,8 @@ async function joinVoice(commId, withCam) {
         }
         refreshVoiceUi();
       } else if (msg.type === 'voiceMicApproved') {
-        voice.canMic = true; voice.micRequested = false; voice.muted = false;
-        for (const track of (voice.stream ? voice.stream.getAudioTracks() : [])) track.enabled = true;
+        voice.canMic = true; voice.micRequested = false; voice.muted = voice.modMuted;
+        for (const track of (voice.stream ? voice.stream.getAudioTracks() : [])) track.enabled = !voice.modMuted;
         voice.status = 'متصل ✅ المايك مفتوح';
         toast('🎙️ انقبل طلبك، مايكك مفتوح هسه');
         refreshVoiceUi();
@@ -2041,11 +2117,12 @@ async function joinVoice(commId, withCam) {
         toast('🔇 صاحب القروب سحب المايك');
         refreshVoiceUi();
       } else if (msg.type === 'voiceMutedByMod') {
-        voice.muted = true;
+        voice.modMuted = true; voice.muted = true;
         for (const track of (voice.stream ? voice.stream.getAudioTracks() : [])) track.enabled = false;
         toast('🔇 كتمك المضيف أو المنسق أو القائد');
         refreshVoiceUi();
       } else if (msg.type === 'voiceUnmutedByMod') {
+        voice.modMuted = false;
         if (voice.canMic) {
           voice.muted = false;
           for (const track of (voice.stream ? voice.stream.getAudioTracks() : [])) track.enabled = true;
@@ -2110,6 +2187,7 @@ function cleanupVoice() {
   voice.ws = null; voice.commId = null; voice.selfId = null;
   voice.peers = []; voice.muted = false; voice.status = '';
   voice.canMic = false; voice.approver = false; voice.micRequested = false;
+  voice.modMuted = false;
   voice.analysers = {};
 }
 function leaveVoice() {
@@ -2122,6 +2200,14 @@ function leaveVoice() {
 }
 function toggleVoiceMute() {
   if (!voice.stream) return;
+  if (voice.modMuted) {
+    // كتم المشرف/المضيف ما ينفك من عندك، بس هو يقدر يفكه
+    voice.muted = true;
+    for (const track of voice.stream.getAudioTracks()) track.enabled = false;
+    toast('🔇 كتمك المشرف، ناطر يفك الكتم عنك');
+    refreshVoiceUi();
+    return;
+  }
   if (!voice.canMic) {
     if (voice.micRequested) {
       voice.micRequested = false;
@@ -2279,6 +2365,16 @@ document.addEventListener('click', async (e) => {
   const t = e.target.closest('[data-act]');
   if (!t) return;
   const act = t.dataset.act;
+  const GUARDED_ACTS = ['buyCoins', 'buyFrame', 'sendGift', 'createComm', 'createGroup',
+    'publishHere', 'publishPick', 'storyPublish', 'createPoll'];
+  const guardKey = GUARDED_ACTS.includes(act)
+    ? act + ':' + (t.dataset.id || t.dataset.plan || t.dataset.frame || t.dataset.gift || '')
+    : null;
+  if (guardKey) {
+    if (inFlightActs.has(guardKey) || t.disabled) return;
+    inFlightActs.add(guardKey);
+    t.disabled = true;
+  }
   try {
     if (act === 'guestEnter') {
       const nameEl = document.getElementById('guestName');
@@ -2302,7 +2398,13 @@ document.addEventListener('click', async (e) => {
       if (box) { box.hidden = !box.hidden; if (!box.hidden) { const u = document.getElementById('authUser'); if (u) u.focus(); } }
     } else if (act === 'guestLogout') {
       leaveVoice();
-      try { localStorage.removeItem('majtamaiGuest'); } catch (e) {}
+      aiMsgs = []; aiSave();
+      currentProfileUser = null;
+      try {
+        localStorage.removeItem('majtamaiGuest');
+        localStorage.removeItem('majtamaiSeen');
+        localStorage.removeItem('majtamaiAiMsgs');
+      } catch (e) {}
       await load(); renderDiscover();
     } else if (act === 'login' || act === 'register') {
       const username = document.getElementById('authUser').value.trim();
@@ -2321,6 +2423,7 @@ document.addEventListener('click', async (e) => {
       commTab = 'room';
       await renderComm(t.dataset.id);
     } else if (act === 'openChat') {
+      if (voiceActive() && voice.commId !== (t.dataset.group || t.dataset.id)) leaveVoice();
       currentRoom = t.dataset.group || null; watchBoxOpen = false;
       commTab = 'room';
       await renderComm(t.dataset.id);
@@ -2352,9 +2455,10 @@ document.addEventListener('click', async (e) => {
       commTab = 'room';
       await renderComm(t.dataset.id);
     } else if (act === 'deleteGroup') {
-      if (!confirm('متأكد تحذف قروب «' + (t.dataset.name || '') + '» ودردشته؟')) return;
+      if (!confirm(trText('متأكد تحذف قروب «' + (t.dataset.name || '') + '» ودردشته؟'))) return;
       await api('/api/community/group-delete', { id: t.dataset.id });
-      if (currentRoom === t.dataset.id) { leaveVoice(); currentRoom = null; }
+      if (voiceActive() && voice.commId === t.dataset.id) leaveVoice();
+      if (currentRoom === t.dataset.id) { currentRoom = null; }
       toast('انحذف القروب.');
       commTab = 'groups';
       await renderComm(currentComm);
@@ -2378,6 +2482,7 @@ document.addEventListener('click', async (e) => {
     } else if (act === 'storyForm') {
       if (!data.me) { ensureGuest(''); await load(); }
       storyFormOpen = !storyFormOpen;
+      if (storyFormOpen) storyImage = '';
       renderDiscover();
       const stEl = document.getElementById('storyText');
       if (stEl) stEl.focus();
@@ -2402,7 +2507,7 @@ document.addEventListener('click', async (e) => {
       if (st) openStoryViewer(st);
       if (view === 'discover') renderDiscover();
     } else if (act === 'storyDelete') {
-      if (!confirm('متأكد تحذف هالقصة؟')) return;
+      if (!confirm(trText('متأكد تحذف هالقصة؟'))) return;
       const r = await api('/api/community/story-delete', { storyId: t.dataset.id });
       data.stories = r.stories;
       closeStoryViewer();
@@ -2414,7 +2519,7 @@ document.addEventListener('click', async (e) => {
       toast(r.already ? '✅ سجّلت حضورك اليوم أصلًا' : '🎁 أخذت نقاط الحضور، سلسلتك 🔥' + r.xp.streak);
       await load(); renderDiscover();
     } else if (act === 'coverDelete') {
-      if (!confirm('متأكد تشيل صورة الواجهة؟')) return;
+      if (!confirm(trText('متأكد تشيل صورة الواجهة؟'))) return;
       await api(t.dataset.kind === 'group'
         ? '/api/community/group-cover' : '/api/community/cover',
         { id: t.dataset.id, cover: '' });
@@ -2434,7 +2539,7 @@ document.addEventListener('click', async (e) => {
       await renderComm(t.dataset.id);
     } else if (act === 'kickMember' || act === 'banMember') {
       const ban = act === 'banMember';
-      if (!confirm((ban ? 'حظر ' : 'طرد ') + t.dataset.user + ' من المجتمع؟')) return;
+      if (!confirm(trText((ban ? 'حظر ' : 'طرد ') + t.dataset.user + ' من المجتمع؟'))) return;
       await api('/api/community/' + (ban ? 'ban' : 'kick'),
         { id: t.dataset.id, memberRef: t.dataset.ref, username: t.dataset.user });
       toast(ban ? '🚫 انحظر العضو' : 'انطرد العضو');
@@ -2485,6 +2590,8 @@ document.addEventListener('click', async (e) => {
       toast('✅ انضممت للمجتمع');
       await renderComm(t.dataset.id);
     } else if (act === 'leave') {
+      if (voiceActive() && parentCommOf(voice.commId) &&
+          parentCommOf(voice.commId).id === t.dataset.id) leaveVoice();
       await api('/api/community/leave', { id: t.dataset.id });
       toast('تركت المجتمع.');
       await renderComm(t.dataset.id);
@@ -2505,7 +2612,9 @@ document.addEventListener('click', async (e) => {
       commTab = 'room';
       await renderComm(r.community.id);
     } else if (act === 'deleteComm') {
-      if (!confirm('متأكد تحذف هالمجتمع وكل منشوراته؟')) return;
+      if (!confirm(trText('متأكد تحذف هالمجتمع وكل منشوراته؟'))) return;
+      if (voiceActive() && parentCommOf(voice.commId) &&
+          parentCommOf(voice.commId).id === t.dataset.id) leaveVoice();
       await api('/api/community/delete', { id: t.dataset.id });
       toast('انحذف المجتمع.');
       await load(); renderDiscover();
@@ -2534,7 +2643,7 @@ document.addEventListener('click', async (e) => {
       await refreshAndRender();
       window.scrollTo(0, y);
     } else if (act === 'deletePost') {
-      if (!confirm('متأكد تحذف هالمنشور؟')) return;
+      if (!confirm(trText('متأكد تحذف هالمنشور؟'))) return;
       await api('/api/community/delete-post', { postId: t.dataset.id });
       toast('انحذف المنشور.');
       await refreshAndRender();
@@ -2559,10 +2668,10 @@ document.addEventListener('click', async (e) => {
     } else if (act === 'modUnmute') {
       voiceSend({ type: 'voiceModUnmute', peerId: t.dataset.id });
     } else if (act === 'modKick') {
-      if (!confirm('تطرد ' + (t.dataset.name || '') + ' من الصوت؟')) return;
+      if (!confirm(trText('تطرد ' + (t.dataset.name || '') + ' من الصوت؟'))) return;
       voiceSend({ type: 'voiceModKick', peerId: t.dataset.id });
     } else if (act === 'modBan') {
-      if (!confirm('تحظر ' + (t.dataset.name || '') + '؟ ما يقدر يرجع.')) return;
+      if (!confirm(trText('تحظر ' + (t.dataset.name || '') + '؟ ما يقدر يرجع.'))) return;
       voiceSend({ type: 'voiceModBan', peerId: t.dataset.id });
     } else if (act === 'voiceCamera') {
       await toggleVoiceCamera();
@@ -2654,7 +2763,7 @@ document.addEventListener('click', async (e) => {
     } else if (act === 'buyFrame' || act === 'equipFrame') {
       const fr = (data.frames || []).find((f) => f.id === t.dataset.frame);
       if (act === 'buyFrame' && fr &&
-          !confirm('تشتري إطار ' + fr.icon + ' ' + fr.name + ' بـ' + fr.cost + ' عملة؟ رصيدك ' + (data.balance || 0) + '.')) return;
+          !confirm(trText('تشتري إطار ' + fr.icon + ' ' + fr.name + ' بـ' + fr.cost + ' عملة؟ رصيدك ' + (data.balance || 0) + '.'))) return;
       const r = await api('/api/community/frame',
         { frameId: t.dataset.frame, action: act === 'equipFrame' ? 'equip' : 'buy' });
       data.balance = r.balance;
@@ -2670,7 +2779,7 @@ document.addEventListener('click', async (e) => {
       toast(act === 'orderApprove' ? '✅ تفعّل الطلب ووصلت العملات' : 'انرفض الطلب');
       await load(); await renderProfile();
     } else if (act === 'avatarDelete') {
-      if (!confirm('تحذف صورة بروفايلك؟')) return;
+      if (!confirm(trText('تحذف صورة بروفايلك؟'))) return;
       await api('/api/avatar', { avatar: '' });
       toast('🗑️ انحذفت صورة البروفايل');
       await load();
@@ -2704,17 +2813,26 @@ document.addEventListener('click', async (e) => {
       const text = input ? input.value.trim() : '';
       if (!text) return;
       input.value = '';
-      await api('/api/community/dm', { threadId: t.dataset.thread, text });
+      try {
+        await api('/api/community/dm', { threadId: t.dataset.thread, text });
+      } catch (err) {
+        const cur = document.getElementById('dmText');
+        if (cur && !cur.value) cur.value = text;
+        throw err;
+      }
       await refreshDm();
     } else if (act === 'dmBlock') {
       const block = !t.dataset.blocked;
-      if (block && !confirm('تحظر هالشخص؟ ما عاد يقدر يراسلك خاص.')) return;
+      if (block && !confirm(trText('تحظر هالشخص؟ ما عاد يقدر يراسلك خاص.'))) return;
       const r = await api('/api/community/dm-block', { threadId: t.dataset.thread, block });
       toast(r.message);
       if (block) { clearInterval(dmTimer); currentDm = null; await load(); renderChats(); }
       else await renderDm('', '', t.dataset.thread);
     }
   } catch (err) { toast(err.message); }
+  finally {
+    if (guardKey) { inFlightActs.delete(guardKey); t.disabled = false; }
+  }
 });
 document.addEventListener('keydown', (e) => {
   if (e.key !== 'Enter') return;

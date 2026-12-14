@@ -238,3 +238,10 @@ html,body{background:#0b1226!important}
 .overlay-empty-light{color:#fff;text-align:center;margin-top:40vh}
 .full-audio{width:100%}
 .row .avatar-placeholder.ava-frame{width:40px;height:40px;font-size:20px}
+
+/* شريط الترحيب المتحرك (كان يُحقن بـ<style> ويحجبه CSP) */
+@keyframes welcomeScroll{from{transform:translateX(-100%)}to{transform:translateX(100vw)}}
+body{padding-top:38px}
+.app{height:calc(100dvh - 38px)}
+.chat-pane{height:calc(100dvh - 38px)}
+.landing{min-height:calc(100dvh - 38px)}

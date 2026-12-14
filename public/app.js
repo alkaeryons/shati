@@ -114,7 +114,11 @@ function esc(s) {
     { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 }
 function showError(el, msg) { el.textContent = msg || ''; }
-function send(obj) { if (ws && ws.readyState === WebSocket.OPEN) ws.send(JSON.stringify(obj)); }
+function send(obj) {
+  if (!ws || ws.readyState !== WebSocket.OPEN) return false;
+  try { ws.send(JSON.stringify(obj)); return true; } catch { return false; }
+}
+const offlineMsg = 'الاتصال مقطوع هسه — ما انبعت شي، كلامك محفوظ. جرّب بعد ما يرجع الاتصال.';
 function admin(action, extra) { send({ type: 'admin', action, roomId: room ? room.id : undefined, ...(extra || {}) }); }
 function isOwner() { return self && self.role === 'owner'; }
 function myRoomRole() { return room ? room.selfRole : null; }
@@ -173,13 +177,24 @@ function enterApp() {
   els.app.hidden = false;
   connectWs();
 }
+let wsReconnectDelay = 1000;
+let wsReconnectTimer = null;
 function connectWs() {
+  if (ws && (ws.readyState === WebSocket.OPEN || ws.readyState === WebSocket.CONNECTING)) return;
   const proto = location.protocol === 'https:' ? 'wss:' : 'ws:';
-  ws = new WebSocket(`${proto}//${location.host}/ws`);
+  const socket = new WebSocket(`${proto}//${location.host}/ws`);
+  ws = socket;
   els.connStatus.textContent = 'جارٍ الاتصال…';
-  ws.addEventListener('open', () => { els.connStatus.textContent = 'متصل'; });
-  ws.addEventListener('close', () => { els.connStatus.textContent = 'انقطع الاتصال — حدّث الصفحة'; });
-  ws.addEventListener('message', (event) => {
+  socket.addEventListener('open', () => { wsReconnectDelay = 1000; els.connStatus.textContent = 'متصل'; });
+  socket.addEventListener('error', () => { try { socket.close(); } catch { /* يُعالج في close */ } });
+  socket.addEventListener('close', () => {
+    if (ws === socket) ws = null;
+    els.connStatus.textContent = 'انقطع الاتصال — إعادة الاتصال تلقائيًا…';
+    clearTimeout(wsReconnectTimer);
+    wsReconnectTimer = setTimeout(connectWs, wsReconnectDelay);
+    wsReconnectDelay = Math.min(wsReconnectDelay * 2, 30000);
+  });
+  socket.addEventListener('message', (event) => {
     let msg;
     try { msg = JSON.parse(event.data); } catch { return; }
     handleServerMessage(msg);
@@ -195,6 +210,9 @@ function handleServerMessage(msg) {
       meshVoiceLimit = msg.meshVoiceLimit || meshVoiceLimit;
       rooms = msg.rooms || []; window.__topUsers = msg.topUsers || window.__topUsers || [];
       posts = msg.posts || posts;
+      window.__posts = posts;
+      window.__market = msg.market || window.__market || [];
+      window.__welcomeText = (msg.settings && msg.settings.welcomeText) || msg.welcomeText || window.__welcomeText;
       stories = msg.stories || stories;
       if (msg.categories) categories = msg.categories;
       els.selfName.textContent = displayName(self);
@@ -256,7 +274,10 @@ function handleServerMessage(msg) {
     case 'messageLikes':
       document.querySelectorAll(`[data-like-for="${msg.messageId}"]`).forEach((b) => { b.textContent = b.textContent.includes('لايك') ? '❤️ لايك ' + msg.likes : '❤️ ' + msg.likes; });
       break;
-    case 'rooms': window.__welcomeText = msg.settings && msg.settings.welcomeText; window.__market = msg.market || [];
+    case 'rooms':
+      window.__welcomeText = (msg.settings && msg.settings.welcomeText) || msg.welcomeText || window.__welcomeText;
+      window.__market = msg.market || window.__market || [];
+      if (msg.posts) { posts = msg.posts; window.__posts = posts; }
       rooms = msg.rooms || []; window.__topUsers = msg.topUsers || window.__topUsers || [];
       if (msg.categories) categories = msg.categories;
       renderRooms();
@@ -272,7 +293,7 @@ function handleServerMessage(msg) {
       room = msg.room;
       activeChannelId = room.channels[0] ? room.channels[0].id : null;
       renderRoom();
-      els.sidebar.classList.remove('open'); els.sidebar.style.display='none';
+      els.sidebar.classList.remove('open'); els.sidebar.style.display='none'; document.body.classList.add('panel-hidden');
       break;
     case 'room':
       if (room && msg.room.id === room.id) { room = msg.room; renderRoom(); syncMeshWithRoom(); }
@@ -397,6 +418,7 @@ function autoJoinFromLink() {
   const params = new URLSearchParams(location.search);
   const roomId = params.get('room');
   if (roomId && rooms.some((r) => r.id === roomId)) { send({ type: 'joinRoom', roomId }); return; }
+  if (room && rooms.some((r) => r.id === room.id)) { send({ type: 'joinRoom', roomId: room.id }); return; }
   const first = rooms.find((r) => !r.hasPassword && r.status === 'open') || rooms[0];
   if (first) send({ type: 'joinRoom', roomId: first.id });
 }
@@ -927,9 +949,7 @@ async function compressImage(file) {
   canvas.width = Math.max(1, Math.round(bitmap.width * scale));
   canvas.height = Math.max(1, Math.round(bitmap.height * scale));
   const ctx = canvas.getContext('2d');
-  ctx.filter = cameraFilterCss();
   ctx.drawImage(bitmap, 0, 0, canvas.width, canvas.height);
-  drawStickerFrame(ctx, canvas.width, canvas.height);
   let image = canvas.toDataURL('image/jpeg', 0.6);
   for (const q of [0.5, 0.4, 0.3]) { if (image.length <= 440000) break; image = canvas.toDataURL('image/jpeg', q); }
   if (image.length > 440000) {
@@ -983,6 +1003,16 @@ function renderStories(){
     box.appendChild(div);
   }
 }
+function openImageViewer(src) {
+  const ov = document.createElement('div');
+  ov.style.cssText = 'position:fixed;inset:0;background:rgba(0,0,0,.92);z-index:99;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:14px';
+  const big = document.createElement('img'); big.src = src; big.alt = 'صورة'; big.style.cssText = 'max-width:96vw;max-height:80vh;border-radius:14px';
+  const close = document.createElement('button'); close.type = 'button'; close.textContent = '✕ إغلاق';
+  close.addEventListener('click', () => ov.remove());
+  ov.append(big, close);
+  ov.addEventListener('click', (e) => { if (e.target === ov) ov.remove(); });
+  document.body.appendChild(ov);
+}
 function renderPosts() {
   els.postList.innerHTML = posts.length ? '' : '<p class="muted small">لا منشورات بعد. انشر أول منشور.</p>';
   for (const post of posts) {
@@ -1002,7 +1032,7 @@ function renderPosts() {
     if (post.image) {
       const img = document.createElement('img');
       img.className = 'chat-image'; img.src = post.image; img.alt = 'صورة المنشور'; img.loading = 'lazy';
-      img.addEventListener('click', () => window.open(post.image, '_blank'));
+      img.addEventListener('click', () => openImageViewer(post.image));
       div.appendChild(img);
     }
     const actions = document.createElement('div');
@@ -1289,8 +1319,8 @@ els.imageInput.addEventListener('change', async () => {
   if (!file || !room || !activeChannelId) return;
   try {
     const image = await compressImage(file);
-    send({ type: 'chat', channelId: activeChannelId, text: els.messageInput.value.trim(), image });
-    els.messageInput.value = '';
+    if (send({ type: 'chat', channelId: activeChannelId, text: els.messageInput.value.trim(), image })) els.messageInput.value = '';
+    else alert(offlineMsg);
   } catch { alert('تعذّر تجهيز الصورة، جرّب صورة ثانية.'); }
 });
 els.postImageBtn.addEventListener('click', () => els.postImageInput.click());
@@ -1321,7 +1351,7 @@ document.getElementById('postVideoInput').addEventListener('change', async (e) =
 els.postPublishBtn.addEventListener('click', () => {
   const text = els.postText.value.trim();
   if (!text && !pendingPostImage && !pendingPostVideoId) return alert('اكتب منشورًا أو أضف صورة أو فيديو.');
-  send({ type: 'postCreate', text, image: pendingPostImage, videoId: pendingPostVideoId });
+  if (!send({ type: 'postCreate', text, image: pendingPostImage, videoId: pendingPostVideoId })) return alert(offlineMsg);
   els.postText.value = ''; pendingPostImage = ''; pendingPostVideoId = ''; els.postImageName.textContent = '';
 });
 
@@ -1336,7 +1366,7 @@ document.getElementById('capturePhotoBtn').addEventListener('click', () => {
   canvas.width=Math.round(video.videoWidth*scale); canvas.height=Math.round(video.videoHeight*scale);
   const ctx=canvas.getContext('2d'); ctx.filter=cameraFilterCss();
   ctx.drawImage(video,0,0,canvas.width,canvas.height); drawStickerFrame(ctx,canvas.width,canvas.height);
-  send({type:'chat',channelId:activeChannelId,text:'📸',image:canvas.toDataURL('image/jpeg',0.5)}); alert('انبعثت الصورة للغرفة 📸');
+  alert(send({type:'chat',channelId:activeChannelId,text:'📸',image:canvas.toDataURL('image/jpeg',0.5)}) ? 'انبعثت الصورة للغرفة 📸' : offlineMsg);
 });
 document.getElementById('locationBtn').addEventListener('click', () => {
   if(!room || !activeChannelId) return;
@@ -1354,15 +1384,15 @@ document.getElementById('storyImageInput').addEventListener('change',async(e)=>{
 document.getElementById('storyPublishBtn').addEventListener('click',()=>{
   const text=document.getElementById('storyText').value.trim();
   if(!text && !pendingStoryImage) return alert('اكتب قصة أو أضف صورة.');
-  send({type:'storyCreate',text,image:pendingStoryImage});
+  if(!send({type:'storyCreate',text,image:pendingStoryImage})) return alert(offlineMsg);
   document.getElementById('storyText').value=''; pendingStoryImage=''; document.getElementById('storyImageName').textContent='';
 });
 els.sendForm.addEventListener('submit', (e) => {
   e.preventDefault();
   const text = els.messageInput.value.trim();
   if (!text || !room || !activeChannelId) return;
+  if (!send({ type: 'chat', channelId: activeChannelId, text })) { showError(els.appError, offlineMsg); return; }
   els.messageInput.value = '';
-  send({ type: 'chat', channelId: activeChannelId, text });
 });
 els.menuBtn.addEventListener('click', () => { document.body.classList.remove('panel-hidden'); els.sidebar.style.display=''; els.sidebar.classList.toggle('open'); });
 els.closeSidebar.addEventListener('click', () => { els.sidebar.classList.remove('open'); els.sidebar.style.display='none'; document.body.classList.add('panel-hidden'); });
@@ -1950,7 +1980,7 @@ els.requestMic3.addEventListener('click', () => els.requestMic.click());
 updateMediaButtons();
 
 if ('serviceWorker' in navigator) {
-  navigator.serviceWorker.register('/sw.js?v=33').catch(() => { /* اختياري */ });
+  navigator.serviceWorker.register('/sw.js?v=38').catch(() => { /* اختياري */ });
 }
 boot();
 
@@ -2002,6 +2032,7 @@ paidBtn.addEventListener('click', () => {
 });
 document.getElementById('emojiBar').appendChild(paidBtn);
 document.querySelectorAll('#emojiBar button').forEach((btn) => {
+  if (btn === paidBtn) return;
   btn.addEventListener('click', () => {
     if (!room || !activeChannelId) return alert('ادخل غرفة أولًا.');
     send({ type: 'chat', channelId: activeChannelId, text: btn.textContent });
@@ -2010,24 +2041,30 @@ document.querySelectorAll('#emojiBar button').forEach((btn) => {
 
 document.getElementById('liveBtn').addEventListener('click', async () => {
   const btn = document.getElementById('liveBtn');
-  if (room && room.live && self && room.live.hostUsername && self.username && room.live.hostUsername.toLowerCase() === self.username.toLowerCase()) {
+  const live = room && room.live;
+  const mine = live && self && ((live.hostUsername && self.username &&
+    live.hostUsername.toLowerCase() === self.username.toLowerCase()) ||
+    (live.hostId && (live.hostId === self.connId || live.hostId === self.id)));
+  if (live && !mine) { send({ type: 'liveHeart' }); return; }
+  if (live && mine) {
     send({ type: 'liveStop' }); await setCam(false); btn.textContent = 'لايف'; return;
   }
   if (!room) return alert('ادخل غرفة أولًا.');
   if (!activeVoiceId && room.voiceRooms && room.voiceRooms[0]) await joinVoice(room.voiceRooms[0].id, room.voiceRooms[0].name);
   await setCam(true);
-  send({ type: 'liveStart' });
+  if (!send({ type: 'liveStart' })) { alert(offlineMsg); return; }
   send({ type: 'chat', channelId: activeChannelId, text: 'بدأت بثًا مباشرًا! ادخلوا الغرفة الصوتية للمشاهدة وابعثوا ❤️' });
   btn.textContent = '⏹️ إنهاء اللايف';
 });
 setInterval(() => {
   const btn = document.getElementById('liveBtn');
-  if (!btn || !room) return;
-  if (room.live) {
-    const mine = self && room.live.hostId === (self && self.connId);
-    btn.textContent = mine ? `⏹️ إنهاء اللايف ❤️${room.live.hearts||0}` : `لايف: ${room.live.hostName} ❤️${room.live.hearts||0}`;
-    btn.onclick = mine ? null : () => send({ type: 'liveHeart' });
-  }
+  if (!btn) return;
+  btn.onclick = null;
+  if (!room || !room.live) { if (btn.textContent !== 'لايف') btn.textContent = 'لايف'; return; }
+  const mine = self && ((room.live.hostUsername && self.username &&
+    room.live.hostUsername.toLowerCase() === self.username.toLowerCase()) ||
+    (room.live.hostId && (room.live.hostId === self.connId || room.live.hostId === self.id)));
+  btn.textContent = mine ? `⏹️ إنهاء اللايف ❤️${room.live.hearts || 0}` : `لايف: ${room.live.hostName} ❤️${room.live.hearts || 0}`;
 }, 1500);
 
 setAuthMode('guest');
@@ -2179,7 +2216,13 @@ document.getElementById('recordBtn').addEventListener('click', async (e) => {
     b.addEventListener('click', () => send({ type: 'chat', channelId: activeChannelId || (room && room.channels && room.channels[0] && room.channels[0].id), text: 'STICKER:' + s }));
     bar.appendChild(b);
   }
-  const mine = JSON.parse(localStorage.getItem('shatiStickers') || '[]');
+  const loadStickers = () => {
+    try {
+      const list = JSON.parse(localStorage.getItem('shatiStickers') || '[]');
+      return Array.isArray(list) ? list.filter((x) => typeof x === 'string') : [];
+    } catch { return []; }
+  };
+  const mine = loadStickers();
   for (const src of mine) {
     const b = document.createElement('button'); b.type = 'button';
     const img = document.createElement('img'); img.src = src; img.style.cssText = 'width:36px;height:36px;object-fit:contain'; b.appendChild(img);
@@ -2193,10 +2236,11 @@ document.getElementById('recordBtn').addEventListener('click', async (e) => {
       const file = input.files[0]; if (!file) return;
       const data = await compressImage(file).catch(() => null);
       if (!data) return alert('تعذّرت قراءة الملصق.');
-      const list = JSON.parse(localStorage.getItem('shatiStickers') || '[]');
-      list.push(data); localStorage.setItem('shatiStickers', JSON.stringify(list.slice(-12)));
-      send({ type: 'chat', channelId: activeChannelId, text: '', image: data });
-      alert('انضاف ملصقك وبعثته. تلقاه بصف الإيموجي.');
+      const list = loadStickers();
+      list.push(data);
+      try { localStorage.setItem('shatiStickers', JSON.stringify(list.slice(-12))); } catch { /* التخزين ممتلئ */ }
+      alert(send({ type: 'chat', channelId: activeChannelId, text: '', image: data })
+        ? 'انضاف ملصقك وبعثته. تلقاه بصف الإيموجي.' : 'انضاف ملصقك، بس ' + offlineMsg);
     };
     input.click();
   });
@@ -2206,11 +2250,14 @@ document.getElementById('recordBtn').addEventListener('click', async (e) => {
 (function shareBtn() {
   const btn = document.createElement('button');
   btn.type = 'button'; btn.textContent = '📤 مشاركة الشات';
-  btn.style.cssText = 'position:fixed;left:6px;top:64px;z-index:8;min-height:40px;border-radius:14px;background:#1b2447;color:#fff;box-shadow:0 2px 8px rgba(0,0,0,.4)';
+  btn.style.cssText = 'position:fixed;left:96px;top:112px;z-index:8;min-height:40px;border-radius:14px;background:#1b2447;color:#fff;box-shadow:0 2px 8px rgba(0,0,0,.4)';
   btn.addEventListener('click', async () => {
     const url = location.origin + '/' + (room ? '?room=' + room.id : '');
     const text = 'تعال على شاتي 🎙️ غرف صوتية عربية ولايف: ' + url;
-    if (navigator.share) { try { await navigator.share({ title: 'شاتي', text, url }); return; } catch {} }
+    if (navigator.share) {
+      try { await navigator.share({ title: 'شاتي', text, url }); return; }
+      catch (err) { if (err && err.name === 'AbortError') return; }
+    }
     try { await navigator.clipboard.writeText(text); alert('اننسخ رابط الشات، الصقه وابعثه لأي شخص 📤'); }
     catch { prompt('انسخ رابط الشات:', text); }
   });
@@ -2222,11 +2269,21 @@ document.getElementById('recordBtn').addEventListener('click', async (e) => {
   window.addEventListener('beforeinstallprompt', (e) => { e.preventDefault(); deferred = e; });
   const btn = document.createElement('button');
   btn.type = 'button'; btn.textContent = '📲 تثبيت التطبيق';
-  btn.style.cssText = 'position:fixed;left:6px;top:112px;z-index:8;min-height:40px;border-radius:14px;background:#1b2447;color:#fff;box-shadow:0 2px 8px rgba(0,0,0,.4)';
+  btn.style.cssText = 'position:fixed;left:96px;top:160px;z-index:8;min-height:40px;border-radius:14px;background:#1b2447;color:#fff;box-shadow:0 2px 8px rgba(0,0,0,.4)';
   btn.addEventListener('click', async () => {
     if (deferred) { deferred.prompt(); await deferred.userChoice; deferred = null; return; }
     const ov=document.createElement('div');ov.style.cssText='position:fixed;inset:0;background:rgba(5,8,20,.96);z-index:99;color:#fff;padding:70px 20px;text-align:center;font-size:1.25rem;line-height:2';
-    ov.innerHTML='<h2>📲 تثبيت شاتي</h2><p>١- اكبس زر المشاركة ⬆️ تحت الشاشة</p><p>٢- اختر «إضافة إلى الشاشة الرئيسية»</p><p>٣- اكبس «إضافة»</p><p>وبيصير شاتي مع تطبيقاتك 🎉</p>';
+    const ua = navigator.userAgent || '';
+    const isIos = /iPhone|iPad|iPod/.test(ua) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
+    const isAndroid = /Android/.test(ua);
+    const installed = window.matchMedia && window.matchMedia('(display-mode: standalone)').matches;
+    ov.innerHTML = '<h2>📲 تثبيت شاتي</h2>' + (installed
+      ? '<p>شاتي مثبّت عندك أصلًا 🎉</p>'
+      : isIos
+        ? '<p>١- افتح هالرابط بمتصفح سفاري</p><p>٢- اكبس زر المشاركة ⬆️ تحت الشاشة</p><p>٣- اختر «إضافة إلى الشاشة الرئيسية»</p><p>٤- اكبس «إضافة»</p><p>وبيصير شاتي مع تطبيقاتك 🎉</p>'
+        : isAndroid
+          ? '<p>١- افتح هالرابط بمتصفح كروم</p><p>٢- اكبس قائمة ⋮ فوق الشاشة</p><p>٣- اختر «تثبيت التطبيق» أو «إضافة إلى الشاشة الرئيسية»</p><p>وبيصير شاتي مع تطبيقاتك 🎉</p>'
+          : '<p>١- افتح هالرابط بمتصفح كروم أو إيدج</p><p>٢- اكبس أيقونة التثبيت بشريط العنوان، أو قائمة المتصفح ⋮</p><p>٣- اختر «تثبيت شاتي»</p><p>وبيصير شاتي مع تطبيقاتك 🎉</p>');
     const c=document.createElement('button');c.textContent='✕ إغلاق';c.addEventListener('click',()=>ov.remove());ov.appendChild(c);document.body.appendChild(ov);
   });
   document.body.appendChild(btn);
@@ -2234,20 +2291,18 @@ document.getElementById('recordBtn').addEventListener('click', async (e) => {
 
 (function welcomeMarquee() {
   const bar = document.createElement('div');
-  bar.style.cssText = 'position:fixed;top:0;left:0;right:0;z-index:9;background:linear-gradient(90deg,#7c3aed,#06b6d4);color:#fff;overflow:hidden;white-space:nowrap;padding:6px 0;font-weight:700';
+  bar.style.cssText = 'position:fixed;top:0;left:0;right:0;height:38px;box-sizing:border-box;line-height:26px;z-index:9;background:linear-gradient(90deg,#7c3aed,#06b6d4);color:#fff;overflow:hidden;white-space:nowrap;padding:6px 0;font-weight:700';
   const inner = document.createElement('span');
   inner.style.cssText = 'display:inline-block;animation:welcomeScroll 18s linear infinite';
   inner.textContent = 'أهلًا وسهلًا بكم في شاتي 🎙️';
-  const st = document.createElement('style');
-  st.textContent = '@keyframes welcomeScroll{from{transform:translateX(-100%)}to{transform:translateX(100vw)}}';
-  document.head.appendChild(st); bar.appendChild(inner); document.body.appendChild(bar);
+  bar.appendChild(inner); document.body.appendChild(bar);
   setInterval(() => {
     const t = window.__welcomeText;
     if (t && inner.textContent !== t) inner.textContent = t;
     if (self && self.isPlatformOwner && !document.getElementById('welcomeEditBtn')) {
       const b = document.createElement('button'); b.id = 'welcomeEditBtn'; b.type = 'button';
       b.textContent = '✏️ رسالة الترحيب';
-      b.style.cssText = 'position:fixed;left:6px;top:160px;z-index:8;min-height:40px;border-radius:14px;background:#1b2447;color:#fff';
+      b.style.cssText = 'position:fixed;left:96px;top:208px;z-index:8;min-height:40px;border-radius:14px;background:#1b2447;color:#fff';
       b.addEventListener('click', () => { const t2 = prompt('اكتب رسالة الترحيب المتحركة:', inner.textContent); if (t2) send({ type: 'setWelcome', text: t2 }); });
       document.body.appendChild(b);
     }
@@ -2257,7 +2312,7 @@ document.getElementById('recordBtn').addEventListener('click', async (e) => {
 (function shortsFeed() {
   const btn = document.createElement('button');
   btn.type = 'button'; btn.textContent = '🎬 فيديوهات قصيرة';
-  btn.style.cssText = 'position:fixed;left:6px;top:208px;z-index:8;min-height:40px;border-radius:14px;background:#1b2447;color:#fff';
+  btn.style.cssText = 'position:fixed;left:96px;top:256px;z-index:8;min-height:40px;border-radius:14px;background:#1b2447;color:#fff';
   btn.addEventListener('click', () => {
     const vids = (window.__posts || []).filter((p) => p.videoId);
     const ov = document.createElement('div');
@@ -2273,7 +2328,7 @@ document.getElementById('recordBtn').addEventListener('click', async (e) => {
       v.src = '/api/video/' + p.videoId; v.controls = true; v.loop = true; v.playsInline = true;
       v.style.cssText = 'width:100%;height:100%;object-fit:contain;background:#000';
       const cap = document.createElement('div');
-      cap.textContent = (p.authorName || '') + ' — ' + (p.text || '');
+      cap.textContent = (p.authorDisplayName || p.authorUsername || p.authorName || '') + ' — ' + (p.text || '');
       cap.style.cssText = 'position:absolute;bottom:70px;right:14px;color:#fff;font-weight:700;text-shadow:0 1px 4px #000';
       sec.append(v, cap); ov.appendChild(sec);
     }
@@ -2286,7 +2341,7 @@ document.getElementById('recordBtn').addEventListener('click', async (e) => {
 (function market() {
   const btn = document.createElement('button');
   btn.type = 'button'; btn.textContent = '🛍️ السوق';
-  btn.style.cssText = 'position:fixed;left:6px;top:256px;z-index:8;min-height:40px;border-radius:14px;background:#1b2447;color:#fff';
+  btn.style.cssText = 'position:fixed;left:96px;top:304px;z-index:8;min-height:40px;border-radius:14px;background:#1b2447;color:#fff';
   btn.addEventListener('click', () => {
     const ov = document.createElement('div');
     ov.style.cssText = 'position:fixed;inset:0;background:#0b1226;z-index:98;overflow-y:auto;padding:60px 14px 20px;color:#fff';
@@ -2300,7 +2355,7 @@ document.getElementById('recordBtn').addEventListener('click', async (e) => {
     add.textContent='➕ انشر بالسوق'; add.style.cssText='min-height:52px;font-size:1.1rem;background:#06b6d4;color:#fff;border-radius:14px';
     add.addEventListener('click', () => {
       const title = ov.querySelector('#mkTitle').value.trim(); if (!title) return alert('اكتب شو بدك تبيع أولًا');
-      send({ type: 'marketCreate', title, price: ov.querySelector('#mkPrice').value.trim(), desc: ov.querySelector('#mkDesc').value.trim() });
+      if (!send({ type: 'marketCreate', title, price: ov.querySelector('#mkPrice').value.trim(), desc: ov.querySelector('#mkDesc').value.trim() })) return alert(offlineMsg);
       alert('اننشر منتجك بالسوق 🛍️'); ov.remove();
     });
     ov.appendChild(add);
@@ -2323,7 +2378,7 @@ document.getElementById('recordBtn').addEventListener('click', async (e) => {
 (function aiChat() {
   const btn = document.createElement('button');
   btn.type = 'button'; btn.textContent = '🤖 ذكاء اصطناعي';
-  btn.style.cssText = 'position:fixed;left:6px;top:304px;z-index:8;min-height:40px;border-radius:14px;background:#1b2447;color:#fff';
+  btn.style.cssText = 'position:fixed;left:96px;top:352px;z-index:8;min-height:40px;border-radius:14px;background:#1b2447;color:#fff';
   btn.addEventListener('click', () => {
     const ov = document.createElement('div');
     ov.style.cssText = 'position:fixed;inset:0;background:#0b1226;z-index:98;display:flex;flex-direction:column;padding:60px 14px 14px;color:#fff';
@@ -2359,7 +2414,7 @@ document.getElementById('recordBtn').addEventListener('click', async (e) => {
 (function radioYt() {
   const btn = document.createElement('button');
   btn.type = 'button'; btn.textContent = '📻 راديو وأغاني';
-  btn.style.cssText = 'position:fixed;left:6px;top:352px;z-index:8;min-height:40px;border-radius:14px;background:#1b2447;color:#fff';
+  btn.style.cssText = 'position:fixed;left:96px;top:400px;z-index:8;min-height:40px;border-radius:14px;background:#1b2447;color:#fff';
   btn.addEventListener('click', () => {
     const ov = document.createElement('div');
     ov.style.cssText = 'position:fixed;inset:0;background:#0b1226;z-index:98;overflow-y:auto;padding:60px 14px 90px;color:#fff';
@@ -2372,7 +2427,7 @@ document.getElementById('recordBtn').addEventListener('click', async (e) => {
     play.style.cssText = 'min-height:52px;width:100%;margin-top:8px;background:#dc2626;color:#fff;border-radius:14px;font-size:1.1rem';
     const frame = document.createElement('div'); frame.style.marginTop = '14px';
     play.addEventListener('click', () => {
-      const m = input.value.match(/(?:v=|youtu\.be\/|shorts\/)([\w-]{6,})/);
+      const m = input.value.match(/(?:v=|youtu\.be\/|shorts\/|live\/|embed\/)([\w-]{6,})/);
       if (!m) return alert('الصق رابط يوتيوب صحيح');
       frame.innerHTML = '<iframe class="yt-frame" width="100%" height="260" referrerpolicy="strict-origin-when-cross-origin" src="https://www.youtube-nocookie.com/embed/' + m[1] + '?playsinline=1&origin=' + encodeURIComponent(location.origin) + '" allow="autoplay; encrypted-media" allowfullscreen></iframe><p><a class="yt-link" href="https://www.youtube.com/watch?v=' + m[1] + '" target="_blank" rel="noopener">إذا ما اشتغل هنا، افتحه بيوتيوب ▶️</a></p>';
     });
@@ -2395,7 +2450,7 @@ document.getElementById('recordBtn').addEventListener('click', async (e) => {
 (function games() {
   const btn = document.createElement('button');
   btn.type = 'button'; btn.textContent = '🎮 ألعاب';
-  btn.style.cssText = 'position:fixed;left:6px;top:400px;z-index:8;min-height:40px;border-radius:14px;background:#1b2447;color:#fff';
+  btn.style.cssText = 'position:fixed;left:96px;top:448px;z-index:8;min-height:40px;border-radius:14px;background:#1b2447;color:#fff';
   btn.addEventListener('click', () => {
     const ov = document.createElement('div');
     ov.style.cssText = 'position:fixed;inset:0;background:#0b1226;z-index:98;overflow-y:auto;padding:60px 14px 90px;color:#fff;text-align:center';
