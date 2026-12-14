@@ -1206,6 +1206,7 @@ function defaultCommunity() {
     challenges: {}, // key -> {day, count, done} تحدي اليوم
     deletedSeeds: [], // معرّفات مجتمعات أساسية حذفها المالك نهائيًا
     globalMods: [], // 🌐 مشرفون عامون يعيّنهم مالك المنصة بس: صلاحياتهم بكل المجتمعات والقروبات
+    closed: [], // 🔒 مسكّرات: مجتمعات/قروبات سكّرها أصحابها أو المالك، محفوظة كاملة حتى يرجّعها المالك من ملفه
   };
 }
 function normalizeCommunity(input, users) {
@@ -1242,9 +1243,28 @@ function normalizeCommunity(input, users) {
     c.createdAt = Number(c.createdAt) || Date.now();
   }
   const deletedSeeds = cleanDeletedSeeds(input.deletedSeeds);
+  const closed = Array.isArray(input.closed)
+    ? input.closed.filter((x) => x && (x.kind === 'community' || x.kind === 'group') && x.id &&
+        ((x.kind === 'community' && x.community && x.community.id === x.id) ||
+         (x.kind === 'group' && x.group && x.group.id === x.id))).slice(-200) : [];
+  for (const x of closed) {
+    x.closedAt = Number(x.closedAt) || Date.now();
+    x.closedBy = cleanText(x.closedBy, 24);
+    x.commName = cleanText(x.commName, 40);
+    if (x.kind === 'community') {
+      x.groups = Array.isArray(x.groups) ? x.groups.filter((g) => g && g.id && g.commId === x.id).slice(-1000) : [];
+      x.posts = Array.isArray(x.posts) ? x.posts.filter((pp) => pp && pp.id && pp.commId === x.id).slice(-300) : [];
+      x.polls = Array.isArray(x.polls) ? x.polls.filter((pp) => pp && pp.id && pp.commId === x.id).slice(-200) : [];
+      x.chats = (x.chats && typeof x.chats === 'object') ? x.chats : {};
+    } else {
+      x.chat = Array.isArray(x.chat) ? x.chat.slice(-200) : [];
+    }
+  }
+  const closedCommIds = new Set(closed.filter((x) => x.kind === 'community').map((x) => x.id));
   const ids = new Set(communities.map((c) => c.id));
   for (const seed of base.communities) {
-    if (!ids.has(seed.id) && !deletedSeeds.includes(lowerEarly(seed.id))) communities.push(seed);
+    if (!ids.has(seed.id) && !closedCommIds.has(seed.id) &&
+        !deletedSeeds.includes(lowerEarly(seed.id))) communities.push(seed);
   }
   for (const c of communities) ids.add(c.id);
   const groups = Array.isArray(input.groups)
@@ -1383,7 +1403,7 @@ function normalizeCommunity(input, users) {
     }
   }
   return { communities, posts, chats, follows, guests, nearby, xp, reports, watch, groups, dms, dmBlocks,
-    stories, notifs, challenges, deletedSeeds, globalMods,
+    stories, notifs, challenges, deletedSeeds, globalMods, closed,
     polls: polls.filter((p) => p.question && p.options.length >= 2) };
 }
 function ensureCommunity() {
@@ -1406,6 +1426,7 @@ function ensureCommunity() {
   if (!comm.notifs || typeof comm.notifs !== 'object') comm.notifs = {};
   if (!comm.challenges || typeof comm.challenges !== 'object') comm.challenges = {};
   if (!Array.isArray(comm.deletedSeeds)) comm.deletedSeeds = [];
+  if (!Array.isArray(comm.closed)) comm.closed = [];
   comm.globalMods = Array.isArray(comm.globalMods)
     ? [...new Set(comm.globalMods.map((m) => lower(m))
       .filter((m) => m && m !== lower(OWNER_USERNAME) && !m.startsWith('guest:')))].slice(0, 50) : [];
@@ -2069,7 +2090,7 @@ async function handleCommunityApi(req, res, url) {
         coinPlans: [], currency: 'EUR', paypalEmail: '', balance: 0,
         myOrders: [], ownerOrders: [], dmUnread: 0, stories: [],
         challenge: null, notifs: [], notifUnread: 0,
-        communities: [], posts: [], polls: [],
+        communities: [], posts: [], polls: [], closedItems: [],
       });
     }
     const commId = url.searchParams.get('comm') || '';
@@ -2107,6 +2128,17 @@ async function handleCommunityApi(req, res, url) {
       challenge: commChallengePublic(meLower),
       notifs: meLower ? (comm.notifs[meLower] || []).slice(-30).reverse() : [],
       notifUnread: meLower ? (comm.notifs[meLower] || []).filter((n) => !n.read).length : 0,
+      closedItems: isOwner ? (comm.closed || []).slice().reverse().map((x) => ({
+        kind: x.kind, id: x.id,
+        name: x.kind === 'community' ? x.community.name : x.group.name,
+        icon: x.kind === 'community' ? (x.community.icon || '🌟') : (x.group.icon || '💬'),
+        commId: x.kind === 'group' ? x.group.commId : x.id,
+        commName: x.kind === 'group' ? (x.commName || '') : '',
+        owner: x.kind === 'community' ? x.community.owner : x.group.owner,
+        members: x.kind === 'community' ? (x.community.members || []).length : 0,
+        groups: x.kind === 'community' ? (x.groups || []).length : 0,
+        closedAt: x.closedAt || 0, closedBy: x.closedBy || '',
+      })) : [],
       communities: comm.communities.map((c) => commPublic(c, meLower)),
       posts: posts.slice(0, commId ? 60 : 40).map((p) => commPostPublic(p, meLower)),
       polls: comm.polls.filter((p) => !commId || p.commId === commId)
@@ -2392,22 +2424,32 @@ async function handleCommunityApi(req, res, url) {
     if (!c) return sendJson(res, 404, { error: 'المجتمع غير موجود.' });
     if (!isOwner && !commIsLeader(c, meLower)) return sendJson(res, 403, { error: 'حذف المجتمع للقائد المالك أو مالك المنصة بس.' });
     if (c.seed && !isOwner) return sendJson(res, 403, { error: 'المجتمعات الأساسية يحذفها المالك بس.' });
-    for (const g of comm.groups.filter((x) => x.commId === c.id)) {
-      delete comm.chats[g.id]; delete comm.watch[g.id];
-      for (const peer of commVoicePeers(g.id)) { try { peer.conn.close(1000, 'community-deleted'); } catch (e) {} }
-      commVoiceRooms.delete(g.id);
+    // 🔒 تسكير مو حذف نهائي: ينحفظ المجتمع كاملًا (قروباته ومنشوراته
+    // واستطلاعاته ودردشاته) بقائمة المسكّرات، والمالك يرجّعه من ملفه.
+    const closedGroups = comm.groups.filter((x) => x.commId === c.id);
+    const closedChats = {};
+    for (const rid of [c.id, ...closedGroups.map((g) => g.id)]) {
+      if (Array.isArray(comm.chats[rid])) closedChats[rid] = comm.chats[rid];
+      delete comm.chats[rid]; delete comm.watch[rid];
+      for (const peer of commVoicePeers(rid)) { try { peer.conn.close(1000, 'community-closed'); } catch (e) {} }
+      commVoiceRooms.delete(rid);
     }
+    comm.closed = (comm.closed || []).filter((x) => !(x.kind === 'community' && x.id === c.id));
+    comm.closed.push(JSON.parse(JSON.stringify({
+      kind: 'community', id: c.id, closedAt: Date.now(), closedBy: me.username,
+      community: c, groups: closedGroups,
+      posts: comm.posts.filter((pp) => pp.commId === c.id),
+      polls: comm.polls.filter((pp) => pp.commId === c.id),
+      chats: closedChats,
+    })));
+    if (comm.closed.length > 200) comm.closed = comm.closed.slice(-200);
     comm.groups = comm.groups.filter((x) => x.commId !== c.id);
-    delete comm.watch[c.id];
     if (c.seed && !comm.deletedSeeds.includes(lower(c.id))) comm.deletedSeeds.push(lower(c.id));
     comm.communities = comm.communities.filter((x) => x.id !== c.id);
-    comm.posts = comm.posts.filter((p) => p.commId !== c.id);
-    comm.polls = comm.polls.filter((p) => p.commId !== c.id);
-    delete comm.chats[c.id];
-    for (const peer of commVoicePeers(c.id)) { try { peer.conn.close(1000, 'community-deleted'); } catch (e) {} }
-    commVoiceRooms.delete(c.id);
+    comm.posts = comm.posts.filter((pp) => pp.commId !== c.id);
+    comm.polls = comm.polls.filter((pp) => pp.commId !== c.id);
     saveState();
-    return sendJson(res, 200, { ok: true });
+    return sendJson(res, 200, { ok: true, closed: true });
   }
   if (url.pathname === '/api/community/post') {
     const c = findComm(body.commId);
@@ -2954,12 +2996,72 @@ async function handleCommunityApi(req, res, url) {
     const allowed = isOwner || commIsGlobalMod(meLower) || g.ownerKey === meLower ||
       (c && commRankInfo(c, null, meLower).score >= 250);
     if (!allowed) return sendJson(res, 403, { error: 'حذف القروب للمضيف أو القادة والمنسقين بس.' });
+    // 🔒 تسكير مو حذف نهائي: القروب ودردشته ينحفظون بالمسكّرات
+    // والمالك يرجّعه من ملفه.
+    comm.closed = (comm.closed || []).filter((x) => !(x.kind === 'group' && x.id === g.id));
+    comm.closed.push(JSON.parse(JSON.stringify({
+      kind: 'group', id: g.id, closedAt: Date.now(), closedBy: me.username,
+      commName: c ? c.name : '', group: g, chat: comm.chats[g.id] || [],
+    })));
+    if (comm.closed.length > 200) comm.closed = comm.closed.slice(-200);
     comm.groups = comm.groups.filter((x) => x.id !== g.id);
     delete comm.chats[g.id]; delete comm.watch[g.id];
-    for (const peer of commVoicePeers(g.id)) { try { peer.conn.close(1000, 'group-deleted'); } catch (e) {} }
+    for (const peer of commVoicePeers(g.id)) { try { peer.conn.close(1000, 'group-closed'); } catch (e) {} }
     commVoiceRooms.delete(g.id);
     saveState();
-    return sendJson(res, 200, { ok: true, community: c ? commPublic(c, meLower) : null });
+    return sendJson(res, 200, { ok: true, closed: true, community: c ? commPublic(c, meLower) : null });
+  }
+  if (url.pathname === '/api/community/restore') {
+    // 🔓 ترجيع المسكّر: مالك المنصة بس، من قائمة المسكّرات بملفه
+    if (!isOwner) return sendJson(res, 403, { error: 'ترجيع المسكّرات لمالك المنصة بس 👑' });
+    const kind = body.kind === 'group' ? 'group' : 'community';
+    const idx = (comm.closed || []).findIndex((x) => x.kind === kind && x.id === String(body.id || ''));
+    if (idx < 0) return sendJson(res, 404, { error: 'هالمسكّر غير موجود.' });
+    const entry = comm.closed[idx];
+    if (kind === 'community') {
+      if (findComm(entry.id)) return sendJson(res, 409, { error: 'هالمجتمع شغال أصلًا.' });
+      comm.closed.splice(idx, 1);
+      comm.communities.push(entry.community);
+      for (const g of entry.groups || []) {
+        if (!comm.groups.some((x) => x.id === g.id)) comm.groups.push(g);
+      }
+      for (const pp of entry.posts || []) {
+        if (!comm.posts.some((x) => x.id === pp.id)) comm.posts.push(pp);
+      }
+      for (const pp of entry.polls || []) {
+        if (!comm.polls.some((x) => x.id === pp.id)) comm.polls.push(pp);
+      }
+      for (const [rid, list] of Object.entries(entry.chats || {})) {
+        if (Array.isArray(list) && !comm.chats[rid]) comm.chats[rid] = list;
+      }
+      comm.deletedSeeds = comm.deletedSeeds.filter((x) => x !== lower(entry.id));
+      saveState();
+      return sendJson(res, 200, { ok: true, restored: true,
+        community: commPublic(entry.community, meLower) });
+    }
+    const parent = findComm(entry.group.commId);
+    if (!parent) return sendJson(res, 409, { error: 'مجتمع هالقروب نفسه مسكّر، رجّع المجتمع أولًا من المسكّرات.' });
+    if (comm.groups.some((x) => x.id === entry.id)) {
+      return sendJson(res, 409, { error: 'هالقروب شغال أصلًا.' });
+    }
+    comm.closed.splice(idx, 1);
+    comm.groups.push(entry.group);
+    if (Array.isArray(entry.chat) && entry.chat.length && !comm.chats[entry.id]) {
+      comm.chats[entry.id] = entry.chat;
+    }
+    saveState();
+    return sendJson(res, 200, { ok: true, restored: true,
+      community: commPublic(parent, meLower) });
+  }
+  if (url.pathname === '/api/community/closed-delete') {
+    // 🗑️ حذف نهائي من المسكّرات: مالك المنصة بس وبقراره الصريح
+    if (!isOwner) return sendJson(res, 403, { error: 'الحذف النهائي من المسكّرات لمالك المنصة بس 👑' });
+    const kind = body.kind === 'group' ? 'group' : 'community';
+    const before = (comm.closed || []).length;
+    comm.closed = (comm.closed || []).filter((x) => !(x.kind === kind && x.id === String(body.id || '')));
+    if (comm.closed.length === before) return sendJson(res, 404, { error: 'هالمسكّر غير موجود.' });
+    saveState();
+    return sendJson(res, 200, { ok: true, deleted: true });
   }
   if (url.pathname === '/api/community/handle') {
     const wanted = lower(String(body.handle || '').trim().replace(/^@+/, ''));

@@ -310,7 +310,7 @@ function toast(msg) {
   setTimeout(() => { t.hidden = true; }, 3200);
 }
 function inviteUrl(commId, groupId) {
-  return location.origin + '/videos.html?v=71&lang=' + lang + (commId ? '&comm=' + encodeURIComponent(commId) : '') +
+  return location.origin + '/videos.html?v=72&lang=' + lang + (commId ? '&comm=' + encodeURIComponent(commId) : '') +
     (groupId ? '&group=' + encodeURIComponent(groupId) : '');
 }
 async function shareInvite(commId, name, groupId) {
@@ -1171,7 +1171,7 @@ function paintComm(c) {
         '" title="تعديل المجتمع" aria-label="تعديل المجتمع">✏️</button>' : '') +
     (canDelete
       ? '<button class="iconBtn" data-act="deleteComm" data-id="' + c.id +
-        '" title="حذف المجتمع" aria-label="حذف المجتمع">🗑️</button>' : '') +
+        '" title="سكّر المجتمع" aria-label="سكّر المجتمع">🔒</button>' : '') +
     '</div>' +
     '<div class="roomTabs">' +
     tabBtn('room', '💬 الغرفة' + (voiceN ? ' 🎙️' + voiceN : '')) +
@@ -1257,7 +1257,7 @@ function renderCommGroups(c) {
         : '') +
       (g.canDelete
         ? '<button class="iconBtn dangerBtn" data-act="deleteGroup" data-id="' + g.id +
-          '" data-name="' + esc(g.name) + '" title="حذف القروب" aria-label="حذف القروب">🗑️</button>'
+          '" data-name="' + esc(g.name) + '" title="سكّر القروب" aria-label="سكّر القروب">🔒</button>'
         : '') + '</div>';
   };
   body.innerHTML =
@@ -3174,6 +3174,23 @@ async function renderProfile(username) {
               '<button class="btn ghost small" data-act="toggleGlobalMod" data-user="' + esc(g.username) + '">إزالة الإشراف العام</button></div>').join('')
             : '<p class="sub">لسا ما عيّنت مشرف عام. افتح ملف أي شخص أو أعضاء أي مجتمع وكبس «🌐 عيّنه مشرف عام».</p>') + '</div>'
         : '') +
+      (data.me && data.me.isOwner && p.isOwner
+        ? '<div class="reports"><h3>🔒 المسكّرات (' + ((data.closedItems || []).length) + ')</h3>' +
+          '<p class="sub">القروبات والمجتمعات المسكّرة تنحفظ هون كاملة، وإنت بس تقدر ترجّعها أو تحذفها نهائيًا.</p>' +
+          ((data.closedItems || []).length
+            ? data.closedItems.map((x) => '<div class="row"><span class="growInput">' +
+              esc(x.icon) + ' ' + esc(x.name) +
+              ' <span class="sub">' + (x.kind === 'community'
+                ? 'مجتمع · ' + x.members + ' عضو' + (x.groups ? ' · ' + x.groups + ' قروب' : '')
+                : 'قروب بقلب ' + esc(x.commName || '')) +
+              (x.closedBy ? ' · سكّره ' + esc(x.closedBy) : '') +
+              (x.closedAt ? ' · ' + timeAgo(x.closedAt) : '') + '</span></span>' +
+              '<button class="btn green small" data-act="restoreClosed" data-kind="' + x.kind +
+              '" data-id="' + x.id + '" data-name="' + esc(x.name) + '">🔓 رجّعه</button>' +
+              '<button class="btn red small" data-act="deleteClosed" data-kind="' + x.kind +
+              '" data-id="' + x.id + '" data-name="' + esc(x.name) + '">🗑️ احذفه نهائيًا</button></div>').join('')
+            : '<p class="sub">ما في شي مسكّر هسه. بس تسكّر قروب أو مجتمع يبين هون حتى ترجّعه متى ما بدك.</p>') + '</div>'
+        : '') +
       (data.me && data.me.isOwner && !p.isOwner && !p.isGuest && (data.frames || []).length
         ? '<div class="reports"><h3>🖼️ اعطيه إطار مجانًا 👑</h3>' +
           '<p class="sub">إنت المالك، تقدر تعطي ' + esc(p.username) + ' أي إطار مجانًا ويلبسه فورًا.</p>' +
@@ -4349,7 +4366,7 @@ document.addEventListener('click', async (e) => {
   const GUARDED_ACTS = ['buyCoins', 'buyFrame', 'buyBubble', 'sendGift', 'createComm', 'createGroup',
     'publishHere', 'publishPick', 'storyPublish', 'createPoll',
     'login', 'register', 'logout', 'deleteComm', 'deleteGroup', 'deletePost',
-    'kickMember', 'banMember', 'giveFrame', 'giveBubble', 'nearbyOff', 'nearbyOn', 'orderApprove', 'orderReject',
+    'kickMember', 'banMember', 'giveFrame', 'giveBubble', 'restoreClosed', 'deleteClosed', 'nearbyOff', 'nearbyOn', 'orderApprove', 'orderReject',
     'transferGroup', 'toggleMod', 'toggleGroupHost', 'join', 'leave', 'checkin',
     'follow', 'pollVote', 'avatarDelete', 'coverDelete', 'storyDelete', 'saveEdit'];
   const guardKey = GUARDED_ACTS.includes(act)
@@ -4434,11 +4451,11 @@ document.addEventListener('click', async (e) => {
       commTab = 'room';
       await renderComm(t.dataset.id);
     } else if (act === 'deleteGroup') {
-      if (!confirm(trText('متأكد تحذف قروب «' + (t.dataset.name || '') + '» ودردشته؟'))) return;
+      if (!confirm(trText('متأكد تسكّر قروب «' + (t.dataset.name || '') + '»؟ ما ينحذف نهائيًا، مالك المنصة يقدر يرجّعه من قائمة المسكّرات بملفه.'))) return;
       await api('/api/community/group-delete', { id: t.dataset.id });
       if ((voice.commId || voice.joiningId) === t.dataset.id) leaveVoice();
       if (currentRoom === t.dataset.id) { currentRoom = null; }
-      toast('انحذف القروب.');
+      toast('🔒 تسكّر القروب، ومالك المنصة يقدر يرجّعه من ملفه.');
       commTab = 'groups';
       await renderComm(currentComm);
     } else if (act === 'shareApp') {
@@ -4607,12 +4624,21 @@ document.addEventListener('click', async (e) => {
       currentRoom = null; watchBoxOpen = false;
       commTab = 'room';
       await renderComm(r.community.id);
+    } else if (act === 'restoreClosed') {
+      const r = await api('/api/community/restore', { kind: t.dataset.kind, id: t.dataset.id });
+      toast('🔓 رجع «' + (t.dataset.name || '') + '» مثل ما كان');
+      await load(); renderProfile();
+    } else if (act === 'deleteClosed') {
+      if (!confirm(trText('متأكد تحذف «' + (t.dataset.name || '') + '» نهائيًا؟ هالمرة ما يرجع أبدًا.'))) return;
+      await api('/api/community/closed-delete', { kind: t.dataset.kind, id: t.dataset.id });
+      toast('🗑️ انحذف نهائيًا.');
+      await load(); renderProfile();
     } else if (act === 'deleteComm') {
-      if (!confirm(trText('متأكد تحذف هالمجتمع وكل منشوراته؟'))) return;
+      if (!confirm(trText('متأكد تسكّر هالمجتمع؟ ما ينحذف نهائيًا، مالك المنصة يقدر يرجّعه من قائمة المسكّرات بملفه.'))) return;
       if (parentCommOf(voice.commId || voice.joiningId) &&
           parentCommOf(voice.commId || voice.joiningId).id === t.dataset.id) leaveVoice();
       await api('/api/community/delete', { id: t.dataset.id });
-      toast('انحذف المجتمع.');
+      toast('🔒 تسكّر المجتمع، ومالك المنصة يقدر يرجّعه من ملفه.');
       await load(); renderDiscover();
     } else if (act === 'publishHere') {
       await publishPost(t.dataset.id);
