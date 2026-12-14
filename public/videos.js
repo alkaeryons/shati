@@ -47,7 +47,7 @@ function toast(msg) {
   setTimeout(() => { t.hidden = true; }, 3200);
 }
 function inviteUrl(commId, groupId) {
-  return location.origin + '/videos.html?v=13' + (commId ? '&comm=' + encodeURIComponent(commId) : '') +
+  return location.origin + '/videos.html?v=15' + (commId ? '&comm=' + encodeURIComponent(commId) : '') +
     (groupId ? '&group=' + encodeURIComponent(groupId) : '');
 }
 async function shareInvite(commId, name, groupId) {
@@ -524,11 +524,11 @@ function paintComposer(c, prevText) {
   }
   // الكتابة والصوت والكاميرا والمشاهدة دايمًا بجنب بعض، وأول مشاركة تضمّك مجانًا
   slot.innerHTML = '<div class="composer">' +
-    '<button class="iconBtn' + (mine ? (voice.muted ? ' danger' : ' on') : '') + '" data-act="' +
+    '<button type="button" class="iconBtn micBtn' + (mine ? (voice.muted ? ' danger' : ' on') : '') + '" data-act="' +
       (mine ? 'voiceMute' : 'voiceJoin') + '" data-id="' + rid + '" title="' +
       (mine ? (voice.muted ? 'افتح المايك' : 'اكتم المايك') : 'ادخل المحادثة الصوتية') +
       '" aria-label="المايك">' + (mine && voice.muted ? '🔇' : '🎙️') + '</button>' +
-    '<button class="iconBtn' + (mine && voice.camOn ? ' on' : '') + '" data-act="' +
+    '<button type="button" class="iconBtn camBtn' + (mine && voice.camOn ? ' on' : '') + '" data-act="' +
       (mine ? 'voiceCamera' : 'voiceJoinCam') + '" data-id="' + rid +
       '" title="الكاميرا" aria-label="الكاميرا">📷</button>' +
     '<button class="iconBtn' + (watchBoxOpen || watch.active ? ' on' : '') +
@@ -1165,7 +1165,7 @@ async function handleVoiceSignal(msg) {
     }
   } catch (e) { /* إشارة قديمة بعد خروج الطرف */ }
 }
-async function joinVoice(commId) {
+async function joinVoice(commId, withCam) {
   if (voice.joining) return;
   if (voiceActive() && voice.commId === commId) return;
   if (voiceActive()) leaveVoice();
@@ -1178,9 +1178,19 @@ async function joinVoice(commId) {
   refreshVoiceUi();
   try {
     if (!data.me) { ensureGuest(''); }
-    voice.stream = await navigator.mediaDevices.getUserMedia({
+    // المايك والكاميرا بطلب إذن واحد إذا كبس 📷 — أثبت على آيفون من طلبين ورا بعض
+    const media = await navigator.mediaDevices.getUserMedia({
       audio: { echoCancellation: true, noiseSuppression: true, autoGainControl: true },
+      video: withCam ? { facingMode: 'user', width: { ideal: 640 },
+        height: { ideal: 480 }, frameRate: { ideal: 24, max: 30 } } : false,
     });
+    voice.stream = new MediaStream(media.getAudioTracks());
+    if (withCam && media.getVideoTracks().length) {
+      voice.camStream = new MediaStream(media.getVideoTracks());
+      voice.camOn = true;
+      const vt = voice.camStream.getVideoTracks()[0];
+      vt.onended = () => { if (voice.camOn) toggleVoiceCamera(); };
+    }
     voice.muted = false;
     const grant = await api('/api/community/voice-token', { commId });
     const proto = location.protocol === 'https:' ? 'wss:' : 'ws:';
@@ -1189,6 +1199,9 @@ async function joinVoice(commId) {
     voice.ws = ws;
     voice.commId = commId;
     voice.status = 'جاري الاتصال…';
+    let helloResolve; let helloReject;
+    const helloPromise = new Promise((res, rej) => { helloResolve = res; helloReject = rej; });
+    const helloTimer = setTimeout(() => helloReject(new Error('voice-timeout')), 12000);
     ws.onmessage = (e) => {
       let msg;
       try { msg = JSON.parse(e.data); } catch (err) { return; }
@@ -1202,6 +1215,8 @@ async function joinVoice(commId) {
         voice.status = 'متصل ✅ المايك مفتوح';
         if (voice.stream) watchSpeaking(msg.selfId, voice.stream);
         for (const peer of msg.peers) makePeer(peer, true, msg.iceServers);
+        if (voice.camOn) voiceSend({ type: 'voiceCamera', camera: true });
+        clearTimeout(helloTimer); helloResolve(true);
         refreshVoiceUi();
       } else if (msg.type === 'voicePresence') {
         const ids = new Set(msg.peers.map((p) => p.id));
@@ -1217,14 +1232,19 @@ async function joinVoice(commId) {
     ws.onclose = () => {
       if (voice.ws === ws) {
         const wasIn = Boolean(voice.selfId);
+        clearTimeout(helloTimer);
+        if (!wasIn) helloReject(new Error('voice-closed'));
         cleanupVoice();
-        if (wasIn) toast('انقطعت المحادثة الصوتية.');
+        toast(wasIn ? 'انقطعت المحادثة الصوتية.'
+          : 'ما قدرنا نوصل المكالمة، جرّب كبس 🎙️ مرة ثانية.');
         refreshVoiceUi();
       }
     };
     ws.onerror = () => { voice.status = 'صار خطأ بالاتصال الصوتي.'; refreshVoiceUi(); };
-    try { await load(currentComm || commId); } catch (e) {}
+    await helloPromise;
+    try { await load(parentCommOf(commId) ? parentCommOf(commId).id : commId); } catch (e) {}
     refreshVoiceUi();
+    return true;
   } catch (err) {
     cleanupVoice();
     if (err && (err.name === 'NotAllowedError' || err.name === 'SecurityError')) {
@@ -1232,9 +1252,11 @@ async function joinVoice(commId) {
     } else if (err && err.name === 'NotFoundError') {
       toast('ما لقينا مايك بجهازك.');
     } else {
-      toast((err && err.message) || 'ما قدرنا ندخل المحادثة الصوتية.');
+      if (!err || !String(err.message || '').startsWith('voice-'))
+        toast((err && err.message) || 'ما قدرنا ندخل المحادثة الصوتية.');
     }
     refreshVoiceUi();
+    return false;
   } finally {
     voice.joining = false;
     refreshVoiceUi();
@@ -1621,10 +1643,8 @@ document.addEventListener('click', async (e) => {
     } else if (act === 'voiceCamera') {
       await toggleVoiceCamera();
     } else if (act === 'voiceJoinCam') {
-      await joinVoice(t.dataset.id);
-      if (voiceActive() && voice.commId === t.dataset.id && !voice.camOn) {
-        await toggleVoiceCamera();
-      }
+      if (voiceActive() && voice.commId === t.dataset.id) await toggleVoiceCamera();
+      else await joinVoice(t.dataset.id, true);
     } else if (act === 'watchBox') {
       const cw = parentCommOf(t.dataset.id);
       if (watch.active) {

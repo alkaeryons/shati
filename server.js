@@ -2204,9 +2204,15 @@ server.on('upgrade', (req, socket) => {
       socket.write('HTTP/1.1 401 Unauthorized\r\n\r\n'); socket.destroy(); return;
     }
     const comm = ensureCommunity();
-    const c = comm.communities.find((x) => x.id === grant.commId);
+    // grant.commId قد يكون مجتمعًا أو قروبًا بقلبه — الصوت يعمل بالاثنين
+    const grp = (comm.groups || []).find((g) => g.id === grant.commId);
+    const c = comm.communities.find((x) => x.id === (grp ? grp.commId : grant.commId));
     if (!c) { socket.write('HTTP/1.1 404 Not Found\r\n\r\n'); socket.destroy(); return; }
-    if (commVoicePeers(c.id).length >= COMM_VOICE_LIMIT) {
+    const voiceRoomId = grp ? grp.id : c.id;
+    if (commBanned(c, grant.key)) {
+      socket.write('HTTP/1.1 403 Forbidden\r\n\r\n'); socket.destroy(); return;
+    }
+    if (commVoicePeers(voiceRoomId).length >= COMM_VOICE_LIMIT) {
       socket.write('HTTP/1.1 409 Conflict\r\n\r\n'); socket.destroy(); return;
     }
     const key = req.headers['sec-websocket-key'];
@@ -2218,21 +2224,21 @@ server.on('upgrade', (req, socket) => {
       username: grant.username, displayName: grant.username, role: grant.role,
     });
     conn.kind = 'community';
-    conn.commId = c.id;
-    if (!commVoiceRooms.has(c.id)) commVoiceRooms.set(c.id, new Map());
-    const existing = commVoicePeers(c.id).map(commVoicePublic);
-    commVoiceRooms.get(c.id).set(conn.id, {
+    conn.commId = voiceRoomId;
+    if (!commVoiceRooms.has(voiceRoomId)) commVoiceRooms.set(voiceRoomId, new Map());
+    const existing = commVoicePeers(voiceRoomId).map(commVoicePublic);
+    commVoiceRooms.get(voiceRoomId).set(conn.id, {
       id: conn.id, username: grant.username, role: grant.role,
       isGuest: grant.isGuest, key: grant.key, muted: false, camera: false, joinedAt: Date.now(), conn,
     });
     const ice = iceServers();
     conn.send({
-      type: 'voiceHello', commId: c.id, selfId: conn.id,
+      type: 'voiceHello', commId: voiceRoomId, selfId: conn.id,
       username: grant.username, role: grant.role, isGuest: grant.isGuest,
       peers: existing, limit: COMM_VOICE_LIMIT,
       iceServers: ice.length ? ice : [{ urls: ['stun:stun.l.google.com:19302'] }],
     });
-    commVoiceBroadcast(c.id);
+    commVoiceBroadcast(voiceRoomId);
     return;
   }
   if (url.pathname !== '/ws') { socket.destroy(); return; }
