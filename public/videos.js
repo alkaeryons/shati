@@ -22,6 +22,11 @@ function colorClass(c) {
   for (let k = 0; k < str.length; k++) h = (h * 31 + str.charCodeAt(k)) % 6;
   return 'c' + h;
 }
+function authorColor(name) {
+  let h = 0; const str = String(name || '');
+  for (let k = 0; k < str.length; k++) h = (h * 31 + str.charCodeAt(k)) % 6;
+  return h;
+}
 const timeAgo = (at) => {
   const m = Math.floor((Date.now() - at) / 60000);
   if (m < 1) return 'هسه';
@@ -36,7 +41,7 @@ function toast(msg) {
   setTimeout(() => { t.hidden = true; }, 3200);
 }
 function inviteUrl(commId) {
-  return location.origin + '/videos.html?v=9' + (commId ? '&comm=' + encodeURIComponent(commId) : '');
+  return location.origin + '/videos.html?v=12' + (commId ? '&comm=' + encodeURIComponent(commId) : '');
 }
 async function shareInvite(commId, name) {
   const url = inviteUrl(commId);
@@ -421,10 +426,111 @@ function renderCommEdit(c) {
 function renderCommRoom(c, prevChatText) {
   const body = document.getElementById('commBody');
   if (!body) return;
-  body.innerHTML = '<div id="voiceSlot"></div><div id="chatSlot"></div>';
+  body.innerHTML = '<div id="voiceSlot"></div><div id="watchSlot"></div><div id="chatSlot"></div>';
   renderCommVoice(c);
+  renderWatch(c);
   renderCommChat(c, prevChatText);
 }
+
+/* -------- 🎬 مشاهدة معًا: يوتيوب فوق الدردشة، المضيف يتحكم والكل يتزامن -------- */
+const watch = { commId: null, videoId: null, playing: false, basePos: 0, baseAt: 0,
+  isHost: false, hostName: '', viewers: 0, timer: null, active: false };
+function watchLocalPos() {
+  return Math.max(0, watch.basePos + (watch.playing ? (Date.now() - watch.baseAt) / 1000 : 0));
+}
+function watchCmd(func, args) {
+  const frame = document.getElementById('watchFrame');
+  if (frame && frame.contentWindow) {
+    try {
+      frame.contentWindow.postMessage(
+        JSON.stringify({ event: 'command', func, args: args || [] }),
+        'https://www.youtube-nocookie.com');
+    } catch (e) {}
+  }
+}
+function paintWatch(c) {
+  const slot = document.getElementById('watchSlot');
+  if (!slot) return;
+  if (!watch.active) {
+    slot.innerHTML = '<div class="watchBox"><h2 class="section roomChatTitle">🎬 مشاهدة معًا</h2>' +
+      '<p class="voiceHint">حط رابط يوتيوب وشغّله للكل بالكروب، وانت المضيف تتحكم فيه.</p>' +
+      '<div class="chatSend"><input id="watchUrl" placeholder="رابط يوتيوب 🎬" dir="ltr">' +
+      '<button class="btn" data-act="watchStart" data-id="' + c.id + '">🎬 شغّل للكل</button></div></div>';
+    return;
+  }
+  const existing = document.getElementById('watchFrame');
+  const keepFrame = existing && watch.videoId === existing.dataset.vid;
+  const frameHtml = keepFrame ? '<div id="watchFrameWrap"></div>'
+    : '<div class="watchFrameWrap"><iframe id="watchFrame" data-vid="' + esc(watch.videoId) + '"' +
+      ' src="https://www.youtube-nocookie.com/embed/' + encodeURIComponent(watch.videoId) +
+      '?autoplay=1&playsinline=1&rel=0&enablejsapi=1&start=' + Math.floor(watchLocalPos()) + '"' +
+      ' title="مشاهدة معًا" allow="autoplay; encrypted-media; picture-in-picture" allowfullscreen></iframe></div>';
+  slot.innerHTML = '<div class="watchBox"><div class="watchHead">' +
+    '<span class="watchBadge">🎬 مشاهدة معًا</span>' +
+    '<span class="watchMeta">المضيف: ' + esc(watch.hostName) + (watch.isHost ? ' (أنت)' : '') +
+    ' · 👁️ ' + watch.viewers + ' يشاهد</span></div>' + frameHtml +
+    (watch.isHost
+      ? '<div class="actions voiceActions">' +
+        '<button class="btn" data-act="watchToggle" data-id="' + c.id + '">' +
+        (watch.playing ? '⏸️ إيقاف مؤقت' : '▶️ تشغيل') + '</button>' +
+        '<button class="btn ghost" data-act="watchSeek" data-id="' + c.id + '" data-delta="-10">⏪ 10 ثواني</button>' +
+        '<button class="btn ghost" data-act="watchSeek" data-id="' + c.id + '" data-delta="10">10 ثواني ⏩</button>' +
+        '<button class="btn red" data-act="watchStop" data-id="' + c.id + '">✕ إغلاق المشاهدة</button></div>'
+      : '<p class="voiceHint">المضيف يتحكم بالتشغيل والإيقاف، والفيديو يتزامن عند الكل 🎬 إذا ما اشتغل الصوت كبس ▶️ بالفيديو.</p>' +
+        '<div class="actions voiceActions"><button class="btn ghost small" data-act="watchStop" data-id="' + c.id + '">✕ إغلاق (للمشرفين)</button></div>') +
+    '</div>';
+  if (keepFrame) {
+    const wrap = document.getElementById('watchFrameWrap');
+    wrap.className = 'watchFrameWrap';
+    wrap.appendChild(existing);
+  }
+}
+async function refreshWatch(c, first) {
+  try {
+    const r = await api('/api/community/watch?comm=' + encodeURIComponent(c.id));
+    const w = r.watch || { active: false };
+    if (!w.active) {
+      if (watch.active || first) {
+        watch.active = false; watch.videoId = null; watch.commId = c.id;
+        paintWatch(c);
+      }
+      return;
+    }
+    const newVideo = watch.videoId !== w.videoId || !watch.active;
+    const wasPlaying = watch.playing;
+    const localPos = watchLocalPos();
+    watch.active = true; watch.commId = c.id; watch.videoId = w.videoId;
+    watch.isHost = Boolean(w.isHost); watch.hostName = w.hostName || '';
+    watch.viewers = w.viewers || 0;
+    watch.playing = Boolean(w.playing);
+    watch.basePos = Number(w.position) || 0; watch.baseAt = Date.now();
+    paintWatch(c);
+    if (!newVideo) {
+      if (Math.abs((Number(w.position) || 0) - localPos) > 3) {
+        watchCmd('seekTo', [Number(w.position) || 0, true]);
+      }
+      if (wasPlaying !== watch.playing) watchCmd(watch.playing ? 'playVideo' : 'pauseVideo');
+    }
+  } catch (err) { /* تحديث صامت */ }
+}
+function renderWatch(c) {
+  watch.commId = c.id;
+  if (c.watch && c.watch.active && watch.videoId !== c.watch.videoId) {
+    watch.active = true; watch.videoId = c.watch.videoId;
+    watch.playing = Boolean(c.watch.playing);
+    watch.basePos = Number(c.watch.position) || 0; watch.baseAt = Date.now();
+    watch.isHost = Boolean(c.watch.isHost); watch.hostName = c.watch.hostName || '';
+    watch.viewers = c.watch.viewers || 0;
+  }
+  paintWatch(c);
+  refreshWatch(c, true);
+  clearInterval(watch.timer);
+  watch.timer = setInterval(() => {
+    if (view === 'comm' && commTab === 'room' && currentComm === c.id) refreshWatch(c);
+    else clearInterval(watch.timer);
+  }, 3000);
+}
+
 async function renderCommMembers(c) {
   const body = document.getElementById('commBody');
   body.innerHTML = '<p class="loading">جاري تحميل الأعضاء…</p>';
@@ -556,12 +662,20 @@ async function refreshChat(id) {
     const box = document.getElementById('chatBox');
     if (!box) return;
     box.innerHTML = r.messages.length
-      ? r.messages.map((m) => '<div class="msg"><b>' +
-        (m.author === data.owner ? '👑 ' : '') + esc(m.author) + ':</b> ' + esc(m.text) +
-        ' <span class="time">' + timeAgo(m.at) + '</span>' +
-        ' <button class="reactBtn" data-act="chatReact" data-id="' + id +
-        '" data-msg="' + m.id + '">' + (m.likedByMe ? '❤️' : '🤍') +
-        (m.likes ? ' ' + m.likes : '') + '</button></div>').join('')
+      ? r.messages.map((m) => {
+        const ci = authorColor(m.author);
+        const mine = data.me && m.author === data.me.username;
+        const d = new Date(m.at);
+        const hh = String(d.getHours()).padStart(2, '0') + ':' + String(d.getMinutes()).padStart(2, '0');
+        return '<div class="msgRow' + (mine ? ' mine' : '') + '">' +
+          '<div class="msgAva ava' + ci + '">' + (m.author === data.owner ? '👑' : esc(String(m.author || '؟').trim().charAt(0) || '؟')) + '</div>' +
+          '<div class="msgCol"><div class="msgName">' + (m.author === data.owner ? '👑 ' : '') + esc(m.author) + '</div>' +
+          '<div class="bubble bub' + ci + '">' + esc(m.text) + '</div>' +
+          '<div class="msgMeta"><span class="time">' + hh + ' · ' + timeAgo(m.at) + '</span>' +
+          ' <button class="reactBtn" data-act="chatReact" data-id="' + id +
+          '" data-msg="' + m.id + '">' + (m.likedByMe ? '❤️' : '🤍') +
+          (m.likes ? ' ' + m.likes : '') + '</button></div></div></div>';
+      }).join('')
       : '<p class="empty">لسا ما في رسائل، ابدأ الدردشة 💬</p>';
     box.scrollTop = box.scrollHeight;
     markSeen(id);
@@ -1316,6 +1430,26 @@ document.addEventListener('click', async (e) => {
     } else if (act === 'closeInstall') {
       const box = document.getElementById('installSteps');
       if (box) box.hidden = true;
+    } else if (act === 'watchStart') {
+      if (!data.me) { toast('حط اسمك وادخل كزائر من فوق أولًا 🌟'); window.scrollTo(0, 0); return; }
+      const urlEl = document.getElementById('watchUrl');
+      const url = urlEl ? urlEl.value.trim() : '';
+      if (!url) { toast('حط رابط يوتيوب 🎬'); if (urlEl) urlEl.focus(); return; }
+      await api('/api/community/watch/start', { commId: t.dataset.id, url });
+      toast('🎬 بدأت المشاهدة، الكل يشوف معك');
+      const c1 = commById(t.dataset.id); if (c1) await refreshWatch(c1, true);
+    } else if (act === 'watchToggle') {
+      await api('/api/community/watch/control',
+        { commId: t.dataset.id, action: watch.playing ? 'pause' : 'play' });
+      const c2 = commById(t.dataset.id); if (c2) await refreshWatch(c2);
+    } else if (act === 'watchSeek') {
+      await api('/api/community/watch/control',
+        { commId: t.dataset.id, action: 'seek', delta: Number(t.dataset.delta) || 0 });
+      const c3 = commById(t.dataset.id); if (c3) await refreshWatch(c3);
+    } else if (act === 'watchStop') {
+      await api('/api/community/watch/stop', { commId: t.dataset.id });
+      toast('انغلقت المشاهدة 🎬');
+      const c4 = commById(t.dataset.id); if (c4) await refreshWatch(c4, true);
     } else if (act === 'sendChat') {
       await sendChat(t.dataset.id);
     } else if (act === 'profile') {
@@ -1332,6 +1466,10 @@ document.addEventListener('keydown', (e) => {
   if (e.key !== 'Enter') return;
   if (e.target && (e.target.id === 'authPass' || e.target.id === 'authUser')) {
     const btn = document.querySelector('[data-act="login"]');
+    if (btn) btn.click();
+  }
+  if (e.target && e.target.id === 'watchUrl') {
+    const btn = document.querySelector('[data-act="watchStart"]');
     if (btn) btn.click();
   }
   if (e.target && e.target.id === 'guestName') {

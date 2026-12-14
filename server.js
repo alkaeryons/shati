@@ -753,6 +753,7 @@ function defaultCommunity() {
     guests: {},  // 'guest:<id>' -> اسم العرض (فتح مجتمعات بلا حساب)
     xp: {},      // key -> {name, points, streak, lastDay, checkins}
     reports: [], // بلاغات للمالك
+    watch: {},   // commId -> {videoId, hostKey, hostName, playing, position, updatedAt}
   };
 }
 function normalizeCommunity(input) {
@@ -831,7 +832,18 @@ function normalizeCommunity(input) {
   }
   const reports = Array.isArray(input.reports)
     ? input.reports.filter((r) => r && r.id).slice(-200) : [];
-  return { communities, posts, chats, follows, guests, nearby, xp, reports,
+  const watch = {};
+  if (input.watch && typeof input.watch === 'object') {
+    for (const [id, w] of Object.entries(input.watch)) {
+      if (ids.has(id) && w && /^[A-Za-z0-9_-]{11}$/.test(String(w.videoId || ''))) {
+        watch[id] = { videoId: w.videoId, hostKey: lowerEarly(w.hostKey),
+          hostName: cleanText(w.hostName, 24) || 'زائر', playing: Boolean(w.playing),
+          position: Math.max(0, Math.min(86400, Number(w.position) || 0)),
+          updatedAt: Number(w.updatedAt) || Date.now() };
+      }
+    }
+  }
+  return { communities, posts, chats, follows, guests, nearby, xp, reports, watch,
     polls: polls.filter((p) => p.question && p.options.length >= 2) };
 }
 function ensureCommunity() {
@@ -846,6 +858,7 @@ function ensureCommunity() {
   if (!comm.nearby || typeof comm.nearby !== 'object') comm.nearby = {};
   if (!comm.xp || typeof comm.xp !== 'object') comm.xp = {};
   if (!Array.isArray(comm.reports)) comm.reports = [];
+  if (!comm.watch || typeof comm.watch !== 'object') comm.watch = {};
   for (const c of comm.communities) {
     if (!Array.isArray(c.mods)) c.mods = [];
     if (typeof c.wiki !== 'string') c.wiki = '';
@@ -918,6 +931,31 @@ function commVoiceBroadcast(commId) {
     peer.conn.send({ type: 'voicePresence', commId, peers });
   }
 }
+
+/* 🎬 مشاهدة معًا: يوتيوب فوق الدردشة، المضيف يتحكم والكل يتزامن بالاستطلاع */
+const commWatchViewers = new Map(); // commId -> Map(key -> lastSeen)
+function commWatchPosition(w) {
+  if (!w) return 0;
+  const pos = Number(w.position) || 0;
+  return Math.max(0, pos + (w.playing ? (Date.now() - (w.updatedAt || Date.now())) / 1000 : 0));
+}
+function commWatchPublic(c, meLower) {
+  const comm = ensureCommunity();
+  const w = comm.watch[c.id] || null;
+  const viewersMap = commWatchViewers.get(c.id) || new Map();
+  for (const [k, t] of viewersMap) if (Date.now() - t > 12000) viewersMap.delete(k);
+  if (!w) return { active: false, viewers: 0 };
+  return { active: true, videoId: w.videoId, hostName: w.hostName,
+    isHost: Boolean(meLower) && (w.hostKey === meLower || meLower === lower(OWNER_USERNAME)),
+    playing: Boolean(w.playing), position: Math.round(commWatchPosition(w) * 10) / 10,
+    updatedAt: w.updatedAt, viewers: viewersMap.size };
+}
+function commYoutubeId(input) {
+  const str = String(input || '').trim();
+  if (/^[A-Za-z0-9_-]{11}$/.test(str)) return str;
+  const m = str.match(/(?:youtube\.com\/(?:watch\?[^#]*v=|shorts\/|live\/|embed\/)|youtu\.be\/)([A-Za-z0-9_-]{11})/);
+  return m ? m[1] : '';
+}
 function commPublic(c, meLower) {
   const comm = ensureCommunity();
   const chatList = comm.chats[c.id] || [];
@@ -943,6 +981,7 @@ function commPublic(c, meLower) {
     voiceCount: commVoicePeers(c.id).length,
     voiceSpeakers: commVoicePeers(c.id).map((p) => p.username),
     lastChat: last ? { author: last.author, text: last.text, at: last.at } : null,
+    watch: commWatchPublic(c, meLower),
   };
 }
 function commPollPublic(p, meLower) {
@@ -1086,6 +1125,15 @@ async function handleCommunityApi(req, res, url) {
         likes: Array.isArray(m.likes) ? m.likes.length : 0,
         likedByMe: meLower && Array.isArray(m.likes) ? m.likes.includes(meLower) : false })) });
   }
+  if (url.pathname === '/api/community/watch' && req.method === 'GET') {
+    const c = findComm(url.searchParams.get('comm'));
+    if (!c) return sendJson(res, 404, { error: 'المجتمع غير موجود.' });
+    if (meLower) {
+      if (!commWatchViewers.has(c.id)) commWatchViewers.set(c.id, new Map());
+      commWatchViewers.get(c.id).set(meLower, Date.now());
+    }
+    return sendJson(res, 200, { ok: true, watch: commWatchPublic(c, meLower), serverNow: Date.now() });
+  }
   if (url.pathname === '/api/community/members' && req.method === 'GET') {
     const c = findComm(url.searchParams.get('comm'));
     if (!c) return sendJson(res, 404, { error: 'المجتمع غير موجود.' });
@@ -1106,6 +1154,62 @@ async function handleCommunityApi(req, res, url) {
   if (!me) return needLogin();
   const body = await readJsonBody(req, 700 * 1024);
 
+  if (url.pathname === '/api/community/watch/start') {
+    const c = findComm(body.commId || body.id);
+    if (!c) return sendJson(res, 404, { error: 'المجتمع غير موجود.' });
+    if (!commAutoJoin(c, me, meLower)) return sendJson(res, 403, { error: 'أنت محظور من هالمجتمع.' });
+    const videoId = commYoutubeId(body.url || body.videoId);
+    if (!videoId) return sendJson(res, 400, { error: 'حط رابط يوتيوب صحيح 🎬' });
+    const cur = comm.watch[c.id];
+    if (cur && cur.hostKey !== meLower && !isOwner) {
+      return sendJson(res, 409, { error: 'في مشاهدة شغالة هسه بمضيف ثاني، استنى تخلص أو اطلب منه يوقفها.' });
+    }
+    if (commRateLimited(meLower, 'watch', 10, 60 * 1000)) {
+      return sendJson(res, 429, { error: 'مشاهدات كثيرة بسرعة، انتظر شوي.' });
+    }
+    comm.watch[c.id] = { videoId, hostKey: meLower, hostName: me.username,
+      playing: true, position: 0, updatedAt: Date.now() };
+    if (!commWatchViewers.has(c.id)) commWatchViewers.set(c.id, new Map());
+    commWatchViewers.get(c.id).set(meLower, Date.now());
+    commAward(meLower, me.username, 3);
+    saveState();
+    return sendJson(res, 200, { ok: true, watch: commWatchPublic(c, meLower) });
+  }
+  if (url.pathname === '/api/community/watch/control') {
+    const c = findComm(body.commId || body.id);
+    if (!c) return sendJson(res, 404, { error: 'المجتمع غير موجود.' });
+    const w = comm.watch[c.id];
+    if (!w) return sendJson(res, 404, { error: 'ما في مشاهدة شغالة.' });
+    if (w.hostKey !== meLower && !isOwner) {
+      return sendJson(res, 403, { error: 'التحكم بالمشاهدة للمضيف بس 🎬' });
+    }
+    const action = String(body.action || '');
+    const curPos = commWatchPosition(w);
+    if (action === 'play') { w.playing = true; w.position = curPos; }
+    else if (action === 'pause') { w.playing = false; w.position = curPos; }
+    else if (action === 'seek') {
+      const delta = Math.max(-3600, Math.min(3600, Number(body.delta) || 0));
+      const target = Number.isFinite(Number(body.position)) && body.position !== undefined
+        ? Number(body.position) : curPos + delta;
+      w.position = Math.max(0, Math.min(86400, target));
+    } else return sendJson(res, 400, { error: 'أمر غير معروف.' });
+    w.updatedAt = Date.now();
+    saveState();
+    return sendJson(res, 200, { ok: true, watch: commWatchPublic(c, meLower) });
+  }
+  if (url.pathname === '/api/community/watch/stop') {
+    const c = findComm(body.commId || body.id);
+    if (!c) return sendJson(res, 404, { error: 'المجتمع غير موجود.' });
+    const w = comm.watch[c.id];
+    if (!w) return sendJson(res, 200, { ok: true, watch: { active: false, viewers: 0 } });
+    if (w.hostKey !== meLower && !isOwner && !commIsLeader(c, meLower) &&
+        !(c.mods || []).includes(meLower)) {
+      return sendJson(res, 403, { error: 'إغلاق المشاهدة للمضيف أو المشرفين بس.' });
+    }
+    delete comm.watch[c.id];
+    saveState();
+    return sendJson(res, 200, { ok: true, watch: { active: false, viewers: 0 } });
+  }
   if (url.pathname === '/api/community/voice-token') {
     const c = findComm(body.commId || body.id);
     if (!c) return sendJson(res, 404, { error: 'المجتمع غير موجود.' });
@@ -1512,6 +1616,7 @@ function securityHeaders(res) {
   res.setHeader('Content-Security-Policy',
     "default-src 'self'; script-src 'self'; style-src 'self'; img-src 'self' data: blob:; " +
     "media-src 'self' blob:; connect-src 'self' ws: wss:; worker-src 'self'; manifest-src 'self'; " +
+    "frame-src https://www.youtube-nocookie.com; " +
     "base-uri 'none'; form-action 'self'; frame-ancestors 'none'");
 }
 function sendJson(res, status, obj, extraHeaders) {
