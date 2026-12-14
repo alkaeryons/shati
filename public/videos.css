@@ -481,14 +481,15 @@ input,textarea,select{max-width:calc(100% - 28px)}
 .giftCost{color:#facc15;font-size:14px;max-width:100%;overflow-wrap:anywhere}
 .giftNote{margin-top:8px;text-align:center}
 
-/* 🎁 هدايا كبيرة مثل تيك توك v51: تفقع فقع بالنص مثل الألعاب النارية،
- * ما تروح يمين ولا يسار: تكبر بالنص، شرارات بكل الاتجاهات، وبعدين تصغر وتروح. */
+/* 🎁 هدايا كبيرة مثل تيك توك v53: تفقع فقع بالنص مثل الألعاب النارية،
+ * ما تروح يمين ولا يسار: تكبر بالنص بحجم كبير حلو يبين كامل داخل الشاشة بلا قص،
+ * شرارات بكل الاتجاهات، وبعدين تصغر وتروح. */
 .giftBtnBig{border-color:#f59e0b;background:linear-gradient(160deg,#3b2f12,#1d2939)}
 .giftBtnBig .giftIcon{font-size:38px}
 .giftAnimated{color:#fde68a;font-size:13px;font-weight:bold}
 .giftFx{position:fixed;inset:0;z-index:9999;pointer-events:none;overflow:hidden}
 .giftFx::before{content:"";position:absolute;inset:0;background:radial-gradient(circle at 50% 45%,rgba(245,158,11,.42),rgba(88,28,135,.72) 48%,rgba(2,6,23,.96) 100%);animation:giftFxBackdrop 4.6s ease-in-out both}
-.giftFxIcon{position:absolute;inset:0;display:grid;place-items:center;font-size:min(215vw,122vh);line-height:1;filter:drop-shadow(0 24px 38px rgba(0,0,0,.65));will-change:transform,opacity}
+.giftFxIcon{position:absolute;inset:0;display:grid;place-items:center;font-size:min(72vw,50vh);line-height:1;filter:drop-shadow(0 24px 38px rgba(0,0,0,.65));will-change:transform,opacity}
 .giftFxSparkles{position:absolute;top:max(18px,env(safe-area-inset-top));left:0;right:0;z-index:3;text-align:center;font-size:38px;letter-spacing:16px;animation:giftFxSparkle 1s ease-in-out infinite alternate}
 .giftFxCaption{position:absolute;left:50%;bottom:max(28px,env(safe-area-inset-bottom));z-index:3;width:max-content;max-width:88vw;transform:translateX(-50%);padding:10px 20px;border-radius:999px;background:rgba(10,15,30,.86);border:1px solid #f59e0b;color:#fff;font-size:19px;font-weight:bold;text-align:center;animation:giftFxCaptionIn .5s ease-out both}
 /* 🎆 شرارة ألعاب نارية: تبدأ بالنص وتفقع لبرا وتطفي */
@@ -519,7 +520,7 @@ input,textarea,select{max-width:calc(100% - 28px)}
 /* كل الهدايا: فقع بالنص (تكبر بسرعة) ثم نبض خفيف بالنص ثم تصغر وتروح — بلا يمين/يسار */
 @keyframes giftFxCoins{
   0%{transform:scale(.15);opacity:0}
-  9%{transform:scale(1.16);opacity:1}
+  9%{transform:scale(1.1);opacity:1}
   18%{transform:scale(1)}
   34%{transform:scale(1.06) rotateY(24deg)}
   50%{transform:scale(1) rotateY(-18deg)}
@@ -529,7 +530,7 @@ input,textarea,select{max-width:calc(100% - 28px)}
 /* 🚗 تخميس: السيارة تنزلق بزاوية يمين/يسار بالنص مع اهتزاز المحرك */
 @keyframes giftFxCar{
   0%{transform:scale(.15) rotate(0);opacity:0}
-  9%{transform:scale(1.16) rotate(-3deg);opacity:1}
+  9%{transform:scale(1.1) rotate(-3deg);opacity:1}
   17%{transform:scale(1) rotate(0)}
   27%{transform:scale(1.04) rotate(-15deg) translate(-4vw,1vh)}
   38%{transform:scale(1.04) rotate(-17deg) translate(-5vw,1vh)}
@@ -542,7 +543,7 @@ input,textarea,select{max-width:calc(100% - 28px)}
 .giftFx-whale .giftFxIcon{transform-origin:76% 50%}
 @keyframes giftFxWhale{
   0%{transform:scale(.15) rotate(-4deg);opacity:0}
-  9%{transform:scale(1.16) rotate(3deg);opacity:1}
+  9%{transform:scale(1.1) rotate(3deg);opacity:1}
   17%{transform:scale(1) rotate(-9deg) translateY(-2vh)}
   27%{transform:scale(1.03) rotate(11deg) translateY(2vh)}
   37%{transform:scale(1.03) rotate(-12deg) translateY(-2vh)}
@@ -554,17 +555,17 @@ input,textarea,select{max-width:calc(100% - 28px)}
 /* 🦁 زئير: راس الأسد يندفع لقدام بنبضات مع الصوت */
 @keyframes giftFxLion{
   0%{transform:scale(.15);opacity:0}
-  9%{transform:scale(1.2) rotate(-2deg);opacity:1}
+  9%{transform:scale(1.1) rotate(-2deg);opacity:1}
   16%{transform:scale(1.02) rotate(1deg)}
-  26%{transform:scale(1.14) rotate(-2deg)}
+  26%{transform:scale(1.07) rotate(-2deg)}
   36%{transform:scale(1.03) rotate(1deg)}
-  46%{transform:scale(1.13) rotate(-1deg)}
+  46%{transform:scale(1.06) rotate(-1deg)}
   58%{transform:scale(1.04) rotate(0)}
   70%{transform:scale(1.02);opacity:1}
   82%{transform:scale(.42);opacity:1}
   100%{transform:scale(.1);opacity:0}}
 /* 🦁 فم الأسد: يفتح على وسعه مع الزئير ويسكّر ويفتح، فيه أنياب ولسان */
-.giftFxMouth{position:absolute;left:50%;top:58%;z-index:2;width:36vmin;height:30vmin;transform:translate(-50%,-50%) scaleY(.06);border-radius:50%;background:radial-gradient(ellipse at 50% 38%,#7f1d1d 0%,#450a0a 55%,#1c0505 100%);box-shadow:inset 0 0 0 1.6vmin rgba(69,10,10,.85),0 18px 34px rgba(0,0,0,.55);overflow:hidden;opacity:0;animation:giftFxMouth 4.6s ease-in-out both;will-change:transform,opacity}
+.giftFxMouth{position:absolute;left:50%;top:59%;z-index:2;width:28vmin;height:23vmin;transform:translate(-50%,-50%) scaleY(.06);border-radius:50%;background:radial-gradient(ellipse at 50% 38%,#7f1d1d 0%,#450a0a 55%,#1c0505 100%);box-shadow:inset 0 0 0 1.6vmin rgba(69,10,10,.85),0 18px 34px rgba(0,0,0,.55);overflow:hidden;opacity:0;animation:giftFxMouth 4.6s ease-in-out both;will-change:transform,opacity}
 .giftFxTeeth{position:absolute;left:12%;right:12%;top:0;height:34%;background:linear-gradient(180deg,#fff 0%,#fde68a 100%);clip-path:polygon(0 0,14% 0,20% 100%,30% 18%,42% 82%,52% 18%,63% 82%,73% 18%,82% 100%,88% 0,100% 0,100% 8%,0 8%)}
 .giftFxTongue{position:absolute;left:24%;right:24%;bottom:-6%;height:42%;border-radius:50%;background:radial-gradient(ellipse at 50% 30%,#f9a8d4,#db2777 78%)}
 @keyframes giftFxMouth{
@@ -599,7 +600,7 @@ input,textarea,select{max-width:calc(100% - 28px)}
   18%{opacity:.95}
   60%{opacity:.75}
   100%{transform:translate(-16vw,-24vh) scale(2.6);opacity:0}}
-.giftFxSkid{position:absolute;left:50%;bottom:15vh;z-index:1;width:78vw;transform:translateX(-50%);opacity:0;animation:giftFxSkid 4.6s ease-in-out both}
+.giftFxSkid{position:absolute;left:50%;bottom:17vh;z-index:1;width:66vw;transform:translateX(-50%);opacity:0;animation:giftFxSkid 4.6s ease-in-out both}
 .giftFxSkid span{display:block;height:2.2vh;margin:2.4vh 0;border-radius:999px;background:linear-gradient(90deg,transparent,#0f172a 18%,#0f172a 82%,transparent);transform:rotate(-4deg)}
 .giftFxSkid span:last-child{transform:rotate(3deg)}
 @keyframes giftFxSkid{
