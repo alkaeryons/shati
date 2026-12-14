@@ -310,7 +310,7 @@ function toast(msg) {
   setTimeout(() => { t.hidden = true; }, 3200);
 }
 function inviteUrl(commId, groupId) {
-  return location.origin + '/videos.html?v=72&lang=' + lang + (commId ? '&comm=' + encodeURIComponent(commId) : '') +
+  return location.origin + '/videos.html?v=73&lang=' + lang + (commId ? '&comm=' + encodeURIComponent(commId) : '') +
     (groupId ? '&group=' + encodeURIComponent(groupId) : '');
 }
 async function shareInvite(commId, name, groupId) {
@@ -1189,13 +1189,14 @@ function paintComm(c) {
       ? '<div class="ownerBar"><b>👑 خيارات المالك</b>' +
         '<button class="btn small" data-act="tab" data-tab="members">👥 الأعضاء: حظر/طرد/مشرفين' +
         (curGroup ? '/نقل القروب' : '') + '</button>' +
+        '<button class="btn small" data-act="tab" data-tab="members">👑 خود القيادة من القائد واعطيها لغيره</button>' +
         (curGroup
           ? '<button class="btn red small" data-act="deleteGroup" data-id="' + curGroup.id +
             '" data-name="' + esc(curGroup.name) + '">🔒 سكّر القروب</button>'
           : '') +
         '<button class="btn red small" data-act="deleteComm" data-id="' + c.id + '">🔒 سكّر المجتمع</button>' +
         '<span class="sub">من الأعضاء: عيّن 🌐 مشرف عام أو ⭐ قائد أو 🛡️ منسق، اطرد واحظر أي عضو،' +
-        (curGroup ? ' وخود القروب من صاحبه واعطيه لشخص ثاني بزر «انقل ملكية القروب له».' : ' وانقل قيادة المجتمع.') +
+        (curGroup ? ' وخود القروب من صاحبه واعطيه لشخص ثاني بزر «انقل ملكية القروب له»، وخود قيادة المجتمع من قائده الحالي «' + esc(c.owner) + '» واعطيها لأي عضو بزر «خود القيادة واعطيها له».' : ' وخود قيادة المجتمع من قائده الحالي «' + esc(c.owner) + '» واعطيها لأي عضو بزر «خود القيادة واعطيها له»، وتقدر تسكّر المجتمع بزر «🔒 سكّر المجتمع» وترجّعه من المسكّرات بملفك.') +
         '</span></div>'
       : '') +
     (c.welcome ? '<p class="welcomeMsg slim">📌 ' + esc(c.welcome) + '</p>' : '') +
@@ -2727,7 +2728,8 @@ async function renderCommMembers(c) {
       }
       if (data.me.isOwner && m.rankTier !== 'leaderOwner' && !m.isGuest) {
         out += '<button class="btn small" data-act="toggleMod" data-rank="owner" data-id="' + c.id +
-          '" data-ref="' + esc(m.memberRef || '') + '" data-user="' + esc(m.username) + '">👑 انقل القيادة له</button>';
+          '" data-ref="' + esc(m.memberRef || '') + '" data-user="' + esc(m.username) +
+          '" data-from="' + esc(c.owner) + '">👑 خود القيادة واعطيها له</button>';
       }
       if (data.me.isOwner && !m.isGuest) {
         out += m.isGlobalMod
@@ -4568,10 +4570,11 @@ document.addEventListener('click', async (e) => {
       else if (view === 'profile') await renderProfile(currentProfileUser || undefined);
     } else if (act === 'toggleMod') {
       if (t.dataset.rank === 'owner' &&
-          !confirm('تنقل قيادة المجتمع لـ«' + (t.dataset.user || '') + '» ويصير القائد المالك؟')) return;
+          !confirm('تاخذ قيادة المجتمع من «' + (t.dataset.from || 'القائد الحالي') +
+            '» وتعطيها لـ«' + (t.dataset.user || '') + '» ويصير القائد المالك، والقائد القديم يصير عضو عادي؟')) return;
       const rr = await api('/api/community/mod', { id: t.dataset.id, memberRef: t.dataset.ref,
         username: t.dataset.user, rank: t.dataset.rank || 'coordinator' });
-      toast(rr.transferred ? '👑 انتقلت القيادة لـ«' + (t.dataset.user || '') + '»'
+      toast(rr.transferred ? '👑 أخذت القيادة من «' + (rr.previousOwner || t.dataset.from || '') + '» وأعطيتها لـ«' + (t.dataset.user || '') + '»'
         : rr.removed ? '✅ انشالت الرتبة' : '🎉 صار ' + (rr.rankLabel || 'برتبة جديدة'));
       await renderComm(t.dataset.id);
     } else if (act === 'createPoll') {

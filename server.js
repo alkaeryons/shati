@@ -2640,13 +2640,22 @@ async function handleCommunityApi(req, res, url) {
       if (target === (c.ownerKey || lower(c.owner))) {
         return sendJson(res, 400, { error: 'هاد هو القائد المالك أصلًا 👑' });
       }
+      const previousOwnerKey = c.ownerKey || lower(c.owner);
+      const previousOwner = c.owner;
       commStripRanks(c, target);
+      // القائد القديم يفقد القيادة والرتب تمامًا ويصير عضوًا عاديًا
+      if (previousOwnerKey && previousOwnerKey !== target) commStripRanks(c, previousOwnerKey);
       c.ownerKey = target;
       c.owner = commMemberPublic(c, target).username;
       commNotify(target, '👑', 'صرت 👑 قائد مالك في «' + c.name + '»');
+      if (previousOwnerKey && previousOwnerKey !== target &&
+          previousOwnerKey !== lower(OWNER_USERNAME)) {
+        commNotify(previousOwnerKey, 'ℹ️',
+          'مالك المنصة أخذ قيادة «' + c.name + '» منك وأعطاها لعضو ثاني.');
+      }
       saveState();
       return sendJson(res, 200, { ok: true, removed: false, transferred: true,
-        rankLabel: '👑 قائد مالك', community: commPublic(c, meLower) });
+        previousOwner, rankLabel: '👑 قائد مالك', community: commPublic(c, meLower) });
     }
     if (target === (c.ownerKey || lower(c.owner))) {
       return sendJson(res, 400, { error: 'القائد المالك فوق الرتب أصلًا 👑' });
