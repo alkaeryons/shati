@@ -991,6 +991,10 @@ function normalizeCommunity(input) {
     g.name = cleanText(g.name, 40);
     g.owner = cleanText(g.owner, 24) || OWNER_USERNAME;
     g.ownerKey = lowerEarly(g.ownerKey || g.owner);
+    // مضيفون إضافيون يعيّنهم صاحب القروب: صلاحيات المضيف بقروبهم بس
+    g.hosts = Array.isArray(g.hosts) ? [...new Set(g.hosts.map((m) => lowerEarly(m))
+      .filter((m) => m && m !== g.ownerKey && m !== lowerEarly(OWNER_USERNAME)))].slice(0, 20) : [];
+    g.bans = Array.isArray(g.bans) ? [...new Set(g.bans.map((m) => lowerEarly(m)).filter(Boolean))].slice(0, 1000) : [];
     g.cover = cleanCover(g.cover);
     g.createdAt = Number(g.createdAt) || Date.now();
   }
@@ -1140,7 +1144,14 @@ function ensureCommunity() {
     if (!c.ownerKey) c.ownerKey = lower(c.owner);
     if (c.cover && !validCover(c.cover)) c.cover = '';
   }
-  for (const g of comm.groups) if (g.cover && !validCover(g.cover)) g.cover = '';
+  for (const g of comm.groups) {
+    if (g.cover && !validCover(g.cover)) g.cover = '';
+    const parent = comm.communities.find((x) => x.id === g.commId);
+    g.hosts = Array.isArray(g.hosts) ? [...new Set(g.hosts
+      .filter((m) => m && m !== g.ownerKey && m !== lower(OWNER_USERNAME) &&
+        (!parent || parent.members.includes(m))))].slice(0, 20) : [];
+    if (!Array.isArray(g.bans)) g.bans = [];
+  }
   return comm;
 }
 const commRate = new Map();
@@ -1207,7 +1218,7 @@ function commAiReply(rawText, me) {
     return R('watch', 'مشاهدة يوتيوب مع بعض 🎬: بقلب القروب، القادة والمنسقون ومضيف القروب يقدرون يبدون المشاهدة: يكبسون 🎬 جنب خانة الكتابة ويحطون رابط يوتيوب، والفيديو يشتغل عند الكل بنفس الوقت وهم يتحكمون بالتشغيل والإيقاف. باقي الأعضاء يتفرجون ويسولفون بالدردشة تحت الفيديو. إذا فيديو ما اشتغل، صاحبه مانع تشغيله برا يوتيوب، جرّب رابط ثاني.');
   }
   if (has('مشرف', 'قائد', 'منسق', 'مضيف', 'صلاحيات', 'طرد', 'حظر', 'كتم', 'اشراف', 'إشراف')) {
-    return R('ranks', 'رتب الإشراف بكل مجتمع 🏅: 👑 قائد مالك (صاحب المجتمع) فوق الكل بمجتمعه، بعده ⭐ قائد ٢ وقائد ٣…، بعده 🛡️ منسق ١ ومنسق ٢…، وصاحب القروب 🎤 مضيف بقروبه بس. القائد يقدر يعيّن قادة ثانين ومنسقين، والقادة يعطون منسقين، والمنسق يعيّن منسقين بعده. التعيين من تبويب «👥 الأعضاء» بالمجتمع. القادة والمنسقون والمضيف عندهم صلاحيات: إعطاء مايك وكتم وطرد وحظر.');
+    return R('ranks', 'رتب الإشراف بكل مجتمع 🏅: 👑 قائد مالك (صاحب المجتمع) فوق الكل بمجتمعه، بعده ⭐ قائد ٢ وقائد ٣…، بعده 🛡️ منسق ١ ومنسق ٢…، وصاحب القروب 🎤 مضيف بقروبه بس. القائد يقدر يعيّن قادة ثانين ومنسقين، والقادة يعطون منسقين، والمنسق يعيّن منسقين بعده. التعيين من تبويب «👥 الأعضاء» بالمجتمع، وصاحب القروب يقدر يعيّن مضيف ثاني بقروبه من نفس التبويب وهو داخل القروب ويشيله متى ما بده. القادة والمنسقون والمضيف عندهم صلاحيات: إعطاء مايك وكتم وطرد وحظر.');
   }
   if (has('نقاط', 'مستوى', 'لفل', 'تحدي', 'حضور', 'لوحه', 'لوحة')) {
     return R('points', 'النقاط والمستويات ⭐: كل ما تستخدم البرنامج تاخذ نقاط ويعلا مستواك: نشر منشور وقصة وتعليق ودردشة وتصويت وصداقة. سجّل حضورك كل يوم من زر «🎁 تسجيل حضور اليوم» باكتشف وخذ نقاط وسلسلة أيام 🔥، وخلّص «🏆 تحدي اليوم» لآخره وخذ ١٥ نقطة زيادة. الأكثر نشاطًا يبينون بلوحة 🏆 باكتشف.');
@@ -1249,7 +1260,11 @@ function commRankInfo(c, group, key) {
   if (li >= 0) return { tier: 'leader', score: 400 - li, number: li + 2, label: '⭐ قائد ' + (li + 2) };
   const ci = (c.mods || []).indexOf(key);
   if (ci >= 0) return { tier: 'coordinator', score: 300 - ci, number: ci + 1, label: '🛡️ منسق ' + (ci + 1) };
-  if (group && group.ownerKey === key) return { tier: 'host', score: 200, number: 0, label: '🎤 مضيف' };
+  // صاحب القروب مضيفه الأول، والمضيفون اللي يعيّنهم تحته بشوي وبنفس صلاحيات المضيف بقروبهم
+  if (group && group.ownerKey === key) return { tier: 'host', score: 210, number: 0, label: '🎤 مضيف' };
+  if (group && Array.isArray(group.hosts) && group.hosts.includes(key)) {
+    return { tier: 'host', score: 200, number: 0, label: '🎤 مضيف' };
+  }
   return { tier: 'member', score: 100, number: 0, label: '' };
 }
 function commIsAnyLeader(c, key) {
@@ -1259,6 +1274,16 @@ function commIsCoordinator(c, key) { return (c.mods || []).includes(key); }
 function commStripRanks(c, key) {
   c.leaders = (c.leaders || []).filter((m) => m !== key);
   c.mods = (c.mods || []).filter((m) => m !== key);
+}
+function commIsGroupOwner(group, key) { return Boolean(group && key && group.ownerKey === key); }
+function commIsGroupHost(group, key) {
+  return commIsGroupOwner(group, key) ||
+    Boolean(group && key && Array.isArray(group.hosts) && group.hosts.includes(key));
+}
+function commStripGroupHosts(c, key) {
+  for (const g of ensureCommunity().groups || []) {
+    if (g.commId === c.id && Array.isArray(g.hosts)) g.hosts = g.hosts.filter((m) => m !== key);
+  }
 }
 function commLevel(points) { return Math.min(50, 1 + Math.floor(Math.sqrt(Math.max(0, points || 0) / 10))); }
 function commAward(key, name, points) {
@@ -1431,7 +1456,9 @@ function commVoicePublic(peer) {
     isGuest: Boolean(peer.isGuest), isOwner: peer.role === 'owner',
     muted: Boolean(peer.muted), camera: Boolean(peer.camera), joinedAt: peer.joinedAt,
     canMic: Boolean(peer.canMic), micRequested: Boolean(peer.micRequested),
-    approver: Boolean(peer.approver), modMuted: Boolean(peer.modMuted) };
+    // الاعتماد يتحسب لحظيًا: المضيف المعيّن جديد يبين فورًا، والمشال تروح أزراره فورًا
+    approver: Boolean(roomInfo && commCanWatch(roomInfo.c, roomInfo.group, peer.key)),
+    modMuted: Boolean(peer.modMuted) };
 }
 function commVoiceBroadcast(commId) {
   const peers = commVoicePeers(commId).map(commVoicePublic);
@@ -1503,13 +1530,19 @@ function commGroupPublic(g, meLower) {
   const parent = comm.communities.find((x) => x.id === g.commId);
   const chatList = comm.chats[g.id] || [];
   const last = chatList[chatList.length - 1] || null;
+  const hostNames = (Array.isArray(g.hosts) ? g.hosts : [])
+    .map((m) => commNameOf(m));
   return {
     id: g.id, commId: g.commId, name: g.name, icon: g.icon, owner: g.owner,
     host: g.owner, hostLabel: '🎤 مضيف',
+    hosts: hostNames.map((username) => ({ username, label: '🎤 مضيف' })),
     cover: g.cover || '',
-    canCover: Boolean(meLower) && (meLower === lower(OWNER_USERNAME) || g.ownerKey === meLower),
+    canCover: Boolean(meLower) && (meLower === lower(OWNER_USERNAME) || commIsGroupHost(g, meLower)),
     createdAt: g.createdAt,
     isMine: Boolean(meLower) && g.ownerKey === meLower,
+    isHost: Boolean(meLower) && commIsGroupHost(g, meLower),
+    canAppointHost: Boolean(meLower) &&
+      (meLower === lower(OWNER_USERNAME) || g.ownerKey === meLower),
     canDelete: Boolean(meLower) && (meLower === lower(OWNER_USERNAME) ||
       g.ownerKey === meLower || (parent && commRankInfo(parent, null, meLower).score >= 250)),
     voiceCount: commVoicePeers(g.id).length,
@@ -1759,12 +1792,18 @@ async function handleCommunityApi(req, res, url) {
   if (url.pathname === '/api/community/members' && req.method === 'GET') {
     const c = findComm(url.searchParams.get('comm'));
     if (!c) return sendJson(res, 404, { error: 'المجتمع غير موجود.' });
+    const grp = comm.groups.find((g) => g.id === String(url.searchParams.get('group') || '') &&
+      g.commId === c.id) || null;
     const members = c.members.slice(0, 200).map((m) => ({ ...commMemberPublic(c, m), memberRef: commMemberRef(m),
       isFriend: commAreFriends(meLower, m),
       iFollow: meLower ? (comm.follows[m] || []).includes(meLower) : false,
-      followsMe: meLower ? (comm.follows[meLower] || []).includes(m) : false }))
+      followsMe: meLower ? (comm.follows[meLower] || []).includes(m) : false,
+      isGroupOwner: commIsGroupOwner(grp, m),
+      isGroupHost: Boolean(grp && Array.isArray(grp.hosts) && grp.hosts.includes(m)),
+      groupRankLabel: grp ? commRankInfo(c, grp, m).label : '' }))
       .sort((a, b) => (b.rankScore - a.rankScore) || (b.level - a.level));
-    return sendJson(res, 200, { ok: true, members });
+    return sendJson(res, 200, { ok: true, members,
+      group: grp ? commGroupPublic(grp, meLower) : null });
   }
   if (url.pathname === '/api/community/profile' && req.method === 'GET') {
     const target = url.searchParams.get('u') || (me ? me.username : '');
@@ -1929,6 +1968,7 @@ async function handleCommunityApi(req, res, url) {
     if (commIsLeader(c, meLower)) return sendJson(res, 400, { error: 'القائد المالك ما يقدر يترك مجتمعه.' });
     c.members = c.members.filter((m) => m !== meLower);
     commStripRanks(c, meLower);
+    commStripGroupHosts(c, meLower);
     saveState();
     return sendJson(res, 200, { ok: true, community: commPublic(c, meLower) });
   }
@@ -2254,7 +2294,7 @@ async function handleCommunityApi(req, res, url) {
     const c = findComm(body.id);
     if (!c) return sendJson(res, 404, { error: 'المجتمع غير موجود.' });
     const grp = body.groupId ? comm.groups.find((g) => g.id === String(body.groupId) && g.commId === c.id) : null;
-    const iAmGroupOwner = Boolean(grp && grp.ownerKey === meLower);
+    const iAmGroupOwner = commIsGroupHost(grp, meLower);
     const myScore = commRankInfo(c, grp, meLower).score;
     const iAmCommunityStaff = commRankInfo(c, null, meLower).score >= 250;
     if (myScore < 200) {
@@ -2273,6 +2313,7 @@ async function handleCommunityApi(req, res, url) {
       if (url.pathname.endsWith('/ban')) {
         if (!Array.isArray(grp.bans)) grp.bans = [];
         if (!grp.bans.includes(target)) grp.bans.push(target);
+        if (Array.isArray(grp.hosts)) grp.hosts = grp.hosts.filter((m) => m !== target);
       }
       for (const peer of commVoicePeers(grp.id)) {
         if (peer.key === target) { try { peer.conn.close(1000, 'kicked'); } catch (e) {} }
@@ -2282,6 +2323,7 @@ async function handleCommunityApi(req, res, url) {
     }
     c.members = c.members.filter((m) => m !== target);
     commStripRanks(c, target);
+    commStripGroupHosts(c, target);
     if (url.pathname.endsWith('/ban')) {
       if (!Array.isArray(c.bans)) c.bans = [];
       if (!c.bans.includes(target)) c.bans.push(target);
@@ -2324,7 +2366,7 @@ async function handleCommunityApi(req, res, url) {
       id: 'g-' + crypto.randomBytes(6).toString('hex'),
       commId: c.id, name,
       icon: icons.includes(body.icon) ? body.icon : '💬',
-      owner: me.username, ownerKey: meLower, cover: cleanCover(body.cover), bans: [], createdAt: Date.now(),
+      owner: me.username, ownerKey: meLower, hosts: [], cover: cleanCover(body.cover), bans: [], createdAt: Date.now(),
     };
     comm.groups.push(g);
     commAward(meLower, me.username, 5);
@@ -2349,6 +2391,59 @@ async function handleCommunityApi(req, res, url) {
     saveState();
     return sendJson(res, 200, { ok: true, community: commPublic(c, meLower) });
   }
+  if (url.pathname === '/api/community/group-host') {
+    // صاحب القروب يعيّن مضيف ثاني بقروبه ويشيله؛ المضيف الجديد صلاحياته صلاحيات المضيف بقروبه بس.
+    // مالك المنصة يقدر كمان، والمضيف يقدر يشيل نفسه. التكرار على نفس الشخص يزيله.
+    const g = comm.groups.find((x) => x.id === String(body.id || body.groupId || ''));
+    if (!g) return sendJson(res, 404, { error: 'القروب غير موجود.' });
+    const c = findComm(g.commId);
+    if (!c) return sendJson(res, 404, { error: 'المجتمع غير موجود.' });
+    if ((commBanned(c, meLower)) || commGroupBanned(g, meLower)) {
+      return sendJson(res, 403, { error: 'أنت محظور من هالمجتمع/القروب 🚫' });
+    }
+    const target = commResolveMember(c, body);
+    if (!target) return sendJson(res, 400, { error: 'لازم يكون عضو بالمجتمع أولًا.' });
+    if (target === lower(OWNER_USERNAME)) {
+      return sendJson(res, 400, { error: 'مالك المنصة فوق الكل أصلًا 👑' });
+    }
+    if (target === g.ownerKey) {
+      return sendJson(res, 400, { error: 'هاد صاحب القروب والمضيف الأول أصلًا 🎤' });
+    }
+    if (!Array.isArray(g.hosts)) g.hosts = [];
+    const removing = g.hosts.includes(target);
+    const canAppoint = isOwner || g.ownerKey === meLower;
+    if (!canAppoint && !(removing && target === meLower)) {
+      return sendJson(res, 403, { error: 'تعيين مضيف القروب لصاحب القروب بس 🎤' });
+    }
+    if (removing) {
+      g.hosts = g.hosts.filter((m) => m !== target);
+    } else {
+      if (commBanned(c, target) || commGroupBanned(g, target)) {
+        return sendJson(res, 400, { error: 'هالعضو محظور، فك حظره أولًا.' });
+      }
+      if (g.hosts.length >= 20) return sendJson(res, 400, { error: 'وصلت حد مضيفين القروب (٢٠).' });
+      g.hosts.push(target);
+    }
+    // إذا المضيف موجود بالصوت هسه: صلاحيته تتحدث فورًا بلا ما يطلع ويرجع
+    for (const peer of commVoicePeers(g.id)) {
+      if (peer.key !== target) continue;
+      if (!removing) {
+        peer.canMic = true; peer.approver = true; peer.micRequested = false;
+      } else if (commRankInfo(c, g, target).score < 200) {
+        peer.canMic = false; peer.approver = false; peer.micRequested = false; peer.muted = true;
+      }
+    }
+    if (target !== meLower) {
+      commNotify(target, removing ? 'ℹ️' : '🎉', removing
+        ? 'انشالت مضيفيتك من قروب «' + g.name + '»'
+        : 'صرت 🎤 مضيف في قروب «' + g.name + '» 🎉');
+    }
+    saveState();
+    commVoiceBroadcast(g.id);
+    return sendJson(res, 200, { ok: true, removed: removing,
+      rankLabel: removing ? '' : '🎤 مضيف',
+      group: commGroupPublic(g, meLower), community: commPublic(c, meLower) });
+  }
   if (url.pathname === '/api/community/group-cover') {
     const g = comm.groups.find((x) => x.id === String(body.id || ''));
     if (!g) return sendJson(res, 404, { error: 'القروب غير موجود.' });
@@ -2356,7 +2451,7 @@ async function handleCommunityApi(req, res, url) {
     if ((gc && commBanned(gc, meLower)) || commGroupBanned(g, meLower)) {
       return sendJson(res, 403, { error: 'أنت محظور من هالمجتمع/القروب 🚫' });
     }
-    if (!isOwner && g.ownerKey !== meLower) {
+    if (!isOwner && !commIsGroupHost(g, meLower)) {
       return sendJson(res, 403, { error: 'صورة واجهة القروب للمضيف أو مالك المنصة بس 🖼️' });
     }
     if (body.cover && !validCover(body.cover)) {
@@ -3243,6 +3338,7 @@ function handleCommunityVoiceMessage(conn, msg) {
         if (!c.bans.includes(target.key)) c.bans.push(target.key);
         c.members = c.members.filter((m) => m !== target.key);
         commStripRanks(c, target.key);
+        commStripGroupHosts(c, target.key);
         target.conn.send({ type: 'voiceBanned', commId: conn.commId, by: me.username, scope: 'community' });
         for (const rid of [c.id, ...comm.groups.filter((g) => g.commId === c.id).map((g) => g.id)]) {
           for (const peer of commVoicePeers(rid)) {
@@ -3253,6 +3349,7 @@ function handleCommunityVoiceMessage(conn, msg) {
         const g = roomInfo.group;
         if (!Array.isArray(g.bans)) g.bans = [];
         if (!g.bans.includes(target.key)) g.bans.push(target.key);
+        if (Array.isArray(g.hosts)) g.hosts = g.hosts.filter((m) => m !== target.key);
         target.conn.send({ type: 'voiceBanned', commId: conn.commId, by: me.username, scope: 'group' });
         try { target.conn.close(1000, 'banned'); } catch (e) {}
       }

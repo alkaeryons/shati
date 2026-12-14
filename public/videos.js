@@ -39,6 +39,9 @@ Object.assign(I18N.tr, {'تطرد':'At','تحظر':'Yasakla'});
 Object.assign(I18N.en, {'اختر صورة أو GIF متحركة':'Choose a photo or animated GIF','صورة واجهة أو GIF':'Cover photo or GIF','حط صورة واجهة أو GIF':'Add a cover photo or GIF','شيل صورة الواجهة':'Remove cover photo','الصورة المتحركة كبيرة، اختر GIF أصغر من 600 كيلوبايت تقريبًا حتى تضل خفيفة.':'That animated image is too big — choose a GIF under about 600 KB so it stays light.'});
 Object.assign(I18N.de, {'اختر صورة أو GIF متحركة':'Foto oder animiertes GIF wählen','صورة واجهة أو GIF':'Titelbild oder GIF','حط صورة واجهة أو GIF':'Titelbild oder GIF hinzufügen','شيل صورة الواجهة':'Titelbild entfernen','الصورة المتحركة كبيرة، اختر GIF أصغر من 600 كيلوبايت تقريبًا حتى تضل خفيفة.':'Das animierte Bild ist zu groß — wähle ein GIF unter ca. 600 KB, damit es leicht bleibt.'});
 Object.assign(I18N.tr, {'اختر صورة أو GIF متحركة':'Fotoğraf veya hareketli GIF seç','صورة واجهة أو GIF':'Kapak fotoğrafı veya GIF','حط صورة واجهة أو GIF':'Kapak fotoğrafı veya GIF ekle','شيل صورة الواجهة':'Kapak fotoğrafını kaldır','الصورة المتحركة كبيرة، اختر GIF أصغر من 600 كيلوبايت تقريبًا حتى تضل خفيفة.':'Hareketli görsel çok büyük — hafif kalması için yaklaşık 600 KB altı bir GIF seç.'});
+Object.assign(I18N.en, {'عيّنه مضيف':'Make host','إزالة مضيف':'Remove host','المضيفون':'Hosts','صار مضيف القروب':'is now a group host','انشالت مضيفيته':'host removed'});
+Object.assign(I18N.de, {'عيّنه مضيف':'Zum Host machen','إزالة مضيف':'Host entfernen','المضيفون':'Hosts','صار مضيف القروب':'ist jetzt Gruppen-Host','انشالت مضيفيته':'Host entfernt'});
+Object.assign(I18N.tr, {'عيّنه مضيف':'Ev sahibi yap','إزالة مضيف':'Ev sahipliğini kaldır','المضيفون':'Ev sahipleri','صار مضيف القروب':'artık grup ev sahibi','انشالت مضيفيته':'ev sahipliği kaldırıldı'});
 const LANGS = ['ar', 'en', 'de', 'tr'];
 let lang = 'ar';
 try {
@@ -273,7 +276,7 @@ function toast(msg) {
   setTimeout(() => { t.hidden = true; }, 3200);
 }
 function inviteUrl(commId, groupId) {
-  return location.origin + '/videos.html?v=38&lang=' + lang + (commId ? '&comm=' + encodeURIComponent(commId) : '') +
+  return location.origin + '/videos.html?v=39&lang=' + lang + (commId ? '&comm=' + encodeURIComponent(commId) : '') +
     (groupId ? '&group=' + encodeURIComponent(groupId) : '');
 }
 async function shareInvite(commId, name, groupId) {
@@ -952,7 +955,9 @@ function paintComm(c) {
     '<div class="roomHeadIcon">' + esc(curGroup ? curGroup.icon : c.icon) + '</div>' +
     '<div class="roomHeadText"><h2>' + esc(curGroup ? curGroup.name : c.name) + '</h2>' +
     '<p>' + (curGroup
-      ? 'قروب بقلب ' + esc(c.icon) + ' ' + esc(c.name) + ' · 🎤 المضيف ' + esc(curGroup.owner)
+      ? 'قروب بقلب ' + esc(c.icon) + ' ' + esc(c.name) + ' · 🎤 المضيف ' + esc(curGroup.owner) +
+        ((curGroup.hosts || []).length
+          ? ' · 🎤 المضيفون ' + curGroup.hosts.map((h) => esc(h.username)).join('، ') : '')
       : '👥 ' + c.memberCount + ' عضو · 👑 القائد المالك ' + esc(c.owner) +
         ((c.leaders || []).length ? ' · ⭐ القادة ' + c.leaders.map((l) => esc(l.username) + ' (' + l.number + ')').join('، ') : '') +
         ((c.coordinators || []).length ? ' · 🛡️ المنسقون ' + c.coordinators.map((l) => esc(l.username) + ' (' + l.number + ')').join('، ') : '')) +
@@ -1031,7 +1036,9 @@ function renderCommGroups(c) {
     return '<div class="groupRow">' +
       '<button type="button" class="groupMain" data-act="openGroup" data-id="' + g.id + '">' +
       coverThumb(g.cover, g.icon) + '<span class="grow"><b>' + esc(g.name) + '</b>' +
-      '<div class="sub">🎤 المضيف ' + esc(g.owner) + ' · ' + sub + '</div></span><span>⬅️</span></button>' +
+      '<div class="sub">🎤 المضيف ' + esc(g.owner) +
+      ((g.hosts || []).length ? ' · 🎤 المضيفون ' + g.hosts.map((h) => esc(h.username)).join('، ') : '') +
+      ' · ' + sub + '</div></span><span>⬅️</span></button>' +
       '<button class="iconBtn" data-act="shareComm" data-id="' + c.id + '" data-name="' + esc(g.name) +
         '" data-group="' + g.id + '" title="شارك رابط القروب" aria-label="شارك رابط القروب">📤</button>' +
       '<button class="iconBtn" data-act="copyLink" data-id="' + c.id + '" data-group="' + g.id +
@@ -1387,7 +1394,9 @@ async function renderCommMembers(c) {
   const body = document.getElementById('commBody');
   body.innerHTML = '<p class="loading">جاري تحميل الأعضاء…</p>';
   try {
-    const r = await api('/api/community/members?comm=' + encodeURIComponent(c.id));
+    const curGroup = groupById(c, currentRoom);
+    const r = await api('/api/community/members?comm=' + encodeURIComponent(c.id) +
+      (curGroup ? '&group=' + encodeURIComponent(curGroup.id) : ''));
     if (view !== 'comm' || currentComm !== c.id) return;
     const myScore = (c.myRank && c.myRank.score) || 0;
     const iAmLeaderTier = Boolean(data.me && (data.me.isOwner || c.isAnyLeader));
@@ -1395,6 +1404,14 @@ async function renderCommMembers(c) {
     const rankBtns = (m) => {
       if (!data.me || m.isOwner) return '';
       let out = '';
+      // صاحب القروب يعيّن مضيف ثاني بقروبه ويشيله، من الأعضاء وهو داخل القروب
+      if (curGroup && curGroup.canAppointHost && !m.isGroupOwner) {
+        out += m.isGroupHost
+          ? '<button class="btn ghost small" data-act="toggleGroupHost" data-id="' + curGroup.id +
+            '" data-ref="' + esc(m.memberRef || '') + '" data-user="' + esc(m.username) + '">إزالة مضيف</button>'
+          : '<button class="btn small" data-act="toggleGroupHost" data-id="' + curGroup.id +
+            '" data-ref="' + esc(m.memberRef || '') + '" data-user="' + esc(m.username) + '">🎤 عيّنه مضيف</button>';
+      }
       if (data.me.isOwner && m.rankTier !== 'leaderOwner') {
         out += '<button class="btn small" data-act="toggleMod" data-rank="owner" data-id="' + c.id +
           '" data-ref="' + esc(m.memberRef || '') + '" data-user="' + esc(m.username) + '">👑 انقل القيادة له</button>';
@@ -1421,11 +1438,15 @@ async function renderCommMembers(c) {
       return out;
     };
     body.innerHTML = '<h2 class="section">👥 أعضاء ' + esc(c.name) + '</h2>' +
-      '<p class="voiceStatus">👑 قائد مالك · ⭐ قائد ٢، ٣… · 🛡️ منسق ١، ٢… · 🎤 مضيف القروب</p>' +
+      '<p class="voiceStatus">👑 قائد مالك · ⭐ قائد ٢، ٣… · 🛡️ منسق ١، ٢… · 🎤 مضيف القروب' +
+      (curGroup ? ' — إنت بقروب «' + esc(curGroup.name) + '»' +
+        (curGroup.canAppointHost ? '، عيّن مضيف ثاني من عند اسمه 🎤' : '') : '') + '</p>' +
       r.members.map((m) =>
         '<div class="mrow">' + avaHtml(m.avatar, m.rankTier === 'leaderOwner' || m.isOwner ? '👑' : m.rankTier === 'leader' ? '⭐' : m.rankTier === 'coordinator' ? '🛡️' : '👤', m.frame) +
         '<span class="grow"><b>' + esc(m.username) + '</b> ' +
         (m.rankLabel ? '<span class="badge' + (m.rankTier === 'coordinator' ? ' mod' : '') + '">' + esc(m.rankLabel) + '</span> ' : '') +
+        ((m.isGroupOwner || m.isGroupHost) && m.groupRankLabel && m.groupRankLabel !== m.rankLabel
+          ? '<span class="badge">' + esc(m.groupRankLabel) + '</span> ' : '') +
         '<span class="badge lvl">⭐ مستوى ' + m.level + ' · ' + (m.points || 0) + ' نقطة</span></span>' +
         '<button class="btn ghost small" data-act="profile" data-user="' + esc(m.username) + '">ملفه</button>' +
         (data.me && data.me.username.toLowerCase() !== m.username.toLowerCase()
@@ -2633,6 +2654,12 @@ document.addEventListener('click', async (e) => {
       if (!data.me) { ensureGuest(''); await load(); }
       await api('/api/community/chat-react', { commId: t.dataset.id, messageId: t.dataset.msg });
       await refreshChat(t.dataset.id);
+    } else if (act === 'toggleGroupHost') {
+      const rr = await api('/api/community/group-host', { id: t.dataset.id,
+        memberRef: t.dataset.ref, username: t.dataset.user });
+      toast(rr.removed ? '✅ انشالت مضيفيته' : '🎉 صار مضيف القروب 🎤');
+      commTab = 'members';
+      await renderComm(currentComm);
     } else if (act === 'toggleMod') {
       if (t.dataset.rank === 'owner' &&
           !confirm('تنقل قيادة المجتمع لـ«' + (t.dataset.user || '') + '» ويصير القائد المالك؟')) return;
