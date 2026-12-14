@@ -443,6 +443,18 @@ function renderDiscoverHome() {
     .sort((a, b) => (b.activityScore || 0) - (a.activityScore || 0)).slice(0, 4);
   const xp = data.me && data.me.xp;
   app.innerHTML =
+    '<h2 class="section">🧭 اكتشف المجتمعات</h2><div class="grid" id="discGrid">' +
+    data.communities.map(commCard).join('') + '</div>' +
+    (trending.some((c) => c.activityScore > 0)
+      ? '<h2 class="section">🔥 نشط الآن</h2><div class="strip">' +
+        trending.filter((c) => c.activityScore > 0).map((c) =>
+          '<button type="button" class="chip ' + colorClass(c) + '" data-act="openComm" data-id="' + c.id +
+          '">' + esc(c.icon) + ' ' + esc(c.name) +
+          (c.voiceCount ? ' 🎙️' + c.voiceCount : ' 🔥') + '</button>').join('') + '</div>' : '') +
+    (mine.length ? '<h2 class="section">🏠 مجتمعاتي</h2><div class="strip">' +
+      mine.map((c) => '<button type="button" class="chip ' + colorClass(c) + '" data-act="openComm" data-id="' + c.id +
+        '">' + esc(c.icon) + ' ' + esc(c.name) + '</button>').join('') +
+      '</div>' : '') +
     '<div class="hero"><h2>🌟 أهلًا بيك في مجتمعي</h2>' +
     '<p>مجتمعات عربية: دردشة كتابية وصوت وكاميرا ومنشورات — كل شي مجاني، والضيف يدخل بلا حساب.</p>' +
     '<div class="actions"><button class="btn green" data-act="shareApp">📤 ادعُ أصحابك</button>' +
@@ -454,21 +466,9 @@ function renderDiscoverHome() {
           : '🎁 تسجيل حضور اليوم +نقاط') + '</button>'
       : '<button class="btn" data-act="guestQuick">🚪 ادخل كزائر فورًا</button>') +
     '</div></div>' + notifsHtml() + storiesHtml() + challengeHtml() +
-    (trending.some((c) => c.activityScore > 0)
-      ? '<h2 class="section">🔥 نشط الآن</h2><div class="strip">' +
-        trending.filter((c) => c.activityScore > 0).map((c) =>
-          '<button type="button" class="chip ' + colorClass(c) + '" data-act="openComm" data-id="' + c.id +
-          '">' + esc(c.icon) + ' ' + esc(c.name) +
-          (c.voiceCount ? ' 🎙️' + c.voiceCount : ' 🔥') + '</button>').join('') + '</div>' : '') +
-    (mine.length ? '<h2 class="section">🏠 مجتمعاتي</h2><div class="strip">' +
-      mine.map((c) => '<button type="button" class="chip ' + colorClass(c) + '" data-act="openComm" data-id="' + c.id +
-        '">' + esc(c.icon) + ' ' + esc(c.name) + '</button>').join('') +
-      '</div>' : '') +
     '<input class="search" id="peopleSearch" placeholder="🔍 دوّر على شخص باسمه">' +
     '<div id="peopleResults"></div>' +
     '<input class="search" id="search" placeholder="🔍 دوّر على مجتمع">' +
-    '<h2 class="section">🧭 اكتشف المجتمعات</h2><div class="grid" id="discGrid">' +
-    data.communities.map(commCard).join('') + '</div>' +
     '<h2 class="section">📰 آخر المنشورات</h2><div id="discPosts">' +
     (data.posts.length ? data.posts.map(postHtml).join('')
       : '<p class="empty">لسا ما في منشورات. انضم لمجتمع وانشر أول منشور 🌟</p>') + '</div>' +
