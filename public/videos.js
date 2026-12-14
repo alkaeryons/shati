@@ -810,10 +810,12 @@ function paintComposer(c, prevText) {
   }
   // الكتابة والصوت والكاميرا والمشاهدة دايمًا بجنب بعض، وأول مشاركة تضمّك مجانًا
   slot.innerHTML = '<div class="composer">' +
-    '<button type="button" class="iconBtn micBtn' + (mine ? (voice.muted ? ' danger' : ' on') : '') + '" data-act="' +
+    '<button type="button" class="iconBtn micBtn' + (mine ? (voice.canMic && !voice.muted ? ' on' : ' danger') : '') + '" data-act="' +
       (mine ? 'voiceMute' : 'voiceJoin') + '" data-id="' + rid + '" title="' +
-      (mine ? (voice.muted ? 'افتح المايك' : 'اكتم المايك') : 'ادخل المحادثة الصوتية') +
-      '" aria-label="المايك">' + (mine && voice.muted ? '🔇' : '🎙️') + '</button>' +
+      (mine ? (!voice.canMic
+        ? (voice.micRequested ? 'طلبت المايك، ناطر قبول صاحب القروب — كبس للإلغاء' : 'اطلب المايك من صاحب القروب')
+        : (voice.muted ? 'افتح المايك' : 'اكتم المايك')) : 'اطلب المايك وادخل الصوت') +
+      '" aria-label="المايك">' + (mine && !voice.canMic ? (voice.micRequested ? '✋' : '🔇') : (mine && voice.muted ? '🔇' : '🎙️')) + '</button>' +
     '<button type="button" class="iconBtn camBtn' + (mine && voice.camOn ? ' on' : '') + '" data-act="' +
       (mine ? 'voiceCamera' : 'voiceJoinCam') + '" data-id="' + rid +
       '" title="الكاميرا" aria-label="الكاميرا">📷</button>' +
@@ -1436,6 +1438,7 @@ const voice = {
   commId: null, ws: null, selfId: null, stream: null, muted: false,
   camStream: null, camOn: false, camBusy: false,
   peers: [], pcs: {}, audios: {}, analysers: {}, status: '', joining: false,
+  canMic: false, approver: false, micRequested: false,
   videoSenders: {}, remoteStreams: {},
 };
 function voiceActive() { return Boolean(voice.ws && voice.commId); }
@@ -1451,8 +1454,15 @@ function renderCommVoice(c) {
   const count = mine ? voice.peers.length : (grp ? (grp.voiceCount || 0) : (c.voiceCount || 0));
   const speakers = grp ? grp.voiceSpeakers : c.voiceSpeakers;
   if (mine) {
+    const waiting = voice.peers.filter((p) => p.micRequested && p.id !== voice.selfId);
     body.innerHTML = '<div id="voicePeers"></div>' +
-      (voice.status && voice.status.indexOf('متصل') !== 0
+      (!voice.canMic
+        ? '<p class="voiceStatus">' + (voice.micRequested
+          ? '✋ طلبت المايك، ناطر قبول صاحب القروب…'
+          : '🔇 مايكك مقفل، اطلبه من صاحب القروب بزر ✋') + '</p>'
+        : (voice.approver && waiting.length
+          ? '<p class="voiceStatus">✋ ' + waiting.length + ' طالب مايك — اقبل أو ارفض من عند اسمه</p>' : '')) +
+      (voice.status && voice.status.indexOf('متصل') !== 0 && voice.canMic
         ? '<p class="voiceStatus">' + esc(voice.status) + '</p>' : '');
     paintVoicePeers();
   } else if (count) {
@@ -1461,7 +1471,7 @@ function renderCommVoice(c) {
       (speakers && speakers.length
         ? ': ' + speakers.map(esc).join('، ') : '') + '</span>' +
       '<button class="btn green small" data-act="voiceJoin" data-id="' + rid + '">' +
-      (voice.joining ? 'جاري الدخول…' : 'ادخل معهم') + '</button></div>';
+      (voice.joining ? 'جاري الدخول…' : '✋ اطلب مايك وادخل') + '</button></div>';
   } else {
     body.innerHTML = '';
   }
@@ -1482,7 +1492,27 @@ function paintVoicePeers() {
         (self ? ' (أنت)' : '') +
         (p.isOwner ? ' <span class="badge">مالك</span>' : '') +
         (p.isGuest ? ' <span class="badge mod">زائر</span>' : '') +
-        ' <span class="voiceMic">' + (p.muted ? '🔇' : '🎤') + (cam ? ' 📷' : '') + '</span></div></div>';
+        (p.micRequested ? ' <span class="badge mod">✋ طالب مايك</span>' : '') +
+        (p.modMuted ? ' <span class="badge mod">🔇 مكتوم</span>' : '') +
+        ' <span class="voiceMic">' + (p.canMic && !p.muted ? '🎤' : '🔇') + (cam ? ' 📷' : '') + '</span>' +
+        (voice.approver && !self && p.micRequested
+          ? '<span class="micBtns"><button type="button" class="btn green small" data-act="micApprove" data-id="' + esc(p.id) + '">✅ اقبل</button>' +
+            '<button type="button" class="btn red small" data-act="micReject" data-id="' + esc(p.id) + '">❌ ارفض</button></span>'
+          : (voice.approver && !self && p.canMic && !p.approver
+            ? '<span class="micBtns"><button type="button" class="btn ghost small" data-act="micRevoke" data-id="' + esc(p.id) + '">🔇 اسحب المايك</button></span>'
+            : '')) +
+        (voice.approver && !self && !p.isOwner
+          ? '<span class="micBtns">' +
+            (!p.canMic && !p.micRequested
+              ? '<button type="button" class="btn green small" data-act="micApprove" data-id="' + esc(p.id) + '">🎤 أعطه مايك</button>' : '') +
+            (p.modMuted
+              ? '<button type="button" class="btn green small" data-act="modUnmute" data-id="' + esc(p.id) + '">🔊 فك الكتم</button>'
+              : '<button type="button" class="btn ghost small" data-act="modMute" data-id="' + esc(p.id) + '">🔇 اكتم</button>') +
+            '<button type="button" class="btn ghost small" data-act="modKick" data-id="' + esc(p.id) + '" data-name="' + esc(p.username) + '">👢 اطرد</button>' +
+            '<button type="button" class="btn red small" data-act="modBan" data-id="' + esc(p.id) + '" data-name="' + esc(p.username) + '">🚫 احظر</button>' +
+            '</span>'
+          : '') +
+        '</div></div>';
     }).join('') + '</div>'
     : '<p class="voiceStatus">أنت لحالك بالصوت، ناطرين الباقي 🎙️</p>';
   // إعادة ربط البثوث بعد إعادة الرسم
@@ -1586,6 +1616,8 @@ function makePeer(peer, initiator, iceServers) {
       voiceAudioBox().appendChild(au);
     }
     au.srcObject = e.streams[0];
+    const senderPeer = voice.peers.find((p) => p.id === peer.id);
+    au.muted = !(senderPeer && senderPeer.canMic);
     const p = au.play();
     if (p && p.catch) p.catch(() => {
       voice.status = 'إذا ما سمعت صوت، كبس أي زر بالصفحة مرة.';
@@ -1677,8 +1709,13 @@ async function joinVoice(commId, withCam) {
       const vt = voice.camStream.getVideoTracks()[0];
       vt.onended = () => { if (voice.camOn) toggleVoiceCamera(); };
     }
-    voice.muted = false;
     const grant = await api('/api/community/voice-token', { commId });
+    // العضو مايكه مقفل حتى يقبل صاحب القروب، والمشرف/المالك مباشر
+    voice.canMic = Boolean(grant.micDirect);
+    voice.approver = Boolean(grant.micDirect);
+    voice.micRequested = !grant.micDirect;
+    voice.muted = !grant.micDirect;
+    for (const track of voice.stream.getAudioTracks()) track.enabled = Boolean(grant.micDirect);
     const proto = location.protocol === 'https:' ? 'wss:' : 'ws:';
     const ws = new WebSocket(proto + '//' + location.host +
       '/ws-community?token=' + encodeURIComponent(grant.token));
@@ -1694,11 +1731,18 @@ async function joinVoice(commId, withCam) {
       if (msg.type === 'voiceHello') {
         voice.selfId = msg.selfId;
         voice.iceServers = msg.iceServers || [];
+        voice.canMic = Boolean(msg.canMic);
+        voice.approver = Boolean(msg.approver);
+        voice.micRequested = Boolean(msg.micRequested);
+        voice.muted = !voice.canMic;
+        for (const track of voice.stream.getAudioTracks()) track.enabled = voice.canMic;
         voice.peers = msg.peers.concat([{
           id: msg.selfId, username: msg.username, role: msg.role,
-          isGuest: msg.isGuest, isOwner: msg.role === 'owner', muted: false, camera: voice.camOn,
+          isGuest: msg.isGuest, isOwner: msg.role === 'owner', muted: voice.muted, camera: voice.camOn,
+          canMic: voice.canMic, micRequested: voice.micRequested, approver: voice.approver,
         }]);
-        voice.status = 'متصل ✅ المايك مفتوح';
+        voice.status = voice.canMic ? 'متصل ✅ المايك مفتوح'
+          : '✋ طلبت المايك، ناطر قبول صاحب القروب…';
         if (voice.stream) watchSpeaking(msg.selfId, voice.stream);
         for (const peer of msg.peers) makePeer(peer, true, msg.iceServers);
         if (voice.camOn) voiceSend({ type: 'voiceCamera', camera: true });
@@ -1710,6 +1754,55 @@ async function joinVoice(commId, withCam) {
           if (!ids.has(peerId)) closePeer(peerId);
         }
         voice.peers = msg.peers;
+        const selfPeer = msg.peers.find((p) => p.id === voice.selfId);
+        if (selfPeer) {
+          voice.canMic = Boolean(selfPeer.canMic);
+          voice.approver = Boolean(selfPeer.approver);
+          voice.micRequested = Boolean(selfPeer.micRequested);
+          if (!voice.canMic) {
+            voice.muted = true;
+            for (const track of (voice.stream ? voice.stream.getAudioTracks() : [])) track.enabled = false;
+          }
+        }
+        for (const p of msg.peers) {
+          const au = voice.audios[p.id];
+          if (au) au.muted = !p.canMic;
+        }
+        refreshVoiceUi();
+      } else if (msg.type === 'voiceMicApproved') {
+        voice.canMic = true; voice.micRequested = false; voice.muted = false;
+        for (const track of (voice.stream ? voice.stream.getAudioTracks() : [])) track.enabled = true;
+        voice.status = 'متصل ✅ المايك مفتوح';
+        toast('🎙️ انقبل طلبك، مايكك مفتوح هسه');
+        refreshVoiceUi();
+      } else if (msg.type === 'voiceMicRejected') {
+        voice.micRequested = false; voice.muted = true;
+        voice.status = 'انرفض طلب المايك هالمرة';
+        toast('❌ صاحب القروب رفض طلب المايك هالمرة');
+        refreshVoiceUi();
+      } else if (msg.type === 'voiceMicRevoked') {
+        voice.canMic = false; voice.micRequested = false; voice.muted = true;
+        for (const track of (voice.stream ? voice.stream.getAudioTracks() : [])) track.enabled = false;
+        voice.status = 'انسحب المايك';
+        toast('🔇 صاحب القروب سحب المايك');
+        refreshVoiceUi();
+      } else if (msg.type === 'voiceMutedByMod') {
+        voice.muted = true;
+        for (const track of (voice.stream ? voice.stream.getAudioTracks() : [])) track.enabled = false;
+        toast('🔇 كتمك صاحب القروب أو المشرف');
+        refreshVoiceUi();
+      } else if (msg.type === 'voiceUnmutedByMod') {
+        if (voice.canMic) {
+          voice.muted = false;
+          for (const track of (voice.stream ? voice.stream.getAudioTracks() : [])) track.enabled = true;
+        }
+        toast('🔊 انفك الكتم عنك');
+        refreshVoiceUi();
+      } else if (msg.type === 'voiceKicked' || msg.type === 'voiceBanned') {
+        toast(msg.type === 'voiceBanned' ? '🚫 انحظرت من القروب' : '👢 انطردت من الصوت');
+        const kickedWs = voice.ws;
+        cleanupVoice();
+        if (kickedWs) { try { kickedWs.close(); } catch (e) {} }
         refreshVoiceUi();
       } else if (msg.type === 'voiceSignal') {
         handleVoiceSignal(msg);
@@ -1762,6 +1855,7 @@ function cleanupVoice() {
   voice.videoSenders = {}; voice.remoteStreams = {};
   voice.ws = null; voice.commId = null; voice.selfId = null;
   voice.peers = []; voice.muted = false; voice.status = '';
+  voice.canMic = false; voice.approver = false; voice.micRequested = false;
   voice.analysers = {};
 }
 function leaveVoice() {
@@ -1774,6 +1868,19 @@ function leaveVoice() {
 }
 function toggleVoiceMute() {
   if (!voice.stream) return;
+  if (!voice.canMic) {
+    if (voice.micRequested) {
+      voice.micRequested = false;
+      voiceSend({ type: 'voiceMicCancel' });
+      toast('ألغيت طلب المايك.');
+    } else {
+      voice.micRequested = true;
+      voiceSend({ type: 'voiceMicRequest' });
+      toast('✋ طلبت المايك، ناطر قبول صاحب القروب…');
+    }
+    refreshVoiceUi();
+    return;
+  }
   voice.muted = !voice.muted;
   for (const track of voice.stream.getAudioTracks()) track.enabled = !voice.muted;
   const me = voice.peers.find((p) => p.id === voice.selfId);
@@ -2183,6 +2290,22 @@ document.addEventListener('click', async (e) => {
       toast('طلعت من المحادثة الصوتية.');
     } else if (act === 'voiceMute') {
       toggleVoiceMute();
+    } else if (act === 'micApprove') {
+      voiceSend({ type: 'voiceMicApprove', peerId: t.dataset.id });
+    } else if (act === 'micReject') {
+      voiceSend({ type: 'voiceMicReject', peerId: t.dataset.id });
+    } else if (act === 'micRevoke') {
+      voiceSend({ type: 'voiceMicRevoke', peerId: t.dataset.id });
+    } else if (act === 'modMute') {
+      voiceSend({ type: 'voiceModMute', peerId: t.dataset.id });
+    } else if (act === 'modUnmute') {
+      voiceSend({ type: 'voiceModUnmute', peerId: t.dataset.id });
+    } else if (act === 'modKick') {
+      if (!confirm('تطرد ' + (t.dataset.name || '') + ' من الصوت؟')) return;
+      voiceSend({ type: 'voiceModKick', peerId: t.dataset.id });
+    } else if (act === 'modBan') {
+      if (!confirm('تحظر ' + (t.dataset.name || '') + '؟ ما يقدر يرجع.')) return;
+      voiceSend({ type: 'voiceModBan', peerId: t.dataset.id });
     } else if (act === 'voiceCamera') {
       await toggleVoiceCamera();
     } else if (act === 'voiceJoinCam') {

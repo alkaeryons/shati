@@ -342,3 +342,6 @@ body.inComm .view{padding-top:0}
 .coverPickRow{display:flex;gap:8px;align-items:center;flex-wrap:wrap;padding:6px 14px}
 .groupCreate .sub{color:#94a3b8;font-size:15px}
 @media(max-width:420px){.roomCover{height:140px}.cardCover{height:92px}}
+
+.micBtns{display:flex;gap:4px;margin-top:4px;flex-wrap:wrap}
+.micBtns .btn{flex:1;padding:4px 6px;font-size:13px}
