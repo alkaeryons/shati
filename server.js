@@ -172,8 +172,14 @@ function normalizeCommerce(input) {
 }
 const AVATAR_RE = /^data:image\/(jpeg|png|webp);base64,[A-Za-z0-9+/=]+$/;
 function validAvatar(v) { return typeof v === 'string' && v.length <= 140000 && AVATAR_RE.test(v); }
-/* 🖼️ صورة واجهة (غلاف) المجتمع/القروب: مضغوطة بالجهاز قبل الرفع */
-function validCover(v) { return typeof v === 'string' && v.length <= 300000 && AVATAR_RE.test(v); }
+/* 🖼️ صورة واجهة (غلاف) المجتمع/القروب: مضغوطة بالجهاز قبل الرفع.
+ * GIF متحركة مسموحة للواجهة بس (مو للبروفايل)، وحدّها أكبر شوي لأن ضغطها
+ * بالكانفس يقتل الحركة، فتنرفع كما هي بحد ~590KB حتى تضل خفيفة على الكل. */
+const COVER_RE = /^data:image\/(jpeg|png|webp|gif);base64,[A-Za-z0-9+/=]+$/;
+function validCover(v) {
+  return typeof v === 'string' &&
+    v.length <= (v.startsWith('data:image/gif;') ? 800000 : 300000) && COVER_RE.test(v);
+}
 function cleanCover(v) { return validCover(v) ? v : ''; }
 function normalizeAvatars(input) {
   const out = {};
@@ -1823,7 +1829,7 @@ async function handleCommunityApi(req, res, url) {
   }
   if (req.method !== 'POST') return sendJson(res, 404, { error: 'غير موجود.' });
   if (!me) return needLogin();
-  const body = await readJsonBody(req, 700 * 1024);
+  const body = await readJsonBody(req, 900 * 1024); // يكفي GIF واجهة متحركة بحدّها (800 ألف حرف) مع بقية الطلب
 
   if (url.pathname === '/api/community/watch/start') {
     const room = resolveRoom(body.commId || body.id);
