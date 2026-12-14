@@ -960,15 +960,21 @@ function commWatchPosition(w) {
   const pos = Number(w.position) || 0;
   return Math.max(0, pos + (w.playing ? (Date.now() - (w.updatedAt || Date.now())) / 1000 : 0));
 }
-function commWatchPublic(c, meLower, roomId) {
+function commCanWatch(c, group, key) {
+  // التحكم بالمشاهدة لمشرفي القروب والقائد والمالك بس، الأعضاء يشاهدون
+  return Boolean(key) && (key === lower(OWNER_USERNAME) || commIsLeader(c, key) ||
+    (c.mods || []).includes(key) || Boolean(group && group.ownerKey === key));
+}
+function commWatchPublic(c, meLower, roomId, group) {
   const comm = ensureCommunity();
   const rid = roomId || c.id;
   const w = comm.watch[rid] || null;
+  const canControl = commCanWatch(c, group || null, meLower);
   const viewersMap = commWatchViewers.get(rid) || new Map();
   for (const [k, t] of viewersMap) if (Date.now() - t > 12000) viewersMap.delete(k);
-  if (!w) return { active: false, viewers: 0 };
+  if (!w) return { active: false, viewers: 0, canControl };
   return { active: true, videoId: w.videoId, hostName: w.hostName,
-    isHost: Boolean(meLower) && (w.hostKey === meLower || meLower === lower(OWNER_USERNAME)),
+    canControl, isHost: canControl,
     playing: Boolean(w.playing), position: Math.round(commWatchPosition(w) * 10) / 10,
     updatedAt: w.updatedAt, viewers: viewersMap.size };
 }
@@ -1196,7 +1202,7 @@ async function handleCommunityApi(req, res, url) {
       if (!commWatchViewers.has(room.roomId)) commWatchViewers.set(room.roomId, new Map());
       commWatchViewers.get(room.roomId).set(meLower, Date.now());
     }
-    return sendJson(res, 200, { ok: true, watch: commWatchPublic(room.c, meLower, room.roomId), serverNow: Date.now() });
+    return sendJson(res, 200, { ok: true, watch: commWatchPublic(room.c, meLower, room.roomId, room.group), serverNow: Date.now() });
   }
   if (url.pathname === '/api/community/members' && req.method === 'GET') {
     const c = findComm(url.searchParams.get('comm'));
@@ -1223,12 +1229,11 @@ async function handleCommunityApi(req, res, url) {
     if (!room) return sendJson(res, 404, { error: 'المجتمع غير موجود.' });
     const c = room.c;
     if (!commAutoJoin(c, me, meLower)) return sendJson(res, 403, { error: 'أنت محظور من هالمجتمع.' });
+    if (!commCanWatch(c, room.group, meLower)) {
+      return sendJson(res, 403, { error: 'المشاهدة يبداها مشرفو القروب أو القائد بس 🎬' });
+    }
     const videoId = commYoutubeId(body.url || body.videoId);
     if (!videoId) return sendJson(res, 400, { error: 'حط رابط يوتيوب صحيح 🎬' });
-    const cur = comm.watch[room.roomId];
-    if (cur && cur.hostKey !== meLower && !isOwner) {
-      return sendJson(res, 409, { error: 'في مشاهدة شغالة هسه بمضيف ثاني، استنى تخلص أو اطلب منه يوقفها.' });
-    }
     if (commRateLimited(meLower, 'watch', 10, 60 * 1000)) {
       return sendJson(res, 429, { error: 'مشاهدات كثيرة بسرعة، انتظر شوي.' });
     }
@@ -1238,7 +1243,7 @@ async function handleCommunityApi(req, res, url) {
     commWatchViewers.get(room.roomId).set(meLower, Date.now());
     commAward(meLower, me.username, 3);
     saveState();
-    return sendJson(res, 200, { ok: true, watch: commWatchPublic(c, meLower, room.roomId) });
+    return sendJson(res, 200, { ok: true, watch: commWatchPublic(c, meLower, room.roomId, room.group) });
   }
   if (url.pathname === '/api/community/watch/control') {
     const room = resolveRoom(body.commId || body.id);
@@ -1246,8 +1251,8 @@ async function handleCommunityApi(req, res, url) {
     const c = room.c;
     const w = comm.watch[room.roomId];
     if (!w) return sendJson(res, 404, { error: 'ما في مشاهدة شغالة.' });
-    if (w.hostKey !== meLower && !isOwner) {
-      return sendJson(res, 403, { error: 'التحكم بالمشاهدة للمضيف بس 🎬' });
+    if (!commCanWatch(c, room.group, meLower)) {
+      return sendJson(res, 403, { error: 'التحكم بالمشاهدة لمشرفي القروب والقائد بس 🎬' });
     }
     const action = String(body.action || '');
     const curPos = commWatchPosition(w);
@@ -1261,7 +1266,7 @@ async function handleCommunityApi(req, res, url) {
     } else return sendJson(res, 400, { error: 'أمر غير معروف.' });
     w.updatedAt = Date.now();
     saveState();
-    return sendJson(res, 200, { ok: true, watch: commWatchPublic(c, meLower, room.roomId) });
+    return sendJson(res, 200, { ok: true, watch: commWatchPublic(c, meLower, room.roomId, room.group) });
   }
   if (url.pathname === '/api/community/watch/stop') {
     const room = resolveRoom(body.commId || body.id);
@@ -1269,9 +1274,8 @@ async function handleCommunityApi(req, res, url) {
     const c = room.c;
     const w = comm.watch[room.roomId];
     if (!w) return sendJson(res, 200, { ok: true, watch: { active: false, viewers: 0 } });
-    if (w.hostKey !== meLower && !isOwner && !commIsLeader(c, meLower) &&
-        !(c.mods || []).includes(meLower)) {
-      return sendJson(res, 403, { error: 'إغلاق المشاهدة للمضيف أو المشرفين بس.' });
+    if (!commCanWatch(c, room.group, meLower)) {
+      return sendJson(res, 403, { error: 'إغلاق المشاهدة لمشرفي القروب والقائد بس 🎬' });
     }
     delete comm.watch[room.roomId];
     saveState();

@@ -532,9 +532,11 @@ function paintComposer(c, prevText) {
     '<button type="button" class="iconBtn camBtn' + (mine && voice.camOn ? ' on' : '') + '" data-act="' +
       (mine ? 'voiceCamera' : 'voiceJoinCam') + '" data-id="' + rid +
       '" title="الكاميرا" aria-label="الكاميرا">📷</button>' +
-    '<button class="iconBtn' + (watchBoxOpen || watch.active ? ' on' : '') +
-      '" data-act="watchBox" data-id="' + rid +
-      '" title="مشاهدة يوتيوب معًا" aria-label="مشاهدة يوتيوب معًا">🎬</button>' +
+    ((canWatchControl(c) || watch.active)
+      ? '<button class="iconBtn' + (watchBoxOpen || watch.active ? ' on' : '') +
+        '" data-act="watchBox" data-id="' + rid +
+        '" title="مشاهدة يوتيوب معًا" aria-label="مشاهدة يوتيوب معًا">🎬</button>'
+      : '') +
     '<button class="iconBtn' + (giftBoxOpen ? ' on' : '') + '" data-act="giftBox" data-id="' + rid +
       '" title="ابعت هدية" aria-label="ابعت هدية">🎁</button>' +
     '<input id="chatText" placeholder="اكتب رسالتك…" autocomplete="off">' +
@@ -571,7 +573,8 @@ function paintGiftBox(c) {
 
 /* -------- 🎬 مشاهدة معًا: يوتيوب فوق الدردشة، المضيف يتحكم والكل يتزامن -------- */
 const watch = { commId: null, videoId: null, playing: false, basePos: 0, baseAt: 0,
-  isHost: false, hostName: '', viewers: 0, timer: null, active: false, embedErrorFor: null };
+  isHost: false, canControl: false, hostName: '', viewers: 0, timer: null, active: false,
+  embedErrorFor: null, paintedKey: '', serverPlaying: null };
 // فيديوهات معروفة تقبل التضمين، كبدائل سريعة إذا صاحب الفيديو منع التشغيل هنا
 const WATCH_SUGGESTIONS = [
   { id: 'jfKfPfyJRdk', label: '🎧 موسيقى هادية' },
@@ -582,6 +585,12 @@ function watchSuggestionsHtml(rid) {
   return '<div class="watchSuggest"><span>جرّب واحد من هدول، بيشتغلوا هنا أكيد:</span>' +
     WATCH_SUGGESTIONS.map((s) => '<button class="chipBtn" data-act="watchSuggest" data-id="' +
       rid + '" data-vid="' + s.id + '">' + s.label + '</button>').join('') + '</div>';
+}
+function canWatchControl(c) {
+  if (!data.me) return false;
+  if (data.me.isOwner || c.isLeader || c.isMod) return true;
+  const g = currentRoom ? (c.groups || []).find((x) => x.id === currentRoom) : null;
+  return Boolean(g && g.isMine);
 }
 // يوتيوب يبلّغنا إذا منع التضمين (101/150) أو صار خطأ بالمشغّل (153 وغيره)
 window.addEventListener('message', (e) => {
@@ -612,10 +621,14 @@ function paintWatch(c) {
   const slot = document.getElementById('watchSlot');
   if (!slot) return;
   const rid = roomIdOf(c);
+  const control = canWatchControl(c) || watch.canControl;
   if (!watch.active) {
+    const key = 'off:' + rid + ':' + (watchBoxOpen && control ? 'open' : 'closed');
+    if (watch.paintedKey === key && slot.innerHTML) return;
+    watch.paintedKey = key;
     const oldUrl = document.getElementById('watchUrl');
     const oldVal = oldUrl ? oldUrl.value : '';
-    slot.innerHTML = watchBoxOpen
+    slot.innerHTML = (watchBoxOpen && control)
       ? '<div class="watchRow"><input id="watchUrl" placeholder="رابط يوتيوب 🎬" dir="ltr">' +
         '<button class="btn small" data-act="watchStart" data-id="' + rid + '">🎬 شغّل للكل</button>' +
         '<button class="iconBtn" data-act="watchBox" data-id="' + rid +
@@ -625,19 +638,30 @@ function paintWatch(c) {
     if (urlEl) { urlEl.value = oldVal; urlEl.focus(); }
     return;
   }
-  const existing = document.getElementById('watchFrame');
   const blocked = watch.embedErrorFor === watch.videoId;
-  const keepFrame = !blocked && existing && watch.videoId === existing.dataset.vid;
+  const key = 'on:' + rid + ':' + watch.videoId + ':' + (blocked ? 'blocked' : 'play') +
+    ':' + (control ? 'ctl' : 'view');
+  if (watch.paintedKey === key && document.getElementById(blocked ? 'watchBlockedBox' : 'watchFrame')) {
+    // ما نلمس المشغّل أبدًا بالاستطلاع: نقل/إعادة بناء الإطار يطفّي الفيديو.
+    // نحدّث بس نص المشاهدين وأيقونة التشغيل بمكانها.
+    const meta = document.getElementById('watchMeta');
+    if (meta) meta.textContent = watch.hostName + (control ? ' (أنت تتحكم)' : '') +
+      ' · 👁️ ' + watch.viewers;
+    const tog = document.getElementById('watchToggleBtn');
+    if (tog) tog.textContent = watch.playing ? '⏸️' : '▶️';
+    return;
+  }
+  watch.paintedKey = key;
   const frameHtml = blocked
-    ? '<div class="watchBlocked"><div class="watchBlockedIcon">🎬</div>' +
+    ? '<div class="watchBlocked" id="watchBlockedBox"><div class="watchBlockedIcon">🎬</div>' +
       '<p><b>هالفيديو ما بيشتغل هنا</b><br>صاحبه مانع تشغيله برا يوتيوب، مو ذنبك ولا ذنبنا 🙂</p>' +
       '<div class="watchBlockedBtns">' +
       '<a class="btn small" target="_blank" rel="noopener" href="https://www.youtube.com/watch?v=' +
         encodeURIComponent(watch.videoId) + '">▶️ افتحه على يوتيوب</a>' +
-      '<button class="btn small ghost" data-act="watchRetry" data-id="' + rid +
-        '">🔄 جرّب رابط ثاني</button></div>' +
-      watchSuggestionsHtml(rid) + '</div>'
-    : keepFrame ? '<div id="watchFrameWrap"></div>'
+      (control
+        ? '<button class="btn small ghost" data-act="watchRetry" data-id="' + rid +
+          '">🔄 جرّب رابط ثاني</button></div>' + watchSuggestionsHtml(rid)
+        : '</div>') + '</div>'
     : '<div class="watchFrameWrap"><iframe id="watchFrame" data-vid="' + esc(watch.videoId) + '"' +
       ' src="https://www.youtube-nocookie.com/embed/' + encodeURIComponent(watch.videoId) +
       '?autoplay=1&playsinline=1&rel=0&enablejsapi=1&origin=' +
@@ -646,23 +670,17 @@ function paintWatch(c) {
       ' title="مشاهدة معًا" allow="autoplay; encrypted-media; picture-in-picture" allowfullscreen></iframe></div>';
   slot.innerHTML = '<div class="watchBox"><div class="watchHead">' +
     '<span class="watchBadge">🎬 مشاهدة معًا</span>' +
-    '<span class="watchMeta">' + esc(watch.hostName) + (watch.isHost ? ' (أنت المضيف)' : '') +
-    ' · 👁️ ' + watch.viewers + '</span>' +
-    (watch.isHost
+    '<span class="watchMeta" id="watchMeta">' + esc(watch.hostName) +
+    (control ? ' (أنت تتحكم)' : '') + ' · 👁️ ' + watch.viewers + '</span>' +
+    (control
       ? '<span class="watchCtrls">' +
         '<button class="iconBtn" data-act="watchSeek" data-id="' + rid + '" data-delta="-10" title="رجوع 10 ثواني">⏪</button>' +
-        '<button class="iconBtn" data-act="watchToggle" data-id="' + rid + '" title="تشغيل/إيقاف">' +
+        '<button class="iconBtn" id="watchToggleBtn" data-act="watchToggle" data-id="' + rid + '" title="تشغيل/إيقاف">' +
           (watch.playing ? '⏸️' : '▶️') + '</button>' +
         '<button class="iconBtn" data-act="watchSeek" data-id="' + rid + '" data-delta="10" title="تقديم 10 ثواني">⏩</button>' +
         '<button class="iconBtn danger" data-act="watchStop" data-id="' + rid + '" title="إغلاق المشاهدة">✕</button></span>'
-      : '<span class="watchCtrls"><button class="iconBtn" data-act="watchStop" data-id="' + rid +
-        '" title="إغلاق (للمشرفين)">✕</button></span>') +
+      : '<span class="watchMeta">التحكم للمشرفين 🎬</span>') +
     '</div>' + frameHtml + '</div>';
-  if (keepFrame) {
-    const wrap = document.getElementById('watchFrameWrap');
-    wrap.className = 'watchFrameWrap';
-    wrap.appendChild(existing);
-  }
   const frame = document.getElementById('watchFrame');
   if (frame && !frame.dataset.listening) {
     frame.dataset.listening = '1';
@@ -682,41 +700,47 @@ async function refreshWatch(c, first) {
   try {
     const r = await api('/api/community/watch?comm=' + encodeURIComponent(rid));
     const w = r.watch || { active: false };
+    watch.canControl = Boolean(w.canControl);
     if (!w.active) {
       if (watch.active || first) {
-        watch.active = false; watch.videoId = null; watch.embedErrorFor = null; watch.commId = rid;
+        watch.active = false; watch.videoId = null; watch.embedErrorFor = null;
+        watch.commId = rid; watch.serverPlaying = null; watch.paintedKey = '';
         paintWatch(c);
       }
       return;
     }
     const newVideo = watch.videoId !== w.videoId || !watch.active;
-    if (newVideo) watch.embedErrorFor = null;
-    const wasPlaying = watch.playing;
+    if (newVideo) { watch.embedErrorFor = null; watch.serverPlaying = null; }
     const localPos = watchLocalPos();
+    const serverPos = Number(w.position) || 0;
+    const drift = Math.abs(serverPos - localPos);
     watch.active = true; watch.commId = rid; watch.videoId = w.videoId;
-    watch.isHost = Boolean(w.isHost); watch.hostName = w.hostName || '';
+    watch.isHost = Boolean(w.canControl); watch.hostName = w.hostName || '';
     watch.viewers = w.viewers || 0;
     watch.playing = Boolean(w.playing);
-    watch.basePos = Number(w.position) || 0; watch.baseAt = Date.now();
+    if (newVideo || drift > 10) { watch.basePos = serverPos; watch.baseAt = Date.now(); }
     paintWatch(c);
     if (!newVideo) {
-      if (Math.abs((Number(w.position) || 0) - localPos) > 3) {
-        watchCmd('seekTo', [Number(w.position) || 0, true]);
+      // المزامنة ما تطفّي الفيديو: تصحيح بس عند انحراف كبير،
+      // وتشغيل/إيقاف بس إذا المشرف غيّر الحالة فعليًا من آخر استطلاع.
+      if (watch.playing && drift > 10) watchCmd('seekTo', [serverPos, true]);
+      if (watch.serverPlaying !== null && watch.serverPlaying !== watch.playing) {
+        watchCmd(watch.playing ? 'playVideo' : 'pauseVideo');
       }
-      if (wasPlaying !== watch.playing) watchCmd(watch.playing ? 'playVideo' : 'pauseVideo');
     }
+    watch.serverPlaying = watch.playing;
   } catch (err) { /* تحديث صامت */ }
 }
 function renderWatch(c) {
   const rid = roomIdOf(c);
-  if (watch.commId !== rid) { watch.active = false; watch.videoId = null; watch.embedErrorFor = null; }
+  if (watch.commId !== rid) { watch.active = false; watch.videoId = null; watch.embedErrorFor = null; watch.paintedKey = ''; watch.serverPlaying = null; }
   watch.commId = rid;
   const seed = currentRoom ? null : c.watch;
   if (seed && seed.active && watch.videoId !== seed.videoId) {
     watch.active = true; watch.videoId = seed.videoId;
     watch.playing = Boolean(seed.playing);
     watch.basePos = Number(seed.position) || 0; watch.baseAt = Date.now();
-    watch.isHost = Boolean(seed.isHost); watch.hostName = seed.hostName || '';
+    watch.canControl = Boolean(seed.canControl); watch.isHost = watch.canControl; watch.hostName = seed.hostName || '';
     watch.viewers = seed.viewers || 0;
   }
   paintWatch(c);
@@ -1735,7 +1759,7 @@ document.addEventListener('click', async (e) => {
       if (!data.me) { toast('حط اسمك وادخل كزائر من فوق أولًا 🌟'); window.scrollTo(0, 0); return; }
       if (watch.active) {
         try { await api('/api/community/watch/stop', { commId: t.dataset.id }); }
-        catch (err) { toast('المضيف أو المشرف بس يقدر يبدّل الفيديو 🎬'); return; }
+        catch (err) { toast('مشرفو القروب والقائد بس يقدروا يبدّلوا الفيديو 🎬'); return; }
         watch.active = false; watch.videoId = null; watch.embedErrorFor = null;
       }
       const cRetry = parentCommOf(t.dataset.id);
