@@ -347,13 +347,13 @@ body.inComm .view{padding-top:0}
 .micBtns .btn{flex:1;padding:4px 6px;font-size:13px}
 
 /* ✨ غرفة مساعد مجتمعي */
-.aiCard{display:flex;align-items:center;gap:12px;width:calc(100% - 28px);margin:14px 14px 2px;padding:16px;border:0;border-radius:20px;background:linear-gradient(135deg,#7c3aed,#db2777);color:#fff;text-align:right;cursor:pointer;font:inherit;box-shadow:0 4px 14px rgba(0,0,0,.35);touch-action:manipulation}
+.aiCard{display:flex;align-items:center;gap:14px;width:calc(100% - 28px);margin:16px 14px 4px;padding:24px 20px;min-height:118px;border:0;border-radius:20px;background:linear-gradient(135deg,#7c3aed,#db2777);color:#fff;text-align:right;cursor:pointer;font:inherit;box-shadow:0 4px 14px rgba(0,0,0,.35);touch-action:manipulation}
 .aiCard:active{transform:scale(.98)}
 .aiCardIcon{font-size:44px;flex:0 0 auto}
 .aiCardText{flex:1;min-width:0;display:flex;flex-direction:column;gap:3px}
-.aiCardText b{font-size:23px}
-.aiCardText span{font-size:16px;color:#f5d0fe;line-height:1.5}
-.aiCardGo{background:rgba(255,255,255,.25);border-radius:10px;padding:7px 13px;font-weight:bold;flex:0 0 auto}
+.aiCardText b{font-size:27px}
+.aiCardText span{font-size:18px;color:#f5d0fe;line-height:1.5}
+.aiCardGo{background:rgba(255,255,255,.25);border-radius:12px;padding:10px 18px;font-size:19px;font-weight:bold;flex:0 0 auto}
 .aiHead{background:linear-gradient(135deg,#7c3aed,#db2777);color:#fff}
 .aiNote{margin:10px 14px 0;padding:10px 14px;border-radius:14px;background:#1d2939;color:#cbd5e1;font-size:16px;line-height:1.6}
 .aiBox{max-height:52dvh;overflow-y:auto;padding:4px 14px;margin-top:6px}
@@ -371,3 +371,16 @@ html[dir="ltr"] .opt .fill{right:auto;left:0}
 .aiIconSvg{width:44px;height:44px;display:block}
 .msgAva .aiIconSvg{width:34px;height:34px}
 .roomHeadIcon .aiIconSvg{width:42px;height:42px}
+
+/* v32: بطاقة يلي داخل بدل صندوق الزائر */
+.meCard{display:flex;align-items:center;gap:14px;background:#1d2939;margin:12px 14px 4px;border-radius:18px;padding:16px;max-width:732px}
+@media(min-width:760px){.meCard{margin:12px auto 4px}}
+.meCardAva{width:72px;height:72px;flex:0 0 auto}
+.meCardFallback{display:flex;align-items:center;justify-content:center;border-radius:50%;background:linear-gradient(135deg,#7c3aed,#db2777);font-size:34px}
+.meCardMain{flex:1;min-width:0}
+.meCardName{font-size:26px;display:block}
+.meCardStats{display:flex;gap:14px;flex-wrap:wrap;margin-top:6px;font-size:16px;color:#cbd5e1}
+.meCardStats b{color:#fff;font-size:18px}
+.meCardLinks{justify-content:center;margin:2px 14px 8px}
+#renameBox{margin:8px 14px;max-width:732px}
+@media(min-width:760px){#renameBox{margin:8px auto}}

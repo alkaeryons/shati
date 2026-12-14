@@ -1623,6 +1623,8 @@ async function handleCommunityApi(req, res, url) {
       me: me ? { username: me.username, avatar: avatarOf(meLower), frame: frameOf(meLower),
         myFrames: ownedFramesOf(meLower), role: me.role, isOwner, isGuest: Boolean(me.isGuest),
         xp: commXpPublic(meLower, me.username),
+        followers: (comm.follows[meLower] || []).length,
+        following: Object.entries(comm.follows).filter(([, v]) => v.includes(meLower)).length,
         nearbyEnabled: Boolean(comm.nearby[meLower]) } : null,
       leaderboard: Object.entries(comm.xp)
         .map(([k, v]) => ({ username: v.name || k, avatar: avatarOf(k), frame: frameOf(k), points: v.points,

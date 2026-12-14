@@ -327,22 +327,34 @@ function accountBoxHtml() {
     '<div class="row"><button class="btn" data-act="login">دخول بحسابي</button>' +
     '<button class="btn green" data-act="register">حساب جديد مجانًا</button></div></div>';
 }
+function meCardHtml() {
+  const me = data.me;
+  const xp = me.xp || { level: 1, points: 0, streak: 0 };
+  const ava = me.avatar
+    ? avatarImg(me.avatar, 'avaImg meCardAva', me.frame)
+    : '<span class="meCardAva meCardFallback">' + (me.isOwner ? '👑' : '🌟') + '</span>';
+  return '<div class="meCard">' + ava +
+    '<div class="meCardMain"><b class="meCardName">' + (me.isOwner ? '👑 ' : '') + esc(me.username) + '</b>' +
+    '<div class="meCardStats">' +
+    '<span><b>⭐ ' + xp.level + '</b> المستوى</span>' +
+    '<span><b>' + xp.points + '</b> نقطة</span>' +
+    '<span><b>' + (me.followers || 0) + '</b> متابِع</span>' +
+    '<span><b>' + (me.following || 0) + '</b> يتابع</span>' +
+    (xp.streak ? '<span><b>🔥 ' + xp.streak + '</b> يوم</span>' : '') +
+    '</div></div></div>';
+}
 function renderAuth() {
   if (data.me && !data.me.isGuest) {
-    authBar.innerHTML = '<div class="auth"><p>' + avatarImg(data.me.avatar, 'avaImg inlineAva', data.me.frame) +
-      (data.me.isOwner ? '👑 أهلًا بالمالك ' : '👋 أهلًا ') + '<b>' + esc(data.me.username) + '</b>' +
-      (data.me.xp ? ' · ⭐ مستوى ' + data.me.xp.level + ' · ' + data.me.xp.points + ' نقطة' +
-        (data.me.xp.streak ? ' · 🔥 ' + data.me.xp.streak + ' يوم' : '') : '') + '</p>' +
-      '<div class="row"><button class="btn ghost small" data-act="logout">تسجيل الخروج</button></div></div>';
+    authBar.innerHTML = meCardHtml() +
+      '<div class="row smallRow meCardLinks"><button class="linkBtn" data-act="logout">تسجيل الخروج</button></div>';
   } else if (data.me && data.me.isGuest) {
-    authBar.innerHTML = '<div class="auth"><p>' + avatarImg(data.me.avatar, 'avaImg inlineAva', data.me.frame) + '🌟 أهلًا <b>' + esc(data.me.username) +
-      '</b> — أنت داخل كزائر، كل شي مجاني وبلا كلمة سر.' +
-      (data.me.xp ? ' ⭐ مستوى ' + data.me.xp.level + ' · ' + data.me.xp.points + ' نقطة' : '') + '</p>' +
-      '<div class="row"><input id="guestNameEdit" class="growInput" placeholder="اسمك" value="' + esc(data.me.username === 'زائر' ? '' : data.me.username) + '">' +
+    authBar.innerHTML = meCardHtml() +
+      '<div id="renameBox" class="row" hidden><input id="guestNameEdit" class="growInput" placeholder="اسمك" value="' + esc(data.me.username === 'زائر' ? '' : data.me.username) + '">' +
       '<button class="btn green" data-act="guestRename">✏️ غيّر اسمي</button></div>' +
-      '<div class="row smallRow"><button class="linkBtn" data-act="toggleAccount">عندي حساب</button>' +
+      '<div class="row smallRow meCardLinks"><button class="linkBtn" data-act="toggleRename">✏️ غيّر اسمي</button>' +
+      '<button class="linkBtn" data-act="toggleAccount">عندي حساب</button>' +
       '<button class="linkBtn" data-act="guestLogout">خروج الزائر</button></div>' +
-      accountBoxHtml() + '</div>';
+      accountBoxHtml();
   } else {
     authBar.innerHTML = '<div class="auth"><p>🌟 حط اسمك وادخل كزائر مجانًا — بلا كلمة سر وبلا حساب.</p>' +
       '<div class="row"><input id="guestName" class="growInput" placeholder="اسمك">' +
@@ -2282,6 +2294,9 @@ document.addEventListener('click', async (e) => {
       ensureGuest(name);
       toast('✅ صار اسمك ' + name);
       await refreshAndRender();
+    } else if (act === 'toggleRename') {
+      const box = document.getElementById('renameBox');
+      if (box) { box.hidden = !box.hidden; if (!box.hidden) { const n = document.getElementById('guestNameEdit'); if (n) n.focus(); } }
     } else if (act === 'toggleAccount') {
       const box = document.getElementById('accountBox');
       if (box) { box.hidden = !box.hidden; if (!box.hidden) { const u = document.getElementById('authUser'); if (u) u.focus(); } }
