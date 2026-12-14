@@ -345,3 +345,17 @@ body.inComm .view{padding-top:0}
 
 .micBtns{display:flex;gap:4px;margin-top:4px;flex-wrap:wrap}
 .micBtns .btn{flex:1;padding:4px 6px;font-size:13px}
+
+/* 🤖 غرفة مساعد مجتمعي */
+.aiCard{display:flex;align-items:center;gap:12px;width:calc(100% - 28px);margin:14px 14px 2px;padding:16px;border:0;border-radius:20px;background:linear-gradient(135deg,#7c3aed,#db2777);color:#fff;text-align:right;cursor:pointer;font:inherit;box-shadow:0 4px 14px rgba(0,0,0,.35);touch-action:manipulation}
+.aiCard:active{transform:scale(.98)}
+.aiCardIcon{font-size:44px;flex:0 0 auto}
+.aiCardText{flex:1;min-width:0;display:flex;flex-direction:column;gap:3px}
+.aiCardText b{font-size:23px}
+.aiCardText span{font-size:16px;color:#f5d0fe;line-height:1.5}
+.aiCardGo{background:rgba(255,255,255,.25);border-radius:10px;padding:7px 13px;font-weight:bold;flex:0 0 auto}
+.aiHead{background:linear-gradient(135deg,#7c3aed,#db2777);color:#fff}
+.aiNote{margin:10px 14px 0;padding:10px 14px;border-radius:14px;background:#1d2939;color:#cbd5e1;font-size:16px;line-height:1.6}
+.aiBox{max-height:52dvh;overflow-y:auto;padding:4px 14px;margin-top:6px}
+.aiQuick{display:flex;gap:7px;flex-wrap:wrap;padding:10px 14px 90px}
+.aiComposer input{flex:1}
