@@ -386,3 +386,61 @@ html[dir="ltr"] .opt .fill{right:auto;left:0}
 .watchCloseBtn{flex:0 0 auto;border:0;border-radius:999px;background:#b42318;color:#fff;font-size:16px;font-weight:bold;padding:10px 16px;cursor:pointer;touch-action:manipulation;min-height:42px}
 .watchCloseBtn:active{transform:scale(.96)}
 .watchCtrls{align-items:center;flex-wrap:wrap}
+
+/* v37: تثبيت الشاشة — ممنوع تتحرك يمين/يسار داخل القروب وبالبرنامج كله.
+   overflow-x:clip يقصّ أي زائد أفقي بلا ما يكسّر الـsticky مثل hidden،
+   وhidden قبله احتياط للمتصفحات القديمة. */
+html,body{overflow-x:hidden;overflow-x:clip;max-width:100%;overscroll-behavior-x:none}
+body{width:100%;position:relative}
+img,iframe,video{max-width:100%}
+.view,.top,#authBar,.installWrap{max-width:100%}
+.view{overflow-x:hidden;overflow-x:clip}
+/* داخل القروب: السحب عمودي بس، الأفقي ممنوع نهائيًا */
+body.inComm .view,body.inComm .roomScreen,body.inComm .roomChat .chatBox,
+body.inComm .composer,body.inComm .roomTop{touch-action:pan-y}
+.roomChat .chatBox{overflow-x:hidden;overflow-x:clip;overscroll-behavior-x:none;-webkit-overflow-scrolling:touch}
+.chatBox,.aiBox,.dmBox{overflow-x:hidden;overflow-x:clip;overscroll-behavior-x:none}
+/* التبويبات وشريط الصوت يلتفّون لصف ثاني بدل الانزلاق الأفقي */
+.roomTabs{flex-wrap:wrap;overflow-x:visible}
+.voiceStrip{flex-wrap:wrap;overflow-x:visible}
+.voiceStrip .videoTile{flex:0 1 108px;min-width:0}
+/* أشرطة مقصودة برا القروب (قصص/شرائح): تنزلق جواها بس وما تجرّ الصفحة معها */
+.strip,.storyStrip{max-width:100%;overscroll-behavior-x:contain;-webkit-overflow-scrolling:touch}
+/* الفقاعات: كلمة/رابط طويل بلا مسافات ينكسر جوّا الفقاعة وما يدفع الشاشة */
+.msgRow{max-width:100%}
+.msgCol{min-width:0}
+.bubble{max-width:100%;overflow-wrap:anywhere;word-break:break-word}
+.msgName{max-width:100%;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.msgMeta{max-width:100%;flex-wrap:wrap}
+/* شبكات وبطاقات: عمود ما يكبر عن الشاشة مهما طال الاسم */
+.grid{grid-template-columns:repeat(2,minmax(0,1fr))}
+.videoGrid{grid-template-columns:repeat(2,minmax(0,1fr))}
+.card,.videoTile{min-width:0}
+.card b,.card p,.post,.comment,.poll,.hero,.wiki,.profileCard h2,.meCardName,
+.welcomeMsg,.aiCardText span,.storyText{overflow-wrap:anywhere}
+.post img,.storyImg,.cardCover,.coverPreview{max-width:100%}
+.mrow,.groupRow,.groupRow .groupMain,.aiCard,.meCard,.auth,.hero,.post,.poll,.wiki,
+.commHead,.profileCard,.nearbyBox,.voiceBox,.watchBox{max-width:calc(100% - 28px)}
+.roomScreen .watchBox,.roomScreen .voiceBox{max-width:100%}
+.bar{max-width:100vw}
+.bar button{flex:1 1 0;min-width:0}
+.langSel{max-width:44vw}
+.top h1{overflow-wrap:anywhere}
+.stats{flex-wrap:wrap;gap:8px}
+.stats>div{min-width:0}
+.composer{max-width:min(760px,100vw)}
+.watchFrameWrap{max-width:100%}
+.watchHead{max-width:100%}
+.groupCreate,.chatSend,.watchRow,.coverPickRow{max-width:100%}
+input,textarea,select{max-width:calc(100% - 28px)}
+.composer input,.chatSend input,.watchRow input,.groupCreate input,.auth input,
+.row .growInput{max-width:100%}
+@media(max-width:420px){
+  .roomHead{gap:6px;padding:10px}
+  .roomHead .iconBtn{flex-basis:38px;width:38px;height:38px}
+  .roomHeadIcon{flex-basis:40px;width:40px;height:40px;font-size:23px}
+  .grid{gap:10px;padding:12px 10px}
+  .card{padding:12px}
+  .card.hasCover{padding:0 0 12px}
+}
+.auth,.meCard{max-width:min(732px,calc(100% - 28px))}
