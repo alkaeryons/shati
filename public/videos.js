@@ -9,11 +9,17 @@ let openComments = {};
 let chatTimer = null;
 let pendingImage = '';
 let nearbyState = { enabled: false, people: [], busy: false };
+let watchBoxOpen = false;
+let currentRoom = null; // null = الغرفة العامة للمجتمع، أو id قروب داخله
 
 const esc = (s) => String(s == null ? '' : s)
   .replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;')
   .replace(/"/g, '&quot;').replace(/'/g, '&#39;');
 const commById = (id) => data.communities.find((c) => c.id === id);
+const groupById = (c, id) => ((c && c.groups) || []).find((g) => g.id === id);
+const roomIdOf = (c) => (currentRoom && groupById(c, currentRoom)) ? currentRoom : c.id;
+const parentCommOf = (roomId) => commById(roomId) ||
+  data.communities.find((c) => groupById(c, roomId));
 const PALETTE = ['#7c3aed', '#db2777', '#0891b2', '#16a34a', '#d97706', '#2563eb'];
 function colorClass(c) {
   const i = PALETTE.indexOf(String(c.color || '').toLowerCase());
@@ -40,11 +46,12 @@ function toast(msg) {
   t.textContent = msg; t.hidden = false;
   setTimeout(() => { t.hidden = true; }, 3200);
 }
-function inviteUrl(commId) {
-  return location.origin + '/videos.html?v=12' + (commId ? '&comm=' + encodeURIComponent(commId) : '');
+function inviteUrl(commId, groupId) {
+  return location.origin + '/videos.html?v=13' + (commId ? '&comm=' + encodeURIComponent(commId) : '') +
+    (groupId ? '&group=' + encodeURIComponent(groupId) : '');
 }
-async function shareInvite(commId, name) {
-  const url = inviteUrl(commId);
+async function shareInvite(commId, name, groupId) {
+  const url = inviteUrl(commId, groupId);
   const text = commId
     ? 'تعال انضم لمجتمع «' + name + '» في مجتمعي 🌟 دردشة وصوت وكاميرا، كل شي مجاني وبلا حساب:'
     : 'تعال جرّب مجتمعي 🌟 مجتمعات ودردشة وصوت وكاميرا، كل شي مجاني وبلا حساب:';
@@ -151,6 +158,8 @@ function setNav() {
   document.querySelectorAll('.bar button').forEach((b) => {
     b.classList.toggle('active', b.dataset.nav === view);
   });
+  // بقلب الكروب الشاشة للكروب بس: بلا رأس عام ولا زر تثبيت ولا صندوق دخول
+  document.body.classList.toggle('inComm', view === 'comm');
 }
 function postHtml(p) {
   const c = commById(p.commId);
@@ -216,14 +225,29 @@ function renderMine() {
 function renderChats() {
   view = 'chats'; currentComm = null; setNav();
   const mine = data.communities.filter((c) => c.joined);
+  const rows = [];
+  for (const c of mine) {
+    rows.push({ at: c.lastChat ? c.lastChat.at : 0, html:
+      '<button type="button" class="mrow" data-act="openChat" data-id="' + c.id + '">' +
+      '<span class="ava">' + esc(c.icon) + '</span><span class="grow"><b>' + esc(c.name) + '</b>' +
+      '<div class="sub">' + ((c.lastChat && c.lastChat.at > (lastSeenMap()[c.id] || 0)) ? '🔴 جديد · ' : '') + (c.lastChat
+        ? esc(c.lastChat.author) + ': ' + esc(c.lastChat.text) + ' · ' + timeAgo(c.lastChat.at)
+        : 'لسا ما في رسائل، ابدأ الدردشة') + '</div></span><span>⬅️</span></button>' });
+    for (const g of c.groups || []) {
+      rows.push({ at: g.lastChat ? g.lastChat.at : g.createdAt, html:
+        '<button type="button" class="mrow" data-act="openChat" data-id="' + c.id +
+        '" data-group="' + g.id + '">' +
+        '<span class="ava">' + esc(g.icon) + '</span><span class="grow"><b>' + esc(g.name) + '</b>' +
+        '<div class="sub">قروب بقلب ' + esc(c.name) + ' · ' +
+        ((g.lastChat && g.lastChat.at > (lastSeenMap()[g.id] || 0)) ? '🔴 جديد · ' : '') + (g.lastChat
+          ? esc(g.lastChat.author) + ': ' + esc(g.lastChat.text) + ' · ' + timeAgo(g.lastChat.at)
+          : 'لسا ما في رسائل، ابدأ الدردشة') + '</div></span><span>⬅️</span></button>' });
+    }
+  }
+  rows.sort((a, b) => b.at - a.at);
   app.innerHTML = '<h2 class="section">💬 دردشاتي</h2>' +
     (data.me
-      ? (mine.length
-        ? mine.map((c) => '<button type="button" class="mrow" data-act="openChat" data-id="' + c.id + '">' +
-            '<span class="ava">' + esc(c.icon) + '</span><span class="grow"><b>' + esc(c.name) + '</b>' +
-            '<div class="sub">' + ((c.lastChat && c.lastChat.at > (lastSeenMap()[c.id] || 0)) ? '🔴 جديد · ' : '') + (c.lastChat
-              ? esc(c.lastChat.author) + ': ' + esc(c.lastChat.text) + ' · ' + timeAgo(c.lastChat.at)
-              : 'لسا ما في رسائل، ابدأ الدردشة') + '</div></span><span>⬅️</span></button>').join('')
+      ? (rows.length ? rows.map((r) => r.html).join('')
         : '<p class="empty">انضم لمجتمع أولًا حتى تدردش فيه.</p>')
       : '<p class="empty">ادخل كزائر مجانًا من فوق أو سجّل دخولك حتى تشوف دردشاتك.</p>');
 }
@@ -367,49 +391,100 @@ async function renderComm(id, skipLoad) {
     try { await load(id); } catch (err) { if (!c) throw err; }
     c = commById(id);
     if (!c) { renderDiscover(); return; }
+    if (currentRoom && !groupById(c, currentRoom)) currentRoom = null;
     if (view === 'comm' && currentComm === id) paintComm(c);
   }
 }
 function paintComm(c) {
-  const id = c.id;
   const prevChat = document.getElementById('chatText');
   const prevChatText = prevChat ? prevChat.value : '';
   const canDelete = data.me && (data.me.isOwner ||
     data.me.username.toLowerCase() === c.owner.toLowerCase());
+  const curGroup = groupById(c, currentRoom);
+  const rid = roomIdOf(c);
+  const voiceN = (voiceActive() && voice.commId === rid) ? voice.peers.length
+    : (curGroup ? (curGroup.voiceCount || 0) : (c.voiceCount || 0));
+  const tabBtn = (tab, label) =>
+    '<button class="roomTab' + (commTab === tab ? ' active' : '') +
+    '" data-act="tab" data-tab="' + tab + '">' + label + '</button>';
   app.innerHTML =
-    '<div class="commHead ' + colorClass(c) + '">' +
-    '<h2>' + esc(c.icon) + ' ' + esc(c.name) + '</h2><p>' + esc(c.desc) + '</p>' +
-    '<p>👥 ' + c.memberCount + ' عضو · قائد المجتمع: ' +
-    (c.owner === data.owner ? '👑 ' : '⭐ ') + esc(c.owner) +
-    ((c.mods && c.mods.length) ? ' · 🛡️ المشرفون: ' + c.mods.map(esc).join('، ') : '') + '</p>' +
-    (c.welcome ? '<p class="welcomeMsg">📌 ' + esc(c.welcome) + '</p>' : '') +
-    (c.banned ? '<p class="welcomeMsg">🚫 أنت محظور من هالمجتمع.</p>' : '') +
-    '<div class="actions">' +
-    '<button class="btn ghost small" data-act="shareComm" data-id="' + c.id + '" data-name="' + esc(c.name) + '">📤 ادعُ أصحابك</button>' +
+    '<div class="roomTop"><div class="roomHead ' + colorClass(c) + '">' +
+    '<button class="iconBtn" data-act="' + (curGroup ? 'backGroup' : 'back') +
+      '" title="رجوع" aria-label="رجوع">⬅️</button>' +
+    '<div class="roomHeadIcon">' + esc(curGroup ? curGroup.icon : c.icon) + '</div>' +
+    '<div class="roomHeadText"><h2>' + esc(curGroup ? curGroup.name : c.name) + '</h2>' +
+    '<p>' + (curGroup
+      ? 'قروب بقلب ' + esc(c.icon) + ' ' + esc(c.name) + ' · فتحه ' + esc(curGroup.owner)
+      : '👥 ' + c.memberCount + ' عضو · القائد ' +
+        (c.owner === data.owner ? '👑 ' : '⭐ ') + esc(c.owner)) +
+    (voiceN ? ' · 🎙️ ' + voiceN + ' بالصوت' : '') + '</p>' +
+    (!curGroup && c.desc ? '<p class="roomDesc">' + esc(c.desc) + '</p>' : '') + '</div>' +
+    '<button class="iconBtn" data-act="shareComm" data-id="' + c.id + '" data-name="' +
+      esc(curGroup ? curGroup.name : c.name) + '" data-group="' + (curGroup ? curGroup.id : '') +
+      '" title="ادعُ أصحابك" aria-label="ادعُ أصحابك">📤</button>' +
     (data.me && (data.me.isOwner || c.isLeader)
-      ? '<button class="btn ghost small" data-act="editComm" data-id="' + c.id + '">✏️ تعديل المجتمع</button>' : '') +
-    (c.joined
-      ? '<span class="btn green small">انضممت ✅</span>' +
-        (data.me && data.me.username.toLowerCase() !== c.owner.toLowerCase()
-          ? '<button class="btn ghost small" data-act="leave" data-id="' + c.id + '">اترك المجتمع</button>' : '')
-      : '<button class="btn" data-act="join" data-id="' + c.id + '">انضم مجانًا</button>') +
-    (canDelete ? '<button class="btn red small" data-act="deleteComm" data-id="' + c.id + '">🗑️ حذف المجتمع</button>' : '') +
+      ? '<button class="iconBtn" data-act="editComm" data-id="' + c.id +
+        '" title="تعديل المجتمع" aria-label="تعديل المجتمع">✏️</button>' : '') +
+    (canDelete
+      ? '<button class="iconBtn" data-act="deleteComm" data-id="' + c.id +
+        '" title="حذف المجتمع" aria-label="حذف المجتمع">🗑️</button>' : '') +
+    '</div>' +
+    '<div class="roomTabs">' +
+    tabBtn('room', '💬 الغرفة' + (voiceN ? ' 🎙️' + voiceN : '')) +
+    tabBtn('groups', '👥 قروبات' + ((c.groups || []).length ? ' (' + c.groups.length + ')' : '')) +
+    tabBtn('posts', '📰 المنشورات') +
+    tabBtn('members', '👥 الأعضاء') +
+    tabBtn('polls', '📊 استطلاعات') +
+    tabBtn('wiki', '📚 ويكي') +
+    (!c.joined
+      ? '<button class="roomTab joinTab" data-act="join" data-id="' + c.id + '">✅ انضم مجانًا</button>'
+      : (data.me && data.me.username.toLowerCase() !== c.owner.toLowerCase()
+        ? '<button class="roomTab" data-act="leave" data-id="' + c.id + '">اترك</button>' : '')) +
     '</div></div>' +
-    '<div class="tabs">' +
-    '<button class="btn ' + (commTab === 'room' ? '' : 'ghost') + '" data-act="tab" data-tab="room">💬 الغرفة' +
-      ((c.voiceCount || (voiceActive() && voice.commId === c.id)) ? ' 🎙️(' + (voiceActive() && voice.commId === c.id ? voice.peers.length : c.voiceCount) + ')' : '') + '</button>' +
-    '<button class="btn ' + (commTab === 'posts' ? '' : 'ghost') + '" data-act="tab" data-tab="posts">📰 المنشورات</button>' +
-    '<button class="btn ' + (commTab === 'members' ? '' : 'ghost') + '" data-act="tab" data-tab="members">👥 الأعضاء</button>' +
-    '<button class="btn ' + (commTab === 'polls' ? '' : 'ghost') + '" data-act="tab" data-tab="polls">📊 استطلاعات</button>' +
-    '<button class="btn ' + (commTab === 'wiki' ? '' : 'ghost') + '" data-act="tab" data-tab="wiki">📚 ويكي</button>' +
-    '<button class="btn ghost" data-act="back">⬅️ رجوع</button></div>' +
+    (c.welcome ? '<p class="welcomeMsg slim">📌 ' + esc(c.welcome) + '</p>' : '') +
+    (c.banned ? '<p class="welcomeMsg slim">🚫 أنت محظور من هالمجتمع.</p>' : '') +
     '<div id="commBody"></div>';
   if (commTab === 'edit') renderCommEdit(c);
+  else if (commTab === 'groups') renderCommGroups(c);
   else if (commTab === 'room') renderCommRoom(c, prevChatText);
   else if (commTab === 'posts') renderCommPosts(c);
   else if (commTab === 'members') renderCommMembers(c);
   else if (commTab === 'polls') renderCommPolls(c);
   else renderCommWiki(c);
+}
+function renderCommGroups(c) {
+  const body = document.getElementById('commBody');
+  if (!body) return;
+  const groups = c.groups || [];
+  const row = (g) => {
+    const sub = (g.voiceCount ? '🎙️ ' + g.voiceCount + ' بالصوت · ' : '') +
+      (g.watchActive ? '🎬 مشاهدة شغالة · ' : '') +
+      (g.lastChat ? esc(g.lastChat.author) + ': ' + esc(g.lastChat.text) + ' · ' + timeAgo(g.lastChat.at)
+        : 'لسا ما في رسائل، ابدأ الدردشة');
+    return '<div class="groupRow">' +
+      '<button type="button" class="groupMain" data-act="openGroup" data-id="' + g.id + '">' +
+      '<span class="ava">' + esc(g.icon) + '</span><span class="grow"><b>' + esc(g.name) + '</b>' +
+      '<div class="sub">فتحه ' + esc(g.owner) + ' · ' + sub + '</div></span><span>⬅️</span></button>' +
+      (g.canDelete
+        ? '<button class="iconBtn dangerBtn" data-act="deleteGroup" data-id="' + g.id +
+          '" data-name="' + esc(g.name) + '" title="حذف القروب" aria-label="حذف القروب">🗑️</button>'
+        : '') + '</div>';
+  };
+  body.innerHTML =
+    '<div class="groupCreate">' +
+    '<input id="groupName" placeholder="اسم القروب الجديد" maxlength="40">' +
+    '<select id="groupIcon">' +
+    ['💬', '🎙️', '🎮', '🎬', '🎵', '⚽', '🌙', '📱', '🍔', '✈️', '📚', '🎨', '🚗', '🌟']
+      .map((i) => '<option>' + i + '</option>').join('') + '</select>' +
+    '<button class="btn green" data-act="createGroup" data-id="' + c.id + '">➕ افتح قروب</button></div>' +
+    '<p class="voiceStatus">أي عضو يقدر يفتح قروب مجانًا، حتى الزائر باسمه 🌟</p>' +
+    '<button type="button" class="mrow" data-act="openGroup" data-id="">' +
+    '<span class="ava">🏠</span><span class="grow"><b>الغرفة العامة</b>' +
+    '<div class="sub">' + (c.voiceCount ? '🎙️ ' + c.voiceCount + ' بالصوت · ' : '') +
+    (c.lastChat ? esc(c.lastChat.author) + ': ' + esc(c.lastChat.text)
+      : 'غرفة المجتمع الرئيسية') + '</div></span><span>⬅️</span></button>' +
+    (groups.length ? groups.map(row).join('')
+      : '<p class="empty">لسا ما في قروبات بهالمجتمع. افتح أول قروب ➕</p>');
 }
 function renderCommEdit(c) {
   const body = document.getElementById('commBody');
@@ -426,10 +501,55 @@ function renderCommEdit(c) {
 function renderCommRoom(c, prevChatText) {
   const body = document.getElementById('commBody');
   if (!body) return;
-  body.innerHTML = '<div id="voiceSlot"></div><div id="watchSlot"></div><div id="chatSlot"></div>';
+  // شاشة وحدة مثل أمينو: مشاهدة فوق إن شغالة، شريط صوت صغير، فقاعات، وكتابة ثابتة تحت
+  body.innerHTML = '<div class="roomScreen"><div id="watchSlot"></div>' +
+    '<div id="voiceSlot"></div><div id="chatSlot" class="roomChat"></div>' +
+    '<div id="composerSlot"></div></div>';
   renderCommVoice(c);
   renderWatch(c);
   renderCommChat(c, prevChatText);
+}
+function paintComposer(c, prevText) {
+  const slot = document.getElementById('composerSlot');
+  if (!slot || !c) return;
+  const old = document.getElementById('chatText');
+  const value = prevText !== undefined ? prevText : (old ? old.value : '');
+  const hadFocus = old && document.activeElement === old;
+  const rid = roomIdOf(c);
+  const mine = voiceActive() && voice.commId === rid;
+  if (c.banned) {
+    slot.innerHTML = '<div class="composer joinBar"><span class="presenceText">' +
+      '🚫 أنت محظور من هالمجتمع.</span></div>';
+    return;
+  }
+  // الكتابة والصوت والكاميرا والمشاهدة دايمًا بجنب بعض، وأول مشاركة تضمّك مجانًا
+  slot.innerHTML = '<div class="composer">' +
+    '<button class="iconBtn' + (mine ? (voice.muted ? ' danger' : ' on') : '') + '" data-act="' +
+      (mine ? 'voiceMute' : 'voiceJoin') + '" data-id="' + rid + '" title="' +
+      (mine ? (voice.muted ? 'افتح المايك' : 'اكتم المايك') : 'ادخل المحادثة الصوتية') +
+      '" aria-label="المايك">' + (mine && voice.muted ? '🔇' : '🎙️') + '</button>' +
+    '<button class="iconBtn' + (mine && voice.camOn ? ' on' : '') + '" data-act="' +
+      (mine ? 'voiceCamera' : 'voiceJoinCam') + '" data-id="' + rid +
+      '" title="الكاميرا" aria-label="الكاميرا">📷</button>' +
+    '<button class="iconBtn' + (watchBoxOpen || watch.active ? ' on' : '') +
+      '" data-act="watchBox" data-id="' + rid +
+      '" title="مشاهدة يوتيوب معًا" aria-label="مشاهدة يوتيوب معًا">🎬</button>' +
+    '<input id="chatText" placeholder="اكتب رسالتك…" autocomplete="off">' +
+    '<button class="sendBtn" data-act="sendChat" data-id="' + rid + '">ابعت</button>' +
+    (mine ? '<button class="iconBtn danger" data-act="voiceLeave" ' +
+      'title="اطلع من الصوت" aria-label="اطلع من الصوت">📴</button>' : '') +
+    '</div>';
+  const input = document.getElementById('chatText');
+  if (input) {
+    input.value = value || '';
+    input.addEventListener('keydown', (e) => {
+      if (e.key === 'Enter') sendChat(roomIdOf(c));
+    });
+    if (hadFocus) {
+      input.focus();
+      try { input.setSelectionRange(input.value.length, input.value.length); } catch (e) {}
+    }
+  }
 }
 
 /* -------- 🎬 مشاهدة معًا: يوتيوب فوق الدردشة، المضيف يتحكم والكل يتزامن -------- */
@@ -451,11 +571,18 @@ function watchCmd(func, args) {
 function paintWatch(c) {
   const slot = document.getElementById('watchSlot');
   if (!slot) return;
+  const rid = roomIdOf(c);
   if (!watch.active) {
-    slot.innerHTML = '<div class="watchBox"><h2 class="section roomChatTitle">🎬 مشاهدة معًا</h2>' +
-      '<p class="voiceHint">حط رابط يوتيوب وشغّله للكل بالكروب، وانت المضيف تتحكم فيه.</p>' +
-      '<div class="chatSend"><input id="watchUrl" placeholder="رابط يوتيوب 🎬" dir="ltr">' +
-      '<button class="btn" data-act="watchStart" data-id="' + c.id + '">🎬 شغّل للكل</button></div></div>';
+    const oldUrl = document.getElementById('watchUrl');
+    const oldVal = oldUrl ? oldUrl.value : '';
+    slot.innerHTML = watchBoxOpen
+      ? '<div class="watchRow"><input id="watchUrl" placeholder="رابط يوتيوب 🎬" dir="ltr">' +
+        '<button class="btn small" data-act="watchStart" data-id="' + rid + '">🎬 شغّل للكل</button>' +
+        '<button class="iconBtn" data-act="watchBox" data-id="' + rid +
+        '" title="إخفاء" aria-label="إخفاء">✕</button></div>'
+      : '';
+    const urlEl = document.getElementById('watchUrl');
+    if (urlEl) { urlEl.value = oldVal; urlEl.focus(); }
     return;
   }
   const existing = document.getElementById('watchFrame');
@@ -467,18 +594,18 @@ function paintWatch(c) {
       ' title="مشاهدة معًا" allow="autoplay; encrypted-media; picture-in-picture" allowfullscreen></iframe></div>';
   slot.innerHTML = '<div class="watchBox"><div class="watchHead">' +
     '<span class="watchBadge">🎬 مشاهدة معًا</span>' +
-    '<span class="watchMeta">المضيف: ' + esc(watch.hostName) + (watch.isHost ? ' (أنت)' : '') +
-    ' · 👁️ ' + watch.viewers + ' يشاهد</span></div>' + frameHtml +
+    '<span class="watchMeta">' + esc(watch.hostName) + (watch.isHost ? ' (أنت المضيف)' : '') +
+    ' · 👁️ ' + watch.viewers + '</span>' +
     (watch.isHost
-      ? '<div class="actions voiceActions">' +
-        '<button class="btn" data-act="watchToggle" data-id="' + c.id + '">' +
-        (watch.playing ? '⏸️ إيقاف مؤقت' : '▶️ تشغيل') + '</button>' +
-        '<button class="btn ghost" data-act="watchSeek" data-id="' + c.id + '" data-delta="-10">⏪ 10 ثواني</button>' +
-        '<button class="btn ghost" data-act="watchSeek" data-id="' + c.id + '" data-delta="10">10 ثواني ⏩</button>' +
-        '<button class="btn red" data-act="watchStop" data-id="' + c.id + '">✕ إغلاق المشاهدة</button></div>'
-      : '<p class="voiceHint">المضيف يتحكم بالتشغيل والإيقاف، والفيديو يتزامن عند الكل 🎬 إذا ما اشتغل الصوت كبس ▶️ بالفيديو.</p>' +
-        '<div class="actions voiceActions"><button class="btn ghost small" data-act="watchStop" data-id="' + c.id + '">✕ إغلاق (للمشرفين)</button></div>') +
-    '</div>';
+      ? '<span class="watchCtrls">' +
+        '<button class="iconBtn" data-act="watchSeek" data-id="' + rid + '" data-delta="-10" title="رجوع 10 ثواني">⏪</button>' +
+        '<button class="iconBtn" data-act="watchToggle" data-id="' + rid + '" title="تشغيل/إيقاف">' +
+          (watch.playing ? '⏸️' : '▶️') + '</button>' +
+        '<button class="iconBtn" data-act="watchSeek" data-id="' + rid + '" data-delta="10" title="تقديم 10 ثواني">⏩</button>' +
+        '<button class="iconBtn danger" data-act="watchStop" data-id="' + rid + '" title="إغلاق المشاهدة">✕</button></span>'
+      : '<span class="watchCtrls"><button class="iconBtn" data-act="watchStop" data-id="' + rid +
+        '" title="إغلاق (للمشرفين)">✕</button></span>') +
+    '</div>' + frameHtml + '</div>';
   if (keepFrame) {
     const wrap = document.getElementById('watchFrameWrap');
     wrap.className = 'watchFrameWrap';
@@ -486,12 +613,13 @@ function paintWatch(c) {
   }
 }
 async function refreshWatch(c, first) {
+  const rid = roomIdOf(c);
   try {
-    const r = await api('/api/community/watch?comm=' + encodeURIComponent(c.id));
+    const r = await api('/api/community/watch?comm=' + encodeURIComponent(rid));
     const w = r.watch || { active: false };
     if (!w.active) {
       if (watch.active || first) {
-        watch.active = false; watch.videoId = null; watch.commId = c.id;
+        watch.active = false; watch.videoId = null; watch.commId = rid;
         paintWatch(c);
       }
       return;
@@ -499,7 +627,7 @@ async function refreshWatch(c, first) {
     const newVideo = watch.videoId !== w.videoId || !watch.active;
     const wasPlaying = watch.playing;
     const localPos = watchLocalPos();
-    watch.active = true; watch.commId = c.id; watch.videoId = w.videoId;
+    watch.active = true; watch.commId = rid; watch.videoId = w.videoId;
     watch.isHost = Boolean(w.isHost); watch.hostName = w.hostName || '';
     watch.viewers = w.viewers || 0;
     watch.playing = Boolean(w.playing);
@@ -514,19 +642,22 @@ async function refreshWatch(c, first) {
   } catch (err) { /* تحديث صامت */ }
 }
 function renderWatch(c) {
-  watch.commId = c.id;
-  if (c.watch && c.watch.active && watch.videoId !== c.watch.videoId) {
-    watch.active = true; watch.videoId = c.watch.videoId;
-    watch.playing = Boolean(c.watch.playing);
-    watch.basePos = Number(c.watch.position) || 0; watch.baseAt = Date.now();
-    watch.isHost = Boolean(c.watch.isHost); watch.hostName = c.watch.hostName || '';
-    watch.viewers = c.watch.viewers || 0;
+  const rid = roomIdOf(c);
+  if (watch.commId !== rid) { watch.active = false; watch.videoId = null; }
+  watch.commId = rid;
+  const seed = currentRoom ? null : c.watch;
+  if (seed && seed.active && watch.videoId !== seed.videoId) {
+    watch.active = true; watch.videoId = seed.videoId;
+    watch.playing = Boolean(seed.playing);
+    watch.basePos = Number(seed.position) || 0; watch.baseAt = Date.now();
+    watch.isHost = Boolean(seed.isHost); watch.hostName = seed.hostName || '';
+    watch.viewers = seed.viewers || 0;
   }
   paintWatch(c);
   refreshWatch(c, true);
   clearInterval(watch.timer);
   watch.timer = setInterval(() => {
-    if (view === 'comm' && commTab === 'room' && currentComm === c.id) refreshWatch(c);
+    if (view === 'comm' && commTab === 'room' && currentComm === c.id && watch.commId === roomIdOf(c)) refreshWatch(c);
     else clearInterval(watch.timer);
   }, 3000);
 }
@@ -637,30 +768,22 @@ function compressImage(file) {
 async function renderCommChat(c, prevChatText) {
   const body = document.getElementById('chatSlot') || document.getElementById('commBody');
   if (!body) return;
-  body.innerHTML = '<h2 class="section roomChatTitle">💬 الدردشة الكتابية</h2>' +
-    '<div class="chatBox" id="chatBox"><p class="loading">جاري تحميل الدردشة…</p></div>' +
-    (c.joined && data.me
-      ? '<div class="chatSend"><input id="chatText" placeholder="اكتب رسالتك">' +
-        '<button class="btn" data-act="sendChat" data-id="' + c.id + '">ابعت</button></div>'
-      : '<p class="empty">انضم مجانًا حتى تدردش وتنشر هنا 🌟</p>' +
-        '<button class="btn green voiceJoin" data-act="join" data-id="' + c.id + '">✅ انضم للمجتمع مجانًا</button>');
-  await refreshChat(c.id);
+  body.innerHTML = '<div class="chatBox" id="chatBox"><p class="loading">جاري تحميل الدردشة…</p></div>';
+  paintComposer(c, prevChatText || '');
+  await refreshChat(roomIdOf(c));
   clearInterval(chatTimer);
   chatTimer = setInterval(() => {
-    if (view === 'comm' && commTab === 'room' && currentComm === c.id) refreshChat(c.id);
+    if (view === 'comm' && commTab === 'room' && currentComm === c.id) refreshChat(roomIdOf(c));
     else clearInterval(chatTimer);
   }, 4000);
-  const input = document.getElementById('chatText');
-  if (input && prevChatText) input.value = prevChatText;
-  if (input) input.addEventListener('keydown', (e) => {
-    if (e.key === 'Enter') sendChat(c.id);
-  });
 }
 async function refreshChat(id) {
   try {
     const r = await api('/api/community/chat?comm=' + encodeURIComponent(id));
     const box = document.getElementById('chatBox');
     if (!box) return;
+    const nearBottom = !box.querySelector('.msgRow') ||
+      box.scrollHeight - box.scrollTop - box.clientHeight < 160;
     box.innerHTML = r.messages.length
       ? r.messages.map((m) => {
         const ci = authorColor(m.author);
@@ -677,7 +800,7 @@ async function refreshChat(id) {
           (m.likes ? ' ' + m.likes : '') + '</button></div></div></div>';
       }).join('')
       : '<p class="empty">لسا ما في رسائل، ابدأ الدردشة 💬</p>';
-    box.scrollTop = box.scrollHeight;
+    if (nearBottom) box.scrollTop = box.scrollHeight;
     markSeen(id);
   } catch (err) { /* تحديث صامت */ }
 }
@@ -787,36 +910,33 @@ function voiceSend(obj) {
 function renderCommVoice(c) {
   const body = document.getElementById('voiceSlot') || document.getElementById('commBody');
   if (!body) return;
-  const mine = voiceActive() && voice.commId === c.id;
-  const count = mine ? voice.peers.length : (c.voiceCount || 0);
-  body.innerHTML =
-    '<div class="voiceBox">' +
-    '<h2 class="section roomVoiceTitle">🎙️ الصوت والكاميرا</h2>' +
-    '<p class="voiceHint">' + (count
-      ? '🔊 في ' + count + ' بالمحادثة هسه' +
-        (!mine && c.voiceSpeakers && c.voiceSpeakers.length
-          ? ': ' + c.voiceSpeakers.map(esc).join('، ') : '')
-      : 'لسا ما في حدا بالمحادثة. ادخل أول واحد وخلّي الباقي يلحقوك 🌟') + '</p>' +
-    (mine
-      ? '<div id="voicePeers"></div>' +
-        '<div class="actions voiceActions">' +
-        '<button class="btn" data-act="voiceMute">' +
-          (voice.muted ? '🔇 المايك مكتوم — افتحه' : '🎤 المايك مفتوح — اكتمه') + '</button>' +
-        '<button class="btn" data-act="voiceCamera">' +
-          (voice.camBusy ? '📷 جاري…' : voice.camOn ? '📷 الكاميرا شغالة — طفّيها' : '📷 شغّل الكاميرا') + '</button>' +
-        '<button class="btn red" data-act="voiceLeave">📴 اطلع من المحادثة</button></div>' +
-        '<p class="voiceHint" id="voiceStatus">' + esc(voice.status || 'متصل ✅') + '</p>'
-      : '<button class="btn green voiceJoin" data-act="voiceJoin" data-id="' + c.id + '">' +
-        (voice.joining ? 'جاري الدخول…' : '🎙️ ادخل المحادثة الصوتية') + '</button>' +
-        '<p class="voiceHint">مجانًا للضيوف والمسجلين. المتصفح بيطلب إذن المايك أول مرة — كبس «سماح». الكاميرا اختيارية بزر 📷 بعد الدخول.</p>') +
-    '</div>';
-  if (mine) paintVoicePeers();
+  const rid = roomIdOf(c);
+  const grp = groupById(c, currentRoom);
+  const mine = voiceActive() && voice.commId === rid;
+  const count = mine ? voice.peers.length : (grp ? (grp.voiceCount || 0) : (c.voiceCount || 0));
+  const speakers = grp ? grp.voiceSpeakers : c.voiceSpeakers;
+  if (mine) {
+    body.innerHTML = '<div id="voicePeers"></div>' +
+      (voice.status && voice.status.indexOf('متصل') !== 0
+        ? '<p class="voiceStatus">' + esc(voice.status) + '</p>' : '');
+    paintVoicePeers();
+  } else if (count) {
+    body.innerHTML = '<div class="presenceStrip"><span class="presenceDot"></span>' +
+      '<span class="presenceText">🎙️ ' + count + ' بالصوت هسه' +
+      (speakers && speakers.length
+        ? ': ' + speakers.map(esc).join('، ') : '') + '</span>' +
+      '<button class="btn green small" data-act="voiceJoin" data-id="' + rid + '">' +
+      (voice.joining ? 'جاري الدخول…' : 'ادخل معهم') + '</button></div>';
+  } else {
+    body.innerHTML = '';
+  }
+  paintComposer(c);
 }
 function paintVoicePeers() {
   const box = document.getElementById('voicePeers');
   if (!box) return;
   box.innerHTML = voice.peers.length
-    ? '<div class="videoGrid">' + voice.peers.map((p) => {
+    ? '<div class="voiceStrip">' + voice.peers.map((p) => {
       const self = p.id === voice.selfId;
       const cam = self ? voice.camOn : Boolean(p.camera);
       return '<div class="videoTile voiceRow" data-peer="' + esc(p.id) + '">' +
@@ -829,7 +949,7 @@ function paintVoicePeers() {
         (p.isGuest ? ' <span class="badge mod">زائر</span>' : '') +
         ' <span class="voiceMic">' + (p.muted ? '🔇' : '🎤') + (cam ? ' 📷' : '') + '</span></div></div>';
     }).join('') + '</div>'
-    : '<p class="empty">أنت لحالك هسه، ناطرين الباقي…</p>';
+    : '<p class="voiceStatus">أنت لحالك بالصوت، ناطرين الباقي 🎙️</p>';
   // إعادة ربط البثوث بعد إعادة الرسم
   for (const p of voice.peers) {
     const el = box.querySelector('video[data-video="' + p.id + '"]');
@@ -1054,7 +1174,7 @@ async function joinVoice(commId) {
       }
     };
     ws.onerror = () => { voice.status = 'صار خطأ بالاتصال الصوتي.'; refreshVoiceUi(); };
-    try { await load(commId); } catch (e) {}
+    try { await load(currentComm || commId); } catch (e) {}
     refreshVoiceUi();
   } catch (err) {
     cleanupVoice();
@@ -1272,15 +1392,49 @@ document.addEventListener('click', async (e) => {
       await load(); renderDiscover();
     } else if (act === 'openComm') {
       if (voiceActive() && voice.commId !== t.dataset.id) leaveVoice();
+      currentRoom = null; watchBoxOpen = false;
       commTab = 'room';
       await renderComm(t.dataset.id);
     } else if (act === 'openChat') {
+      currentRoom = t.dataset.group || null; watchBoxOpen = false;
       commTab = 'room';
       await renderComm(t.dataset.id);
+    } else if (act === 'openGroup') {
+      if (voiceActive() && voice.commId !== (t.dataset.id || currentComm)) leaveVoice();
+      currentRoom = t.dataset.id || null; watchBoxOpen = false;
+      commTab = 'room';
+      await renderComm(currentComm);
+    } else if (act === 'backGroup') {
+      leaveVoice();
+      currentRoom = null; watchBoxOpen = false;
+      commTab = 'groups';
+      await renderComm(currentComm);
+    } else if (act === 'createGroup') {
+      if (!data.me) {
+        ensureGuest('');
+        await load(t.dataset.id);
+      }
+      const gname = document.getElementById('groupName').value.trim();
+      if (gname.length < 2) { toast('حط اسم القروب 🌟'); return; }
+      const gr = await api('/api/community/group-create', {
+        commId: t.dataset.id, name: gname,
+        icon: document.getElementById('groupIcon').value,
+      });
+      toast('✅ انفتح قروبك «' + gr.group.name + '»');
+      currentRoom = gr.group.id; watchBoxOpen = false;
+      commTab = 'room';
+      await renderComm(t.dataset.id);
+    } else if (act === 'deleteGroup') {
+      if (!confirm('متأكد تحذف قروب «' + (t.dataset.name || '') + '» ودردشته؟')) return;
+      await api('/api/community/group-delete', { id: t.dataset.id });
+      if (currentRoom === t.dataset.id) { leaveVoice(); currentRoom = null; }
+      toast('انحذف القروب.');
+      commTab = 'groups';
+      await renderComm(currentComm);
     } else if (act === 'shareApp') {
       await shareInvite('', '');
     } else if (act === 'shareComm') {
-      await shareInvite(t.dataset.id, t.dataset.name || '');
+      await shareInvite(t.dataset.id, t.dataset.name || '', t.dataset.group || '');
     } else if (act === 'guestQuick') {
       window.scrollTo(0, 0);
       const nameEl = document.getElementById('guestName');
@@ -1343,6 +1497,7 @@ document.addEventListener('click', async (e) => {
     } else if (act === 'back') {
       clearInterval(chatTimer);
       leaveVoice();
+      currentRoom = null; watchBoxOpen = false;
       await load(); renderDiscover();
     } else if (act === 'tab') {
       commTab = t.dataset.tab;
@@ -1367,6 +1522,7 @@ document.addEventListener('click', async (e) => {
         icon: document.getElementById('newIcon').value,
       });
       toast('✅ صار مجتمعك جاهز');
+      currentRoom = null; watchBoxOpen = false;
       commTab = 'room';
       await renderComm(r.community.id);
     } else if (act === 'deleteComm') {
@@ -1415,6 +1571,20 @@ document.addEventListener('click', async (e) => {
       toggleVoiceMute();
     } else if (act === 'voiceCamera') {
       await toggleVoiceCamera();
+    } else if (act === 'voiceJoinCam') {
+      await joinVoice(t.dataset.id);
+      if (voiceActive() && voice.commId === t.dataset.id && !voice.camOn) {
+        await toggleVoiceCamera();
+      }
+    } else if (act === 'watchBox') {
+      const cw = parentCommOf(t.dataset.id);
+      if (watch.active) {
+        const slotEl = document.getElementById('watchSlot');
+        if (slotEl) slotEl.scrollIntoView({ behavior: 'smooth', block: 'start' });
+      } else {
+        watchBoxOpen = !watchBoxOpen;
+        if (cw) { paintWatch(cw); paintComposer(cw); }
+      }
     } else if (act === 'nearbyOn') {
       await enableNearby();
     } else if (act === 'nearbyOff') {
@@ -1436,20 +1606,21 @@ document.addEventListener('click', async (e) => {
       const url = urlEl ? urlEl.value.trim() : '';
       if (!url) { toast('حط رابط يوتيوب 🎬'); if (urlEl) urlEl.focus(); return; }
       await api('/api/community/watch/start', { commId: t.dataset.id, url });
+      watchBoxOpen = false;
       toast('🎬 بدأت المشاهدة، الكل يشوف معك');
-      const c1 = commById(t.dataset.id); if (c1) await refreshWatch(c1, true);
+      const c1 = parentCommOf(t.dataset.id); if (c1) await refreshWatch(c1, true);
     } else if (act === 'watchToggle') {
       await api('/api/community/watch/control',
         { commId: t.dataset.id, action: watch.playing ? 'pause' : 'play' });
-      const c2 = commById(t.dataset.id); if (c2) await refreshWatch(c2);
+      const c2 = parentCommOf(t.dataset.id); if (c2) await refreshWatch(c2);
     } else if (act === 'watchSeek') {
       await api('/api/community/watch/control',
         { commId: t.dataset.id, action: 'seek', delta: Number(t.dataset.delta) || 0 });
-      const c3 = commById(t.dataset.id); if (c3) await refreshWatch(c3);
+      const c3 = parentCommOf(t.dataset.id); if (c3) await refreshWatch(c3);
     } else if (act === 'watchStop') {
       await api('/api/community/watch/stop', { commId: t.dataset.id });
       toast('انغلقت المشاهدة 🎬');
-      const c4 = commById(t.dataset.id); if (c4) await refreshWatch(c4, true);
+      const c4 = parentCommOf(t.dataset.id); if (c4) await refreshWatch(c4, true);
     } else if (act === 'sendChat') {
       await sendChat(t.dataset.id);
     } else if (act === 'profile') {
@@ -1498,7 +1669,11 @@ if (dismissBtn) dismissBtn.addEventListener('click', () => {
     await load();
     if (data.me && data.me.nearbyEnabled) nearbyState.enabled = true;
     const deep = new URLSearchParams(location.search).get('comm');
-    if (deep && commById(deep)) { commTab = 'room'; await renderComm(deep); }
+    const deepGroup = new URLSearchParams(location.search).get('group');
+    if (deep && commById(deep)) {
+      currentRoom = deepGroup && groupById(commById(deep), deepGroup) ? deepGroup : null;
+      commTab = 'room'; await renderComm(deep);
+    }
     else renderDiscover();
     paintChatBadge();
   }
