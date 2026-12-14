@@ -310,7 +310,7 @@ function toast(msg) {
   setTimeout(() => { t.hidden = true; }, 3200);
 }
 function inviteUrl(commId, groupId) {
-  return location.origin + '/videos.html?v=73&lang=' + lang + (commId ? '&comm=' + encodeURIComponent(commId) : '') +
+  return location.origin + '/videos.html?v=74&lang=' + lang + (commId ? '&comm=' + encodeURIComponent(commId) : '') +
     (groupId ? '&group=' + encodeURIComponent(groupId) : '');
 }
 async function shareInvite(commId, name, groupId) {
@@ -1189,14 +1189,14 @@ function paintComm(c) {
       ? '<div class="ownerBar"><b>👑 خيارات المالك</b>' +
         '<button class="btn small" data-act="tab" data-tab="members">👥 الأعضاء: حظر/طرد/مشرفين' +
         (curGroup ? '/نقل القروب' : '') + '</button>' +
-        '<button class="btn small" data-act="tab" data-tab="members">👑 خود القيادة من القائد واعطيها لغيره</button>' +
+        '<button class="btn small" data-act="tab" data-tab="members">👑 خود المجتمع من القائد واعطيه لغيره</button>' +
         (curGroup
           ? '<button class="btn red small" data-act="deleteGroup" data-id="' + curGroup.id +
             '" data-name="' + esc(curGroup.name) + '">🔒 سكّر القروب</button>'
           : '') +
         '<button class="btn red small" data-act="deleteComm" data-id="' + c.id + '">🔒 سكّر المجتمع</button>' +
         '<span class="sub">من الأعضاء: عيّن 🌐 مشرف عام أو ⭐ قائد أو 🛡️ منسق، اطرد واحظر أي عضو،' +
-        (curGroup ? ' وخود القروب من صاحبه واعطيه لشخص ثاني بزر «انقل ملكية القروب له»، وخود قيادة المجتمع من قائده الحالي «' + esc(c.owner) + '» واعطيها لأي عضو بزر «خود القيادة واعطيها له».' : ' وخود قيادة المجتمع من قائده الحالي «' + esc(c.owner) + '» واعطيها لأي عضو بزر «خود القيادة واعطيها له»، وتقدر تسكّر المجتمع بزر «🔒 سكّر المجتمع» وترجّعه من المسكّرات بملفك.') +
+        (curGroup ? ' وخود القروب من صاحبه واعطيه لشخص ثاني بزر «انقل ملكية القروب له»، وخود المجتمع من قائده الحالي «' + esc(c.owner) + '» واعطيها لأي عضو بزر «👑 خود المجتمع واعطيه له» عند كل عضو.' : ' وخود المجتمع من قائده الحالي «' + esc(c.owner) + '» واعطيها لأي عضو بزر «👑 خود المجتمع واعطيه له» عند كل عضو، وتقدر تسكّر المجتمع بزر «🔒 سكّر المجتمع» وترجّعه من المسكّرات بملفك.') +
         '</span></div>'
       : '') +
     (c.welcome ? '<p class="welcomeMsg slim">📌 ' + esc(c.welcome) + '</p>' : '') +
@@ -2726,10 +2726,10 @@ async function renderCommMembers(c) {
         out += '<button class="btn small" data-act="transferGroup" data-id="' + curGroup.id +
           '" data-ref="' + esc(m.memberRef || '') + '" data-user="' + esc(m.username) + '">🎤 انقل ملكية القروب له</button>';
       }
-      if (data.me.isOwner && m.rankTier !== 'leaderOwner' && !m.isGuest) {
-        out += '<button class="btn small" data-act="toggleMod" data-rank="owner" data-id="' + c.id +
+      if (data.me.isOwner && !m.isLeaderOwner && !m.isLeader) {
+        out += '<button class="btn gold small" data-act="toggleMod" data-rank="owner" data-id="' + c.id +
           '" data-ref="' + esc(m.memberRef || '') + '" data-user="' + esc(m.username) +
-          '" data-from="' + esc(c.owner) + '">👑 خود القيادة واعطيها له</button>';
+          '" data-from="' + esc(c.owner) + '">👑 خود المجتمع واعطيه له</button>';
       }
       if (data.me.isOwner && !m.isGuest) {
         out += m.isGlobalMod
@@ -2759,11 +2759,7 @@ async function renderCommMembers(c) {
       }
       return out;
     };
-    body.innerHTML = '<h2 class="section">👥 أعضاء ' + esc(c.name) + '</h2>' +
-      '<p class="voiceStatus">🌐 مشرف عام (يعيّنه مالك المنصة، صلاحياته بكل المجتمعات والقروبات) · 👑 قائد مالك · ⭐ قائد ٢، ٣… · 🛡️ منسق ١، ٢… · 🎤 مضيف القروب' +
-      (curGroup ? ' — إنت بقروب «' + esc(curGroup.name) + '»' +
-        (curGroup.canAppointHost ? '، عيّن مضيف ثاني من عند اسمه 🎤' : '') : '') + '</p>' +
-      r.members.map((m) =>
+    const memberRow = (m) =>
         '<div class="mrow"><button type="button" class="memberTap" data-act="profile" data-user="' + esc(m.username) + '" aria-label="ملف ' + esc(m.username) + '">' + avaHtml(m.avatar, m.rankTier === 'leaderOwner' || m.isOwner ? '👑' : m.rankTier === 'leader' ? '⭐' : m.rankTier === 'coordinator' ? '🛡️' : '👤', m.frame) + '</button>' +
         '<span class="grow"><button type="button" class="profileName" data-act="profile" data-user="' + esc(m.username) + '"><b>' + esc(m.username) + (m.isMe ? ' (أنت)' : '') + '</b>' + handleHtml(m.handle) + '</button> ' +
         (m.isGuest ? '<span class="badge mod">حساب زائر قديم</span> ' : '') +
@@ -2790,7 +2786,35 @@ async function renderCommMembers(c) {
             '<button class="btn red small" data-act="banMember" data-id="' + c.id +
             '" data-ref="' + esc(m.memberRef || '') + '" data-user="' + esc(m.username) + '">حظر</button>'
           : '') +
-        '</div>').join('');
+        '</div>';
+    const sectionOf = (m) => (m.isOwner && !m.isLeaderOwner && !m.isLeader) ? 'platform'
+      : (m.isLeaderOwner || m.isLeader) ? 'leaderOwner'
+      : (m.isSecondLeader || m.rankTier === 'leader') ? 'leaders'
+      : (m.isCoordinatorRank || m.rankTier === 'coordinator') ? 'coords'
+      : m.isGlobalMod ? 'global' : 'members';
+    const sections = [
+      ['platform', '👑 مالك المنصة', ''],
+      ['leaderOwner', '👑 قائد المجتمع', 'لسا ما في قائد مجتمع.'],
+      ['global', '🌐 المشرفون العامون', ''],
+      ['leaders', '⭐ القادة الثانين', 'لسا ما في قادة ثانين. عيّن قائد من عند اسم العضو تحت بزر «⭐ عيّنه قائد».'],
+      ['coords', '🛡️ المنسقين', 'لسا ما في منسقين. عيّن منسق من عند اسم العضو تحت بزر «🛡️ عيّنه منسق».'],
+      ['members', '👥 باقي الأعضاء', 'ما في أعضاء ثانين لسا.'],
+    ];
+    body.innerHTML = '<h2 class="section">👥 أعضاء ' + esc(c.name) + '</h2>' +
+      '<p class="voiceStatus">👑 قائد المجتمع فوق الكل بمجتمعه · ⭐ القادة الثانين بعده · 🛡️ المنسقين بعدهم · 🌐 مشرف عام يعيّنه مالك المنصة وصلاحياته بكل المجتمعات والقروبات · 🎤 مضيف القروب' +
+      (data.me && data.me.isOwner
+        ? ' — إنت مالك المنصة: عند كل عضو زر «👑 خود المجتمع واعطيه له» حتى تاخذ المجتمع من قائده الحالي «' + esc(c.owner) + '» وتعطيه لهالعضو.'
+        : '') +
+      (curGroup ? ' — إنت بقروب «' + esc(curGroup.name) + '»' +
+        (curGroup.canAppointHost ? '، عيّن مضيف ثاني من عند اسمه 🎤' : '') : '') + '</p>' +
+      sections.map(([key, title, emptyText]) => {
+        const list = r.members.filter((m) => sectionOf(m) === key);
+        if (!list.length && !emptyText) return '';
+        return '<h3 class="memberSection ' + key + '">' + title +
+          ' <span class="memberCount">(' + list.length + ')</span></h3>' +
+          (list.length ? list.map(memberRow).join('')
+            : '<p class="empty memberEmpty">' + emptyText + '</p>');
+      }).join('');
   } catch (err) { body.innerHTML = '<p class="empty">' + esc(err.message) + '</p>'; }
 }
 function pollHtml(p) {

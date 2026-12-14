@@ -796,3 +796,14 @@ button.msgAva.profileTap{border:0;padding:0;cursor:pointer;touch-action:manipula
 .memberTap{background:none;border:0;padding:0;cursor:pointer;color:inherit;touch-action:manipulation}
 .profileActions{flex-wrap:wrap;gap:8px;margin:10px 0}
 .profileActions .btn{flex:1 1 160px;padding:14px 16px;font-size:18px}
+
+/* 👑 أقسام الأعضاء: قائد المجتمع، القادة الثانين، المنسقين */
+.memberSection{margin:18px 14px 2px;padding:10px 14px;border-radius:14px;font-size:22px;background:#1d2939;border:1px solid #344054}
+.memberSection.leaderOwner{background:linear-gradient(135deg,#7c2d12,#b45309);border-color:#f59e0b}
+.memberSection.leaders{background:linear-gradient(135deg,#713f12,#854d0e);border-color:#eab308}
+.memberSection.coords{background:linear-gradient(135deg,#0c4a6e,#075985);border-color:#38bdf8}
+.memberSection.global{background:linear-gradient(135deg,#134e4a,#0f766e);border-color:#2dd4bf}
+.memberSection.platform{background:linear-gradient(135deg,#581c87,#7e22ce);border-color:#c084fc}
+.memberCount{opacity:.85;font-size:.8em}
+.memberEmpty{margin:8px 14px}
+.btn.gold{background:linear-gradient(135deg,#f59e0b,#f97316);color:#111;font-weight:bold}
