@@ -491,11 +491,11 @@ input,textarea,select{max-width:calc(100% - 28px)}
 .giftFx::before{content:"";position:absolute;inset:0;background:radial-gradient(circle at 50% 45%,rgba(245,158,11,.42),rgba(88,28,135,.72) 48%,rgba(2,6,23,.96) 100%);animation:giftFxBackdrop 4.6s ease-in-out both}
 .giftFxArt{position:absolute;inset:0;z-index:2;display:grid;place-items:center;will-change:transform,opacity;animation:giftFxStage 4.6s ease-in-out both}
 .giftFxArt .giftSvg{width:min(82vw,58vh);height:auto;overflow:visible;filter:drop-shadow(0 24px 38px rgba(0,0,0,.65))}
-.giftFxArt .giftSvg-whale,.giftFxArt .giftSvg-car,.giftFxArt .giftSvg-ship,.giftFxArt .giftSvg-yacht,.giftFxArt .giftSvg-plane,.giftFxArt .giftSvg-eagle,.giftFxArt .giftSvg-cheetah,.giftFxArt .giftSvg-scooter,.giftFxArt .giftSvg-dragon{width:min(94vw,76vh)}
+.giftFxArt .giftSvg-whale,.giftFxArt .giftSvg-car,.giftFxArt .giftSvg-ship,.giftFxArt .giftSvg-yacht,.giftFxArt .giftSvg-plane,.giftFxArt .giftSvg-eagle,.giftFxArt .giftSvg-scooter,.giftFxArt .giftSvg-dragon{width:min(94vw,76vh)}
 .giftSvg *{transform-box:fill-box}
 .giftBtnBig .giftIcon{display:block;height:56px;line-height:1}
 .giftBtnBig .giftIcon .giftSvg{width:58px;height:56px;overflow:visible}
-.giftBtnBig .giftIcon .giftSvg-whale,.giftBtnBig .giftIcon .giftSvg-car,.giftBtnBig .giftIcon .giftSvg-ship,.giftBtnBig .giftIcon .giftSvg-yacht,.giftBtnBig .giftIcon .giftSvg-plane,.giftBtnBig .giftIcon .giftSvg-eagle,.giftBtnBig .giftIcon .giftSvg-cheetah,.giftBtnBig .giftIcon .giftSvg-scooter,.giftBtnBig .giftIcon .giftSvg-dragon{width:82px}
+.giftBtnBig .giftIcon .giftSvg-whale,.giftBtnBig .giftIcon .giftSvg-car,.giftBtnBig .giftIcon .giftSvg-ship,.giftBtnBig .giftIcon .giftSvg-yacht,.giftBtnBig .giftIcon .giftSvg-plane,.giftBtnBig .giftIcon .giftSvg-eagle,.giftBtnBig .giftIcon .giftSvg-scooter,.giftBtnBig .giftIcon .giftSvg-dragon{width:82px}
 .giftBtnBig .giftIcon .giftSvg *{animation:none!important}
 .giftFxSparkles{position:absolute;top:max(18px,env(safe-area-inset-top));left:0;right:0;z-index:3;text-align:center;font-size:38px;letter-spacing:16px;animation:giftFxSparkle 1s ease-in-out infinite alternate}
 .giftFxCaption{position:absolute;left:50%;bottom:max(28px,env(safe-area-inset-bottom));z-index:3;width:max-content;max-width:88vw;transform:translateX(-50%);padding:10px 20px;border-radius:999px;background:rgba(10,15,30,.86);border:1px solid #f59e0b;color:#fff;font-size:19px;font-weight:bold;text-align:center;animation:giftFxCaptionIn .5s ease-out both}

@@ -54,9 +54,9 @@ Object.assign(I18N.tr, {'عيّنه مضيف':'Ev sahibi yap','إزالة مضي
 Object.assign(I18N.en, {'اكتب اسم أغنية أو أي شي':'Type a song name or anything','ابحث':'Search','عم نبحث':'Searching','ما لقينا شي، جرّب كلمات ثانية':'Nothing found, try other words','اكتب اسم الأغنية أو أي شي بدك ياه':'Type the song name or anything you want','جرّب أغنية ثانية':'Try another song','هداياك مجانًا كمالك':'Your gifts are free as owner','مجانًا':'free','تقدر تهدي أي شخص بالقروب مجانًا، حتى الزائر باسمه':'You can gift anyone in the group for free, even a guest by name'});
 Object.assign(I18N.de, {'اكتب اسم أغنية أو أي شي':'Songname oder irgendetwas eingeben','ابحث':'Suchen','عم نبحث':'Suche läuft','ما لقينا شي، جرّب كلمات ثانية':'Nichts gefunden, versuch andere Wörter','اكتب اسم الأغنية أو أي شي بدك ياه':'Gib den Songnamen oder irgendetwas ein','جرّب أغنية ثانية':'Anderen Song versuchen','هداياك مجانًا كمالك':'Deine Geschenke sind als Inhaber kostenlos','مجانًا':'kostenlos','تقدر تهدي أي شخص بالقروب مجانًا، حتى الزائر باسمه':'Du kannst jedem in der Gruppe kostenlos schenken, auch einem Gast'});
 Object.assign(I18N.tr, {'اكتب اسم أغنية أو أي شي':'Şarkı adı veya herhangi bir şey yaz','ابحث':'Ara','عم نبحث':'Aranıyor','ما لقينا شي، جرّب كلمات ثانية':'Bir şey bulunamadı, başka kelimeler dene','اكتب اسم الأغنية أو أي شي بدك ياه':'Şarkı adını veya istediğin herhangi bir şeyi yaz','جرّب أغنية ثانية':'Başka şarkı dene','هداياك مجانًا كمالك':'Sahip olarak hediyelerin ücretsiz','مجانًا':'ücretsiz','تقدر تهدي أي شخص بالقروب مجانًا، حتى الزائر باسمه':'Gruptaki herkese ücretsiz hediye verebilirsin, misafire bile'});
-Object.assign(I18N.en, {'رش فلوس ورقية':'Paper money shower','بوسة':'Kiss','كيس فلوس':'Money bag','سفينة':'Ship','يخت':'Yacht','طيارة':'Plane','أخطبوط':'Octopus','فراشة':'Butterfly','نسر':'Eagle','فهد':'Cheetah','نمر':'Tiger','طاووس':'Peacock','وردة حمراء':'Red rose','كركديه':'Hibiscus','كرز':'Cherries','كأس بيرة':'Beer mug','كأس ويسكي':'Whiskey glass','سكوتر':'Scooter','ظرف':'Envelope','رسالة حب':'Love letter','قلب ناري':'Heart on fire','قلب يتعافى':'Mending heart','قلب مكسور':'Broken heart','قلب هدية':'Gift heart','قلب باليدين':'Heart hands','عضّة شفة':'Lip bite','فم':'Mouth','بوسة وردية':'Pink kiss','حضن':'Hug','عروس':'Bride','عريس':'Groom','تنين':'Dragon','سيارة':'Car','حوت':'Whale','أسد':'Lion','متحركة ✨':'Animated ✨','هدية كبيرة متحركة على الشاشة':'Big animated gift across the screen'});
-Object.assign(I18N.de, {'رش فلوس ورقية':'Geldscheinregen','بوسة':'Kuss','كيس فلوس':'Geldsack','سفينة':'Schiff','يخت':'Yacht','طيارة':'Flugzeug','أخطبوط':'Oktopus','فراشة':'Schmetterling','نسر':'Adler','فهد':'Gepard','نمر':'Tiger','طاووس':'Pfau','وردة حمراء':'Rote Rose','كركديه':'Hibiskus','كرز':'Kirschen','كأس بيرة':'Bierkrug','كأس ويسكي':'Whiskyglas','سكوتر':'Roller','ظرف':'Briefumschlag','رسالة حب':'Liebesbrief','قلب ناري':'Brennendes Herz','قلب يتعافى':'Heilendes Herz','قلب مكسور':'Gebrochenes Herz','قلب هدية':'Geschenkherz','قلب باليدين':'Herzhände','عضّة شفة':'Lippenbiss','فم':'Mund','بوسة وردية':'Rosa Kuss','حضن':'Umarmung','عروس':'Braut','عريس':'Bräutigam','تنين':'Drache','سيارة':'Auto','حوت':'Wal','أسد':'Löwe','متحركة ✨':'Animiert ✨','هدية كبيرة متحركة على الشاشة':'Großes animiertes Geschenk über den Bildschirm'});
-Object.assign(I18N.tr, {'رش فلوس ورقية':'Kağıt para yağmuru','بوسة':'Öpücük','كيس فلوس':'Para kesesi','سفينة':'Gemi','يخت':'Yat','طيارة':'Uçak','أخطبوط':'Ahtapot','فراشة':'Kelebek','نسر':'Kartal','فهد':'Çita','نمر':'Kaplan','طاووس':'Tavus kuşu','وردة حمراء':'Kırmızı gül','كركديه':'Hibiskus','كرز':'Kiraz','كأس بيرة':'Bira kupası','كأس ويسكي':'Viski bardağı','سكوتر':'Scooter','ظرف':'Zarf','رسالة حب':'Aşk mektubu','قلب ناري':'Alevli kalp','قلب يتعافى':'İyileşen kalp','قلب مكسور':'Kırık kalp','قلب هدية':'Hediye kalp','قلب باليدين':'Kalp eller','عضّة شفة':'Dudak ısırma','فم':'Ağız','بوسة وردية':'Pembe öpücük','حضن':'Sarılma','عروس':'Gelin','عريس':'Damat','تنين':'Ejderha','سيارة':'Araba','حوت':'Balina','أسد':'Aslan','متحركة ✨':'Hareketli ✨','هدية كبيرة متحركة على الشاشة':'Ekranda büyük hareketli hediye'});
+Object.assign(I18N.en, {'رش فلوس ورقية':'Paper money shower','بوسة':'Kiss','كيس فلوس':'Money bag','سفينة':'Ship','يخت':'Yacht','طيارة':'Plane','أخطبوط':'Octopus','فراشة':'Butterfly','نسر':'Eagle','نمر':'Tiger','طاووس':'Peacock','وردة حمراء':'Red rose','كركديه':'Hibiscus','كرز':'Cherries','كأس بيرة':'Beer mug','كأس ويسكي':'Whiskey glass','سكوتر':'Scooter','ظرف':'Envelope','رسالة حب':'Love letter','قلب ناري':'Heart on fire','قلب يتعافى':'Mending heart','قلب مكسور':'Broken heart','قلب هدية':'Gift heart','قلب باليدين':'Heart hands','عضّة شفة':'Lip bite','فم':'Mouth','بوسة وردية':'Pink kiss','حضن':'Hug','عروس':'Bride','عريس':'Groom','تنين':'Dragon','سيارة':'Car','حوت':'Whale','أسد':'Lion','متحركة ✨':'Animated ✨','هدية كبيرة متحركة على الشاشة':'Big animated gift across the screen'});
+Object.assign(I18N.de, {'رش فلوس ورقية':'Geldscheinregen','بوسة':'Kuss','كيس فلوس':'Geldsack','سفينة':'Schiff','يخت':'Yacht','طيارة':'Flugzeug','أخطبوط':'Oktopus','فراشة':'Schmetterling','نسر':'Adler','نمر':'Tiger','طاووس':'Pfau','وردة حمراء':'Rote Rose','كركديه':'Hibiskus','كرز':'Kirschen','كأس بيرة':'Bierkrug','كأس ويسكي':'Whiskyglas','سكوتر':'Roller','ظرف':'Briefumschlag','رسالة حب':'Liebesbrief','قلب ناري':'Brennendes Herz','قلب يتعافى':'Heilendes Herz','قلب مكسور':'Gebrochenes Herz','قلب هدية':'Geschenkherz','قلب باليدين':'Herzhände','عضّة شفة':'Lippenbiss','فم':'Mund','بوسة وردية':'Rosa Kuss','حضن':'Umarmung','عروس':'Braut','عريس':'Bräutigam','تنين':'Drache','سيارة':'Auto','حوت':'Wal','أسد':'Löwe','متحركة ✨':'Animiert ✨','هدية كبيرة متحركة على الشاشة':'Großes animiertes Geschenk über den Bildschirm'});
+Object.assign(I18N.tr, {'رش فلوس ورقية':'Kağıt para yağmuru','بوسة':'Öpücük','كيس فلوس':'Para kesesi','سفينة':'Gemi','يخت':'Yat','طيارة':'Uçak','أخطبوط':'Ahtapot','فراشة':'Kelebek','نسر':'Kartal','نمر':'Kaplan','طاووس':'Tavus kuşu','وردة حمراء':'Kırmızı gül','كركديه':'Hibiskus','كرز':'Kiraz','كأس بيرة':'Bira kupası','كأس ويسكي':'Viski bardağı','سكوتر':'Scooter','ظرف':'Zarf','رسالة حب':'Aşk mektubu','قلب ناري':'Alevli kalp','قلب يتعافى':'İyileşen kalp','قلب مكسور':'Kırık kalp','قلب هدية':'Hediye kalp','قلب باليدين':'Kalp eller','عضّة شفة':'Dudak ısırma','فم':'Ağız','بوسة وردية':'Pembe öpücük','حضن':'Sarılma','عروس':'Gelin','عريس':'Damat','تنين':'Ejderha','سيارة':'Araba','حوت':'Balina','أسد':'Aslan','متحركة ✨':'Hareketli ✨','هدية كبيرة متحركة على الشاشة':'Ekranda büyük hareketli hediye'});
 const LANGS = ['ar', 'en', 'de', 'tr'];
 let lang = 'ar';
 try {
@@ -294,7 +294,7 @@ function toast(msg) {
   setTimeout(() => { t.hidden = true; }, 3200);
 }
 function inviteUrl(commId, groupId) {
-  return location.origin + '/videos.html?v=58&lang=' + lang + (commId ? '&comm=' + encodeURIComponent(commId) : '') +
+  return location.origin + '/videos.html?v=59&lang=' + lang + (commId ? '&comm=' + encodeURIComponent(commId) : '') +
     (groupId ? '&group=' + encodeURIComponent(groupId) : '');
 }
 async function shareInvite(commId, name, groupId) {
@@ -1137,7 +1137,7 @@ function paintComposer(c, prevText) {
  * (ما تروح يمين ولا يسار)، مع صوت كل هدية مولّد بالمتصفح بلا ملفات خارجية.
  * المرسل يشوفها ويسمعها فورًا، وكل اللي بالقروب بس توصل رسالة الهدية بالتحديث
  * (الصوت عندهم يحتاج يكونوا لمسوا الشاشة قبل، قاعدة المتصفحات). */
-const ANIMATED_GIFT_KINDS = ['envelope', 'hibiscus', 'redrose', 'cherry', 'loveletter', 'kiss', 'beer', 'heartbreak', 'whiskey', 'butterfly', 'heartmend', 'coins', 'heartfire', 'scooter', 'bag', 'heartgift', 'mouth', 'lipbite', 'pinkkiss', 'hearthands', 'hug', 'car', 'octopus', 'whale', 'peacock', 'cheetah', 'tiger', 'lion', 'eagle', 'bride', 'groom', 'ship', 'yacht', 'dragon', 'plane'];
+const ANIMATED_GIFT_KINDS = ['envelope', 'hibiscus', 'redrose', 'cherry', 'loveletter', 'kiss', 'beer', 'heartbreak', 'whiskey', 'butterfly', 'heartmend', 'coins', 'heartfire', 'scooter', 'bag', 'heartgift', 'mouth', 'lipbite', 'pinkkiss', 'hearthands', 'hug', 'car', 'octopus', 'whale', 'peacock', 'tiger', 'lion', 'eagle', 'bride', 'groom', 'ship', 'yacht', 'dragon', 'plane'];
 const seenGiftFx = new Set();
 const giftFxQueue = [];
 let giftFxPlaying = false;
@@ -1319,13 +1319,6 @@ function playGiftSound(kind) {
         giftTone(ctx, master, 'triangle', 925, 560, at, 0.72, 0.10);
       }
       for (let i = 0; i < 5; i++) giftNoise(ctx, master, t + 0.15 + i * 0.34, 0.24, 0.11, 'bandpass', 750, 1800);
-    } else if (kind === 'cheetah') {
-      // 🐆 فهد: ركض سريع وزقزقة فهد قصيرة
-      for (let i = 0; i < 10; i++) giftNoise(ctx, master, t + 0.08 + i * 0.16, 0.1, 0.12, 'bandpass', 520, 1500);
-      for (const at of [t + 0.35, t + 0.85, t + 1.35]) {
-        giftTone(ctx, master, 'sine', 1450, 2100, at, 0.16, 0.16);
-        giftTone(ctx, master, 'sine', 2100, 1500, at + 0.13, 0.14, 0.12);
-      }
     } else if (kind === 'tiger') {
       // 🐅 نمر: زئير أعمق من الأسد مع نبضات غضب
       const roar = giftTone(ctx, master, 'sawtooth', 68, 68, t + 0.08, 2.1, 0.38);
@@ -1668,30 +1661,33 @@ function giftSvg(kind, uid) {
   }
   if (kind === 'octopus') {
     return `<svg class="giftSvg giftSvg-octopus" viewBox="0 0 640 560" role="img" aria-label="أخطبوط متحرك">
-      <defs><linearGradient id="octoBody-${u}" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#f0abfc"/><stop offset=".55" stop-color="#c026d3"/><stop offset="1" stop-color="#701a75"/></linearGradient>
-      <linearGradient id="octoArm-${u}" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#e879f9"/><stop offset="1" stop-color="#86198f"/></linearGradient></defs>
-      <g fill="#bae6fd" opacity=".75"><circle class="whaleBubble" cx="92" cy="150" r="17"/><circle class="whaleBubble b2" cx="132" cy="92" r="11"/><circle class="whaleBubble b3" cx="548" cy="130" r="20"/><circle class="whaleBubble" cx="505" cy="72" r="12"/><circle class="whaleBubble b2" cx="72" cy="300" r="10"/><circle class="whaleBubble b3" cx="575" cy="300" r="13"/></g>
+      <defs><linearGradient id="octoBody-${u}" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#f9a8d4"/><stop offset=".5" stop-color="#d946ef"/><stop offset="1" stop-color="#86198f"/></linearGradient>
+      <linearGradient id="octoArm-${u}" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#e879f9"/><stop offset="1" stop-color="#a21caf"/></linearGradient></defs>
+      <g fill="#bae6fd" opacity=".8"><circle class="whaleBubble" cx="80" cy="170" r="16"/><circle class="whaleBubble b2" cx="122" cy="105" r="10"/><circle class="whaleBubble b3" cx="560" cy="150" r="19"/><circle class="whaleBubble" cx="518" cy="82" r="11"/><circle class="whaleBubble b2" cx="58" cy="300" r="9"/><circle class="whaleBubble b3" cx="585" cy="295" r="12"/></g>
       <g class="octoWhole">
-        <g fill="none" stroke="url(#octoArm-${u})" stroke-width="48" stroke-linecap="round">
-          <path class="octoArm a1" d="M205 365 C120 390 82 455 118 505 C145 540 205 525 205 480"/>
-          <path class="octoArm a2" d="M255 390 C205 450 205 510 258 522 C302 532 322 488 292 458"/>
-          <path class="octoArm a3" d="M320 398 C320 465 300 520 350 528 C398 535 415 482 378 452"/>
-          <path class="octoArm a4" d="M388 390 C438 450 438 510 385 522 C341 532 321 488 351 458" transform="translate(64 0)"/>
-          <path class="octoArm a5" d="M438 365 C523 390 561 455 525 505 C498 540 438 525 438 480"/>
-          <path class="octoArm a2" d="M178 330 C105 330 58 382 76 438 C90 482 155 478 168 430"/>
-          <path class="octoArm a4" d="M465 330 C538 330 585 382 567 438 C553 482 488 478 475 430"/>
+        <g fill="none" stroke="url(#octoArm-${u})" stroke-width="46" stroke-linecap="round">
+          <path class="octoArm a1" d="M192 308 C112 292 66 232 82 178 C92 140 146 142 154 186"/>
+          <path class="octoArm a5" d="M448 308 C528 292 574 232 558 178 C548 140 494 142 486 186"/>
+          <path class="octoArm a2" d="M208 352 C128 368 74 424 92 478 C106 520 168 518 176 472"/>
+          <path class="octoArm a4" d="M432 352 C512 368 566 424 548 478 C534 520 472 518 464 472"/>
+          <path class="octoArm a3" d="M252 378 C196 418 172 474 204 508 C232 538 282 512 268 466"/>
+          <path class="octoArm a3" d="M388 378 C444 418 468 474 436 508 C408 538 358 512 372 466"/>
+          <path class="octoArm a4" d="M300 392 C276 448 282 502 322 516 C360 529 388 492 362 458"/>
+          <path class="octoArm a2" d="M340 392 C364 448 358 502 318 516 C280 529 252 492 278 458"/>
         </g>
-        <g fill="#fbcfe8" opacity=".9"><circle cx="128" cy="490" r="9"/><circle cx="176" cy="512" r="8"/><circle cx="258" cy="505" r="9"/><circle cx="350" cy="512" r="9"/><circle cx="450" cy="505" r="9"/><circle cx="520" cy="490" r="9"/><circle cx="94" cy="430" r="8"/><circle cx="552" cy="430" r="8"/></g>
-        <path d="M320 42 C205 42 150 150 158 262 C164 355 230 420 320 420 C410 420 476 355 482 262 C490 150 435 42 320 42Z" fill="url(#octoBody-${u})"/>
-        <ellipse cx="258" cy="118" rx="82" ry="48" fill="#fff" opacity=".22" transform="rotate(-18 258 118)"/>
-        <g fill="#f5d0fe" opacity=".75"><circle cx="225" cy="112" r="18"/><circle cx="292" cy="78" r="13"/><circle cx="405" cy="105" r="20"/><circle cx="448" cy="178" r="13"/><circle cx="190" cy="190" r="12"/></g>
-        <circle cx="248" cy="255" r="43" fill="#fff"/><circle cx="392" cy="255" r="43" fill="#fff"/>
-        <circle cx="252" cy="260" r="22" fill="#2e1065"/><circle cx="388" cy="260" r="22" fill="#2e1065"/>
-        <circle cx="260" cy="251" r="8" fill="#fff"/><circle cx="396" cy="251" r="8" fill="#fff"/>
-        <path d="M272 335 Q320 382 368 335" fill="none" stroke="#4a044e" stroke-width="13" stroke-linecap="round"/>
-        <ellipse cx="205" cy="322" rx="34" ry="18" fill="#f9a8d4" opacity=".8"/><ellipse cx="435" cy="322" rx="34" ry="18" fill="#f9a8d4" opacity=".8"/>
+        <g fill="#fbcfe8"><circle cx="104" cy="470" r="9"/><circle cx="150" cy="500" r="8"/><circle cx="222" cy="500" r="9"/><circle cx="322" cy="506" r="9"/><circle cx="418" cy="500" r="9"/><circle cx="536" cy="470" r="9"/><circle cx="490" cy="500" r="8"/><circle cx="96" cy="196" r="8"/><circle cx="544" cy="196" r="8"/></g>
+        <path d="M320 48 C212 48 156 148 164 258 C170 348 234 408 320 408 C406 408 470 348 476 258 C484 148 428 48 320 48Z" fill="url(#octoBody-${u})"/>
+        <ellipse cx="256" cy="118" rx="80" ry="46" fill="#fff" opacity=".24" transform="rotate(-18 256 118)"/>
+        <g fill="#f5d0fe" opacity=".8"><circle cx="228" cy="108" r="17"/><circle cx="296" cy="76" r="12"/><circle cx="402" cy="102" r="19"/><circle cx="444" cy="172" r="12"/><circle cx="192" cy="184" r="11"/></g>
+        <path d="M320 48 q-6-30 26-40 q4 26-14 40Z" fill="#f472b6"/><circle cx="352" cy="14" r="13" fill="#fbbf24"/>
+        <circle cx="250" cy="248" r="44" fill="#fff"/><circle cx="390" cy="248" r="44" fill="#fff"/>
+        <circle cx="254" cy="254" r="23" fill="#2e1065"/><circle cx="386" cy="254" r="23" fill="#2e1065"/>
+        <circle cx="262" cy="245" r="8" fill="#fff"/><circle cx="394" cy="245" r="8" fill="#fff"/>
+        <path d="M204 208 q22-18 44-6 M392 202 q22-12 44 6" fill="none" stroke="#701a75" stroke-width="9" stroke-linecap="round"/>
+        <path d="M274 330 Q320 378 366 330" fill="none" stroke="#4a044e" stroke-width="13" stroke-linecap="round"/>
+        <ellipse cx="206" cy="316" rx="34" ry="18" fill="#f9a8d4" opacity=".85"/><ellipse cx="434" cy="316" rx="34" ry="18" fill="#f9a8d4" opacity=".85"/>
       </g>
-      <path class="shipWaves" d="M35 532 q55-28 110 0 q55 28 110 0 q55-28 110 0 q55 28 110 0 q55-28 110 0" fill="none" stroke="#38bdf8" stroke-width="13" stroke-linecap="round" opacity=".8"/>
+      <path class="shipWaves" d="M35 540 q55-26 110 0 q55 26 110 0 q55-26 110 0 q55 26 110 0 q55-26 110 0" fill="none" stroke="#38bdf8" stroke-width="12" stroke-linecap="round" opacity=".8"/>
     </svg>`;
   }
   if (kind === 'butterfly') {
@@ -1740,40 +1736,12 @@ function giftSvg(kind, uid) {
         <path d="M450 205 C365 205 330 292 348 372 C364 442 408 478 450 478 C492 478 536 442 552 372 C570 292 535 205 450 205Z" fill="url(#eagleBody-${u})"/>
         <path d="M390 300 q60 38 120 0 M388 350 q62 38 124 0 M400 402 q50 30 100 0" fill="none" stroke="#fbbf24" stroke-width="10" stroke-linecap="round" opacity=".65"/>
         <path d="M450 72 C385 72 348 125 356 190 C362 248 402 282 450 282 C498 282 538 248 544 190 C552 125 515 72 450 72Z" fill="#fff7ed"/>
-        <path d="M362 150 q42-34 82-12 M538 150 q-42-34-82-12" fill="none" stroke="#d6d3d1" stroke-width="13" stroke-linecap="round"/>
-        <circle cx="408" cy="168" r="15" fill="#1c1917"/><circle cx="492" cy="168" r="15" fill="#1c1917"/>
-        <circle cx="413" cy="162" r="5" fill="#fff"/><circle cx="497" cy="162" r="5" fill="#fff"/>
-        <path class="eagleBeak" d="M450 178 L398 222 Q450 252 502 222Z" fill="#f59e0b"/>
-        <path d="M450 218 Q450 282 414 292 Q450 318 486 292 Q450 282 450 218Z" fill="#d97706"/>
+        <path d="M368 138 L438 162 M532 138 L462 162" fill="none" stroke="#78716c" stroke-width="16" stroke-linecap="round"/>
+        <circle cx="408" cy="176" r="16" fill="#1c1917"/><circle cx="492" cy="176" r="16" fill="#1c1917"/>
+        <circle cx="413" cy="170" r="5" fill="#fff"/><circle cx="497" cy="170" r="5" fill="#fff"/>
+        <path class="eagleBeak" d="M450 182 C420 182 398 202 392 228 C420 238 438 252 450 286 C462 252 480 238 508 228 C502 202 480 182 450 182Z" fill="#f59e0b"/>
+        <path d="M450 238 C442 262 436 276 450 292 C464 276 458 262 450 238Z" fill="#b45309"/>
         <g stroke="#f59e0b" stroke-width="15" stroke-linecap="round"><path d="M405 452 q-28 28-58 22 M405 452 q-8 36-38 48 M405 452 q18 34 48 38"/><path d="M495 452 q28 28 58 22 M495 452 q8 36 38 48 M495 452 q-18 34-48 38"/></g>
-      </g>
-    </svg>`;
-  }
-  if (kind === 'cheetah') {
-    return `<svg class="giftSvg giftSvg-cheetah" viewBox="0 0 900 500" role="img" aria-label="فهد متحرك">
-      <defs><linearGradient id="cheetahBody-${u}" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#fde68a"/><stop offset=".6" stop-color="#f59e0b"/><stop offset="1" stop-color="#b45309"/></linearGradient></defs>
-      <g class="carSpeed" stroke="#fde68a" stroke-width="12" stroke-linecap="round" opacity=".8"><path d="M18 150 h170"/><path d="M42 215 h205"/><path d="M10 292 h150"/></g>
-      <ellipse cx="470" cy="455" rx="360" ry="25" fill="rgba(0,0,0,.38)"/>
-      <g class="cheetahWhole">
-        <path class="cheetahTail" d="M205 235 C105 205 58 118 92 58 C112 24 164 38 166 78 C168 126 150 165 222 190Z" fill="url(#cheetahBody-${u})"/>
-        <g fill="#451a03"><circle cx="112" cy="82" r="13"/><circle cx="132" cy="132" r="12"/><circle cx="172" cy="172" r="11"/></g>
-        <g class="cheetahLeg legBack" fill="url(#cheetahBody-${u})"><path d="M292 318 L205 430 Q192 452 220 458 L292 458 L350 350Z"/><ellipse cx="238" cy="458" rx="48" ry="17" fill="#fbbf24"/></g>
-        <g class="cheetahLeg legFront" fill="url(#cheetahBody-${u})"><path d="M632 318 L735 420 Q755 442 728 452 L650 452 L585 350Z"/><ellipse cx="708" cy="452" rx="50" ry="17" fill="#fbbf24"/></g>
-        <path d="M190 260 C235 175 390 142 545 158 C660 170 725 218 720 282 C715 348 610 382 455 378 C300 374 155 340 190 260Z" fill="url(#cheetahBody-${u})"/>
-        <path d="M250 340 C380 382 590 378 690 318 C640 372 520 398 400 390 C315 384 260 368 250 340Z" fill="#fff7ed" opacity=".88"/>
-        <g fill="#451a03"><circle cx="300" cy="220" r="17"/><circle cx="385" cy="190" r="14"/><circle cx="470" cy="225" r="18"/><circle cx="555" cy="195" r="14"/><circle cx="625" cy="245" r="16"/><circle cx="340" cy="285" r="13"/><circle cx="450" cy="300" r="15"/><circle cx="555" cy="292" r="13"/><circle cx="255" cy="292" r="12"/><circle cx="665" cy="300" r="12"/></g>
-        <g class="cheetahLeg legBack2" fill="url(#cheetahBody-${u})"><path d="M360 345 L300 452 Q292 474 322 476 L398 476 L430 368Z"/><ellipse cx="355" cy="476" rx="48" ry="16" fill="#fbbf24"/></g>
-        <g class="cheetahLeg legFront2" fill="url(#cheetahBody-${u})"><path d="M575 345 L520 452 Q512 474 542 476 L618 476 L650 368Z"/><ellipse cx="575" cy="476" rx="48" ry="16" fill="#fbbf24"/></g>
-        <g class="cheetahHead">
-          <circle cx="705" cy="128" r="34" fill="#b45309"/><circle cx="705" cy="128" r="18" fill="#fde68a"/>
-          <path d="M665 205 C665 128 725 82 792 98 C855 113 882 168 862 225 C845 275 785 302 732 282 C690 266 665 242 665 205Z" fill="url(#cheetahBody-${u})"/>
-          <ellipse cx="820" cy="238" rx="58" ry="42" fill="#fff7ed"/>
-          <circle cx="862" cy="222" r="17" fill="#451a03"/>
-          <path d="M795 262 Q828 282 858 258" fill="none" stroke="#451a03" stroke-width="9" stroke-linecap="round"/>
-          <circle cx="765" cy="178" r="15" fill="#1c1917"/><circle cx="770" cy="172" r="5" fill="#fff"/>
-          <path d="M752 190 C760 222 775 245 795 258" fill="none" stroke="#451a03" stroke-width="9" stroke-linecap="round"/>
-          <g fill="#451a03"><circle cx="715" cy="150" r="11"/><circle cx="805" cy="132" r="10"/><circle cx="835" cy="178" r="9"/></g>
-        </g>
       </g>
     </svg>`;
   }
@@ -1862,10 +1830,10 @@ function giftSvg(kind, uid) {
         <path class="flowerLeaf" d="M318 438 C240 400 178 418 150 480 C215 502 290 490 318 438Z" fill="#22c55e"/>
         <path class="flowerLeaf leafR" d="M324 478 C402 440 464 458 492 520 C427 542 352 530 324 478Z" fill="#16a34a"/>
         <g class="flowerHead">
-          <path d="M320 62 C410 62 478 128 478 218 C478 315 405 378 320 378 C235 378 162 315 162 218 C162 128 230 62 320 62Z" fill="#be123c"/>
-          <path d="M320 105 C385 105 435 155 435 222 C435 292 382 338 320 338 C258 338 205 292 205 222 C205 155 255 105 320 105Z" fill="#e11d48"/>
-          <path d="M320 148 C368 148 402 182 402 228 C402 276 365 308 320 308 C275 308 238 276 238 228 C238 182 272 148 320 148Z" fill="#fb7185"/>
-          <path d="M320 188 C350 188 372 208 372 235 C372 264 348 284 320 284 C292 284 268 264 268 235 C268 208 290 188 320 188Z" fill="#be123c"/>
+          <g fill="#be123c"><ellipse cx="320" cy="108" rx="82" ry="66"/><ellipse cx="205" cy="185" rx="78" ry="64" transform="rotate(-38 205 185)"/><ellipse cx="435" cy="185" rx="78" ry="64" transform="rotate(38 435 185)"/><ellipse cx="238" cy="305" rx="80" ry="62" transform="rotate(28 238 305)"/><ellipse cx="402" cy="305" rx="80" ry="62" transform="rotate(-28 402 305)"/></g>
+          <g fill="#e11d48"><ellipse cx="320" cy="140" rx="68" ry="54"/><ellipse cx="232" cy="222" rx="64" ry="52" transform="rotate(-30 232 222)"/><ellipse cx="408" cy="222" rx="64" ry="52" transform="rotate(30 408 222)"/><ellipse cx="320" cy="300" rx="72" ry="52"/></g>
+          <path d="M320 165 C368 165 400 198 400 240 C400 286 364 316 320 316 C276 316 240 286 240 240 C240 198 272 165 320 165Z" fill="#fb7185"/>
+          <path d="M320 195 C350 195 372 214 372 240 C372 268 348 288 320 288 C292 288 268 268 268 240 C268 214 290 195 320 195Z" fill="#be123c"/>
           <path d="M278 235 C292 205 338 198 358 224 C375 247 352 276 322 272 C296 268 286 248 300 232" fill="none" stroke="#fecdd3" stroke-width="13" stroke-linecap="round"/>
           <path d="M205 160 C245 112 315 92 380 112 M190 275 C235 330 320 352 405 322" fill="none" stroke="#881337" stroke-width="12" stroke-linecap="round" opacity=".55"/>
         </g>
@@ -1949,7 +1917,7 @@ function giftSvg(kind, uid) {
   if (kind === 'heartfire') {
     return `<svg class="giftSvg giftSvg-heartfire" viewBox="0 0 640 560" role="img" aria-label="قلب ناري متحرك">
       <g class="flameWhole"><path d="M320 28 C360 118 455 150 478 255 C500 355 430 455 320 505 C210 455 140 355 162 255 C180 170 250 140 270 62 C300 105 318 132 330 175 C345 120 335 72 320 28Z" fill="#f97316"/><path d="M320 118 C350 185 420 220 432 300 C443 380 390 445 320 472 C250 445 197 380 208 300 C218 228 278 198 292 140 C310 175 320 198 326 225 C338 185 332 150 320 118Z" fill="#facc15"/></g>
-      ${heartPath(320,335,0.92,'#e11d48','heartPulse')}
+      <g class="hugTopHeart">${heartPath(320,352,0.76,'#e11d48','')}</g>
       ${sparkle(92,150,0.7,'#fdba74')}${sparkle(548,135,0.6,'#fde68a')}
     </svg>`;
   }
@@ -1999,10 +1967,7 @@ function giftSvg(kind, uid) {
       <ellipse cx="320" cy="500" rx="235" ry="24" fill="rgba(0,0,0,.38)"/>
       <g class="kissWhole"><g class="kissLips">
         <path d="M320 205 C270 128 165 112 98 190 C150 330 235 430 320 430 C405 430 490 330 542 190 C475 112 370 128 320 205Z" fill="url(#lips-${u})"/>
-        <path d="M132 215 C220 285 420 285 508 215 C455 345 390 398 320 398 C250 398 185 345 132 215Z" fill="#450a0a"/>
-        <ellipse cx="320" cy="350" rx="105" ry="48" fill="#fb7185"/>
-        <path d="M185 238 Q320 300 455 238 L438 282 Q320 330 202 282Z" fill="#fff7ed"/>
-        ${bite ? '<path d="M252 300 h92 l-12 72 q-34 22-68 0Z" fill="#fff7ed"/><path d="M252 300 h92" stroke="#fecdd3" stroke-width="10" stroke-linecap="round"/>' : ''}
+        ${bite ? '<path d="M132 215 C220 285 420 285 508 215 C455 345 390 398 320 398 C250 398 185 345 132 215Z" fill="#450a0a"/><ellipse cx="320" cy="355" rx="100" ry="44" fill="#fb7185"/><path d="M185 238 Q320 300 455 238 L438 282 Q320 330 202 282Z" fill="#fff7ed"/><path d="M252 300 h92 l-12 72 q-34 22-68 0Z" fill="#fff7ed"/><path d="M252 300 h92" stroke="#fecdd3" stroke-width="10" stroke-linecap="round"/>' : '<path d="M118 222 C215 292 425 292 522 222 C430 268 210 268 118 222Z" fill="#881337" opacity=".55"/><path d="M150 330 C230 398 410 398 490 330 C420 368 220 368 150 330Z" fill="#fff" opacity=".28"/>' }
         <path d="M150 190 C205 145 275 150 318 198 M490 190 C435 145 365 150 322 198" fill="none" stroke="#fff" stroke-width="15" stroke-linecap="round" opacity=".45"/>
       </g></g>
       ${heartPath(105,145,0.3,'#fb7185','kissHeart')}${heartPath(535,135,0.26,'#f472b6','kissHeart h3')}${sparkle(520,405,0.6)}${sparkle(105,410,0.55)}
@@ -2023,20 +1988,33 @@ function giftSvg(kind, uid) {
   }
   if (kind === 'bride') {
     return `<svg class="giftSvg giftSvg-bride" viewBox="0 0 640 560" role="img" aria-label="عروس متحركة">
+      <defs><linearGradient id="brideDress-${u}" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#ffffff"/><stop offset=".55" stop-color="#fdf2f8"/><stop offset="1" stop-color="#fbcfe8"/></linearGradient></defs>
       <ellipse cx="320" cy="532" rx="235" ry="23" fill="rgba(0,0,0,.38)"/>
       <g class="weddingWhole">
-        <path class="veil" d="M320 48 C205 70 155 190 178 360 C190 455 245 520 320 520 C395 520 450 455 462 360 C485 190 435 70 320 48Z" fill="#fff7ed" opacity=".72"/>
-        <path d="M320 245 C255 300 205 430 165 532 L475 532 C435 430 385 300 320 245Z" fill="#ffffff"/>
-        <path d="M320 245 C275 330 245 440 225 532 L415 532 C395 440 365 330 320 245Z" fill="#fdf2f8"/>
-        <path d="M255 285 Q320 330 385 285 L400 350 Q320 392 240 350Z" fill="#fbcfe8"/>
-        <circle cx="320" cy="165" r="82" fill="#f2b183"/>
-        <path d="M238 160 C240 72 400 65 404 168 C375 112 268 108 238 160Z" fill="#451a03"/>
-        <path d="M258 88 L292 48 L320 84 L348 48 L382 88 L360 112 L280 112Z" fill="#facc15"/>
+        <path class="veil" d="M320 40 C200 62 148 195 172 370 C184 462 244 525 320 525 C396 525 456 462 468 370 C492 195 440 62 320 40Z" fill="#fff7ed" opacity=".55"/>
+        <path d="M320 238 C250 300 198 432 158 532 L482 532 C442 432 390 300 320 238Z" fill="url(#brideDress-${u})"/>
+        <path d="M320 238 C272 330 240 442 218 532 L422 532 C400 442 368 330 320 238Z" fill="#ffffff" opacity=".75"/>
+        <path d="M205 470 q38-26 76 0 q38 26 76 0 q38-26 76 0" fill="none" stroke="#f9a8d4" stroke-width="9" stroke-linecap="round" opacity=".8"/>
+        <g fill="#f472b6" opacity=".55"><circle cx="262" cy="420" r="7"/><circle cx="320" cy="445" r="7"/><circle cx="378" cy="420" r="7"/><circle cx="290" cy="492" r="7"/><circle cx="352" cy="492" r="7"/></g>
+        <path d="M252 282 Q320 328 388 282 L402 348 Q320 392 238 348Z" fill="#fbcfe8"/>
+        <path d="M238 348 Q320 392 402 348 L408 378 Q320 420 232 378Z" fill="#f472b6"/>
+        <circle cx="320" cy="382" r="17" fill="#fbbf24"/><path d="M320 368 l5 10 11 1-8 8 2 11-10-6-10 6 2-11-8-8 11-1Z" fill="#fff7ed"/>
+        <path d="M252 300 C215 345 225 400 278 428" fill="none" stroke="#f2b183" stroke-width="34" stroke-linecap="round"/>
+        <path d="M388 300 C425 345 415 400 362 428" fill="none" stroke="#f2b183" stroke-width="34" stroke-linecap="round"/>
+        <circle cx="320" cy="162" r="80" fill="#f2b183"/>
+        <circle cx="320" cy="72" r="34" fill="#451a03"/>
+        <path d="M240 158 C242 74 398 66 402 162 C372 108 270 104 240 158Z" fill="#451a03"/>
+        <path d="M252 92 L288 50 L320 88 L352 50 L388 92 L364 118 L276 118Z" fill="#facc15"/>
+        <circle cx="288" cy="58" r="8" fill="#fff7ed"/><circle cx="320" cy="72" r="9" fill="#f472b6"/><circle cx="352" cy="58" r="8" fill="#fff7ed"/>
+        <path d="M266 150 q14-10 28-2 M346 148 q14-8 28 2" fill="none" stroke="#451a03" stroke-width="7" stroke-linecap="round"/>
         <circle cx="290" cy="168" r="10" fill="#1c1917"/><circle cx="350" cy="168" r="10" fill="#1c1917"/>
-        <path d="M292 205 Q320 228 348 205" fill="none" stroke="#be123c" stroke-width="10" stroke-linecap="round"/>
-        <ellipse cx="262" cy="198" rx="25" ry="14" fill="#f9a8d4"/><ellipse cx="378" cy="198" rx="25" ry="14" fill="#f9a8d4"/>
-        <g class="bouquet"><path d="M320 405 L282 475 L358 475Z" fill="#16a34a"/><circle cx="278" cy="385" r="34" fill="#fb7185"/><circle cx="320" cy="360" r="38" fill="#e11d48"/><circle cx="362" cy="385" r="34" fill="#f9a8d4"/><circle cx="300" cy="415" r="28" fill="#f472b6"/><circle cx="345" cy="415" r="28" fill="#be123c"/></g>
-      </g>${heartPath(92,145,0.28,'#fb7185','kissHeart')}${heartPath(548,140,0.25,'#f472b6','kissHeart h3')}${sparkle(525,390,0.6)}
+        <circle cx="294" cy="164" r="3.5" fill="#fff"/><circle cx="354" cy="164" r="3.5" fill="#fff"/>
+        <path d="M294 204 Q320 228 346 204 Q320 216 294 204Z" fill="#e11d48"/>
+        <ellipse cx="260" cy="196" rx="25" ry="14" fill="#f9a8d4"/><ellipse cx="380" cy="196" rx="25" ry="14" fill="#f9a8d4"/>
+        <path d="M282 238 q38 26 76 0" fill="none" stroke="#fbbf24" stroke-width="8" stroke-linecap="round"/>
+        <circle cx="320" cy="258" r="10" fill="#38bdf8"/>
+        <g class="bouquet"><path d="M320 418 L284 482 L356 482Z" fill="#16a34a"/><path d="M320 418 L300 482 M320 418 L340 482" stroke="#15803d" stroke-width="7"/><circle cx="276" cy="398" r="33" fill="#fb7185"/><circle cx="320" cy="372" r="38" fill="#e11d48"/><circle cx="364" cy="398" r="33" fill="#f9a8d4"/><circle cx="298" cy="428" r="27" fill="#f472b6"/><circle cx="344" cy="428" r="27" fill="#be123c"/><circle cx="320" cy="372" r="13" fill="#fda4af"/><circle cx="276" cy="398" r="11" fill="#fda4af"/><circle cx="364" cy="398" r="11" fill="#fff1f2"/></g>
+      </g>${heartPath(92,145,0.28,'#fb7185','')}${heartPath(548,140,0.25,'#f472b6','')}${sparkle(525,390,0.6)}${sparkle(112,400,0.5)}
     </svg>`;
   }
   if (kind === 'groom') {
@@ -2076,14 +2054,14 @@ function giftSvg(kind, uid) {
         <path d="M625 385 C665 330 690 285 705 235 L790 260 C765 330 725 390 675 425Z" fill="url(#dragonBody-${u})"/>
         <g class="dragonHead">
           <path d="M665 235 C665 150 730 95 805 112 C868 126 895 180 875 238 C858 288 795 315 740 295 C695 279 665 262 665 235Z" fill="url(#dragonBody-${u})"/>
-          <path d="M690 132 C650 92 625 48 632 12 C678 48 710 92 722 132Z M755 112 C735 62 738 24 758 2 C782 48 788 92 782 128Z" fill="#facc15"/>
+          <path d="M698 140 C648 118 612 82 600 34 C652 58 696 96 720 136Z M762 120 C728 86 712 46 718 6 C752 44 772 86 778 126Z" fill="#facc15"/>
           <ellipse cx="825" cy="252" rx="58" ry="42" fill="#bbf7d0"/>
           <circle cx="862" cy="235" r="14" fill="#14532d"/>
           <circle cx="765" cy="188" r="17" fill="#fef08a"/><ellipse cx="765" cy="188" rx="6" ry="15" fill="#111827"/>
           <path d="M728 162 q38-28 72-8" fill="none" stroke="#14532d" stroke-width="13" stroke-linecap="round"/>
           <path d="M790 282 Q828 302 862 278 Q850 315 812 315 Q790 302 790 282Z" fill="#450a0a"/>
           <path d="M800 286 l13 30 15-27 M848 284 l-12 28-14-25" fill="#fff"/>
-          <g class="dragonFire"><path d="M862 300 C905 325 925 355 918 392 C890 365 862 350 832 352 C852 335 858 318 862 300Z" fill="#f97316"/><path d="M858 322 C885 340 895 360 890 380 C872 360 852 350 838 350 C850 340 855 332 858 322Z" fill="#facc15"/></g>
+          <g class="dragonFire"><path d="M852 298 C884 318 896 348 888 384 C866 358 844 346 818 348 C838 334 846 316 852 298Z" fill="#f97316"/><path d="M848 320 C868 336 876 356 872 374 C858 356 842 348 828 348 C840 338 845 330 848 320Z" fill="#facc15"/></g>
         </g>
       </g>
     </svg>`;
