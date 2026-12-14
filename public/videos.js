@@ -310,7 +310,7 @@ function toast(msg) {
   setTimeout(() => { t.hidden = true; }, 3200);
 }
 function inviteUrl(commId, groupId) {
-  return location.origin + '/videos.html?v=70&lang=' + lang + (commId ? '&comm=' + encodeURIComponent(commId) : '') +
+  return location.origin + '/videos.html?v=71&lang=' + lang + (commId ? '&comm=' + encodeURIComponent(commId) : '') +
     (groupId ? '&group=' + encodeURIComponent(groupId) : '');
 }
 async function shareInvite(commId, name, groupId) {
@@ -434,7 +434,7 @@ function postHtml(p) {
   const comments = openComments[p.id]
     ? '<div class="comments">' +
       (p.comments.length ? p.comments.map((cm) =>
-        '<div class="comment">' + avatarImg(cm.authorAvatar, 'avaImg inlineAva', cm.authorFrame) + '<b>' + esc(cm.author) + '</b>' + handleHtml(cm.authorHandle) + ' ' + esc(cm.text) +
+        '<div class="comment"><button type="button" class="profileName" data-act="profile" data-user="' + esc(cm.author) + '">' + avatarImg(cm.authorAvatar, 'avaImg inlineAva', cm.authorFrame) + '<b>' + esc(cm.author) + '</b>' + handleHtml(cm.authorHandle) + '</button> ' + esc(cm.text) +
         ' <span class="time">' + timeAgo(cm.at) + '</span></div>').join('')
         : '<p>لسا ما في تعليقات، كن أول واحد 💬</p>') +
       (data.me
@@ -2762,14 +2762,14 @@ async function renderCommMembers(c) {
       (curGroup ? ' — إنت بقروب «' + esc(curGroup.name) + '»' +
         (curGroup.canAppointHost ? '، عيّن مضيف ثاني من عند اسمه 🎤' : '') : '') + '</p>' +
       r.members.map((m) =>
-        '<div class="mrow">' + avaHtml(m.avatar, m.rankTier === 'leaderOwner' || m.isOwner ? '👑' : m.rankTier === 'leader' ? '⭐' : m.rankTier === 'coordinator' ? '🛡️' : '👤', m.frame) +
-        '<span class="grow"><b>' + esc(m.username) + (m.isMe ? ' (أنت)' : '') + '</b>' + handleHtml(m.handle) + ' ' +
+        '<div class="mrow"><button type="button" class="memberTap" data-act="profile" data-user="' + esc(m.username) + '" aria-label="ملف ' + esc(m.username) + '">' + avaHtml(m.avatar, m.rankTier === 'leaderOwner' || m.isOwner ? '👑' : m.rankTier === 'leader' ? '⭐' : m.rankTier === 'coordinator' ? '🛡️' : '👤', m.frame) + '</button>' +
+        '<span class="grow"><button type="button" class="profileName" data-act="profile" data-user="' + esc(m.username) + '"><b>' + esc(m.username) + (m.isMe ? ' (أنت)' : '') + '</b>' + handleHtml(m.handle) + '</button> ' +
         (m.isGuest ? '<span class="badge mod">حساب زائر قديم</span> ' : '') +
         (m.rankLabel ? '<span class="badge' + (m.rankTier === 'coordinator' ? ' mod' : '') + '">' + esc(m.rankLabel) + '</span> ' : '') +
         ((m.isGroupOwner || m.isGroupHost) && m.groupRankLabel && m.groupRankLabel !== m.rankLabel
           ? '<span class="badge">' + esc(m.groupRankLabel) + '</span> ' : '') +
         '<span class="badge lvl">⭐ مستوى ' + m.level + ' · ' + (m.points || 0) + ' نقطة</span></span>' +
-        '<button class="btn ghost small" data-act="profile" data-user="' + esc(m.username) + '">ملفه</button>' +
+        '<button class="btn small" data-act="profile" data-user="' + esc(m.username) + '">👤 ملفه</button>' +
         (data.me && !m.isMe
           ? (m.isFriend
             ? '<button class="btn green small" data-act="openDm" data-ref="' + esc(m.memberRef || '') +
@@ -2893,11 +2893,13 @@ async function refreshChat(id) {
         const d = new Date(m.at);
         const hh = String(d.getHours()).padStart(2, '0') + ':' + String(d.getMinutes()).padStart(2, '0');
         return '<div class="msgRow' + (mine ? ' mine' : '') + '">' +
-          '<div class="msgAva ava' + ci + frameCls(m.authorFrame) + '">' + (m.authorAvatar ? avatarImg(m.authorAvatar, 'msgAvaImg') : (m.author === data.owner ? '👑' : esc(String(m.author || '؟').trim().charAt(0) || '؟'))) + '</div>' +
-          '<div class="msgCol"><div class="msgName">' + esc(m.author) + handleHtml(m.authorHandle) +
+          '<button type="button" class="msgAva ava' + ci + frameCls(m.authorFrame) + ' profileTap" data-act="profile" data-user="' + esc(m.author) + '" aria-label="ملف ' + esc(m.author) + '">' + (m.authorAvatar ? avatarImg(m.authorAvatar, 'msgAvaImg') : (m.author === data.owner ? '👑' : esc(String(m.author || '؟').trim().charAt(0) || '؟'))) + '</button>' +
+          '<div class="msgCol"><div class="msgName"><button type="button" class="profileName" data-act="profile" data-user="' + esc(m.author) + '">' + esc(m.author) + handleHtml(m.authorHandle) + '</button>' +
           (m.authorRankLabel ? ' <span class="badge mod">' + esc(m.authorRankLabel) + '</span>' : '') + '</div>' +
           '<div class="bubble ' + (BUBBLE_IDS.includes(m.authorBubble) ? 'cbub-' + m.authorBubble : 'bub' + ci) + '">' + esc(m.text) + '</div>' +
           '<div class="msgMeta"><span class="time">' + hh + ' · ' + timeAgo(m.at) + '</span>' +
+          (!mine && data.me
+            ? ' <button class="reactBtn" data-act="profile" data-user="' + esc(m.author) + '">👤 ملفه</button>' : '') +
           (!mine && data.me && m.isFriend
             ? ' <button class="reactBtn" data-act="openDm" data-ref="' + esc(m.authorRef || '') +
               '" data-user="' + esc(m.author) + '">💬 خاص</button>' : '') +
@@ -2950,9 +2952,9 @@ function dmBubble(m) {
   const d = new Date(m.at);
   const hh = String(d.getHours()).padStart(2, '0') + ':' + String(d.getMinutes()).padStart(2, '0');
   return '<div class="msgRow' + (m.mine ? ' mine' : '') + '">' +
-    '<div class="msgAva ava' + ci + frameCls(m.authorFrame) + '">' +
-    (m.authorAvatar ? avatarImg(m.authorAvatar, 'msgAvaImg') : esc(String(m.author || '؟').trim().charAt(0) || '؟')) + '</div>' +
-    '<div class="msgCol"><div class="msgName">' + esc(m.author) + handleHtml(m.authorHandle) + '</div>' +
+    '<button type="button" class="msgAva ava' + ci + frameCls(m.authorFrame) + ' profileTap" data-act="profile" data-user="' + esc(m.author) + '" aria-label="ملف ' + esc(m.author) + '">' +
+    (m.authorAvatar ? avatarImg(m.authorAvatar, 'msgAvaImg') : esc(String(m.author || '؟').trim().charAt(0) || '؟')) + '</button>' +
+    '<div class="msgCol"><div class="msgName"><button type="button" class="profileName" data-act="profile" data-user="' + esc(m.author) + '">' + esc(m.author) + handleHtml(m.authorHandle) + '</button></div>' +
     '<div class="bubble ' + (BUBBLE_IDS.includes(m.authorBubble) ? 'cbub-' + m.authorBubble : 'bub' + ci) + '">' + esc(m.text) + '</div>' +
     '<div class="msgMeta"><span class="time">' + hh + ' · ' + timeAgo(m.at) + '</span></div></div></div>';
 }
@@ -2987,8 +2989,8 @@ async function renderDm(ref, username, threadId) {
     const o = r.thread.other;
     app.innerHTML =
       '<div class="mrow dmHead">' + avaHtml(o.avatar, o.isOwner ? '👑' : '👤', o.frame) +
-      '<span class="grow"><b>💬 ' + esc(o.username) + '</b>' +
-      '<div class="sub">مراسلة خاصة بين الأصدقاء 🤝</div></span>' +
+      '<span class="grow"><button type="button" class="profileName" data-act="profile" data-user="' + esc(o.username) + '"><b>💬 ' + esc(o.username) + '</b></button>' +
+      '<div class="sub">مراسلة خاصة بين الأصدقاء 🤝 · اكبس اسمه لملفه</div></span>' +
       '<button class="btn ghost small" data-act="backChats">رجوع</button>' +
       '<button class="btn red small" data-act="dmBlock" data-thread="' + r.thread.id +
       '" data-blocked="' + (r.thread.blockedByMe ? '1' : '') + '">' +
@@ -3119,7 +3121,9 @@ async function renderProfile(username) {
     if (view !== 'profile' || currentProfileUser !== reqProfileUser) return;
     const p = r.profile;
     currentProfileUser = p.username;
-    const joined = data.communities.filter((c) => p.joined.includes(c.id));
+    const joined = (p.joinedCommunities && p.joinedCommunities.length)
+      ? p.joinedCommunities
+      : data.communities.filter((c) => p.joined.includes(c.id));
     app.innerHTML =
       '<div class="profileCard"><div class="avatar">' +
       (p.avatar ? avatarImg(p.avatar, 'profileAvaImg', p.frame) : '<span class="framePreview' + frameCls(p.frame) + '">' + (p.isOwner ? '👑' : '👤') + '</span>') + '</div>' +
@@ -3143,6 +3147,20 @@ async function renderProfile(username) {
         : '') +
       '<p>' + esc(p.bio || '') + '</p><p>⭐ المستوى ' + p.level +
       (p.xp ? ' · ' + p.xp.points + ' نقطة' + (p.xp.streak ? ' · 🔥 ' + p.xp.streak + ' يوم متتالي' : '') : '') + '</p>' +
+      (data.me && !p.isGuest && data.me.username.toLowerCase() !== p.username.toLowerCase()
+        ? '<div class="row profileActions">' +
+          (p.isFriend
+            ? '<button class="btn green" data-act="openDm" data-ref="' + esc(p.dmRef || '') +
+              '" data-user="' + esc(p.username) + '">💬 راسله خاص</button>'
+            : '') +
+          '<button class="btn" data-act="follow" data-ref="' + esc(p.dmRef || '') +
+          '" data-user="' + esc(p.username) + '">' +
+          (p.isFriend ? '🤝 أصدقاء — إلغاء الصداقة'
+            : p.followsMe && !p.iFollow ? '✅ اقبل الصداقة'
+            : p.iFollow ? '⏳ طلب صداقة مرسل — إلغاء الطلب'
+            : '🤝 اطلب صداقة / اربطه') + '</button></div>' +
+          (p.isFriend ? '' : '<p class="sub">المراسلة الخاصة بس بين الأصدقاء 🤝 اطلب صداقته أولًا، وبس يقبل تقدرون تتراسلون خاص.</p>')
+        : '') +
       (data.me && data.me.isOwner && !p.isOwner && !p.isGuest
         ? '<div class="row"><button class="btn' + (p.isGlobalMod ? ' ghost' : '') + '" data-act="toggleGlobalMod" data-ref="' +
           esc(p.dmRef || '') + '" data-user="' + esc(p.username) + '">' +
@@ -3168,13 +3186,26 @@ async function renderProfile(username) {
               '" data-user="' + esc(p.username) + '">' + (on ? 'لابسه ✅' : 'اعطيه 🖼️') + '</button></div>';
           }).join('') + '</div>'
         : '') +
+      (data.me && data.me.isOwner && !p.isOwner && !p.isGuest && (data.bubbles || []).length
+        ? '<div class="reports"><h3>💬 اعطيه فقاعة محادثة مجانًا 👑</h3>' +
+          '<p class="sub">إنت المالك، تقدر تعطي ' + esc(p.username) + ' أي فقاعة محادثة مجانًا ويلبسها فورًا برسائله.</p>' +
+          data.bubbles.map((bb) => {
+            const has = (p.ownedBubbles || []).includes(bb.id);
+            const on = p.bubble === bb.id;
+            return '<div class="row"><span class="bubble bubblePreview cbub-' + bb.id + '">' +
+              bb.icon + ' هيك تبين رسائله</span>' +
+              '<span class="growInput">فقاعة ' + esc(bb.name) + (on ? ' · لابسها ✅' : has ? ' · عنده ✅' : '') + '</span>' +
+              '<button class="btn small" data-act="giveBubble" data-bubble="' + bb.id +
+              '" data-user="' + esc(p.username) + '">' + (on ? 'لابسها ✅' : 'اعطيه 💬') + '</button></div>';
+          }).join('') + '</div>'
+        : '') +
       (data.me && (data.me.isOwner || data.me.isGlobalMod) && !p.isOwner && !p.isGuest && joined.length
-        ? '<div class="reports"><h3>🚫 طرد / حظر</h3>' +
+        ? '<div class="reports"><h3>🚫 طرد / حظر من مجتمعاته</h3>' +
           joined.map((c) => '<div class="row"><span class="growInput">' + esc(c.icon) + ' ' + esc(c.name) + '</span>' +
             '<button class="btn red small" data-act="kickMember" data-id="' + c.id +
-            '" data-user="' + esc(p.username) + '" data-profile="1">طرد</button>' +
+            '" data-user="' + esc(p.username) + '" data-profile="1">👢 طرد</button>' +
             '<button class="btn red small" data-act="banMember" data-id="' + c.id +
-            '" data-user="' + esc(p.username) + '" data-profile="1">حظر</button></div>').join('') + '</div>'
+            '" data-user="' + esc(p.username) + '" data-profile="1">🚫 احظره</button></div>').join('') + '</div>'
         : '') +
       coinsBoxHtml(p) +
       ((p.isOwner || (data.me && data.me.isGlobalMod &&
@@ -3187,20 +3218,6 @@ async function renderProfile(username) {
       '<div><b>' + p.followers + '</b>متابِع</div>' +
       '<div><b>' + p.following + '</b>يتابع</div>' +
       '<div><b>' + joined.length + '</b>مجتمع</div></div>' +
-      (data.me && !p.isGuest && data.me.username.toLowerCase() !== p.username.toLowerCase()
-        ? '<div class="row">' +
-          (p.isFriend
-            ? '<button class="btn green" data-act="openDm" data-ref="' + esc(p.dmRef || '') +
-              '" data-user="' + esc(p.username) + '">💬 راسله خاص</button>'
-            : '') +
-          '<button class="btn" data-act="follow" data-ref="' + esc(p.dmRef || '') +
-          '" data-user="' + esc(p.username) + '">' +
-          (p.isFriend ? '🤝 أصدقاء — إلغاء الصداقة'
-            : p.followsMe && !p.iFollow ? '✅ اقبل الصداقة'
-            : p.iFollow ? '⏳ طلب صداقة مرسل — إلغاء الطلب'
-            : '🤝 اطلب صداقة') + '</button></div>' +
-          (p.isFriend ? '' : '<p class="sub">المراسلة الخاصة بس بين الأصدقاء 🤝 اطلب صداقته أولًا، وبس يقبل تقدرون تتراسلون خاص.</p>')
-        : '') +
       '</div>' +
       (joined.length ? '<h2 class="section">مجتمعاته</h2><div class="strip">' +
         joined.map((c) => '<button type="button" class="chip ' + colorClass(c) + '" data-act="openComm" data-id="' + c.id +
@@ -3708,7 +3725,7 @@ function paintVoicePeers() {
           // muted دائمًا: الصوت يوصل بعنصر audio منفصل، حتى ما يتضاعف أو يفلت من كتم المشرف
           '" autoplay playsinline muted' + (cam ? '' : ' hidden') + '></video>' +
         (cam ? '' : '<div class="videoAvatar">' + (p.avatar ? avatarImg(p.avatar, 'videoAvaImg', p.frame) : (p.isOwner ? '👑' : '🎙️')) + '</div>') +
-        '<div class="videoName"><b>' + esc(p.username) + '</b>' +
+        '<div class="videoName"><button type="button" class="profileName" data-act="profile" data-user="' + esc(p.username) + '"><b>' + esc(p.username) + '</b></button>' +
         (self ? ' (أنت)' : '') +
         (p.rankLabel ? ' <span class="badge">' + esc(p.rankLabel) + '</span>' : '') +
         (p.isGuest ? ' <span class="badge mod">حساب زائر قديم</span>' : '') +
@@ -4332,7 +4349,7 @@ document.addEventListener('click', async (e) => {
   const GUARDED_ACTS = ['buyCoins', 'buyFrame', 'buyBubble', 'sendGift', 'createComm', 'createGroup',
     'publishHere', 'publishPick', 'storyPublish', 'createPoll',
     'login', 'register', 'logout', 'deleteComm', 'deleteGroup', 'deletePost',
-    'kickMember', 'banMember', 'giveFrame', 'nearbyOff', 'nearbyOn', 'orderApprove', 'orderReject',
+    'kickMember', 'banMember', 'giveFrame', 'giveBubble', 'nearbyOff', 'nearbyOn', 'orderApprove', 'orderReject',
     'transferGroup', 'toggleMod', 'toggleGroupHost', 'join', 'leave', 'checkin',
     'follow', 'pollVote', 'avatarDelete', 'coverDelete', 'storyDelete', 'saveEdit'];
   const guardKey = GUARDED_ACTS.includes(act)
@@ -4798,6 +4815,11 @@ document.addEventListener('click', async (e) => {
     } else if (act === 'giveFrame') {
       const r = await api('/api/community/frame',
         { frameId: t.dataset.frame, action: 'give', toUsername: t.dataset.user });
+      toast(r.message);
+      await load(); await renderProfile(t.dataset.user);
+    } else if (act === 'giveBubble') {
+      const r = await api('/api/community/bubble',
+        { bubbleId: t.dataset.bubble, action: 'give', toUsername: t.dataset.user });
       toast(r.message);
       await load(); await renderProfile(t.dataset.user);
     } else if (act === 'buyFrame' || act === 'equipFrame') {

@@ -1998,6 +1998,9 @@ function commProfile(username, meLower) {
       bio: 'حساب زائر قديم — الدخول صار بحساب مسجل بس 🌟', level: 1,
       joined: comm0.communities.filter((cc) => cc.members.some((m) =>
         commMemberPublic(cc, m).username.toLowerCase() === key)).map((cc) => cc.id),
+      joinedCommunities: comm0.communities.filter((cc) => cc.members.some((m) =>
+        commMemberPublic(cc, m).username.toLowerCase() === key))
+        .map((cc) => ({ id: cc.id, name: cc.name, icon: cc.icon })),
       posts: comm0.posts.filter((pp) => lower(pp.author) === key)
         .sort((a, b) => b.at - a.at).slice(0, 50).map((pp) => commPostPublic(pp, meLower)),
       followers: 0, following: 0, followedByMe: false,
@@ -2017,6 +2020,8 @@ function commProfile(username, meLower) {
     bio: chatProfile ? chatProfile.bio : '👑 مالك مجتمعي وشاتي',
     level: chatProfile ? chatProfile.level : 50,
     joined: comm.communities.filter((c) => c.members.includes(key)).map((c) => c.id),
+    joinedCommunities: comm.communities.filter((c) => c.members.includes(key))
+      .map((c) => ({ id: c.id, name: c.name, icon: c.icon })),
     posts: comm.posts.filter((p) => lower(p.author) === key)
       .sort((a, b) => b.at - a.at).slice(0, 50).map((p) => commPostPublic(p, meLower)),
     followers: (comm.follows[key] || []).length,
@@ -3001,6 +3006,23 @@ async function handleCommunityApi(req, res, url) {
     return sendJson(res, 200, result);
   }
   if (url.pathname === '/api/community/bubble') {
+    // 👑 المالك يقدر يعطي فقاعة محادثة لأي عضو مجانًا من ملفه، ويلبسها فورًا
+    if (body.action === 'give' || body.toUsername) {
+      if (!isOwner) return sendJson(res, 403, { error: 'إعطاء الفقاعات مجانًا للمالك بس 👑' });
+      const bubble = BUBBLE_CATALOG.find((b) => b.id === String(body.bubbleId || ''));
+      if (!bubble) return sendJson(res, 400, { error: 'الفقاعة غير موجودة.' });
+      const target = userRecord(cleanText(body.toUsername, 64));
+      if (!target) return sendJson(res, 404, { error: 'هالشخص ما عنده حساب مسجل، الفقاعات للحسابات المسجلة بس.' });
+      ensureUserFields(target);
+      if (!target.ownedBubbles.includes(bubble.id)) target.ownedBubbles.push(bubble.id);
+      target.bubble = bubble.id;
+      commNotify(lower(target.username), '💬', 'المالك أعطاك فقاعة ' + bubble.icon + ' ' + bubble.name + ' مجانًا 👑');
+      audit(me.username, 'bubble.given', { bubbleId: bubble.id, to: target.username });
+      saveState();
+      return sendJson(res, 200, { ok: true, balance: 0, bubble: bubble.id,
+        toUsername: target.username,
+        message: '💬 أعطيت ' + target.username + ' فقاعة ' + bubble.icon + ' ' + bubble.name + ' مجانًا ولبسها فورًا 👑' });
+    }
     const result = body.action === 'equip'
       ? equipBubbleFor(me.username, body.bubbleId, isOwner)
       : buyBubbleFor(me.username, body.bubbleId, isOwner);

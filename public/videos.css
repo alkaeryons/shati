@@ -788,3 +788,11 @@ input,textarea,select{max-width:calc(100% - 28px)}
 .handleBig { color: #9db4ff; font-size: 1.15em; font-weight: 700; margin: 2px 0 8px; unicode-bidi: isolate; }
 .ownerBar { display:flex; flex-wrap:wrap; gap:8px; align-items:center; margin:10px 0; padding:10px 12px; border:1px solid #f5c54266; border-radius:14px; background:#f5c54214; }
 .ownerBar .sub { flex-basis:100%; }
+
+/* 👤 دخول بروفايل الشخص من الدردشة والأعضاء */
+.profileName{background:none;border:0;color:inherit;font:inherit;font-weight:bold;padding:4px 2px;margin:-4px -2px;cursor:pointer;text-align:inherit;touch-action:manipulation}
+.profileName:active{opacity:.65}
+button.msgAva.profileTap{border:0;padding:0;cursor:pointer;touch-action:manipulation}
+.memberTap{background:none;border:0;padding:0;cursor:pointer;color:inherit;touch-action:manipulation}
+.profileActions{flex-wrap:wrap;gap:8px;margin:10px 0}
+.profileActions .btn{flex:1 1 160px;padding:14px 16px;font-size:18px}
