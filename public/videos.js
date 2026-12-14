@@ -16,7 +16,9 @@ let currentDm = null;
 let dmTimer = null;
 let storyFormOpen = false;
 let storyImage = '';
-let notifsOpen = false; // null = الغرفة العامة للمجتمع، أو id قروب داخله
+let notifsOpen = false;
+let pendingCommCover = '';
+let pendingGroupCover = ''; // null = الغرفة العامة للمجتمع، أو id قروب داخله
 
 const esc = (s) => String(s == null ? '' : s)
   .replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;')
@@ -64,6 +66,30 @@ async function compressAvatar(file) {
   for (const q of [0.7, 0.55, 0.4]) { if (out.length <= 120000) break; out = canvas.toDataURL('image/jpeg', q); }
   return out;
 }
+async function compressCover(file) {
+  const img = await new Promise((resolve, reject) => {
+    const url = URL.createObjectURL(file);
+    const im = new Image();
+    im.onload = () => { URL.revokeObjectURL(url); resolve(im); };
+    im.onerror = () => { URL.revokeObjectURL(url); reject(new Error('ما قدرنا نقرأ الصورة، جرّب صورة ثانية.')); };
+    im.src = url;
+  });
+  // قصّ عريض 16:9 من الوسط وضغط، حتى تبين حلوة بواجهة المجتمع/القروب
+  const target = 16 / 9;
+  let sw = img.naturalWidth, sh = img.naturalHeight;
+  if (sw / sh > target) sw = Math.round(sh * target); else sh = Math.round(sw / target);
+  const canvas = document.createElement('canvas');
+  canvas.width = 1200; canvas.height = 675;
+  canvas.getContext('2d').drawImage(img,
+    (img.naturalWidth - sw) / 2, (img.naturalHeight - sh) / 2, sw, sh, 0, 0, 1200, 675);
+  let out = canvas.toDataURL('image/jpeg', 0.8);
+  for (const q of [0.65, 0.5, 0.38]) { if (out.length <= 260000) break; out = canvas.toDataURL('image/jpeg', q); }
+  return out;
+}
+const coverImg = (cover, cls) => cover
+  ? '<img class="' + cls + '" alt="" src="' + esc(cover) + '">' : '';
+const coverThumb = (cover, icon) => cover
+  ? coverImg(cover, 'coverThumb') : '<span class="ava">' + esc(icon) + '</span>';
 const timeAgo = (at) => {
   const m = Math.floor((Date.now() - at) / 60000);
   if (m < 1) return 'هسه';
@@ -78,7 +104,7 @@ function toast(msg) {
   setTimeout(() => { t.hidden = true; }, 3200);
 }
 function inviteUrl(commId, groupId) {
-  return location.origin + '/videos.html?v=25' + (commId ? '&comm=' + encodeURIComponent(commId) : '') +
+  return location.origin + '/videos.html?v=26' + (commId ? '&comm=' + encodeURIComponent(commId) : '') +
     (groupId ? '&group=' + encodeURIComponent(groupId) : '');
 }
 async function shareInvite(commId, name, groupId) {
@@ -235,7 +261,9 @@ function postHtml(p) {
     '</div>' + comments + '</article>';
 }
 function commCard(c) {
-  return '<button type="button" class="card ' + colorClass(c) + '" data-act="openComm" data-id="' + c.id + '">' +
+  return '<button type="button" class="card ' + colorClass(c) + (c.cover ? ' hasCover' : '') +
+    '" data-act="openComm" data-id="' + c.id + '">' +
+    coverImg(c.cover, 'cardCover') +
     '<b>' + esc(c.icon) + ' ' + esc(c.name) + '</b>' +
     '<p>' + esc(c.desc) + '</p>' +
     '<span class="meta">👥 ' + c.memberCount + ' عضو · 📝 ' + c.postsCount + ' منشور' +
@@ -246,7 +274,7 @@ function commCard(c) {
 }
 function commRow(c, sub) {
   return '<button type="button" class="mrow" data-act="openComm" data-id="' + c.id + '">' +
-    '<span class="ava">' + esc(c.icon) + '</span><span class="grow"><b>' + esc(c.name) + '</b>' +
+    coverThumb(c.cover, c.icon) + '<span class="grow"><b>' + esc(c.name) + '</b>' +
     '<div class="sub">' + sub + '</div></span><span>⬅️</span></button>';
 }
 function renderHome() { renderDiscover(); }
@@ -287,7 +315,7 @@ async function renderChats() {
   for (const c of mine) {
     rows.push({ at: c.lastChat ? c.lastChat.at : 0, html:
       '<button type="button" class="mrow" data-act="openChat" data-id="' + c.id + '">' +
-      '<span class="ava">' + esc(c.icon) + '</span><span class="grow"><b>' + esc(c.name) + '</b>' +
+      coverThumb(c.cover, c.icon) + '<span class="grow"><b>' + esc(c.name) + '</b>' +
       '<div class="sub">' + ((c.lastChat && c.lastChat.at > (lastSeenMap()[c.id] || 0)) ? '🔴 جديد · ' : '') + (c.lastChat
         ? esc(c.lastChat.author) + ': ' + esc(c.lastChat.text) + ' · ' + timeAgo(c.lastChat.at)
         : 'لسا ما في رسائل، ابدأ الدردشة') + '</div></span><span>⬅️</span></button>' });
@@ -295,7 +323,7 @@ async function renderChats() {
       rows.push({ at: g.lastChat ? g.lastChat.at : g.createdAt, html:
         '<button type="button" class="mrow" data-act="openChat" data-id="' + c.id +
         '" data-group="' + g.id + '">' +
-        '<span class="ava">' + esc(g.icon) + '</span><span class="grow"><b>' + esc(g.name) + '</b>' +
+        coverThumb(g.cover, g.icon) + '<span class="grow"><b>' + esc(g.name) + '</b>' +
         '<div class="sub">قروب بقلب ' + esc(c.name) + ' · ' +
         ((g.lastChat && g.lastChat.at > (lastSeenMap()[g.id] || 0)) ? '🔴 جديد · ' : '') + (g.lastChat
           ? esc(g.lastChat.author) + ': ' + esc(g.lastChat.text) + ' · ' + timeAgo(g.lastChat.at)
@@ -318,9 +346,28 @@ function createCommHtml() {
     '<label>أيقونة</label><select id="newIcon">' +
     ['🌟', '🎮', '🎬', '🎵', '⚽', '🌙', '📱', '🍔', '✈️', '📚', '🎨', '🚗']
       .map((i) => '<option>' + i + '</option>').join('') + '</select>' +
+    '<label>🖼️ صورة واجهة المجتمع (اختياري)</label>' +
+    '<div class="coverPickRow"><label class="btn ghost small avatarPick">📷 اختر صورة من تلفونك' +
+    '<input type="file" id="newCoverFile" accept="image/*" hidden></label>' +
+    '<span id="newCoverState" class="sub">' + (pendingCommCover ? '✅ الصورة جاهزة' : '') + '</span></div>' +
+    (pendingCommCover ? coverImg(pendingCommCover, 'coverPreview') : '') +
     '<button class="btn marginBtn" data-act="createComm">إنشاء المجتمع</button>';
 }
-function bindCreateComm() {}
+function bindCreateComm() {
+  const f = document.getElementById('newCoverFile');
+  if (!f || f.dataset.bound) return;
+  f.dataset.bound = '1';
+  f.addEventListener('change', async () => {
+    const file = f.files && f.files[0];
+    if (!file) return;
+    try {
+      pendingCommCover = await compressCover(file);
+      const st = document.getElementById('newCoverState');
+      if (st) st.textContent = '✅ الصورة جاهزة، بتنحط واجهة لمجتمعك';
+      toast('🖼️ صورة الواجهة جاهزة');
+    } catch (err) { toast(err.message); }
+  });
+}
 function storiesHtml() {
   const list = data.stories || [];
   return '<h2 class="section">⏳ قصص اليوم</h2><div class="storyStrip">' +
@@ -427,7 +474,7 @@ function renderDiscoverHome() {
       : '<p class="empty">لسا ما في منشورات. انضم لمجتمع وانشر أول منشور 🌟</p>') + '</div>' +
     nearbyHtml() + leaderboardHtml() +
     '<h2 class="section">➕ سوّي مجتمعك مجانًا</h2>' + createCommHtml();
-  paintChatBadge(); paintNotifBadge();
+  paintChatBadge(); paintNotifBadge(); bindCreateComm();
   document.querySelectorAll('.challengeFill').forEach((el) => {
     el.style.width = (el.dataset.pct || 0) + '%';
   });
@@ -575,8 +622,25 @@ function paintComm(c) {
   const tabBtn = (tab, label) =>
     '<button class="roomTab' + (commTab === tab ? ' active' : '') +
     '" data-act="tab" data-tab="' + tab + '">' + label + '</button>';
+  const curCover = curGroup ? (curGroup.cover || '') : (c.cover || '');
+  const canCover = curGroup ? Boolean(curGroup.canCover) : Boolean(c.canCover);
+  const coverCtl = canCover
+    ? '<label class="coverBtn avatarPick" title="صورة الواجهة">🖼️ ' +
+      (curCover ? 'غيّر صورة الواجهة' : 'حط صورة واجهة') +
+      '<input type="file" class="coverFile" accept="image/*" hidden ' +
+      'data-kind="' + (curGroup ? 'group' : 'comm') + '" data-id="' +
+      (curGroup ? curGroup.id : c.id) + '"></label>' +
+      (curCover ? '<button type="button" class="coverBtn dangerCover" data-act="coverDelete" ' +
+        'data-kind="' + (curGroup ? 'group' : 'comm') + '" data-id="' +
+        (curGroup ? curGroup.id : c.id) + '">🗑️ شيل الصورة</button>' : '')
+    : '';
   app.innerHTML =
-    '<div class="roomTop"><div class="roomHead ' + colorClass(c) + '">' +
+    '<div class="roomTop">' +
+    (curCover
+      ? '<div class="roomCoverWrap">' + coverImg(curCover, 'roomCover') +
+        (coverCtl ? '<div class="roomCoverCtl">' + coverCtl + '</div>' : '') + '</div>'
+      : (coverCtl ? '<div class="roomCoverCtl bare">' + coverCtl + '</div>' : '')) +
+    '<div class="roomHead ' + colorClass(c) + '">' +
     '<button class="iconBtn" data-act="' + (curGroup ? 'backGroup' : 'back') +
       '" title="رجوع" aria-label="رجوع">⬅️</button>' +
     '<div class="roomHeadIcon">' + esc(curGroup ? curGroup.icon : c.icon) + '</div>' +
@@ -622,6 +686,25 @@ function paintComm(c) {
   else if (commTab === 'members') renderCommMembers(c);
   else if (commTab === 'polls') renderCommPolls(c);
   else renderCommWiki(c);
+  bindCoverInputs();
+}
+function bindCoverInputs() {
+  document.querySelectorAll('.coverFile').forEach((f) => {
+    if (f.dataset.bound) return;
+    f.dataset.bound = '1';
+    f.addEventListener('change', async () => {
+      const file = f.files && f.files[0];
+      if (!file) return;
+      try {
+        const cover = await compressCover(file);
+        await api(f.dataset.kind === 'group'
+          ? '/api/community/group-cover' : '/api/community/cover',
+          { id: f.dataset.id, cover });
+        toast('🖼️ انحطت صورة الواجهة');
+        await renderComm(currentComm);
+      } catch (err) { toast(err.message); }
+    });
+  });
 }
 function renderCommGroups(c) {
   const body = document.getElementById('commBody');
@@ -634,12 +717,16 @@ function renderCommGroups(c) {
         : 'لسا ما في رسائل، ابدأ الدردشة');
     return '<div class="groupRow">' +
       '<button type="button" class="groupMain" data-act="openGroup" data-id="' + g.id + '">' +
-      '<span class="ava">' + esc(g.icon) + '</span><span class="grow"><b>' + esc(g.name) + '</b>' +
+      coverThumb(g.cover, g.icon) + '<span class="grow"><b>' + esc(g.name) + '</b>' +
       '<div class="sub">فتحه ' + esc(g.owner) + ' · ' + sub + '</div></span><span>⬅️</span></button>' +
       '<button class="iconBtn" data-act="shareComm" data-id="' + c.id + '" data-name="' + esc(g.name) +
         '" data-group="' + g.id + '" title="شارك رابط القروب" aria-label="شارك رابط القروب">📤</button>' +
       '<button class="iconBtn" data-act="copyLink" data-id="' + c.id + '" data-group="' + g.id +
         '" title="انسخ رابط القروب" aria-label="انسخ رابط القروب">🔗</button>' +
+      (g.canCover
+        ? '<label class="iconBtn avatarPick" title="صورة واجهة القروب" aria-label="صورة واجهة القروب">🖼️' +
+          '<input type="file" class="coverFile" accept="image/*" hidden data-kind="group" data-id="' + g.id + '"></label>'
+        : '') +
       (g.canDelete
         ? '<button class="iconBtn dangerBtn" data-act="deleteGroup" data-id="' + g.id +
           '" data-name="' + esc(g.name) + '" title="حذف القروب" aria-label="حذف القروب">🗑️</button>'
@@ -651,15 +738,31 @@ function renderCommGroups(c) {
     '<select id="groupIcon">' +
     ['💬', '🎙️', '🎮', '🎬', '🎵', '⚽', '🌙', '📱', '🍔', '✈️', '📚', '🎨', '🚗', '🌟']
       .map((i) => '<option>' + i + '</option>').join('') + '</select>' +
-    '<button class="btn green" data-act="createGroup" data-id="' + c.id + '">➕ افتح قروب</button></div>' +
+    '<button class="btn green" data-act="createGroup" data-id="' + c.id + '">➕ افتح قروب</button>' +
+    '<label class="btn ghost small avatarPick">🖼️ صورة واجهة (اختياري)' +
+    '<input type="file" id="groupCoverFile" accept="image/*" hidden></label>' +
+    '<span id="groupCoverState" class="sub">' + (pendingGroupCover ? '✅ الصورة جاهزة' : '') + '</span></div>' +
+    (pendingGroupCover ? coverImg(pendingGroupCover, 'coverPreview') : '') +
     '<p class="voiceStatus">أي عضو يقدر يفتح قروب مجانًا، حتى الزائر باسمه 🌟</p>' +
     '<button type="button" class="mrow" data-act="openGroup" data-id="">' +
-    '<span class="ava">🏠</span><span class="grow"><b>الغرفة العامة</b>' +
+    coverThumb(c.cover, '🏠') + '<span class="grow"><b>الغرفة العامة</b>' +
     '<div class="sub">' + (c.voiceCount ? '🎙️ ' + c.voiceCount + ' بالصوت · ' : '') +
     (c.lastChat ? esc(c.lastChat.author) + ': ' + esc(c.lastChat.text)
       : 'غرفة المجتمع الرئيسية') + '</div></span><span>⬅️</span></button>' +
     (groups.length ? groups.map(row).join('')
       : '<p class="empty">لسا ما في قروبات بهالمجتمع. افتح أول قروب ➕</p>');
+  const gf = document.getElementById('groupCoverFile');
+  if (gf) gf.addEventListener('change', async () => {
+    const file = gf.files && gf.files[0];
+    if (!file) return;
+    try {
+      pendingGroupCover = await compressCover(file);
+      const st = document.getElementById('groupCoverState');
+      if (st) st.textContent = '✅ الصورة جاهزة، بتنحط واجهة لقروبك';
+      toast('🖼️ صورة الواجهة جاهزة');
+    } catch (err) { toast(err.message); }
+  });
+  bindCoverInputs();
 }
 function renderCommEdit(c) {
   const body = document.getElementById('commBody');
@@ -671,7 +774,15 @@ function renderCommEdit(c) {
     '<label>الأيقونة</label><select id="editIcon">' +
     ['🌟', '🎮', '🎬', '🎵', '⚽', '🌙', '📱', '🍔', '✈️', '📚', '🎨', '🚗']
       .map((i) => '<option' + (i === c.icon ? ' selected' : '') + '>' + i + '</option>').join('') + '</select>' +
+    '<label>🖼️ صورة واجهة المجتمع</label>' +
+    (c.cover ? coverImg(c.cover, 'coverPreview') : '<p class="empty">لسا ما في صورة واجهة.</p>') +
+    '<div class="coverPickRow"><label class="btn ghost small avatarPick">📷 ' +
+    (c.cover ? 'غيّر صورة الواجهة' : 'حط صورة واجهة من تلفونك') +
+    '<input type="file" class="coverFile" accept="image/*" hidden data-kind="comm" data-id="' + c.id + '"></label>' +
+    (c.cover ? '<button type="button" class="btn red small" data-act="coverDelete" data-kind="comm" data-id="' + c.id + '">🗑️ شيل الصورة</button>' : '') +
+    '</div>' +
     '<button class="btn marginBtn" data-act="saveEdit" data-id="' + c.id + '">حفظ التعديل</button>';
+  bindCoverInputs();
 }
 function renderCommRoom(c, prevChatText) {
   const body = document.getElementById('commBody');
@@ -1869,7 +1980,9 @@ document.addEventListener('click', async (e) => {
       const gr = await api('/api/community/group-create', {
         commId: t.dataset.id, name: gname,
         icon: document.getElementById('groupIcon').value,
+        cover: pendingGroupCover || '',
       });
+      pendingGroupCover = '';
       toast('✅ انفتح قروبك «' + gr.group.name + '»');
       currentRoom = gr.group.id; watchBoxOpen = false;
       commTab = 'room';
@@ -1936,6 +2049,13 @@ document.addEventListener('click', async (e) => {
       const r = await api('/api/community/checkin', {});
       toast(r.already ? '✅ سجّلت حضورك اليوم أصلًا' : '🎁 أخذت نقاط الحضور، سلسلتك 🔥' + r.xp.streak);
       await load(); renderDiscover();
+    } else if (act === 'coverDelete') {
+      if (!confirm('متأكد تشيل صورة الواجهة؟')) return;
+      await api(t.dataset.kind === 'group'
+        ? '/api/community/group-cover' : '/api/community/cover',
+        { id: t.dataset.id, cover: '' });
+      toast('انشالت صورة الواجهة.');
+      await renderComm(currentComm);
     } else if (act === 'editComm') {
       commTab = 'edit';
       await renderComm(t.dataset.id);
@@ -2012,7 +2132,9 @@ document.addEventListener('click', async (e) => {
         name: document.getElementById('newName').value.trim(),
         desc: document.getElementById('newDesc').value.trim(),
         icon: document.getElementById('newIcon').value,
+        cover: pendingCommCover || '',
       });
+      pendingCommCover = '';
       toast('✅ صار مجتمعك جاهز');
       currentRoom = null; watchBoxOpen = false;
       commTab = 'room';

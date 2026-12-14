@@ -168,6 +168,9 @@ function normalizeCommerce(input) {
 }
 const AVATAR_RE = /^data:image\/(jpeg|png|webp);base64,[A-Za-z0-9+/=]+$/;
 function validAvatar(v) { return typeof v === 'string' && v.length <= 140000 && AVATAR_RE.test(v); }
+/* 🖼️ صورة واجهة (غلاف) المجتمع/القروب: مضغوطة بالجهاز قبل الرفع */
+function validCover(v) { return typeof v === 'string' && v.length <= 300000 && AVATAR_RE.test(v); }
+function cleanCover(v) { return validCover(v) ? v : ''; }
 function normalizeAvatars(input) {
   const out = {};
   if (input && typeof input === 'object') {
@@ -895,6 +898,7 @@ function normalizeCommunity(input) {
     if (!c.members.includes(lowerEarly(c.owner))) c.members.push(lowerEarly(c.owner));
     c.mods = Array.isArray(c.mods) ? [...new Set(c.mods.map((m) => lowerEarly(m)).filter((m) => m && c.members.includes(m)))].slice(0, 50) : [];
     c.wiki = cleanText(c.wiki, 4000);
+    c.cover = cleanCover(c.cover);
     c.welcome = cleanText(c.welcome, 300);
     c.bans = Array.isArray(c.bans) ? [...new Set(c.bans.map((m) => lowerEarly(m)).filter(Boolean))].slice(0, 1000) : [];
     c.createdAt = Number(c.createdAt) || Date.now();
@@ -909,6 +913,7 @@ function normalizeCommunity(input) {
     g.name = cleanText(g.name, 40);
     g.owner = cleanText(g.owner, 24) || OWNER_USERNAME;
     g.ownerKey = lowerEarly(g.ownerKey || g.owner);
+    g.cover = cleanCover(g.cover);
     g.createdAt = Number(g.createdAt) || Date.now();
   }
   const roomIds = new Set([...ids, ...groups.map((g) => g.id)]);
@@ -1052,7 +1057,9 @@ function ensureCommunity() {
     if (typeof c.welcome !== 'string') c.welcome = '';
     if (!Array.isArray(c.bans)) c.bans = [];
     if (!c.ownerKey) c.ownerKey = lower(c.owner);
+    if (c.cover && !validCover(c.cover)) c.cover = '';
   }
+  for (const g of comm.groups) if (g.cover && !validCover(g.cover)) g.cover = '';
   return comm;
 }
 const commRate = new Map();
@@ -1275,6 +1282,8 @@ function commGroupPublic(g, meLower) {
   const last = chatList[chatList.length - 1] || null;
   return {
     id: g.id, commId: g.commId, name: g.name, icon: g.icon, owner: g.owner,
+    cover: g.cover || '',
+    canCover: Boolean(meLower) && (meLower === lower(OWNER_USERNAME) || g.ownerKey === meLower),
     createdAt: g.createdAt,
     isMine: Boolean(meLower) && g.ownerKey === meLower,
     canDelete: Boolean(meLower) && (meLower === lower(OWNER_USERNAME) ||
@@ -1292,6 +1301,8 @@ function commPublic(c, meLower) {
   const last = chatList[chatList.length - 1] || null;
   return {
     id: c.id, icon: c.icon, name: c.name, desc: c.desc, color: c.color,
+    cover: c.cover || '',
+    canCover: Boolean(meLower) && (meLower === lower(OWNER_USERNAME) || commIsLeader(c, meLower)),
     owner: c.owner, createdAt: c.createdAt, seed: Boolean(c.seed),
     memberCount: c.members.length,
     members: c.members.slice(-50).map((m) => commMemberPublic(c, m).username),
@@ -1698,6 +1709,9 @@ async function handleCommunityApi(req, res, url) {
     if (commRateLimited(meLower, 'create', 5, 60 * 60 * 1000)) {
       return sendJson(res, 429, { error: 'على مهلك، جرّب بعد شوي.' });
     }
+    if (body.cover && !validCover(body.cover)) {
+      return sendJson(res, 400, { error: 'صورة الواجهة كبيرة أو غير مدعومة.' });
+    }
     const icons = ['🌟', '🎮', '🎬', '🎵', '⚽', '🌙', '📱', '🍔', '✈️', '📚', '🎨', '🚗'];
     const colors = ['#7c3aed', '#db2777', '#0891b2', '#16a34a', '#d97706', '#2563eb'];
     const c = {
@@ -1705,7 +1719,7 @@ async function handleCommunityApi(req, res, url) {
       icon: icons.includes(body.icon) ? body.icon : '🌟',
       name, desc: cleanText(body.desc, 200),
       color: colors[comm.communities.length % colors.length],
-      owner: me.username, ownerKey: meLower, members: [meLower], mods: [], wiki: '', welcome: '', bans: [],
+      owner: me.username, ownerKey: meLower, members: [meLower], mods: [], wiki: '', welcome: '', bans: [], cover: cleanCover(body.cover),
       createdAt: Date.now(), seed: false,
     };
     if (!c.members.includes(lower(OWNER_USERNAME))) c.members.push(lower(OWNER_USERNAME));
@@ -1929,6 +1943,12 @@ async function handleCommunityApi(req, res, url) {
     c.welcome = cleanText(body.welcome, 300);
     const icons = ['🌟', '🎮', '🎬', '🎵', '⚽', '🌙', '📱', '🍔', '✈️', '📚', '🎨', '🚗'];
     if (icons.includes(body.icon)) c.icon = body.icon;
+    if ('cover' in body) {
+      if (body.cover && !validCover(body.cover)) {
+        return sendJson(res, 400, { error: 'صورة الواجهة كبيرة أو غير مدعومة.' });
+      }
+      c.cover = cleanCover(body.cover);
+    }
     saveState();
     return sendJson(res, 200, { ok: true, community: commPublic(c, meLower) });
   }
@@ -1983,18 +2003,55 @@ async function handleCommunityApi(req, res, url) {
     if (commRateLimited(meLower, 'group-create', 10, 60 * 60 * 1000)) {
       return sendJson(res, 429, { error: 'قروبات كثيرة بسرعة، جرّب بعد شوي.' });
     }
+    if (body.cover && !validCover(body.cover)) {
+      return sendJson(res, 400, { error: 'صورة الواجهة كبيرة أو غير مدعومة.' });
+    }
     const icons = ['💬', '🎙️', '🎮', '🎬', '🎵', '⚽', '🌙', '📱', '🍔', '✈️', '📚', '🎨', '🚗', '🌟'];
     const g = {
       id: 'g-' + crypto.randomBytes(6).toString('hex'),
       commId: c.id, name,
       icon: icons.includes(body.icon) ? body.icon : '💬',
-      owner: me.username, ownerKey: meLower, createdAt: Date.now(),
+      owner: me.username, ownerKey: meLower, cover: cleanCover(body.cover), createdAt: Date.now(),
     };
     comm.groups.push(g);
     commAward(meLower, me.username, 5);
     saveState();
     return sendJson(res, 201, { ok: true, group: commGroupPublic(g, meLower),
       community: commPublic(c, meLower) });
+  }
+  if (url.pathname === '/api/community/cover') {
+    const c = findComm(body.id);
+    if (!c) return sendJson(res, 404, { error: 'المجتمع غير موجود.' });
+    if (!isOwner && !commIsLeader(c, meLower)) {
+      return sendJson(res, 403, { error: 'صورة الواجهة لصاحب المجتمع أو المالك بس 🖼️' });
+    }
+    if (body.cover && !validCover(body.cover)) {
+      return sendJson(res, 400, { error: 'صورة الواجهة كبيرة أو غير مدعومة.' });
+    }
+    if (commRateLimited(meLower, 'cover', 20, 60 * 60 * 1000)) {
+      return sendJson(res, 429, { error: 'غيّرت الصورة كثير، جرّب بعد شوي.' });
+    }
+    c.cover = cleanCover(body.cover);
+    saveState();
+    return sendJson(res, 200, { ok: true, community: commPublic(c, meLower) });
+  }
+  if (url.pathname === '/api/community/group-cover') {
+    const g = comm.groups.find((x) => x.id === String(body.id || ''));
+    if (!g) return sendJson(res, 404, { error: 'القروب غير موجود.' });
+    if (!isOwner && g.ownerKey !== meLower) {
+      return sendJson(res, 403, { error: 'صورة واجهة القروب لصاحبه أو المالك بس 🖼️' });
+    }
+    if (body.cover && !validCover(body.cover)) {
+      return sendJson(res, 400, { error: 'صورة الواجهة كبيرة أو غير مدعومة.' });
+    }
+    if (commRateLimited(meLower, 'cover', 20, 60 * 60 * 1000)) {
+      return sendJson(res, 429, { error: 'غيّرت الصورة كثير، جرّب بعد شوي.' });
+    }
+    g.cover = cleanCover(body.cover);
+    saveState();
+    const c = findComm(g.commId);
+    return sendJson(res, 200, { ok: true, group: commGroupPublic(g, meLower),
+      community: c ? commPublic(c, meLower) : null });
   }
   if (url.pathname === '/api/community/group-delete') {
     const g = comm.groups.find((x) => x.id === String(body.id || ''));
