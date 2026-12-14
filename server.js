@@ -142,14 +142,49 @@ function defaultCommerce() {
       bubbles: BUBBLE_CATALOG.map((b) => ({ ...b })),
       gifts: [
         { id: 'rose', name: 'وردة', icon: '🌹', cost: 10 },
+        { id: 'daisy', name: 'أقحوانة', icon: '🌼', cost: 30, animated: 'daisy' },
+        { id: 'blossom', name: 'زهرة وردية', icon: '🌸', cost: 40, animated: 'blossom' },
+        { id: 'envelope', name: 'ظرف', icon: '📨', cost: 50, animated: 'envelope' },
+        { id: 'hibiscus', name: 'كركديه', icon: '🌺', cost: 60, animated: 'hibiscus' },
+        { id: 'redrose', name: 'وردة حمراء', icon: '🌹', cost: 80, animated: 'redrose' },
+        { id: 'cherry', name: 'كرز', icon: '🍒', cost: 90, animated: 'cherry' },
+        { id: 'loveletter', name: 'رسالة حب', icon: '💌', cost: 100, animated: 'loveletter' },
+        { id: 'bottle', name: 'رضّاعة', icon: '🍼', cost: 120, animated: 'bottle' },
+        { id: 'beer', name: 'كأس بيرة', icon: '🍺', cost: 180, animated: 'beer' },
+        { id: 'heartbreak', name: 'قلب مكسور', icon: '💔', cost: 200, animated: 'heartbreak' },
+        { id: 'whiskey', name: 'كأس ويسكي', icon: '🥃', cost: 220, animated: 'whiskey' },
+        { id: 'heartmend', name: 'قلب يتعافى', icon: '❤️‍🩹', cost: 250, animated: 'heartmend' },
+        { id: 'heartfire', name: 'قلب ناري', icon: '❤️‍🔥', cost: 300, animated: 'heartfire' },
+        { id: 'scooter', name: 'سكوتر', icon: '🛴', cost: 350, animated: 'scooter' },
+        { id: 'heartgift', name: 'قلب هدية', icon: '💝', cost: 400, animated: 'heartgift' },
+        { id: 'mouth', name: 'فم', icon: '👄', cost: 140, animated: 'mouth' },
+        { id: 'lipbite', name: 'عضّة شفة', icon: '🫦', cost: 160, animated: 'lipbite' },
+        { id: 'pinkkiss', name: 'بوسة وردية', icon: '💋', cost: 170, animated: 'pinkkiss' },
+        { id: 'hearthands', name: 'قلب باليدين', icon: '🫶🏻', cost: 180, animated: 'hearthands' },
+        { id: 'hug', name: 'حضن', icon: '🫂', cost: 260, animated: 'hug' },
+        { id: 'bride', name: 'عروس', icon: '👰🏻', cost: 2800, animated: 'bride' },
+        { id: 'groom', name: 'عريس', icon: '🤵‍♂️', cost: 2800, animated: 'groom' },
         { id: 'coffee', name: 'قهوة', icon: '☕', cost: 20 },
         { id: 'star', name: 'نجمة', icon: '⭐', cost: 50 },
         { id: 'crown', name: 'تاج', icon: '👑', cost: 100 },
         { id: 'rocket', name: 'صاروخ', icon: '🚀', cost: 200 },
-        { id: 'coins', name: 'رش عملات', icon: '🪙', cost: 300, animated: 'coins' },
+        { id: 'kiss', name: 'بوسة', icon: '💋', cost: 150, animated: 'kiss' },
+        { id: 'butterfly', name: 'فراشة', icon: '🦋', cost: 250, animated: 'butterfly' },
+        { id: 'coins', name: 'رش فلوس ورقية', icon: '💵', cost: 300, animated: 'coins' },
+        { id: 'bag', name: 'كيس فلوس', icon: '💰', cost: 400, animated: 'bag' },
         { id: 'car', name: 'سيارة', icon: '🚗', cost: 500, animated: 'car' },
+        { id: 'octopus', name: 'أخطبوط', icon: '🐙', cost: 700, animated: 'octopus' },
         { id: 'whale', name: 'حوت', icon: '🐋', cost: 1000, animated: 'whale' },
+        { id: 'peacock', name: 'طاووس', icon: '🦚', cost: 1200, animated: 'peacock' },
+        { id: 'cheetah', name: 'فهد', icon: '🐆', cost: 1500, animated: 'cheetah' },
+        { id: 'tiger', name: 'نمر', icon: '🐅', cost: 1800, animated: 'tiger' },
         { id: 'lion', name: 'أسد', icon: '🦁', cost: 2000, animated: 'lion' },
+        { id: 'eagle', name: 'نسر', icon: '🦅', cost: 2500, animated: 'eagle' },
+        { id: 'ship', name: 'سفينة', icon: '🛳️', cost: 3000, animated: 'ship' },
+        { id: 'dragonface', name: 'وجه تنين', icon: '🐲', cost: 3500, animated: 'dragonface' },
+        { id: 'dragon', name: 'تنين', icon: '🐉', cost: 4500, animated: 'dragon' },
+        { id: 'yacht', name: 'يخت', icon: '🛥️', cost: 5000, animated: 'yacht' },
+        { id: 'plane', name: 'طيارة', icon: '✈️', cost: 8000, animated: 'plane' },
       ],
       ads: [], creatorSharePercent: 70,
       paypalEmail: 'alkaeryons@gmail.com',
@@ -161,6 +196,7 @@ function defaultCommerce() {
 }
 function normalizeCommerce(input) {
   const base = defaultCommerce();
+  base.settings.gifts.sort((a, b) => (a.cost || 0) - (b.cost || 0));
   if (!input || typeof input !== 'object') return base;
   const settings = { ...base.settings, ...(input.settings || {}) };
   settings.plans = { ...base.settings.plans, ...((input.settings && input.settings.plans) || {}) };
@@ -172,12 +208,13 @@ function normalizeCommerce(input) {
     else plan.priceCents = 0;
   }
   for (const g of settings.gifts) { if (!(g.cost > 0)) g.cost = (base.settings.gifts.find((x) => x.id === g.id) || {}).cost || 10; }
-  // هدايا كبيرة متحركة جديدة (رش عملات/سيارة/حوت/أسد): تنضاف للبيانات القديمة المحفوظة كمان
+  // هدايا كبيرة متحركة جديدة (رش فلوس ورقية/سيارة/حوت/أسد): تنضاف للبيانات القديمة المحفوظة كمان
   for (const bg of base.settings.gifts) {
     const existing = settings.gifts.find((g) => g.id === bg.id);
     if (!existing) settings.gifts.push({ ...bg });
-    else if (bg.animated && !existing.animated) existing.animated = bg.animated;
+    else { if (bg.animated && !existing.animated) existing.animated = bg.animated; if (bg.id === 'coins') { existing.name = bg.name; existing.icon = bg.icon; } }
   }
+  settings.gifts.sort((a, b) => (a.cost || 0) - (b.cost || 0)); // الهدايا مرتبة من الأرخص للأغلى
   settings.frames = FRAME_CATALOG.map((f) => ({ ...f })); // أسعار الإطارات ثابتة بالعملات
   settings.bubbles = BUBBLE_CATALOG.map((b) => ({ ...b })); // أسعار الفقاعات ثابتة بالعملات
   if (typeof settings.terms === 'string' && settings.terms.includes('الهدايا وإطارات البروفايل بس')) {
@@ -275,7 +312,7 @@ function defaultState() {
     globalBans: {},   // usernameLower -> {username, displayName, at}
     sessions: {},     // tokenHash -> {username, displayName, role, expires}
     categories: DEFAULT_CATEGORIES,
-    commerce: defaultCommerce(),
+    commerce: normalizeCommerce(null),
     safety: { blockedWords: [] },
     reports: [], moderationLog: [],
     analytics: { joins: 0, messages: 0, peakOnline: 0, days: {} },
@@ -1350,7 +1387,7 @@ function commAiReply(rawText, me) {
     return R('frames', 'إطارات البروفايل 🖼️ حلقة ملونة حول صورتك تبين بكل مكان. تلاقيها بـ«👤 ملفي» تحت «إطارات البروفايل»: تشتري الإطار مرة وحدة بالعملات ويضل إلك على طول، وتبديله أو شيله مجاني. العملات تنشرى من ملفك عبر PayPal والمالك يفعّل الطلب، بحسابك المسجل.');
   }
   if (has('هديه', 'هدية', 'هدايا', 'عملات', 'عمله', 'عملة', 'اشتري', 'شراء', 'ادفع', 'باي بال', 'paypal', 'فلوس', 'سعر', 'مجاني')) {
-    return R('gifts', 'كل شي بمجتمعي مجاني إلا الهدايا والإطارات والفقاعات 🎁: الهدايا تنشرى بعملات (وردة 🌹 ١٠، قهوة ☕ ٢٠، نجمة ⭐ ٥٠، تاج 👑 ١٠٠، صاروخ 🚀 ٢٠٠، وهدايا كبيرة متحركة على الشاشة تفقع مثل الألعاب النارية مع صوتها: رش عملات 🪙 ٣٠٠، سيارة 🚗 ٥٠٠، حوت 🐋 ١٠٠٠، أسد 🦁 ٢٠٠٠). لتشتري عملات: روح «👤 ملفي» واختار باقة عملات، ادفع PayPal وحط رقم الطلب بملاحظة الدفع، والمالك يفعّل طلبك فتوصل عملاتك. بعدين بالقروب كبس 🎁 جنب الكتابة، اختر الشخص والهدية وابعتها. شراء العملات والهدايا بحسابك المسجل.');
+    return R('gifts', 'كل شي بمجتمعي مجاني إلا الهدايا والإطارات والفقاعات 🎁: الهدايا تنشرى بعملات (وردة 🌹 ١٠، قهوة ☕ ٢٠، نجمة ⭐ ٥٠، تاج 👑 ١٠٠، صاروخ 🚀 ٢٠٠، وهدايا كبيرة متحركة على الشاشة تفقع مثل الألعاب النارية مع صوتها: أقحوانة 🌼 ٣٠، زهرة وردية 🌸 ٤٠، ظرف 📨 ٥٠، كركديه 🌺 ٦٠، وردة حمراء 🌹 ٨٠، كرز 🍒 ٩٠، رسالة حب 💌 ١٠٠، رضّاعة 🍼 ١٢٠، فم 👄 ١٤٠، بوسة 💋 ١٥٠، عضّة شفة 🫦 ١٦٠، بوسة وردية 💋 ١٧٠، قلب باليدين 🫶🏻 وكأس بيرة 🍺 ١٨٠، حضن 🫂 ٢٦٠، قلب مكسور 💔 ٢٠٠، كأس ويسكي 🥃 ٢٢٠، فراشة 🦋 وقلب يتعافى ❤️‍🩹 ٢٥٠، قلب ناري ❤️‍🔥 ٣٠٠، سكوتر 🛴 ٣٥٠، قلب هدية 💝 وكيس فلوس 💰 ٤٠٠، رش فلوس ورقية 💵 ٣٠٠، سيارة 🚗 ٥٠٠، أخطبوط 🐙 ٧٠٠، حوت 🐋 ١٠٠٠، طاووس 🦚 ١٢٠٠، فهد 🐆 ١٥٠٠، نمر 🐅 ١٨٠٠، أسد 🦁 ٢٠٠٠، نسر 🦅 ٢٥٠٠، عروس 👰🏻 وعريس 🤵‍♂️ ٢٨٠٠، سفينة 🛳️ ٣٠٠٠، وجه تنين 🐲 ٣٥٠٠، تنين 🐉 ٤٥٠٠، يخت 🛥️ ٥٠٠٠، طيارة ✈️ ٨٠٠٠). لتشتري عملات: روح «👤 ملفي» واختار باقة عملات، ادفع PayPal وحط رقم الطلب بملاحظة الدفع، والمالك يفعّل طلبك فتوصل عملاتك. بعدين بالقروب كبس 🎁 جنب الكتابة، اختر الشخص والهدية وابعتها. شراء العملات والهدايا بحسابك المسجل.');
   }
   if (has('صديق', 'صداقه', 'صداقة', 'اصدقاء', 'أصدقاء', 'خاص', 'مراسله', 'مراسلة', 'راسل')) {
     return R('friends', 'الصداقة والمراسلة الخاصة 🤝: ادخل ملف الشخص (كبس اسمه أو دوّر عليه ببحث الأشخاص باكتشف) وكبس «🤝 اطلب صداقة». بس يقبل طلبك وتصيرون أصدقاء، بيطلع زر «💬 راسله خاص» وتقدرون تتراسلون خاص، والمحادثة تبين بقسم «💬 دردشات». المراسلة الخاصة بس بين الأصدقاء، حتى ما حدا يزعجك. وتقدر تحظر أي شخص من داخل المحادثة 🚫');

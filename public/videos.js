@@ -54,9 +54,9 @@ Object.assign(I18N.tr, {'عيّنه مضيف':'Ev sahibi yap','إزالة مضي
 Object.assign(I18N.en, {'اكتب اسم أغنية أو أي شي':'Type a song name or anything','ابحث':'Search','عم نبحث':'Searching','ما لقينا شي، جرّب كلمات ثانية':'Nothing found, try other words','اكتب اسم الأغنية أو أي شي بدك ياه':'Type the song name or anything you want','جرّب أغنية ثانية':'Try another song','هداياك مجانًا كمالك':'Your gifts are free as owner','مجانًا':'free','تقدر تهدي أي شخص بالقروب مجانًا، حتى الزائر باسمه':'You can gift anyone in the group for free, even a guest by name'});
 Object.assign(I18N.de, {'اكتب اسم أغنية أو أي شي':'Songname oder irgendetwas eingeben','ابحث':'Suchen','عم نبحث':'Suche läuft','ما لقينا شي، جرّب كلمات ثانية':'Nichts gefunden, versuch andere Wörter','اكتب اسم الأغنية أو أي شي بدك ياه':'Gib den Songnamen oder irgendetwas ein','جرّب أغنية ثانية':'Anderen Song versuchen','هداياك مجانًا كمالك':'Deine Geschenke sind als Inhaber kostenlos','مجانًا':'kostenlos','تقدر تهدي أي شخص بالقروب مجانًا، حتى الزائر باسمه':'Du kannst jedem in der Gruppe kostenlos schenken, auch einem Gast'});
 Object.assign(I18N.tr, {'اكتب اسم أغنية أو أي شي':'Şarkı adı veya herhangi bir şey yaz','ابحث':'Ara','عم نبحث':'Aranıyor','ما لقينا شي، جرّب كلمات ثانية':'Bir şey bulunamadı, başka kelimeler dene','اكتب اسم الأغنية أو أي شي بدك ياه':'Şarkı adını veya istediğin herhangi bir şeyi yaz','جرّب أغنية ثانية':'Başka şarkı dene','هداياك مجانًا كمالك':'Sahip olarak hediyelerin ücretsiz','مجانًا':'ücretsiz','تقدر تهدي أي شخص بالقروب مجانًا، حتى الزائر باسمه':'Gruptaki herkese ücretsiz hediye verebilirsin, misafire bile'});
-Object.assign(I18N.en, {'رش عملات':'Coin shower','سيارة':'Car','حوت':'Whale','أسد':'Lion','متحركة ✨':'Animated ✨','هدية كبيرة متحركة على الشاشة':'Big animated gift across the screen'});
-Object.assign(I18N.de, {'رش عملات':'Münzregen','سيارة':'Auto','حوت':'Wal','أسد':'Löwe','متحركة ✨':'Animiert ✨','هدية كبيرة متحركة على الشاشة':'Großes animiertes Geschenk über den Bildschirm'});
-Object.assign(I18N.tr, {'رش عملات':'Para yağmuru','سيارة':'Araba','حوت':'Balina','أسد':'Aslan','متحركة ✨':'Hareketli ✨','هدية كبيرة متحركة على الشاشة':'Ekranda büyük hareketli hediye'});
+Object.assign(I18N.en, {'رش فلوس ورقية':'Paper money shower','بوسة':'Kiss','كيس فلوس':'Money bag','سفينة':'Ship','يخت':'Yacht','طيارة':'Plane','أخطبوط':'Octopus','فراشة':'Butterfly','نسر':'Eagle','فهد':'Cheetah','نمر':'Tiger','طاووس':'Peacock','أقحوانة':'Daisy','زهرة وردية':'Pink blossom','وردة حمراء':'Red rose','كركديه':'Hibiscus','كرز':'Cherries','رضّاعة':'Baby bottle','كأس بيرة':'Beer mug','كأس ويسكي':'Whiskey glass','سكوتر':'Scooter','ظرف':'Envelope','رسالة حب':'Love letter','قلب ناري':'Heart on fire','قلب يتعافى':'Mending heart','قلب مكسور':'Broken heart','قلب هدية':'Gift heart','قلب باليدين':'Heart hands','عضّة شفة':'Lip bite','فم':'Mouth','بوسة وردية':'Pink kiss','حضن':'Hug','عروس':'Bride','عريس':'Groom','وجه تنين':'Dragon face','تنين':'Dragon','سيارة':'Car','حوت':'Whale','أسد':'Lion','متحركة ✨':'Animated ✨','هدية كبيرة متحركة على الشاشة':'Big animated gift across the screen'});
+Object.assign(I18N.de, {'رش فلوس ورقية':'Geldscheinregen','بوسة':'Kuss','كيس فلوس':'Geldsack','سفينة':'Schiff','يخت':'Yacht','طيارة':'Flugzeug','أخطبوط':'Oktopus','فراشة':'Schmetterling','نسر':'Adler','فهد':'Gepard','نمر':'Tiger','طاووس':'Pfau','أقحوانة':'Gänseblümchen','زهرة وردية':'Rosa Blüte','وردة حمراء':'Rote Rose','كركديه':'Hibiskus','كرز':'Kirschen','رضّاعة':'Babyflasche','كأس بيرة':'Bierkrug','كأس ويسكي':'Whiskyglas','سكوتر':'Roller','ظرف':'Briefumschlag','رسالة حب':'Liebesbrief','قلب ناري':'Brennendes Herz','قلب يتعافى':'Heilendes Herz','قلب مكسور':'Gebrochenes Herz','قلب هدية':'Geschenkherz','قلب باليدين':'Herzhände','عضّة شفة':'Lippenbiss','فم':'Mund','بوسة وردية':'Rosa Kuss','حضن':'Umarmung','عروس':'Braut','عريس':'Bräutigam','وجه تنين':'Drachengesicht','تنين':'Drache','سيارة':'Auto','حوت':'Wal','أسد':'Löwe','متحركة ✨':'Animiert ✨','هدية كبيرة متحركة على الشاشة':'Großes animiertes Geschenk über den Bildschirm'});
+Object.assign(I18N.tr, {'رش فلوس ورقية':'Kağıt para yağmuru','بوسة':'Öpücük','كيس فلوس':'Para kesesi','سفينة':'Gemi','يخت':'Yat','طيارة':'Uçak','أخطبوط':'Ahtapot','فراشة':'Kelebek','نسر':'Kartal','فهد':'Çita','نمر':'Kaplan','طاووس':'Tavus kuşu','أقحوانة':'Papatya','زهرة وردية':'Pembe çiçek','وردة حمراء':'Kırmızı gül','كركديه':'Hibiskus','كرز':'Kiraz','رضّاعة':'Biberon','كأس بيرة':'Bira kupası','كأس ويسكي':'Viski bardağı','سكوتر':'Scooter','ظرف':'Zarf','رسالة حب':'Aşk mektubu','قلب ناري':'Alevli kalp','قلب يتعافى':'İyileşen kalp','قلب مكسور':'Kırık kalp','قلب هدية':'Hediye kalp','قلب باليدين':'Kalp eller','عضّة شفة':'Dudak ısırma','فم':'Ağız','بوسة وردية':'Pembe öpücük','حضن':'Sarılma','عروس':'Gelin','عريس':'Damat','وجه تنين':'Ejderha yüzü','تنين':'Ejderha','سيارة':'Araba','حوت':'Balina','أسد':'Aslan','متحركة ✨':'Hareketli ✨','هدية كبيرة متحركة على الشاشة':'Ekranda büyük hareketli hediye'});
 const LANGS = ['ar', 'en', 'de', 'tr'];
 let lang = 'ar';
 try {
@@ -294,7 +294,7 @@ function toast(msg) {
   setTimeout(() => { t.hidden = true; }, 3200);
 }
 function inviteUrl(commId, groupId) {
-  return location.origin + '/videos.html?v=54&lang=' + lang + (commId ? '&comm=' + encodeURIComponent(commId) : '') +
+  return location.origin + '/videos.html?v=55&lang=' + lang + (commId ? '&comm=' + encodeURIComponent(commId) : '') +
     (groupId ? '&group=' + encodeURIComponent(groupId) : '');
 }
 async function shareInvite(commId, name, groupId) {
@@ -1133,11 +1133,11 @@ function paintComposer(c, prevText) {
   }
   paintGiftBox(c);
 }
-/* 🎁 هدايا كبيرة مثل تيك توك: رش عملات/سيارة/حوت/أسد تفقع فقع بالنص مثل الألعاب النارية
+/* 🎁 هدايا كبيرة مثل تيك توك: رش فلوس ورقية/سيارة/حوت/أسد تفقع فقع بالنص مثل الألعاب النارية
  * (ما تروح يمين ولا يسار)، مع صوت كل هدية مولّد بالمتصفح بلا ملفات خارجية.
  * المرسل يشوفها ويسمعها فورًا، وكل اللي بالقروب بس توصل رسالة الهدية بالتحديث
  * (الصوت عندهم يحتاج يكونوا لمسوا الشاشة قبل، قاعدة المتصفحات). */
-const ANIMATED_GIFT_KINDS = ['coins', 'car', 'whale', 'lion'];
+const ANIMATED_GIFT_KINDS = ['daisy', 'blossom', 'envelope', 'hibiscus', 'redrose', 'cherry', 'loveletter', 'bottle', 'kiss', 'beer', 'heartbreak', 'whiskey', 'butterfly', 'heartmend', 'coins', 'heartfire', 'scooter', 'bag', 'heartgift', 'mouth', 'lipbite', 'pinkkiss', 'hearthands', 'hug', 'car', 'octopus', 'whale', 'peacock', 'cheetah', 'tiger', 'lion', 'eagle', 'bride', 'groom', 'ship', 'dragonface', 'yacht', 'dragon', 'plane'];
 const seenGiftFx = new Set();
 const giftFxQueue = [];
 let giftFxPlaying = false;
@@ -1251,15 +1251,212 @@ function playGiftSound(kind) {
       f.exponentialRampToValueAtTime(980, t + 1.95);
       f.exponentialRampToValueAtTime(430, t + 2.4);
       giftTone(ctx, sing, 'sine', 1040, 860, t + 0.1, 2.3, 0.07);
-    } else if (kind === 'coins') {
-      // 🪙 رش عملات: رنين معدني كثير متتابع مثل عملات تنكب
-      for (let i = 0; i < 26; i++) {
-        const at = t + 0.08 + Math.random() * 1.5;
-        const base = 1900 + Math.random() * 1500;
-        giftTone(ctx, master, 'triangle', base, base * 0.98, at, 0.22, 0.10);
-        giftTone(ctx, master, 'sine', base * 1.5, base * 1.48, at, 0.16, 0.05);
+    } else if (kind === 'kiss') {
+      // 💋 صوت بوسة: ثلاث بوسات "مواه" قصيرة بفرقعة شفاه
+      for (const at of [t + 0.12, t + 0.62, t + 1.18]) {
+        const smack = giftTone(ctx, master, 'sine', 620, 620, at, 0.24, 0.34);
+        const f = smack.frequency;
+        f.setValueAtTime(620, at);
+        f.exponentialRampToValueAtTime(1320, at + 0.07);
+        f.exponentialRampToValueAtTime(310, at + 0.22);
+        giftNoise(ctx, master, at, 0.09, 0.20, 'bandpass', 2400, 900);
+        giftTone(ctx, master, 'triangle', 980, 520, at + 0.03, 0.16, 0.10);
       }
-      giftNoise(ctx, master, t + 0.08, 1.4, 0.06, 'highpass', 5000, 7000);
+    } else if (kind === 'bag') {
+      // 💰 كيس فلوس: ضربة كيس ثقيلة + حفيف أوراق ولمعة
+      giftTone(ctx, master, 'sine', 150, 48, t + 0.08, 0.55, 0.62);
+      giftTone(ctx, master, 'sine', 120, 44, t + 0.72, 0.5, 0.5);
+      for (let i = 0; i < 12; i++) {
+        const at = t + 0.12 + i * 0.1 + Math.random() * 0.03;
+        giftNoise(ctx, master, at, 0.14, 0.13, 'bandpass', 1700 + Math.random() * 1500, 850);
+      }
+      giftTone(ctx, master, 'triangle', 1560, 2090, t + 1.15, 0.35, 0.08);
+    } else if (kind === 'ship') {
+      // 🛳️ بوق سفينة عميق مرتين + صوت مي
+      for (const at of [t + 0.12, t + 1.05]) {
+        giftTone(ctx, master, 'sawtooth', 98, 92, at, 0.78, 0.30);
+        giftTone(ctx, master, 'triangle', 147, 140, at, 0.78, 0.22);
+        giftTone(ctx, master, 'sine', 196, 188, at, 0.78, 0.12);
+      }
+      giftNoise(ctx, master, t + 0.1, 2.1, 0.10, 'lowpass', 650, 320);
+    } else if (kind === 'yacht') {
+      // 🛥️ بوق يخت + محرك ومي
+      for (const at of [t + 0.12, t + 0.72]) {
+        giftTone(ctx, master, 'square', 220, 220, at, 0.42, 0.13);
+        giftTone(ctx, master, 'square', 330, 330, at, 0.42, 0.10);
+      }
+      giftTone(ctx, master, 'sawtooth', 72, 150, t + 0.1, 1.8, 0.13);
+      giftNoise(ctx, master, t + 0.1, 1.9, 0.13, 'bandpass', 900, 1800);
+    } else if (kind === 'plane') {
+      // ✈️ محرك طيارة يعلا ويمر مع هواء
+      const jet = giftTone(ctx, master, 'sawtooth', 90, 90, t + 0.08, 2.3, 0.16);
+      const f = jet.frequency;
+      f.setValueAtTime(90, t + 0.08);
+      f.exponentialRampToValueAtTime(260, t + 1.0);
+      f.exponentialRampToValueAtTime(130, t + 2.35);
+      giftNoise(ctx, master, t + 0.08, 2.3, 0.24, 'bandpass', 500, 2600);
+      giftNoise(ctx, master, t + 0.7, 1.5, 0.14, 'highpass', 1800, 4200);
+    } else if (kind === 'octopus') {
+      // 🐙 أخطبوط: فقاعات ماء تطلع وفرقعات صغيرة
+      giftNoise(ctx, master, t + 0.08, 2.0, 0.12, 'lowpass', 900, 420);
+      for (let i = 0; i < 9; i++) {
+        const at = t + 0.12 + i * 0.2;
+        giftTone(ctx, master, 'sine', 420 + i * 55, 980 + i * 70, at, 0.18, 0.16);
+        giftNoise(ctx, master, at + 0.1, 0.07, 0.08, 'bandpass', 1800, 900);
+      }
+    } else if (kind === 'butterfly') {
+      // 🦋 فراشة: رفرفة خفيفة ولمعات ناعمة
+      for (let i = 0; i < 8; i++) giftNoise(ctx, master, t + 0.1 + i * 0.18, 0.12, 0.055, 'bandpass', 2400, 1500);
+      [1318, 1568, 2093, 2637, 2093, 1568].forEach((f, i) => giftTone(ctx, master, 'sine', f, f, t + 0.18 + i * 0.24, 0.32, 0.09));
+    } else if (kind === 'eagle') {
+      // 🦅 نسر: صرخة حادة نازلة مع خفق جناحين
+      for (const at of [t + 0.12, t + 1.0]) {
+        const cry = giftTone(ctx, master, 'sawtooth', 1850, 1850, at, 0.72, 0.16);
+        const f = cry.frequency;
+        f.setValueAtTime(1850, at);
+        f.exponentialRampToValueAtTime(2450, at + 0.14);
+        f.exponentialRampToValueAtTime(980, at + 0.68);
+        giftTone(ctx, master, 'triangle', 925, 560, at, 0.72, 0.10);
+      }
+      for (let i = 0; i < 5; i++) giftNoise(ctx, master, t + 0.15 + i * 0.34, 0.24, 0.11, 'bandpass', 750, 1800);
+    } else if (kind === 'cheetah') {
+      // 🐆 فهد: ركض سريع وزقزقة فهد قصيرة
+      for (let i = 0; i < 10; i++) giftNoise(ctx, master, t + 0.08 + i * 0.16, 0.1, 0.12, 'bandpass', 520, 1500);
+      for (const at of [t + 0.35, t + 0.85, t + 1.35]) {
+        giftTone(ctx, master, 'sine', 1450, 2100, at, 0.16, 0.16);
+        giftTone(ctx, master, 'sine', 2100, 1500, at + 0.13, 0.14, 0.12);
+      }
+    } else if (kind === 'tiger') {
+      // 🐅 نمر: زئير أعمق من الأسد مع نبضات غضب
+      const roar = giftTone(ctx, master, 'sawtooth', 68, 68, t + 0.08, 2.1, 0.38);
+      const f = roar.frequency;
+      f.setValueAtTime(68, t + 0.08);
+      f.exponentialRampToValueAtTime(118, t + 0.5);
+      f.exponentialRampToValueAtTime(54, t + 2.1);
+      const lfo = ctx.createOscillator(); const lfoG = ctx.createGain();
+      lfo.frequency.value = 18; lfoG.gain.value = 20;
+      lfo.connect(lfoG); lfoG.connect(f); lfo.start(t + 0.08); lfo.stop(t + 2.2);
+      giftTone(ctx, master, 'triangle', 136, 96, t + 0.08, 2.1, 0.22);
+      giftNoise(ctx, master, t + 0.08, 2.1, 0.22, 'lowpass', 560, 210);
+    } else if (kind === 'peacock') {
+      // 🦚 طاووس: نداء مميز بنغمتين وحفيف ريش
+      for (const at of [t + 0.14, t + 1.02]) {
+        const call = giftTone(ctx, master, 'triangle', 1180, 1180, at, 0.62, 0.22);
+        const f = call.frequency;
+        f.setValueAtTime(1180, at);
+        f.exponentialRampToValueAtTime(1640, at + 0.2);
+        f.exponentialRampToValueAtTime(820, at + 0.58);
+        giftTone(ctx, master, 'sine', 590, 470, at, 0.62, 0.10);
+      }
+      for (let i = 0; i < 10; i++) giftNoise(ctx, master, t + 0.1 + i * 0.17, 0.13, 0.06, 'bandpass', 2600, 1700);
+
+    } else if (['daisy', 'blossom', 'hibiscus', 'redrose'].includes(kind)) {
+      // 🌼🌸🌺🌹 ورد: نغمات ناعمة ورفرفة بتلات، لكل وردة طبقة مختلفة
+      const base = kind === 'daisy' ? 1046 : kind === 'blossom' ? 1175 : kind === 'hibiscus' ? 880 : 784;
+      [1, 1.25, 1.5, 2].forEach((m, i) => giftTone(ctx, master, 'sine', base * m, base * m, t + 0.14 + i * 0.24, 0.42, 0.11));
+      for (let i = 0; i < 6; i++) giftNoise(ctx, master, t + 0.12 + i * 0.2, 0.12, 0.035, 'bandpass', 2800, 1800);
+    } else if (kind === 'cherry') {
+      // 🍒 كرز: فرقعات حلوة صغيرة
+      for (const at of [t + 0.15, t + 0.55, t + 0.95, t + 1.4]) {
+        giftTone(ctx, master, 'sine', 760, 1420, at, 0.16, 0.18);
+        giftNoise(ctx, master, at, 0.07, 0.1, 'bandpass', 2200, 1000);
+      }
+    } else if (kind === 'bottle') {
+      // 🍼 رضّاعة: فقاعات وصفير لطيف
+      for (let i = 0; i < 8; i++) giftTone(ctx, master, 'sine', 520 + i * 45, 900 + i * 55, t + 0.12 + i * 0.18, 0.16, 0.12);
+      giftTone(ctx, master, 'triangle', 1318, 1760, t + 1.35, 0.4, 0.1);
+    } else if (kind === 'beer') {
+      // 🍺 بيرة: فوران ورغوة وطرقة كأس
+      giftNoise(ctx, master, t + 0.1, 1.7, 0.16, 'highpass', 3200, 6200);
+      for (let i = 0; i < 12; i++) giftTone(ctx, master, 'sine', 900 + Math.random() * 900, 1500, t + 0.15 + i * 0.13, 0.08, 0.05);
+      giftTone(ctx, master, 'triangle', 1560, 1560, t + 1.55, 0.35, 0.12);
+    } else if (kind === 'whiskey') {
+      // 🥃 ويسكي: صبّ هادئ وطرقة ثلج بالكأس
+      giftNoise(ctx, master, t + 0.1, 1.15, 0.13, 'bandpass', 900, 2200);
+      for (const at of [t + 0.65, t + 1.05, t + 1.5]) giftTone(ctx, master, 'triangle', 2093, 2093, at, 0.28, 0.11);
+    } else if (kind === 'scooter') {
+      // 🛴 سكوتر: جرس وعجلات تمشي
+      for (const at of [t + 0.18, t + 0.62, t + 1.25]) giftTone(ctx, master, 'triangle', 2637, 2637, at, 0.3, 0.13);
+      giftNoise(ctx, master, t + 0.1, 1.9, 0.12, 'bandpass', 650, 1600);
+    } else if (kind === 'envelope' || kind === 'loveletter') {
+      // 📨💌 ظرف ورسالة حب: حفيف ورق ونغمة رومانسية
+      for (let i = 0; i < 7; i++) giftNoise(ctx, master, t + 0.1 + i * 0.16, 0.14, 0.09, 'bandpass', 1900, 1000);
+      [784, 988, 1175, 1568].forEach((f, i) => giftTone(ctx, master, 'triangle', f, f, t + 0.35 + i * 0.27, 0.42, 0.1));
+    } else if (kind === 'heartfire') {
+      // ❤️‍🔥 قلب ناري: نبض وفرقعة نار
+      for (const at of [t + 0.15, t + 0.75, t + 1.35]) {
+        giftTone(ctx, master, 'sine', 130, 55, at, 0.32, 0.42);
+        giftTone(ctx, master, 'sine', 110, 50, at + 0.22, 0.26, 0.3);
+      }
+      giftNoise(ctx, master, t + 0.1, 1.9, 0.15, 'bandpass', 700, 2400);
+    } else if (kind === 'heartmend') {
+      // ❤️‍🩹 قلب يتعافى: نغمات شفاء هادية ونبض خفيف
+      [659, 784, 988, 1318].forEach((f, i) => giftTone(ctx, master, 'sine', f, f, t + 0.18 + i * 0.3, 0.5, 0.11));
+      giftTone(ctx, master, 'sine', 120, 60, t + 0.2, 0.3, 0.25);
+      giftTone(ctx, master, 'sine', 120, 60, t + 1.15, 0.3, 0.25);
+    } else if (kind === 'heartbreak') {
+      // 💔 قلب مكسور: شرخ ونغمة حزينة نازلة
+      giftNoise(ctx, master, t + 0.16, 0.28, 0.3, 'bandpass', 3200, 700);
+      giftTone(ctx, master, 'triangle', 659, 330, t + 0.35, 1.35, 0.18);
+      giftTone(ctx, master, 'sine', 440, 220, t + 0.55, 1.25, 0.12);
+    } else if (kind === 'heartgift') {
+      // 💝 قلب هدية: نبض ولمعة فتح هدية
+      for (const at of [t + 0.15, t + 0.8, t + 1.45]) giftTone(ctx, master, 'sine', 125, 55, at, 0.3, 0.38);
+      [1318, 1568, 2093, 2637].forEach((f, i) => giftTone(ctx, master, 'triangle', f, f, t + 0.3 + i * 0.24, 0.36, 0.1));
+
+    } else if (kind === 'hearthands' || kind === 'hug') {
+      // 🫶🏻🫂 قلب باليدين وحضن: نبض دافئ ونغمات حنونة
+      for (const at of [t + 0.15, t + 0.8, t + 1.45]) {
+        giftTone(ctx, master, 'sine', 125, 58, at, 0.3, 0.36);
+        giftTone(ctx, master, 'sine', 105, 52, at + 0.2, 0.24, 0.26);
+      }
+      [784, 988, 1175, 1568].forEach((f, i) => giftTone(ctx, master, 'triangle', f, f, t + 0.3 + i * 0.27, 0.42, 0.09));
+    } else if (kind === 'lipbite' || kind === 'pinkkiss') {
+      // 🫦💋 عضّة شفة وبوسة وردية: بوسات ناعمة
+      for (const at of [t + 0.14, t + 0.68, t + 1.28]) {
+        const smack = giftTone(ctx, master, 'sine', 720, 720, at, 0.23, 0.3);
+        const f = smack.frequency;
+        f.setValueAtTime(720, at);
+        f.exponentialRampToValueAtTime(1450, at + 0.07);
+        f.exponentialRampToValueAtTime(360, at + 0.21);
+        giftNoise(ctx, master, at, 0.08, 0.16, 'bandpass', 2600, 1000);
+      }
+    } else if (kind === 'mouth') {
+      // 👄 فم: فرقعة شفاه وضحكة خفيفة
+      for (const at of [t + 0.14, t + 0.55, t + 0.98, t + 1.42]) {
+        giftTone(ctx, master, 'sine', 520, 980, at, 0.15, 0.2);
+        giftNoise(ctx, master, at, 0.07, 0.13, 'bandpass', 2100, 900);
+      }
+    } else if (kind === 'bride' || kind === 'groom') {
+      // 👰🏻🤵‍♂️ عروس وعريس: أجراس زفاف ولحن فرح قصير
+      for (const at of [t + 0.12, t + 0.55, t + 0.98, t + 1.45]) {
+        giftTone(ctx, master, 'triangle', 1568, 1568, at, 0.42, 0.13);
+        giftTone(ctx, master, 'triangle', 2093, 2093, at + 0.12, 0.36, 0.09);
+      }
+      [523, 659, 784, 1046].forEach((f, i) => giftTone(ctx, master, 'triangle', kind === 'bride' ? f * 1.12 : f, kind === 'bride' ? f * 1.12 : f, t + 0.35 + i * 0.32, 0.48, 0.11));
+
+    } else if (kind === 'dragonface' || kind === 'dragon') {
+      // 🐲🐉 تنين: زئير عميق ونار تطلع
+      const roar = giftTone(ctx, master, 'sawtooth', 58, 58, t + 0.08, 2.2, 0.4);
+      const f = roar.frequency;
+      f.setValueAtTime(58, t + 0.08);
+      f.exponentialRampToValueAtTime(112, t + 0.55);
+      f.exponentialRampToValueAtTime(46, t + 2.25);
+      const lfo = ctx.createOscillator(); const lfoG = ctx.createGain();
+      lfo.frequency.value = 16; lfoG.gain.value = 18;
+      lfo.connect(lfoG); lfoG.connect(f); lfo.start(t + 0.08); lfo.stop(t + 2.3);
+      giftTone(ctx, master, 'triangle', 116, 82, t + 0.08, 2.2, 0.24);
+      giftNoise(ctx, master, t + 0.25, 1.9, 0.26, 'bandpass', 500, 2600);
+      giftNoise(ctx, master, t + 0.7, 1.35, 0.14, 'highpass', 1800, 4200);
+
+    } else if (kind === 'coins') {
+      // 💵 رش فلوس ورقية: حفيف ورق متتابع ورفرفة أوراق، بلا رنين معدن
+      for (let i = 0; i < 18; i++) {
+        const at = t + 0.06 + i * 0.085 + Math.random() * 0.035;
+        giftNoise(ctx, master, at, 0.16, 0.16, 'bandpass', 1800 + Math.random() * 1600, 900);
+        giftNoise(ctx, master, at + 0.035, 0.11, 0.10, 'highpass', 3200, 5200);
+      }
+      giftNoise(ctx, master, t + 0.05, 1.65, 0.10, 'bandpass', 1100, 2600);
     }
   } catch (e) { /* الصوت اختياري، الحركة تكمل */ }
 }
@@ -1268,182 +1465,687 @@ function playGiftSound(kind) {
  * بلا إيموجي وبلا أجزاء منفصلة مبينة فوقه. uid يفرّق تدرّجات كل نسخة. */
 function giftSvg(kind, uid) {
   const u = String(uid || 'fx').replace(/[^a-z0-9-]/gi, '');
+
+  const heartPath = (cx, cy, scale, fill, cls) => `<g class="${cls || ''}" transform="translate(${cx} ${cy}) scale(${scale})"><path d="M0 118 C-150 28 -205 -48 -205 -128 C-205 -205 -145 -252 -78 -252 C-35 -252 -8 -228 0 -198 C8 -228 35 -252 78 -252 C145 -252 205 -205 205 -128 C205 -48 150 28 0 118Z" fill="${fill}"/><ellipse cx="-82" cy="-168" rx="52" ry="30" fill="#fff" opacity=".28" transform="rotate(-24 -82 -168)"/></g>`;
+  const sparkle = (x, y, scale, fill) => `<path transform="translate(${x} ${y}) scale(${scale})" d="M0-42 L10-10 L42 0 L10 10 L0 42 L-10 10 L-42 0 L-10-10Z" fill="${fill || '#fde68a'}"/>`;
   if (kind === 'lion') {
-    return `<svg class="giftSvg giftSvg-lion" viewBox="0 0 640 520" role="img" aria-label="أسد يزأر">
+    return `<svg class="giftSvg giftSvg-lion" viewBox="0 0 640 560" role="img" aria-label="أسد مواجه يزأر">
       <defs>
-        <linearGradient id="lionMane-${u}" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#f59e0b"/><stop offset=".55" stop-color="#b45309"/><stop offset="1" stop-color="#78350f"/></linearGradient>
-        <linearGradient id="lionBody-${u}" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#fbbf24"/><stop offset="1" stop-color="#d97706"/></linearGradient>
-        <radialGradient id="lionFace-${u}" cx=".42" cy=".35" r=".85"><stop offset="0" stop-color="#fde68a"/><stop offset=".65" stop-color="#f59e0b"/><stop offset="1" stop-color="#d97706"/></radialGradient>
+        <linearGradient id="lionMane-${u}" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#f59e0b"/><stop offset=".55" stop-color="#b45309"/><stop offset="1" stop-color="#713008"/></linearGradient>
+        <linearGradient id="lionBody-${u}" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#fbbf24"/><stop offset="1" stop-color="#c26107"/></linearGradient>
+        <radialGradient id="lionFace-${u}" cx=".5" cy=".35" r=".82"><stop offset="0" stop-color="#fde68a"/><stop offset=".65" stop-color="#f6ad2d"/><stop offset="1" stop-color="#d97706"/></radialGradient>
       </defs>
-      <ellipse cx="320" cy="482" rx="255" ry="24" fill="rgba(0,0,0,.38)"/>
+      <ellipse cx="320" cy="525" rx="250" ry="24" fill="rgba(0,0,0,.4)"/>
       <g class="lionWhole">
-        <g class="lionTail">
-          <path d="M168 292 C92 300 52 238 72 158" fill="none" stroke="#b45309" stroke-width="23" stroke-linecap="round"/>
-          <path d="M72 108 C96 138 98 168 76 194 C50 166 50 134 72 108Z" fill="#78350f"/>
-        </g>
-        <path d="M196 336 C182 384 176 424 184 458 L238 458 C232 416 238 376 252 342Z" fill="#b45309"/>
-        <path d="M378 336 C368 384 364 424 372 458 L426 458 C420 416 426 376 440 342Z" fill="#b45309"/>
-        <path d="M138 252 C198 192 360 184 442 232 C484 288 456 358 378 384 L202 384 C126 358 100 300 138 252Z" fill="url(#lionBody-${u})"/>
-        <path d="M196 358 C268 384 372 382 428 350 C394 390 252 400 196 358Z" fill="#fde68a" opacity=".7"/>
-        <path d="M232 346 C218 392 212 430 222 462 L282 462 C274 420 280 380 294 350Z" fill="url(#lionBody-${u})"/>
-        <ellipse cx="248" cy="468" rx="44" ry="16" fill="#f59e0b"/>
-        <g class="lionPaw">
-          <path d="M406 346 C396 392 394 430 404 462 L466 462 C458 420 462 380 476 350Z" fill="url(#lionBody-${u})"/>
-          <ellipse cx="438" cy="468" rx="46" ry="16" fill="#f59e0b"/>
-          <path d="M416 460 v10 M438 458 v12 M460 460 v10" stroke="#92400e" stroke-width="5" stroke-linecap="round"/>
-        </g>
-        <g fill="url(#lionMane-${u})"><circle cx="470" cy="212" r="132"/><circle cx="588" cy="212" r="36"/><circle cx="581" cy="252" r="36"/><circle cx="560" cy="288" r="36"/><circle cx="529" cy="314" r="36"/><circle cx="490" cy="328" r="36"/><circle cx="450" cy="328" r="36"/><circle cx="411" cy="314" r="36"/><circle cx="380" cy="288" r="36"/><circle cx="359" cy="252" r="36"/><circle cx="352" cy="212" r="36"/><circle cx="359" cy="172" r="36"/><circle cx="380" cy="136" r="36"/><circle cx="411" cy="110" r="36"/><circle cx="450" cy="96" r="36"/><circle cx="490" cy="96" r="36"/><circle cx="529" cy="110" r="36"/><circle cx="560" cy="136" r="36"/><circle cx="581" cy="172" r="36"/></g>
-        <g fill="#92400e" opacity=".45"><circle cx="470" cy="212" r="104"/><circle cx="566" cy="212" r="30"/><circle cx="559" cy="249" r="30"/><circle cx="538" cy="280" r="30"/><circle cx="507" cy="301" r="30"/><circle cx="470" cy="308" r="30"/><circle cx="433" cy="301" r="30"/><circle cx="402" cy="280" r="30"/><circle cx="381" cy="249" r="30"/><circle cx="374" cy="212" r="30"/><circle cx="381" cy="175" r="30"/><circle cx="402" cy="144" r="30"/><circle cx="433" cy="123" r="30"/><circle cx="470" cy="116" r="30"/><circle cx="507" cy="123" r="30"/><circle cx="538" cy="144" r="30"/><circle cx="559" cy="175" r="30"/></g>
+        <path d="M178 405 C112 420 82 468 104 512 C122 538 190 538 224 518 L232 430Z" fill="#b45309"/>
+        <path d="M462 405 C528 420 558 468 536 512 C518 538 450 538 416 518 L408 430Z" fill="#b45309"/>
+        <path d="M205 365 C235 318 405 318 435 365 L462 505 Q464 530 436 530 L204 530 Q176 530 178 505Z" fill="url(#lionBody-${u})"/>
+        <path d="M270 355 L320 455 L370 355 L350 345 L320 390 L290 345Z" fill="#fde68a" opacity=".85"/>
+        <g class="lionPaw"><path d="M238 420 h62 v82 q0 28-31 28 q-31 0-31-28Z" fill="url(#lionBody-${u})"/><ellipse cx="269" cy="526" rx="48" ry="17" fill="#f59e0b"/><path d="M248 516 v12 M269 514 v14 M290 516 v12" stroke="#92400e" stroke-width="5" stroke-linecap="round"/></g>
+        <g class="lionPaw"><path d="M340 420 h62 v82 q0 28-31 28 q-31 0-31-28Z" fill="url(#lionBody-${u})"/><ellipse cx="371" cy="526" rx="48" ry="17" fill="#f59e0b"/><path d="M350 516 v12 M371 514 v14 M392 516 v12" stroke="#92400e" stroke-width="5" stroke-linecap="round"/></g>
         <g class="lionHead">
-          <circle cx="428" cy="142" r="31" fill="#b45309"/><circle cx="428" cy="142" r="17" fill="#fbbf24"/>
-          <ellipse cx="482" cy="216" rx="90" ry="86" fill="url(#lionFace-${u})"/>
-          <ellipse cx="530" cy="248" rx="58" ry="44" fill="#fde68a"/>
-          <path d="M478 166 q34-18 62 2" fill="none" stroke="#78350f" stroke-width="10" stroke-linecap="round"/>
-          <path d="M486 194 q24-17 48 0 q-24 18-48 0Z" fill="#fff7ed"/>
-          <circle cx="512" cy="194" r="11" fill="#451a03"/><circle cx="516" cy="190" r="4" fill="#fff"/>
-          <path d="M562 228 q22-5 27 8 q-2 16-22 16 q-18-2-16-14 q1-8 11-10Z" fill="#7f1d1d"/>
-          <path d="M568 254 v16" stroke="#92400e" stroke-width="6" stroke-linecap="round"/>
-          <circle cx="524" cy="242" r="4" fill="#92400e"/><circle cx="542" cy="236" r="4" fill="#92400e"/><circle cx="538" cy="254" r="4" fill="#92400e"/>
+          <g fill="url(#lionMane-${u})"><ellipse cx="320" cy="84" rx="52" ry="78" transform="rotate(0 320 232)"/><ellipse cx="320" cy="84" rx="52" ry="78" transform="rotate(20 320 232)"/><ellipse cx="320" cy="84" rx="52" ry="78" transform="rotate(40 320 232)"/><ellipse cx="320" cy="84" rx="52" ry="78" transform="rotate(60 320 232)"/><ellipse cx="320" cy="84" rx="52" ry="78" transform="rotate(80 320 232)"/><ellipse cx="320" cy="84" rx="52" ry="78" transform="rotate(100 320 232)"/><ellipse cx="320" cy="84" rx="52" ry="78" transform="rotate(120 320 232)"/><ellipse cx="320" cy="84" rx="52" ry="78" transform="rotate(140 320 232)"/><ellipse cx="320" cy="84" rx="52" ry="78" transform="rotate(160 320 232)"/><ellipse cx="320" cy="84" rx="52" ry="78" transform="rotate(180 320 232)"/><ellipse cx="320" cy="84" rx="52" ry="78" transform="rotate(200 320 232)"/><ellipse cx="320" cy="84" rx="52" ry="78" transform="rotate(220 320 232)"/><ellipse cx="320" cy="84" rx="52" ry="78" transform="rotate(240 320 232)"/><ellipse cx="320" cy="84" rx="52" ry="78" transform="rotate(260 320 232)"/><ellipse cx="320" cy="84" rx="52" ry="78" transform="rotate(280 320 232)"/><ellipse cx="320" cy="84" rx="52" ry="78" transform="rotate(300 320 232)"/><ellipse cx="320" cy="84" rx="52" ry="78" transform="rotate(320 320 232)"/><ellipse cx="320" cy="84" rx="52" ry="78" transform="rotate(340 320 232)"/></g>
+          <g fill="#8a3d08" opacity=".72"><ellipse cx="320" cy="110" rx="40" ry="62" transform="rotate(10 320 232)"/><ellipse cx="320" cy="110" rx="40" ry="62" transform="rotate(30 320 232)"/><ellipse cx="320" cy="110" rx="40" ry="62" transform="rotate(50 320 232)"/><ellipse cx="320" cy="110" rx="40" ry="62" transform="rotate(70 320 232)"/><ellipse cx="320" cy="110" rx="40" ry="62" transform="rotate(90 320 232)"/><ellipse cx="320" cy="110" rx="40" ry="62" transform="rotate(110 320 232)"/><ellipse cx="320" cy="110" rx="40" ry="62" transform="rotate(130 320 232)"/><ellipse cx="320" cy="110" rx="40" ry="62" transform="rotate(150 320 232)"/><ellipse cx="320" cy="110" rx="40" ry="62" transform="rotate(170 320 232)"/><ellipse cx="320" cy="110" rx="40" ry="62" transform="rotate(190 320 232)"/><ellipse cx="320" cy="110" rx="40" ry="62" transform="rotate(210 320 232)"/><ellipse cx="320" cy="110" rx="40" ry="62" transform="rotate(230 320 232)"/><ellipse cx="320" cy="110" rx="40" ry="62" transform="rotate(250 320 232)"/><ellipse cx="320" cy="110" rx="40" ry="62" transform="rotate(270 320 232)"/><ellipse cx="320" cy="110" rx="40" ry="62" transform="rotate(290 320 232)"/><ellipse cx="320" cy="110" rx="40" ry="62" transform="rotate(310 320 232)"/><ellipse cx="320" cy="110" rx="40" ry="62" transform="rotate(330 320 232)"/><ellipse cx="320" cy="110" rx="40" ry="62" transform="rotate(350 320 232)"/></g>
+          <circle cx="222" cy="128" r="38" fill="#b45309"/><circle cx="418" cy="128" r="38" fill="#b45309"/>
+          <circle cx="222" cy="128" r="20" fill="#fbbf24"/><circle cx="418" cy="128" r="20" fill="#fbbf24"/>
+          <ellipse cx="320" cy="238" rx="138" ry="132" fill="url(#lionFace-${u})"/>
+          <path d="M218 190 q42-28 78-8 M422 190 q-42-28-78-8" fill="none" stroke="#713008" stroke-width="11" stroke-linecap="round"/>
+          <path d="M222 220 q34-24 68 0 q-34 24-68 0Z" fill="#fff7ed"/><path d="M350 220 q34-24 68 0 q-34 24-68 0Z" fill="#fff7ed"/>
+          <circle cx="256" cy="220" r="13" fill="#451a03"/><circle cx="384" cy="220" r="13" fill="#451a03"/>
+          <circle cx="261" cy="215" r="4" fill="#fff"/><circle cx="389" cy="215" r="4" fill="#fff"/>
+          <ellipse cx="270" cy="302" rx="62" ry="50" fill="#fef3c7"/><ellipse cx="370" cy="302" rx="62" ry="50" fill="#fef3c7"/>
+          <path d="M282 272 q38-18 76 0 q-8 34-38 38 q-30-4-38-38Z" fill="#7f1d1d"/>
+          <path d="M320 308 v24" stroke="#92400e" stroke-width="7" stroke-linecap="round"/>
+          <circle cx="262" cy="296" r="4" fill="#92400e"/><circle cx="282" cy="306" r="4" fill="#92400e"/><circle cx="378" cy="296" r="4" fill="#92400e"/><circle cx="358" cy="306" r="4" fill="#92400e"/>
           <g class="lionMouthCavity">
-            <path d="M462 278 C506 258 562 264 584 288 C572 338 524 362 488 348 C458 336 450 300 462 278Z" fill="#450a0a"/>
-            <path d="M488 322 C514 306 552 310 566 328 C554 350 518 358 498 346 C484 338 480 330 488 322Z" fill="#e11d48"/>
-            <path d="M544 274 l7 30 l10-29Z" fill="#fff7ed"/>
-            <path d="M498 272 l6 24 l9-23Z" fill="#fff7ed"/>
-            <path d="M534 338 l7-22 l10 23Z" fill="#fff7ed"/>
-            <path d="M488 334 l6-19 l9 20Z" fill="#fff7ed"/>
+            <path d="M238 330 Q320 360 402 330 Q398 402 320 414 Q242 402 238 330Z" fill="#450a0a"/>
+            <path d="M272 386 Q320 362 368 386 Q350 412 320 412 Q290 412 272 386Z" fill="#e11d48"/>
+            <path d="M258 338 l12 38 l14-34Z" fill="#fff7ed"/><path d="M382 338 l-12 38 l-14-34Z" fill="#fff7ed"/>
+            <path d="M286 402 l10-28 l12 30Z" fill="#fff7ed"/><path d="M354 402 l-10-28 l-12 30Z" fill="#fff7ed"/>
           </g>
-          <g class="lionJaw">
-            <path d="M450 290 C500 278 556 286 586 300 C578 342 540 366 496 362 C460 358 442 322 450 290Z" fill="url(#lionFace-${u})"/>
-          </g>
+          <g class="lionJaw"><path d="M238 330 Q320 362 402 330 Q396 390 320 398 Q244 390 238 330Z" fill="url(#lionFace-${u})"/><path d="M282 374 Q320 390 358 374" fill="none" stroke="#92400e" stroke-width="6" stroke-linecap="round" opacity=".55"/></g>
         </g>
       </g>
     </svg>`;
   }
   if (kind === 'whale') {
-    return `<svg class="giftSvg giftSvg-whale" viewBox="0 0 640 430" role="img" aria-label="حوت يلعب بذيله">
+    return `<svg class="giftSvg giftSvg-whale" viewBox="0 0 900 500" role="img" aria-label="حوت طويل يلعب بذيله">
       <defs>
-        <linearGradient id="whaleBody-${u}" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#38bdf8"/><stop offset=".58" stop-color="#0284c7"/><stop offset="1" stop-color="#075985"/></linearGradient>
-        <linearGradient id="whaleBelly-${u}" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#e0f2fe"/><stop offset="1" stop-color="#7dd3fc"/></linearGradient>
+        <linearGradient id="whaleBody-${u}" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#2f7fb8"/><stop offset=".52" stop-color="#155e8a"/><stop offset="1" stop-color="#0b3d63"/></linearGradient>
+        <linearGradient id="whaleBelly-${u}" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#dbeafe"/><stop offset="1" stop-color="#93c5fd"/></linearGradient>
       </defs>
-      <ellipse cx="320" cy="392" rx="272" ry="22" fill="rgba(2,32,54,.42)"/>
-      <g class="whaleWaves" fill="none" stroke="#7dd3fc" stroke-width="13" stroke-linecap="round" opacity=".9">
-        <path d="M28 366 q42-30 84 0 t84 0 t84 0 t84 0 t84 0 t84 0 t84 0"/>
-        <path d="M72 398 q42-28 84 0 t84 0 t84 0 t84 0 t84 0 t84 0" stroke="#38bdf8"/>
+      <ellipse cx="450" cy="438" rx="410" ry="24" fill="rgba(0,0,0,.35)"/>
+      <g class="whaleWaves" fill="none" stroke="#7dd3fc" stroke-width="12" stroke-linecap="round">
+        <path d="M5 408 q52-34 104 0 t104 0 t104 0 t104 0 t104 0 t104 0 t104 0 t104 0"/>
+        <path d="M60 444 q52-32 104 0 t104 0 t104 0 t104 0 t104 0 t104 0 t104 0" stroke="#38bdf8"/>
       </g>
       <g class="whaleWhole">
         <g class="whaleTail">
-          <path d="M500 198 C548 150 590 112 626 118 C608 158 610 196 634 238 C596 250 548 238 506 224 C486 216 486 208 500 198Z" fill="url(#whaleBody-${u})"/>
-          <path d="M512 210 C552 190 590 184 620 196" fill="none" stroke="#bae6fd" stroke-width="8" stroke-linecap="round" opacity=".65"/>
+          <path d="M642 222 C700 176 762 138 830 128 C800 178 796 218 824 272 C756 284 690 262 646 240 C628 234 628 228 642 222Z" fill="url(#whaleBody-${u})"/>
+          <path d="M660 230 C716 210 772 204 816 214" fill="none" stroke="#bae6fd" stroke-width="7" stroke-linecap="round" opacity=".55"/>
         </g>
-        <g class="whaleBodyG">
-          <path d="M66 232 C66 142 182 88 308 98 C420 107 512 160 548 214 C508 280 408 336 286 340 C172 344 66 318 66 232Z" fill="url(#whaleBody-${u})"/>
-          <path d="M92 272 C190 330 408 330 516 238 C486 306 390 344 282 342 C190 340 118 316 92 272Z" fill="url(#whaleBelly-${u})"/>
-          <path d="M132 292 q118 42 250 18 M150 314 q104 30 214 10" fill="none" stroke="#0284c7" stroke-width="7" stroke-linecap="round" opacity=".45"/>
-          <path d="M330 104 q34-34 72-28 q-22 28-52 40Z" fill="#0369a1"/>
-          <ellipse cx="205" cy="150" rx="92" ry="34" fill="#bae6fd" opacity=".18" transform="rotate(-12 205 150)"/>
-          <circle cx="158" cy="218" r="15" fill="#082f49"/><circle cx="164" cy="212" r="5" fill="#fff"/>
-          <path d="M92 258 q54 34 112 18" fill="none" stroke="#082f49" stroke-width="9" stroke-linecap="round"/>
-          <circle cx="120" cy="248" r="17" fill="#f9a8d4" opacity=".65"/>
-          <g class="whaleFin">
-            <path d="M286 306 C330 330 356 366 350 398 C312 390 278 356 270 322Z" fill="#0369a1"/>
-            <path d="M292 322 q28 22 42 54" fill="none" stroke="#7dd3fc" stroke-width="7" stroke-linecap="round" opacity=".7"/>
-          </g>
+        <path d="M42 252 C48 188 132 142 258 128 C408 112 558 150 654 216 C664 226 664 238 650 248 C548 316 416 350 282 344 C154 338 36 314 42 252Z" fill="url(#whaleBody-${u})"/>
+        <path d="M70 288 C190 338 470 340 622 248 C566 326 420 356 286 348 C180 342 102 322 70 288Z" fill="url(#whaleBelly-${u})"/>
+        <path d="M112 300 q170 46 380 20 M138 324 q150 34 318 12" fill="none" stroke="#2563eb" stroke-width="6" stroke-linecap="round" opacity=".38"/>
+        <path d="M492 140 q34-24 66-24 q-22 24-50 34Z" fill="#0f4c75"/>
+        <ellipse cx="272" cy="162" rx="150" ry="26" fill="#bae6fd" opacity=".16" transform="rotate(-6 272 162)"/>
+        <circle cx="150" cy="238" r="12" fill="#082f49"/><circle cx="155" cy="233" r="4" fill="#fff"/>
+        <path d="M62 272 q92 44 196 28" fill="none" stroke="#082f49" stroke-width="8" stroke-linecap="round"/>
+        <g class="whaleFin"><path d="M350 318 C420 344 470 394 476 446 C410 428 356 382 338 336Z" fill="#0f4c75"/><path d="M364 336 q52 38 82 88" fill="none" stroke="#7dd3fc" stroke-width="7" stroke-linecap="round" opacity=".65"/></g>
+        <g class="whaleSpout" fill="none" stroke="#bae6fd" stroke-width="10" stroke-linecap="round">
+          <path d="M205 128 C190 88 156 66 122 74"/><path d="M220 124 C222 80 248 54 284 50"/><path d="M234 128 C260 92 300 78 332 92"/>
         </g>
-        <g class="whaleSpout" fill="none" stroke="#bae6fd" stroke-width="11" stroke-linecap="round">
-          <path d="M205 104 C190 66 158 48 126 58"/>
-          <path d="M218 100 C218 58 240 34 272 30"/>
-          <path d="M230 104 C252 70 286 58 314 72"/>
-        </g>
-        <g fill="#e0f2fe">
-          <circle class="whaleDrop d1" cx="118" cy="62" r="11"/><circle class="whaleDrop d2" cx="278" cy="30" r="13"/>
-          <circle class="whaleDrop d3" cx="322" cy="76" r="10"/><circle class="whaleDrop d4" cx="548" cy="282" r="11"/>
-          <circle class="whaleDrop d5" cx="596" cy="258" r="9"/><circle class="whaleDrop d6" cx="512" cy="306" r="8"/>
-        </g>
+        <g fill="#e0f2fe"><circle class="whaleDrop d1" cx="114" cy="78" r="10"/><circle class="whaleDrop d2" cx="292" cy="50" r="12"/><circle class="whaleDrop d3" cx="342" cy="96" r="9"/></g>
       </g>
-      <g fill="#e0f2fe" opacity=".8">
-        <circle class="whaleBubble b1" cx="92" cy="340" r="9"/><circle class="whaleBubble b2" cx="438" cy="356" r="12"/><circle class="whaleBubble b3" cx="574" cy="330" r="8"/>
-      </g>
+      <g fill="#e0f2fe" opacity=".8"><circle class="whaleBubble b1" cx="92" cy="386" r="9"/><circle class="whaleBubble b2" cx="560" cy="398" r="12"/><circle class="whaleBubble b3" cx="790" cy="374" r="8"/></g>
     </svg>`;
   }
   if (kind === 'car') {
-    return `<svg class="giftSvg giftSvg-car" viewBox="0 0 640 430" role="img" aria-label="سيارة تخمّس">
+    return `<svg class="giftSvg giftSvg-car" viewBox="0 0 900 500" role="img" aria-label="سيارة رياضية تخمّس">
       <defs>
         <linearGradient id="carBody-${u}" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#fb7185"/><stop offset=".45" stop-color="#e11d48"/><stop offset="1" stop-color="#881337"/></linearGradient>
         <linearGradient id="carGlass-${u}" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#e0f2fe"/><stop offset="1" stop-color="#0369a1"/></linearGradient>
       </defs>
-      <ellipse cx="320" cy="386" rx="282" ry="24" fill="rgba(0,0,0,.42)"/>
-      <g class="carSkids" fill="none" stroke="#0f172a" stroke-width="10" stroke-linecap="round" opacity=".82">
-        <path d="M58 374 C190 356 390 360 584 342"/>
-        <path d="M82 398 C220 384 410 386 566 370"/>
-      </g>
-      <g class="carSmoke" fill="#e2e8f0">
-        <circle class="carPuff p1" cx="104" cy="342" r="30"/><circle class="carPuff p2" cx="78" cy="330" r="36"/>
-        <circle class="carPuff p3" cx="56" cy="348" r="27"/><circle class="carPuff p4" cx="122" cy="322" r="24"/>
-        <circle class="carPuff p5" cx="88" cy="360" r="32"/><circle class="carPuff p6" cx="42" cy="322" r="22"/>
-      </g>
-      <g class="carSpeed" stroke="#fde68a" stroke-width="10" stroke-linecap="round" opacity=".85">
-        <path d="M24 176 h92"/><path d="M8 224 h118"/><path d="M34 272 h76"/>
-      </g>
+      <ellipse cx="455" cy="438" rx="420" ry="25" fill="rgba(0,0,0,.42)"/>
+      <g class="carSkids" fill="none" stroke="#0f172a" stroke-width="10" stroke-linecap="round"><path d="M35 420 C230 398 560 402 855 378"/><path d="M70 446 C280 428 590 430 820 412"/></g>
+      <g class="carSmoke" fill="#e2e8f0"><circle class="carPuff p1" cx="92" cy="382" r="34"/><circle class="carPuff p2" cx="56" cy="366" r="42"/><circle class="carPuff p3" cx="34" cy="392" r="30"/><circle class="carPuff p4" cx="116" cy="356" r="27"/><circle class="carPuff p5" cx="76" cy="402" r="32"/><circle class="carPuff p6" cx="28" cy="362" r="23"/></g>
+      <g class="carSpeed" stroke="#fde68a" stroke-width="10" stroke-linecap="round"><path d="M5 205 h110"/><path d="M0 258 h135"/><path d="M24 308 h92"/></g>
       <g class="carWhole">
-        <g class="carFlame">
-          <path d="M70 324 C42 312 20 324 12 338 C30 352 54 350 72 340Z" fill="#f97316"/>
-          <path d="M68 330 C48 322 32 330 26 338 C40 346 58 344 70 338Z" fill="#fde047"/>
+        <g class="carFlame"><path d="M66 366 C38 354 16 366 8 380 C26 394 50 392 68 382Z" fill="#f97316"/><path d="M64 372 C44 364 28 372 22 380 C36 388 54 386 66 380Z" fill="#fde047"/></g>
+        <path d="M58 366 C46 332 66 302 116 288 L238 266 C300 202 386 168 478 172 C566 176 640 214 700 266 C790 278 856 306 870 344 C880 376 842 398 772 400 L716 400 A70 70 0 0 0 576 400 L282 400 A70 70 0 0 0 142 400 C96 398 66 390 58 366Z" fill="url(#carBody-${u})"/>
+        <path d="M282 262 C326 210 398 188 474 190 C548 192 614 220 666 262Z" fill="url(#carGlass-${u})"/>
+        <path d="M472 192 L464 262 M584 216 L620 262" stroke="#881337" stroke-width="14" stroke-linecap="round"/>
+        <path d="M122 274 L150 224 L184 222 L170 268Z" fill="#881337"/><path d="M48 236 L214 212" stroke="#881337" stroke-width="18" stroke-linecap="round"/><path d="M48 236 L214 212" stroke="#fb7185" stroke-width="7" stroke-linecap="round"/>
+        <path d="M140 298 C360 270 670 278 842 330" fill="none" stroke="#fecdd3" stroke-width="9" stroke-linecap="round" opacity=".75"/>
+        <path d="M398 284 q-10 58 4 110 M612 288 q24 52 16 106" fill="none" stroke="#881337" stroke-width="8" opacity=".6"/>
+        <rect x="510" y="304" width="56" height="14" rx="7" fill="#fecdd3"/>
+        <path d="M748 304 q74 4 98 38 q-52 16-98-8Z" fill="#fef08a"/>
+        <path d="M66 318 q38-10 58 8 q-28 20-58 8Z" fill="#fda4af"/>
+        <circle cx="212" cy="400" r="70" fill="#111827"/><circle cx="646" cy="400" r="70" fill="#111827"/>
+        <g class="carWheel"><circle cx="212" cy="400" r="59" fill="#1f2937"/><circle cx="212" cy="400" r="37" fill="#e5e7eb"/><path d="M212 366 v68 M178 400 h68 M188 376 l48 48 M236 376 l-48 48" stroke="#475569" stroke-width="10" stroke-linecap="round"/><circle cx="212" cy="400" r="12" fill="#e11d48"/></g>
+        <g class="carWheel"><circle cx="646" cy="400" r="59" fill="#1f2937"/><circle cx="646" cy="400" r="37" fill="#e5e7eb"/><path d="M646 366 v68 M612 400 h68 M622 376 l48 48 M670 376 l-48 48" stroke="#475569" stroke-width="10" stroke-linecap="round"/><circle cx="646" cy="400" r="12" fill="#e11d48"/></g>
+      </g>
+    </svg>`;
+  }
+  if (kind === 'kiss') {
+    return `<svg class="giftSvg giftSvg-kiss" viewBox="0 0 640 560" role="img" aria-label="بوسة متحركة">
+      <defs>
+        <linearGradient id="kissLips-${u}" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#fb7185"/><stop offset=".48" stop-color="#e11d48"/><stop offset="1" stop-color="#9f1239"/></linearGradient>
+        <linearGradient id="kissHeart-${u}" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#fda4af"/><stop offset="1" stop-color="#e11d48"/></linearGradient>
+        <radialGradient id="kissMouth-${u}" cx=".5" cy=".45" r=".7"><stop offset="0" stop-color="#881337"/><stop offset="1" stop-color="#450a0a"/></radialGradient>
+      </defs>
+      <ellipse cx="320" cy="525" rx="250" ry="24" fill="rgba(0,0,0,.4)"/>
+      <g class="kissWhole">
+        <g transform="translate(132 142) rotate(-12) scale(1.0)"><g class="kissHeart h1"><path d="M0 42 C-58 -8 -42 -62 0 -34 C42 -62 58 -8 0 42Z" fill="url(#kissHeart-${u})"/><ellipse cx="-18" cy="-28" rx="13" ry="8" fill="#fff" opacity=".55" transform="rotate(-24)"/></g></g><g transform="translate(508 142) rotate(12) scale(1.0)"><g class="kissHeart h2"><path d="M0 42 C-58 -8 -42 -62 0 -34 C42 -62 58 -8 0 42Z" fill="url(#kissHeart-${u})"/><ellipse cx="-18" cy="-28" rx="13" ry="8" fill="#fff" opacity=".55" transform="rotate(-24)"/></g></g><g transform="translate(82 292) rotate(-20) scale(0.78)"><g class="kissHeart h3"><path d="M0 42 C-58 -8 -42 -62 0 -34 C42 -62 58 -8 0 42Z" fill="url(#kissHeart-${u})"/><ellipse cx="-18" cy="-28" rx="13" ry="8" fill="#fff" opacity=".55" transform="rotate(-24)"/></g></g><g transform="translate(558 292) rotate(20) scale(0.78)"><g class="kissHeart h4"><path d="M0 42 C-58 -8 -42 -62 0 -34 C42 -62 58 -8 0 42Z" fill="url(#kissHeart-${u})"/><ellipse cx="-18" cy="-28" rx="13" ry="8" fill="#fff" opacity=".55" transform="rotate(-24)"/></g></g><g transform="translate(222 82) rotate(-8) scale(0.72)"><g class="kissHeart h5"><path d="M0 42 C-58 -8 -42 -62 0 -34 C42 -62 58 -8 0 42Z" fill="url(#kissHeart-${u})"/><ellipse cx="-18" cy="-28" rx="13" ry="8" fill="#fff" opacity=".55" transform="rotate(-24)"/></g></g><g transform="translate(418 82) rotate(8) scale(0.72)"><g class="kissHeart h6"><path d="M0 42 C-58 -8 -42 -62 0 -34 C42 -62 58 -8 0 42Z" fill="url(#kissHeart-${u})"/><ellipse cx="-18" cy="-28" rx="13" ry="8" fill="#fff" opacity=".55" transform="rotate(-24)"/></g></g><g transform="translate(320 58) rotate(0) scale(0.9)"><g class="kissHeart h7"><path d="M0 42 C-58 -8 -42 -62 0 -34 C42 -62 58 -8 0 42Z" fill="url(#kissHeart-${u})"/><ellipse cx="-18" cy="-28" rx="13" ry="8" fill="#fff" opacity=".55" transform="rotate(-24)"/></g></g>
+        <g class="kissLips">
+          <path d="M104 312 C164 208 252 198 320 262 C388 198 476 208 536 312 C478 426 400 474 320 474 C240 474 162 426 104 312Z" fill="url(#kissLips-${u})"/>
+          <path d="M178 316 C238 282 282 292 320 318 C358 292 402 282 462 316 C410 356 362 370 320 370 C278 370 230 356 178 316Z" fill="url(#kissMouth-${u})"/>
+          <path d="M252 348 Q320 378 388 348 Q368 386 320 388 Q272 386 252 348Z" fill="#fb7185"/>
+          <path d="M166 264 C214 222 270 220 310 254" fill="none" stroke="#fecdd3" stroke-width="18" stroke-linecap="round" opacity=".75"/>
+          <path d="M218 426 C268 450 372 450 422 426" fill="none" stroke="#fda4af" stroke-width="16" stroke-linecap="round" opacity=".65"/>
+          <path d="M104 312 C190 292 262 300 320 318 C378 300 450 292 536 312" fill="none" stroke="#881337" stroke-width="8" stroke-linecap="round" opacity=".55"/>
         </g>
-        <path d="M62 318 C58 272 92 248 150 240 L218 232 C258 176 318 142 394 146 C462 150 512 190 548 232 C590 244 614 268 610 306 C608 334 584 348 544 350 L512 350 A58 58 0 0 0 398 350 L218 350 A58 58 0 0 0 104 350 C76 348 64 338 62 318Z" fill="url(#carBody-${u})"/>
-        <path d="M238 228 C272 182 322 160 384 162 C438 164 482 192 516 228Z" fill="url(#carGlass-${u})"/>
-        <path d="M356 164 L350 228 M452 184 L478 228" stroke="#881337" stroke-width="13" stroke-linecap="round"/>
-        <path d="M104 248 L122 216 L146 214 L140 244Z" fill="#881337"/>
-        <path d="M66 224 L168 208" stroke="#881337" stroke-width="17" stroke-linecap="round"/>
-        <path d="M66 224 L168 208" stroke="#fb7185" stroke-width="7" stroke-linecap="round"/>
-        <path d="M150 258 C280 238 470 240 592 282" fill="none" stroke="#fecdd3" stroke-width="9" stroke-linecap="round" opacity=".75"/>
-        <path d="M300 244 q-8 52 4 96 M470 246 q18 48 12 94" fill="none" stroke="#881337" stroke-width="8" opacity=".65"/>
-        <rect x="392" y="262" width="48" height="13" rx="6" fill="#fecdd3"/>
-        <path d="M548 262 q48 4 58 28 q-34 12-62-4Z" fill="#fef08a"/>
-        <path d="M66 276 q28-8 42 8 q-20 16-42 8Z" fill="#fda4af"/>
-        <path d="M560 318 h42" stroke="#0f172a" stroke-width="14" stroke-linecap="round"/>
-        <circle cx="161" cy="350" r="58" fill="#111827"/><circle cx="455" cy="350" r="58" fill="#111827"/>
-        <g class="carWheel">
-          <circle cx="161" cy="350" r="50" fill="#1f2937"/><circle cx="161" cy="350" r="31" fill="#e5e7eb"/>
-          <path d="M161 322 v56 M133 350 h56 M141 330 l40 40 M181 330 l-40 40" stroke="#475569" stroke-width="10" stroke-linecap="round"/>
-          <circle cx="161" cy="350" r="11" fill="#e11d48"/>
+        <g class="kissSparkles" fill="#fde68a"><path d="M92 420 l10 26 l26 10 l-26 10 l-10 26 l-10-26 l-26-10 l26-10Z"/><path d="M548 420 l10 26 l26 10 l-26 10 l-10 26 l-10-26 l-26-10 l26-10Z"/><path d="M320 455 l8 20 l20 8 l-20 8 l-8 20 l-8-20 l-20-8 l20-8Z"/></g>
+      </g>
+    </svg>`;
+  }
+  if (kind === 'bag') {
+    return `<svg class="giftSvg giftSvg-bag" viewBox="0 0 640 600" role="img" aria-label="كيس فلوس متحرك">
+      <defs><linearGradient id="bagBill-${u}" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#bbf7d0"/><stop offset=".55" stop-color="#4ade80"/><stop offset="1" stop-color="#16a34a"/></linearGradient><radialGradient id="moneyBag-${u}" cx=".42" cy=".32" r=".9"><stop offset="0" stop-color="#fef08a"/><stop offset=".55" stop-color="#facc15"/><stop offset="1" stop-color="#b45309"/></radialGradient></defs>
+      <ellipse cx="320" cy="552" rx="255" ry="24" fill="rgba(0,0,0,.4)"/>
+      <g class="bagWhole">
+        <g transform="translate(205 150) rotate(-28) scale(0.82)"><g class="billFloat b1"><rect x="-72" y="-38" width="144" height="76" rx="10" fill="url(#bagBill-${u})"/><rect x="-60" y="-27" width="120" height="54" rx="7" fill="none" stroke="#166534" stroke-width="4" opacity=".65"/><ellipse cx="0" cy="0" rx="27" ry="21" fill="#dcfce7" stroke="#15803d" stroke-width="4"/><text x="0" y="10" text-anchor="middle" font-family="Arial" font-size="30" font-weight="bold" fill="#166534">€</text></g></g><g transform="translate(438 150) rotate(24) scale(0.82)"><g class="billFloat b2"><rect x="-72" y="-38" width="144" height="76" rx="10" fill="url(#bagBill-${u})"/><rect x="-60" y="-27" width="120" height="54" rx="7" fill="none" stroke="#166534" stroke-width="4" opacity=".65"/><ellipse cx="0" cy="0" rx="27" ry="21" fill="#dcfce7" stroke="#15803d" stroke-width="4"/><text x="0" y="10" text-anchor="middle" font-family="Arial" font-size="30" font-weight="bold" fill="#166534">€</text></g></g><g transform="translate(320 112) rotate(4) scale(0.95)"><g class="billFloat b3"><rect x="-72" y="-38" width="144" height="76" rx="10" fill="url(#bagBill-${u})"/><rect x="-60" y="-27" width="120" height="54" rx="7" fill="none" stroke="#166534" stroke-width="4" opacity=".65"/><ellipse cx="0" cy="0" rx="27" ry="21" fill="#dcfce7" stroke="#15803d" stroke-width="4"/><text x="0" y="10" text-anchor="middle" font-family="Arial" font-size="30" font-weight="bold" fill="#166534">€</text></g></g><g transform="translate(128 245) rotate(-45) scale(0.7)"><g class="billFloat b4"><rect x="-72" y="-38" width="144" height="76" rx="10" fill="url(#bagBill-${u})"/><rect x="-60" y="-27" width="120" height="54" rx="7" fill="none" stroke="#166534" stroke-width="4" opacity=".65"/><ellipse cx="0" cy="0" rx="27" ry="21" fill="#dcfce7" stroke="#15803d" stroke-width="4"/><text x="0" y="10" text-anchor="middle" font-family="Arial" font-size="30" font-weight="bold" fill="#166534">€</text></g></g><g transform="translate(515 245) rotate(42) scale(0.7)"><g class="billFloat b5"><rect x="-72" y="-38" width="144" height="76" rx="10" fill="url(#bagBill-${u})"/><rect x="-60" y="-27" width="120" height="54" rx="7" fill="none" stroke="#166534" stroke-width="4" opacity=".65"/><ellipse cx="0" cy="0" rx="27" ry="21" fill="#dcfce7" stroke="#15803d" stroke-width="4"/><text x="0" y="10" text-anchor="middle" font-family="Arial" font-size="30" font-weight="bold" fill="#166534">€</text></g></g>
+        <path d="M252 252 C238 210 272 178 320 178 C368 178 402 210 388 252 C470 300 512 380 492 458 C472 530 402 556 320 556 C238 556 168 530 148 458 C128 380 170 300 252 252Z" fill="url(#moneyBag-${u})"/>
+        <path d="M252 252 C270 218 292 202 320 202 C348 202 370 218 388 252 C360 272 280 272 252 252Z" fill="#d97706"/>
+        <path d="M282 214 q14 22 8 42 M320 206 v52 M358 214 q-14 22-8 42" fill="none" stroke="#92400e" stroke-width="7" stroke-linecap="round" opacity=".55"/>
+        <path d="M238 266 Q320 300 402 266 L414 306 Q320 340 226 306Z" fill="#92400e"/>
+        <path d="M226 306 Q320 340 414 306" fill="none" stroke="#fde68a" stroke-width="10" stroke-linecap="round"/>
+        <circle cx="320" cy="430" r="76" fill="#fff7ed" opacity=".92"/>
+        <text x="320" y="462" text-anchor="middle" font-family="Arial" font-size="92" font-weight="bold" fill="#b45309">€</text>
+        <path d="M205 360 C190 428 210 496 260 534" fill="none" stroke="#fff7ed" stroke-width="18" stroke-linecap="round" opacity=".45"/>
+        <g class="bagSparkles" fill="#fde68a"><path d="M112 390 l10 26 l26 10 l-26 10 l-10 26 l-10-26 l-26-10 l26-10Z"/><path d="M528 390 l10 26 l26 10 l-26 10 l-10 26 l-10-26 l-26-10 l26-10Z"/><path d="M320 560 l8 20 l20 8 l-20 8 l-8 20 l-8-20 l-20-8 l20-8Z"/></g>
+      </g>
+    </svg>`;
+  }
+  if (kind === 'ship') {
+    return `<svg class="giftSvg giftSvg-ship" viewBox="0 0 900 500" role="img" aria-label="سفينة متحركة">
+      <defs><linearGradient id="shipHull-${u}" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#334155"/><stop offset="1" stop-color="#0f172a"/></linearGradient><linearGradient id="shipDeck-${u}" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#ffffff"/><stop offset="1" stop-color="#cbd5e1"/></linearGradient></defs>
+      <ellipse cx="455" cy="470" rx="420" ry="25" fill="rgba(0,0,0,.35)"/>
+      <g class="shipWhole">
+        <g class="shipSmoke" fill="#e2e8f0" opacity=".85"><circle cx="300" cy="92" r="28"/><circle cx="338" cy="72" r="36"/><circle cx="382" cy="88" r="30"/><circle cx="420" cy="66" r="24"/></g>
+        <path d="M220 282 L680 282 L640 205 L275 205Z" fill="url(#shipDeck-${u})"/>
+        <path d="M305 208 L615 208 L585 148 L345 148Z" fill="url(#shipDeck-${u})"/>
+        <rect x="285" y="96" width="72" height="62" rx="12" fill="#be123c"/><rect x="285" y="96" width="72" height="20" rx="10" fill="#111827"/>
+        <path d="M520 148 L585 148 L600 208 L520 208Z" fill="#0369a1"/><path d="M532 162 h42 l8 30 h-50Z" fill="#bae6fd"/>
+        <path d="M455 148 V72 M455 72 l58 18 l-58 18" fill="none" stroke="#e2e8f0" stroke-width="8" stroke-linecap="round"/><path d="M455 72 l58 18 l-58 18Z" fill="#f59e0b"/>
+        <g fill="#38bdf8"><rect x="330" y="168" width="26" height="18" rx="5"/><rect x="372" y="168" width="26" height="18" rx="5"/><rect x="414" y="168" width="26" height="18" rx="5"/><rect x="456" y="168" width="26" height="18" rx="5"/><rect x="498" y="168" width="26" height="18" rx="5"/><rect x="540" y="168" width="26" height="18" rx="5"/></g><g fill="#0ea5e9"><circle cx="292" cy="242" r="12"/><circle cx="336" cy="242" r="12"/><circle cx="380" cy="242" r="12"/><circle cx="424" cy="242" r="12"/><circle cx="468" cy="242" r="12"/><circle cx="512" cy="242" r="12"/><circle cx="556" cy="242" r="12"/><circle cx="600" cy="242" r="12"/></g>
+        <path d="M92 278 L800 278 L738 392 Q724 420 682 420 L210 420 Q164 420 140 386Z" fill="url(#shipHull-${u})"/>
+        <path d="M92 278 L800 278 L776 322 L126 322Z" fill="#be123c"/>
+        <g fill="#fde68a"><circle cx="190" cy="358" r="13"/><circle cx="252" cy="358" r="13"/><circle cx="314" cy="358" r="13"/><circle cx="376" cy="358" r="13"/><circle cx="438" cy="358" r="13"/><circle cx="500" cy="358" r="13"/><circle cx="562" cy="358" r="13"/><circle cx="624" cy="358" r="13"/><circle cx="686" cy="358" r="13"/></g>
+        <path d="M800 278 L858 330 L738 392Z" fill="#1e293b"/>
+      </g>
+      <g class="shipWaves" fill="none" stroke="#7dd3fc" stroke-width="13" stroke-linecap="round"><path d="M5 438 q52-34 104 0 t104 0 t104 0 t104 0 t104 0 t104 0 t104 0 t104 0"/><path d="M60 474 q52-32 104 0 t104 0 t104 0 t104 0 t104 0 t104 0 t104 0" stroke="#38bdf8"/></g>
+    </svg>`;
+  }
+  if (kind === 'yacht') {
+    return `<svg class="giftSvg giftSvg-yacht" viewBox="0 0 900 500" role="img" aria-label="يخت متحرك">
+      <defs><linearGradient id="yachtHull-${u}" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#ffffff"/><stop offset="1" stop-color="#bae6fd"/></linearGradient><linearGradient id="yachtGlass-${u}" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#e0f2fe"/><stop offset="1" stop-color="#0369a1"/></linearGradient></defs>
+      <ellipse cx="455" cy="448" rx="420" ry="24" fill="rgba(0,0,0,.35)"/>
+      <g class="yachtWake" fill="none" stroke="#e0f2fe" stroke-width="12" stroke-linecap="round" opacity=".85"><path d="M28 392 C150 372 260 380 360 398"/><path d="M8 426 C170 402 330 410 470 430"/></g>
+      <g class="yachtWhole">
+        <path d="M205 322 L640 322 L585 242 L285 242Z" fill="url(#yachtHull-${u})"/>
+        <path d="M330 246 L560 246 L520 192 L380 192Z" fill="url(#yachtHull-${u})"/>
+        <path d="M365 232 L530 232 L505 206 L398 206Z" fill="url(#yachtGlass-${u})"/>
+        <path d="M262 302 L592 302 L565 268 L308 268Z" fill="url(#yachtGlass-${u})"/>
+        <path d="M455 192 V92 M455 92 l66 22 l-66 22" fill="none" stroke="#e2e8f0" stroke-width="8" stroke-linecap="round"/><path d="M455 92 l66 22 l-66 22Z" fill="#e11d48"/>
+        <path d="M92 318 L818 318 L724 408 Q700 430 650 430 L230 430 Q172 430 132 386Z" fill="url(#yachtHull-${u})"/>
+        <path d="M92 318 L818 318 L782 356 L126 356Z" fill="#0369a1"/>
+        <path d="M818 318 L872 352 L724 408Z" fill="#e0f2fe"/>
+        <g fill="#f59e0b"><circle cx="230" cy="388" r="12"/><circle cx="292" cy="388" r="12"/><circle cx="354" cy="388" r="12"/><circle cx="416" cy="388" r="12"/><circle cx="478" cy="388" r="12"/><circle cx="540" cy="388" r="12"/><circle cx="602" cy="388" r="12"/></g>
+      </g>
+      <g class="shipWaves" fill="none" stroke="#7dd3fc" stroke-width="13" stroke-linecap="round"><path d="M5 452 q52-34 104 0 t104 0 t104 0 t104 0 t104 0 t104 0 t104 0 t104 0"/></g>
+    </svg>`;
+  }
+  if (kind === 'plane') {
+    return `<svg class="giftSvg giftSvg-plane" viewBox="0 0 900 500" role="img" aria-label="طيارة متحركة">
+      <defs><linearGradient id="planeBody-${u}" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#ffffff"/><stop offset=".55" stop-color="#e2e8f0"/><stop offset="1" stop-color="#94a3b8"/></linearGradient><linearGradient id="planeWing-${u}" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#38bdf8"/><stop offset="1" stop-color="#0369a1"/></linearGradient></defs>
+      <g class="planeClouds" fill="#e0f2fe" opacity=".9"><ellipse cx="150" cy="420" rx="120" ry="38"/><ellipse cx="250" cy="438" rx="140" ry="42"/><ellipse cx="720" cy="430" rx="150" ry="44"/><ellipse cx="835" cy="412" rx="110" ry="36"/></g>
+      <g class="planeSpeed" stroke="#bae6fd" stroke-width="12" stroke-linecap="round" opacity=".75"><path d="M18 300 h150"/><path d="M42 348 h190"/><path d="M10 252 h120"/></g>
+      <g class="planeWhole">
+        <path d="M165 300 L250 172 L318 172 L295 292Z" fill="url(#planeWing-${u})"/>
+        <path d="M120 318 C120 262 205 228 360 220 L690 220 C800 220 880 252 880 292 C880 332 800 362 690 362 L360 362 C205 362 120 352 120 318Z" fill="url(#planeBody-${u})"/>
+        <path d="M760 238 q76 12 104 48 q-52 20-112 8Z" fill="#0369a1"/>
+        <g fill="#0ea5e9"><circle cx="330" cy="276" r="14"/><circle cx="378" cy="276" r="14"/><circle cx="426" cy="276" r="14"/><circle cx="474" cy="276" r="14"/><circle cx="522" cy="276" r="14"/><circle cx="570" cy="276" r="14"/><circle cx="618" cy="276" r="14"/><circle cx="666" cy="276" r="14"/></g>
+        <path d="M390 348 L300 470 L390 470 L520 356Z" fill="url(#planeWing-${u})"/>
+        <path d="M455 352 L410 438 L470 438 L545 356Z" fill="#075985"/>
+        <ellipse cx="430" cy="398" rx="58" ry="30" fill="#334155"/><ellipse cx="462" cy="398" rx="24" ry="22" fill="#0f172a"/>
+        <path d="M170 330 L105 405 L180 405 L245 348Z" fill="url(#planeWing-${u})"/>
+        <path d="M205 232 q30-44 76-62 l-24 66Z" fill="#f59e0b"/>
+        <path d="M150 330 q260 28 610 8" fill="none" stroke="#e11d48" stroke-width="12" stroke-linecap="round"/>
+      </g>
+    </svg>`;
+  }
+  if (kind === 'octopus') {
+    return `<svg class="giftSvg giftSvg-octopus" viewBox="0 0 640 560" role="img" aria-label="أخطبوط متحرك">
+      <defs><linearGradient id="octoBody-${u}" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#f0abfc"/><stop offset=".55" stop-color="#c026d3"/><stop offset="1" stop-color="#701a75"/></linearGradient>
+      <linearGradient id="octoArm-${u}" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#e879f9"/><stop offset="1" stop-color="#86198f"/></linearGradient></defs>
+      <g fill="#bae6fd" opacity=".75"><circle class="whaleBubble" cx="92" cy="150" r="17"/><circle class="whaleBubble b2" cx="132" cy="92" r="11"/><circle class="whaleBubble b3" cx="548" cy="130" r="20"/><circle class="whaleBubble" cx="505" cy="72" r="12"/><circle class="whaleBubble b2" cx="72" cy="300" r="10"/><circle class="whaleBubble b3" cx="575" cy="300" r="13"/></g>
+      <g class="octoWhole">
+        <g fill="none" stroke="url(#octoArm-${u})" stroke-width="48" stroke-linecap="round">
+          <path class="octoArm a1" d="M205 365 C120 390 82 455 118 505 C145 540 205 525 205 480"/>
+          <path class="octoArm a2" d="M255 390 C205 450 205 510 258 522 C302 532 322 488 292 458"/>
+          <path class="octoArm a3" d="M320 398 C320 465 300 520 350 528 C398 535 415 482 378 452"/>
+          <path class="octoArm a4" d="M388 390 C438 450 438 510 385 522 C341 532 321 488 351 458" transform="translate(64 0)"/>
+          <path class="octoArm a5" d="M438 365 C523 390 561 455 525 505 C498 540 438 525 438 480"/>
+          <path class="octoArm a2" d="M178 330 C105 330 58 382 76 438 C90 482 155 478 168 430"/>
+          <path class="octoArm a4" d="M465 330 C538 330 585 382 567 438 C553 482 488 478 475 430"/>
         </g>
-        <g class="carWheel">
-          <circle cx="455" cy="350" r="50" fill="#1f2937"/><circle cx="455" cy="350" r="31" fill="#e5e7eb"/>
-          <path d="M455 322 v56 M427 350 h56 M435 330 l40 40 M475 330 l-40 40" stroke="#475569" stroke-width="10" stroke-linecap="round"/>
-          <circle cx="455" cy="350" r="11" fill="#e11d48"/>
+        <g fill="#fbcfe8" opacity=".9"><circle cx="128" cy="490" r="9"/><circle cx="176" cy="512" r="8"/><circle cx="258" cy="505" r="9"/><circle cx="350" cy="512" r="9"/><circle cx="450" cy="505" r="9"/><circle cx="520" cy="490" r="9"/><circle cx="94" cy="430" r="8"/><circle cx="552" cy="430" r="8"/></g>
+        <path d="M320 42 C205 42 150 150 158 262 C164 355 230 420 320 420 C410 420 476 355 482 262 C490 150 435 42 320 42Z" fill="url(#octoBody-${u})"/>
+        <ellipse cx="258" cy="118" rx="82" ry="48" fill="#fff" opacity=".22" transform="rotate(-18 258 118)"/>
+        <g fill="#f5d0fe" opacity=".75"><circle cx="225" cy="112" r="18"/><circle cx="292" cy="78" r="13"/><circle cx="405" cy="105" r="20"/><circle cx="448" cy="178" r="13"/><circle cx="190" cy="190" r="12"/></g>
+        <circle cx="248" cy="255" r="43" fill="#fff"/><circle cx="392" cy="255" r="43" fill="#fff"/>
+        <circle cx="252" cy="260" r="22" fill="#2e1065"/><circle cx="388" cy="260" r="22" fill="#2e1065"/>
+        <circle cx="260" cy="251" r="8" fill="#fff"/><circle cx="396" cy="251" r="8" fill="#fff"/>
+        <path d="M272 335 Q320 382 368 335" fill="none" stroke="#4a044e" stroke-width="13" stroke-linecap="round"/>
+        <ellipse cx="205" cy="322" rx="34" ry="18" fill="#f9a8d4" opacity=".8"/><ellipse cx="435" cy="322" rx="34" ry="18" fill="#f9a8d4" opacity=".8"/>
+      </g>
+      <path class="shipWaves" d="M35 532 q55-28 110 0 q55 28 110 0 q55-28 110 0 q55 28 110 0 q55-28 110 0" fill="none" stroke="#38bdf8" stroke-width="13" stroke-linecap="round" opacity=".8"/>
+    </svg>`;
+  }
+  if (kind === 'butterfly') {
+    return `<svg class="giftSvg giftSvg-butterfly" viewBox="0 0 640 560" role="img" aria-label="فراشة متحركة">
+      <defs><linearGradient id="bfWingL-${u}" x1="1" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#f472b6"/><stop offset=".55" stop-color="#a855f7"/><stop offset="1" stop-color="#2563eb"/></linearGradient>
+      <linearGradient id="bfWingR-${u}" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#fbbf24"/><stop offset=".55" stop-color="#f97316"/><stop offset="1" stop-color="#db2777"/></linearGradient></defs>
+      <g class="kissSparkles" fill="#fde68a"><path d="M82 92 l10 28 28 10-28 10-10 28-10-28-28-10 28-10Z"/><path d="M548 78 l8 23 23 8-23 8-8 23-8-23-23-8 23-8Z"/><path d="M520 430 l7 20 20 7-20 7-7 20-7-20-20-7 20-7Z"/></g>
+      <g class="butterflyWhole">
+        <g class="butterflyWingL">
+          <path d="M312 245 C225 95 72 58 48 155 C28 238 145 302 306 292Z" fill="url(#bfWingL-${u})"/>
+          <path d="M306 300 C190 285 82 330 105 425 C128 518 272 475 314 355Z" fill="url(#bfWingL-${u})" opacity=".92"/>
+          <circle cx="155" cy="190" r="42" fill="#fde68a" opacity=".9"/><circle cx="155" cy="190" r="20" fill="#7c3aed"/>
+          <circle cx="205" cy="390" r="34" fill="#67e8f9" opacity=".9"/><circle cx="205" cy="390" r="15" fill="#1d4ed8"/>
+          <circle cx="245" cy="150" r="17" fill="#fff" opacity=".85"/><circle cx="120" cy="300" r="14" fill="#fff" opacity=".8"/>
+        </g>
+        <g class="butterflyWingR">
+          <path d="M328 245 C415 95 568 58 592 155 C612 238 495 302 334 292Z" fill="url(#bfWingR-${u})"/>
+          <path d="M334 300 C450 285 558 330 535 425 C512 518 368 475 326 355Z" fill="url(#bfWingR-${u})" opacity=".92"/>
+          <circle cx="485" cy="190" r="42" fill="#fef3c7" opacity=".95"/><circle cx="485" cy="190" r="20" fill="#be185d"/>
+          <circle cx="435" cy="390" r="34" fill="#fbcfe8" opacity=".95"/><circle cx="435" cy="390" r="15" fill="#9d174d"/>
+          <circle cx="395" cy="150" r="17" fill="#fff" opacity=".85"/><circle cx="520" cy="300" r="14" fill="#fff" opacity=".8"/>
+        </g>
+        <path d="M302 178 C255 105 205 82 168 92 M338 178 C385 105 435 82 472 92" fill="none" stroke="#312e81" stroke-width="10" stroke-linecap="round"/>
+        <circle cx="164" cy="92" r="17" fill="#f59e0b"/><circle cx="476" cy="92" r="17" fill="#f59e0b"/>
+        <ellipse cx="320" cy="345" rx="34" ry="145" fill="#312e81"/>
+        <path d="M292 285 q28 18 56 0 M290 340 q30 18 60 0 M292 398 q28 18 56 0" fill="none" stroke="#818cf8" stroke-width="9" stroke-linecap="round"/>
+        <circle cx="320" cy="190" r="43" fill="#4338ca"/>
+        <circle cx="304" cy="184" r="8" fill="#fff"/><circle cx="336" cy="184" r="8" fill="#fff"/>
+        <path d="M303 208 Q320 224 337 208" fill="none" stroke="#fff" stroke-width="7" stroke-linecap="round"/>
+      </g>
+      <g><circle cx="112" cy="505" r="18" fill="#f472b6"/><circle cx="82" cy="522" r="15" fill="#fbbf24"/><circle cx="142" cy="522" r="15" fill="#a78bfa"/><circle cx="112" cy="520" r="10" fill="#fff7ed"/>
+      <circle cx="528" cy="505" r="18" fill="#38bdf8"/><circle cx="498" cy="522" r="15" fill="#f472b6"/><circle cx="558" cy="522" r="15" fill="#fbbf24"/><circle cx="528" cy="520" r="10" fill="#fff7ed"/></g>
+    </svg>`;
+  }
+  if (kind === 'eagle') {
+    return `<svg class="giftSvg giftSvg-eagle" viewBox="0 0 900 520" role="img" aria-label="نسر متحرك">
+      <defs><linearGradient id="eagleWing-${u}" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#92400e"/><stop offset="1" stop-color="#451a03"/></linearGradient>
+      <linearGradient id="eagleBody-${u}" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#b45309"/><stop offset="1" stop-color="#451a03"/></linearGradient></defs>
+      <g class="planeClouds" fill="#e0f2fe" opacity=".88"><ellipse cx="145" cy="455" rx="135" ry="38"/><ellipse cx="755" cy="455" rx="145" ry="40"/><ellipse cx="450" cy="482" rx="180" ry="34"/></g>
+      <g class="eagleWhole">
+        <g class="eagleWingL"><path d="M405 235 C300 95 130 42 38 92 C105 130 92 168 42 190 C130 205 128 248 70 282 C205 300 330 330 420 300Z" fill="url(#eagleWing-${u})"/>
+        <path d="M390 250 C300 155 190 112 105 118 M382 282 C285 215 180 190 105 205 M390 300 C300 270 205 262 135 272" fill="none" stroke="#f59e0b" stroke-width="9" stroke-linecap="round" opacity=".55"/></g>
+        <g class="eagleWingR"><path d="M495 235 C600 95 770 42 862 92 C795 130 808 168 858 190 C770 205 772 248 830 282 C695 300 570 330 480 300Z" fill="url(#eagleWing-${u})"/>
+        <path d="M510 250 C600 155 710 112 795 118 M518 282 C615 215 720 190 795 205 M510 300 C600 270 695 262 765 272" fill="none" stroke="#f59e0b" stroke-width="9" stroke-linecap="round" opacity=".55"/></g>
+        <path d="M390 330 L450 470 L510 330 L478 318 L450 390 L422 318Z" fill="#fff7ed"/>
+        <path d="M450 205 C365 205 330 292 348 372 C364 442 408 478 450 478 C492 478 536 442 552 372 C570 292 535 205 450 205Z" fill="url(#eagleBody-${u})"/>
+        <path d="M390 300 q60 38 120 0 M388 350 q62 38 124 0 M400 402 q50 30 100 0" fill="none" stroke="#fbbf24" stroke-width="10" stroke-linecap="round" opacity=".65"/>
+        <path d="M450 72 C385 72 348 125 356 190 C362 248 402 282 450 282 C498 282 538 248 544 190 C552 125 515 72 450 72Z" fill="#fff7ed"/>
+        <path d="M362 150 q42-34 82-12 M538 150 q-42-34-82-12" fill="none" stroke="#d6d3d1" stroke-width="13" stroke-linecap="round"/>
+        <circle cx="408" cy="168" r="15" fill="#1c1917"/><circle cx="492" cy="168" r="15" fill="#1c1917"/>
+        <circle cx="413" cy="162" r="5" fill="#fff"/><circle cx="497" cy="162" r="5" fill="#fff"/>
+        <path class="eagleBeak" d="M450 178 L398 222 Q450 252 502 222Z" fill="#f59e0b"/>
+        <path d="M450 218 Q450 282 414 292 Q450 318 486 292 Q450 282 450 218Z" fill="#d97706"/>
+        <g stroke="#f59e0b" stroke-width="15" stroke-linecap="round"><path d="M405 452 q-28 28-58 22 M405 452 q-8 36-38 48 M405 452 q18 34 48 38"/><path d="M495 452 q28 28 58 22 M495 452 q8 36 38 48 M495 452 q-18 34-48 38"/></g>
+      </g>
+    </svg>`;
+  }
+  if (kind === 'cheetah') {
+    return `<svg class="giftSvg giftSvg-cheetah" viewBox="0 0 900 500" role="img" aria-label="فهد متحرك">
+      <defs><linearGradient id="cheetahBody-${u}" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#fde68a"/><stop offset=".6" stop-color="#f59e0b"/><stop offset="1" stop-color="#b45309"/></linearGradient></defs>
+      <g class="carSpeed" stroke="#fde68a" stroke-width="12" stroke-linecap="round" opacity=".8"><path d="M18 150 h170"/><path d="M42 215 h205"/><path d="M10 292 h150"/></g>
+      <ellipse cx="470" cy="455" rx="360" ry="25" fill="rgba(0,0,0,.38)"/>
+      <g class="cheetahWhole">
+        <path class="cheetahTail" d="M205 235 C105 205 58 118 92 58 C112 24 164 38 166 78 C168 126 150 165 222 190Z" fill="url(#cheetahBody-${u})"/>
+        <g fill="#451a03"><circle cx="112" cy="82" r="13"/><circle cx="132" cy="132" r="12"/><circle cx="172" cy="172" r="11"/></g>
+        <g class="cheetahLeg legBack" fill="url(#cheetahBody-${u})"><path d="M292 318 L205 430 Q192 452 220 458 L292 458 L350 350Z"/><ellipse cx="238" cy="458" rx="48" ry="17" fill="#fbbf24"/></g>
+        <g class="cheetahLeg legFront" fill="url(#cheetahBody-${u})"><path d="M632 318 L735 420 Q755 442 728 452 L650 452 L585 350Z"/><ellipse cx="708" cy="452" rx="50" ry="17" fill="#fbbf24"/></g>
+        <path d="M190 260 C235 175 390 142 545 158 C660 170 725 218 720 282 C715 348 610 382 455 378 C300 374 155 340 190 260Z" fill="url(#cheetahBody-${u})"/>
+        <path d="M250 340 C380 382 590 378 690 318 C640 372 520 398 400 390 C315 384 260 368 250 340Z" fill="#fff7ed" opacity=".88"/>
+        <g fill="#451a03"><circle cx="300" cy="220" r="17"/><circle cx="385" cy="190" r="14"/><circle cx="470" cy="225" r="18"/><circle cx="555" cy="195" r="14"/><circle cx="625" cy="245" r="16"/><circle cx="340" cy="285" r="13"/><circle cx="450" cy="300" r="15"/><circle cx="555" cy="292" r="13"/><circle cx="255" cy="292" r="12"/><circle cx="665" cy="300" r="12"/></g>
+        <g class="cheetahLeg legBack2" fill="url(#cheetahBody-${u})"><path d="M360 345 L300 452 Q292 474 322 476 L398 476 L430 368Z"/><ellipse cx="355" cy="476" rx="48" ry="16" fill="#fbbf24"/></g>
+        <g class="cheetahLeg legFront2" fill="url(#cheetahBody-${u})"><path d="M575 345 L520 452 Q512 474 542 476 L618 476 L650 368Z"/><ellipse cx="575" cy="476" rx="48" ry="16" fill="#fbbf24"/></g>
+        <g class="cheetahHead">
+          <circle cx="705" cy="128" r="34" fill="#b45309"/><circle cx="705" cy="128" r="18" fill="#fde68a"/>
+          <path d="M665 205 C665 128 725 82 792 98 C855 113 882 168 862 225 C845 275 785 302 732 282 C690 266 665 242 665 205Z" fill="url(#cheetahBody-${u})"/>
+          <ellipse cx="820" cy="238" rx="58" ry="42" fill="#fff7ed"/>
+          <circle cx="862" cy="222" r="17" fill="#451a03"/>
+          <path d="M795 262 Q828 282 858 258" fill="none" stroke="#451a03" stroke-width="9" stroke-linecap="round"/>
+          <circle cx="765" cy="178" r="15" fill="#1c1917"/><circle cx="770" cy="172" r="5" fill="#fff"/>
+          <path d="M752 190 C760 222 775 245 795 258" fill="none" stroke="#451a03" stroke-width="9" stroke-linecap="round"/>
+          <g fill="#451a03"><circle cx="715" cy="150" r="11"/><circle cx="805" cy="132" r="10"/><circle cx="835" cy="178" r="9"/></g>
         </g>
       </g>
     </svg>`;
   }
-  return `<svg class="giftSvg giftSvg-coins" viewBox="0 0 560 520" role="img" aria-label="رش عملات">
+  if (kind === 'tiger') {
+    return `<svg class="giftSvg giftSvg-tiger" viewBox="0 0 640 560" role="img" aria-label="نمر متحرك">
+      <defs><radialGradient id="tigerFace-${u}" cx=".5" cy=".35" r=".85"><stop offset="0" stop-color="#fed7aa"/><stop offset=".62" stop-color="#fb923c"/><stop offset="1" stop-color="#c2410c"/></radialGradient>
+      <linearGradient id="tigerBody-${u}" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#fb923c"/><stop offset="1" stop-color="#9a3412"/></linearGradient></defs>
+      <ellipse cx="320" cy="528" rx="252" ry="24" fill="rgba(0,0,0,.4)"/>
+      <g class="tigerWhole">
+        <path class="tigerTail" d="M455 430 C545 420 590 350 558 282 C540 244 492 252 492 292 C492 330 520 355 438 382Z" fill="url(#tigerBody-${u})"/>
+        <path d="M522 300 l28 18 M500 350 l34 8 M468 392 l34-4" stroke="#431407" stroke-width="13" stroke-linecap="round"/>
+        <path d="M198 372 C235 322 405 322 442 372 L468 505 Q470 532 440 532 L200 532 Q170 532 172 505Z" fill="url(#tigerBody-${u})"/>
+        <path d="M268 360 L320 462 L372 360 L348 350 L320 398 L292 350Z" fill="#fff7ed"/>
+        <g stroke="#431407" stroke-width="12" stroke-linecap="round"><path d="M205 410 l58 18 M435 410 l-58 18 M198 462 l55 12 M442 462 l-55 12"/></g>
+        <g class="lionPaw"><path d="M238 422 h62 v80 q0 28-31 28 q-31 0-31-28Z" fill="url(#tigerBody-${u})"/><ellipse cx="269" cy="528" rx="49" ry="17" fill="#fb923c"/><path d="M248 518 v12 M269 516 v14 M290 518 v12" stroke="#431407" stroke-width="5" stroke-linecap="round"/></g>
+        <g class="lionPaw"><path d="M340 422 h62 v80 q0 28-31 28 q-31 0-31-28Z" fill="url(#tigerBody-${u})"/><ellipse cx="371" cy="528" rx="49" ry="17" fill="#fb923c"/><path d="M350 518 v12 M371 516 v14 M392 518 v12" stroke="#431407" stroke-width="5" stroke-linecap="round"/></g>
+        <g class="tigerHead">
+          <circle cx="190" cy="126" r="48" fill="#c2410c"/><circle cx="450" cy="126" r="48" fill="#c2410c"/>
+          <circle cx="190" cy="126" r="25" fill="#ffedd5"/><circle cx="450" cy="126" r="25" fill="#ffedd5"/>
+          <ellipse cx="320" cy="238" rx="168" ry="158" fill="url(#tigerFace-${u})"/>
+          <path d="M168 250 C190 345 250 398 320 398 C390 398 450 345 472 250 C440 330 390 365 320 365 C250 365 200 330 168 250Z" fill="#fff7ed" opacity=".92"/>
+          <g stroke="#431407" stroke-width="14" stroke-linecap="round"><path d="M320 82 v58 M255 92 l28 52 M385 92 l-28 52 M190 150 l58 28 M450 150 l-58 28 M172 235 l64 8 M468 235 l-64 8 M205 325 l52-22 M435 325 l-52-22"/></g>
+          <path d="M218 190 q42-28 78-8 M422 190 q-42-28-78-8" fill="none" stroke="#431407" stroke-width="13" stroke-linecap="round"/>
+          <circle cx="258" cy="218" r="17" fill="#1c1917"/><circle cx="382" cy="218" r="17" fill="#1c1917"/>
+          <circle cx="264" cy="211" r="6" fill="#fff"/><circle cx="388" cy="211" r="6" fill="#fff"/>
+          <ellipse cx="320" cy="318" rx="98" ry="72" fill="#fff7ed"/>
+          <path d="M278 282 Q320 262 362 282 Q352 316 320 318 Q288 316 278 282Z" fill="#be123c"/>
+          <g class="lionMouthCavity"><path d="M258 322 Q320 300 382 322 Q378 382 320 392 Q262 382 258 322Z" fill="#450a0a"/><ellipse cx="320" cy="372" rx="42" ry="18" fill="#fb7185"/></g>
+          <path d="M270 318 l16 38 18-34 M370 318 l-16 38-18-34" fill="#fff"/>
+          <g class="lionJaw"><path d="M262 350 Q320 386 378 350 Q372 402 320 410 Q268 402 262 350Z" fill="#ffedd5"/><path d="M292 386 l12-28 14 26 M348 386 l-12-28-14 26" fill="#fff"/></g>
+          <path d="M190 292 h-72 M198 318 l-68 22 M450 292 h72 M442 318 l68 22" stroke="#fff7ed" stroke-width="7" stroke-linecap="round"/>
+        </g>
+      </g>
+    </svg>`;
+  }
+  if (kind === 'peacock') {
+    const feathers = [-72,-54,-36,-18,0,18,36,54,72].map((a,i) => `<g transform="rotate(${a} 320 430)"><path d="M320 430 C292 300 292 165 320 58 C348 165 348 300 320 430Z" fill="${i%2 ? '#0f766e' : '#15803d'}" opacity=".94"/><ellipse cx="320" cy="112" rx="34" ry="52" fill="#22c55e"/><ellipse cx="320" cy="112" rx="24" ry="39" fill="#0ea5e9"/><ellipse cx="320" cy="116" rx="14" ry="25" fill="#1d4ed8"/><ellipse cx="320" cy="122" rx="7" ry="14" fill="#f59e0b"/></g>`).join('');
+    return `<svg class="giftSvg giftSvg-peacock" viewBox="0 0 640 560" role="img" aria-label="طاووس متحرك">
+      <defs><linearGradient id="peacockBody-${u}" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#38bdf8"/><stop offset=".6" stop-color="#2563eb"/><stop offset="1" stop-color="#172554"/></linearGradient></defs>
+      <ellipse cx="320" cy="530" rx="230" ry="23" fill="rgba(0,0,0,.4)"/>
+      <g class="peacockWhole">
+        <g class="peacockFan">${feathers}</g>
+        <path d="M238 405 C255 330 385 330 402 405 L425 505 Q428 532 398 532 L242 532 Q212 532 215 505Z" fill="url(#peacockBody-${u})"/>
+        <path class="peacockWingL" d="M248 385 C190 405 168 470 205 515 C238 545 282 500 278 430Z" fill="#0f766e"/>
+        <path class="peacockWingR" d="M392 385 C450 405 472 470 435 515 C402 545 358 500 362 430Z" fill="#0f766e"/>
+        <path d="M320 205 C282 250 275 330 292 405 L348 405 C365 330 358 250 320 205Z" fill="url(#peacockBody-${u})"/>
+        <path d="M292 320 q28 24 56 0 M296 365 q24 20 48 0" fill="none" stroke="#7dd3fc" stroke-width="9" stroke-linecap="round"/>
+        <g class="peacockHead">
+          <path d="M320 132 C300 92 272 70 242 66 M320 128 C320 82 320 52 320 34 M320 132 C340 92 368 70 398 66" fill="none" stroke="#2563eb" stroke-width="8" stroke-linecap="round"/>
+          <circle cx="238" cy="64" r="17" fill="#22c55e"/><circle cx="320" cy="30" r="19" fill="#0ea5e9"/><circle cx="402" cy="64" r="17" fill="#22c55e"/>
+          <ellipse cx="320" cy="178" rx="58" ry="68" fill="url(#peacockBody-${u})"/>
+          <ellipse cx="296" cy="168" rx="17" ry="24" fill="#fff"/><ellipse cx="344" cy="168" rx="17" ry="24" fill="#fff"/>
+          <circle cx="298" cy="172" r="8" fill="#172554"/><circle cx="342" cy="172" r="8" fill="#172554"/>
+          <path d="M320 188 L292 220 Q320 238 348 220Z" fill="#f59e0b"/>
+          <path d="M320 222 Q320 252 300 260 Q320 276 340 260 Q320 252 320 222Z" fill="#d97706"/>
+        </g>
+        <g stroke="#f59e0b" stroke-width="11" stroke-linecap="round"><path d="M282 522 v-34 M282 522 l-34 14 M282 522 h38"/><path d="M358 522 v-34 M358 522 l34 14 M358 522 h-38"/></g>
+      </g>
+      <g class="kissSparkles" fill="#fde68a"><path d="M70 120 l8 23 23 8-23 8-8 23-8-23-23-8 23-8Z"/><path d="M570 105 l8 23 23 8-23 8-8 23-8-23-23-8 23-8Z"/></g>
+    </svg>`;
+  }
+
+  if (['daisy', 'blossom', 'hibiscus'].includes(kind)) {
+    const conf = {
+      daisy: { petal: '#ffffff', petal2: '#fef3c7', center: '#f59e0b', count: 12, label: 'أقحوانة متحركة' },
+      blossom: { petal: '#fbcfe8', petal2: '#f472b6', center: '#fde68a', count: 5, label: 'زهرة وردية متحركة' },
+      hibiscus: { petal: '#fb7185', petal2: '#be123c', center: '#facc15', count: 5, label: 'كركديه متحرك' },
+    }[kind];
+    const petals = Array.from({ length: conf.count }, (_, i) => `<ellipse cx="320" cy="${kind === 'daisy' ? 112 : 128}" rx="${kind === 'daisy' ? 42 : 78}" ry="${kind === 'daisy' ? 112 : 118}" fill="${i % 2 ? conf.petal : conf.petal2}" opacity=".96" transform="rotate(${i * 360 / conf.count} 320 245)"/>`).join('');
+    return `<svg class="giftSvg giftSvg-${kind}" viewBox="0 0 640 560" role="img" aria-label="${conf.label}">
+      <ellipse cx="320" cy="528" rx="205" ry="22" fill="rgba(0,0,0,.38)"/>
+      <g class="flowerWhole">
+        <path d="M320 300 C310 390 330 465 318 525" fill="none" stroke="#15803d" stroke-width="20" stroke-linecap="round"/>
+        <path class="flowerLeaf" d="M318 430 C245 395 185 410 158 470 C220 492 290 482 318 430Z" fill="#22c55e"/>
+        <path class="flowerLeaf leafR" d="M322 465 C395 430 455 445 482 505 C420 527 350 517 322 465Z" fill="#16a34a"/>
+        <g class="flowerHead">${petals}<circle cx="320" cy="245" r="${kind === 'daisy' ? 68 : 54}" fill="${conf.center}"/>
+        ${kind === 'hibiscus' ? '<path d="M320 245 C350 190 395 160 445 158" fill="none" stroke="#facc15" stroke-width="13" stroke-linecap="round"/><g fill="#fef08a"><circle cx="448" cy="158" r="15"/><circle cx="425" cy="140" r="12"/><circle cx="430" cy="180" r="12"/></g>' : '<g fill="#92400e" opacity=".55"><circle cx="292" cy="228" r="7"/><circle cx="326" cy="218" r="7"/><circle cx="350" cy="248" r="7"/><circle cx="306" cy="264" r="7"/></g>'}
+        <circle cx="300" cy="240" r="7" fill="#451a03"/><circle cx="340" cy="240" r="7" fill="#451a03"/><path d="M302 262 Q320 278 338 262" fill="none" stroke="#451a03" stroke-width="7" stroke-linecap="round"/></g>
+      </g>${sparkle(92,120,0.8)}${sparkle(548,105,0.65)}${sparkle(525,390,0.55,'#fbcfe8')}
+    </svg>`;
+  }
+  if (kind === 'redrose') {
+    return `<svg class="giftSvg giftSvg-redrose" viewBox="0 0 640 560" role="img" aria-label="وردة حمراء متحركة">
+      <ellipse cx="320" cy="528" rx="205" ry="22" fill="rgba(0,0,0,.38)"/>
+      <g class="flowerWhole">
+        <path d="M320 330 C305 410 335 470 318 528" fill="none" stroke="#15803d" stroke-width="20" stroke-linecap="round"/>
+        <path d="M310 405 l-42-18 34 42 M330 462 l44-20-34 44" fill="#166534"/>
+        <path class="flowerLeaf" d="M318 438 C240 400 178 418 150 480 C215 502 290 490 318 438Z" fill="#22c55e"/>
+        <path class="flowerLeaf leafR" d="M324 478 C402 440 464 458 492 520 C427 542 352 530 324 478Z" fill="#16a34a"/>
+        <g class="flowerHead">
+          <path d="M320 62 C410 62 478 128 478 218 C478 315 405 378 320 378 C235 378 162 315 162 218 C162 128 230 62 320 62Z" fill="#be123c"/>
+          <path d="M320 105 C385 105 435 155 435 222 C435 292 382 338 320 338 C258 338 205 292 205 222 C205 155 255 105 320 105Z" fill="#e11d48"/>
+          <path d="M320 148 C368 148 402 182 402 228 C402 276 365 308 320 308 C275 308 238 276 238 228 C238 182 272 148 320 148Z" fill="#fb7185"/>
+          <path d="M320 188 C350 188 372 208 372 235 C372 264 348 284 320 284 C292 284 268 264 268 235 C268 208 290 188 320 188Z" fill="#be123c"/>
+          <path d="M278 235 C292 205 338 198 358 224 C375 247 352 276 322 272 C296 268 286 248 300 232" fill="none" stroke="#fecdd3" stroke-width="13" stroke-linecap="round"/>
+          <path d="M205 160 C245 112 315 92 380 112 M190 275 C235 330 320 352 405 322" fill="none" stroke="#881337" stroke-width="12" stroke-linecap="round" opacity=".55"/>
+        </g>
+      </g>${heartPath(105,145,0.28,'#fb7185','kissHeart')}${heartPath(535,135,0.24,'#f472b6','kissHeart h3')}${sparkle(520,365,0.6)}
+    </svg>`;
+  }
+  if (kind === 'cherry') {
+    return `<svg class="giftSvg giftSvg-cherry" viewBox="0 0 640 560" role="img" aria-label="كرز متحرك">
+      <ellipse cx="320" cy="525" rx="230" ry="23" fill="rgba(0,0,0,.38)"/>
+      <g class="cherryWhole">
+        <path d="M330 78 C300 175 255 255 205 330 M330 78 C390 165 430 245 455 325" fill="none" stroke="#166534" stroke-width="17" stroke-linecap="round"/>
+        <path class="flowerLeaf" d="M330 78 C405 18 505 28 552 92 C480 150 382 142 330 78Z" fill="#22c55e"/>
+        <path d="M355 82 C425 72 485 82 535 92" fill="none" stroke="#15803d" stroke-width="9" stroke-linecap="round"/>
+        <g class="cherryFruit"><circle cx="205" cy="405" r="112" fill="#be123c"/><circle cx="205" cy="405" r="112" fill="none" stroke="#881337" stroke-width="8"/><ellipse cx="160" cy="355" rx="42" ry="25" fill="#fff" opacity=".42" transform="rotate(-25 160 355)"/><circle cx="172" cy="405" r="10" fill="#450a0a"/><circle cx="238" cy="405" r="10" fill="#450a0a"/><path d="M180 440 Q205 462 230 440" fill="none" stroke="#450a0a" stroke-width="9" stroke-linecap="round"/></g>
+        <g class="cherryFruit fruitR"><circle cx="455" cy="405" r="112" fill="#e11d48"/><circle cx="455" cy="405" r="112" fill="none" stroke="#881337" stroke-width="8"/><ellipse cx="410" cy="355" rx="42" ry="25" fill="#fff" opacity=".42" transform="rotate(-25 410 355)"/><circle cx="422" cy="405" r="10" fill="#450a0a"/><circle cx="488" cy="405" r="10" fill="#450a0a"/><path d="M430 440 Q455 462 480 440" fill="none" stroke="#450a0a" stroke-width="9" stroke-linecap="round"/></g>
+      </g>${sparkle(92,150,0.75)}${sparkle(552,245,0.6,'#fbcfe8')}
+    </svg>`;
+  }
+  if (kind === 'bottle') {
+    return `<svg class="giftSvg giftSvg-bottle" viewBox="0 0 640 560" role="img" aria-label="رضّاعة متحركة">
+      <ellipse cx="320" cy="528" rx="205" ry="22" fill="rgba(0,0,0,.38)"/>
+      <g class="bottleWhole">
+        <path d="M320 42 C285 82 278 118 292 150 L348 150 C362 118 355 82 320 42Z" fill="#fbcfe8"/>
+        <rect x="255" y="145" width="130" height="58" rx="24" fill="#38bdf8"/>
+        <path d="M238 203 h164 l24 285 q4 42-40 42 H254 q-44 0-40-42Z" fill="#e0f2fe" opacity=".92"/>
+        <path d="M232 292 h176 l16 196 q3 30-32 30 H248 q-35 0-32-30Z" fill="#fff7ed"/>
+        <path d="M238 203 h164 l24 285 q4 42-40 42 H254 q-44 0-40-42Z" fill="none" stroke="#7dd3fc" stroke-width="10"/>
+        <g stroke="#0284c7" stroke-width="8" stroke-linecap="round"><path d="M365 275 h38 M365 335 h38 M365 395 h38 M365 455 h38"/></g>
+        <g fill="#bae6fd"><circle class="whaleBubble" cx="285" cy="450" r="17"/><circle class="whaleBubble b2" cx="330" cy="405" r="13"/><circle class="whaleBubble b3" cx="292" cy="350" r="11"/></g>
+        <circle cx="292" cy="382" r="9" fill="#334155"/><circle cx="348" cy="382" r="9" fill="#334155"/><path d="M300 415 Q320 433 340 415" fill="none" stroke="#334155" stroke-width="8" stroke-linecap="round"/>
+        <ellipse cx="262" cy="408" rx="25" ry="14" fill="#f9a8d4"/><ellipse cx="378" cy="408" rx="25" ry="14" fill="#f9a8d4"/>
+      </g>${heartPath(112,170,0.3,'#f472b6','kissHeart')}${heartPath(528,155,0.25,'#38bdf8','kissHeart h3')}${sparkle(520,390,0.6)}
+    </svg>`;
+  }
+  if (kind === 'beer') {
+    return `<svg class="giftSvg giftSvg-beer" viewBox="0 0 640 560" role="img" aria-label="كأس بيرة متحرك">
+      <ellipse cx="320" cy="528" rx="230" ry="22" fill="rgba(0,0,0,.38)"/>
+      <g class="drinkWhole">
+        <path d="M438 235 h58 q72 0 72 82 q0 82-72 82 h-62" fill="none" stroke="#fbbf24" stroke-width="42"/>
+        <path d="M170 180 h300 l-24 320 q-4 32-38 32 H232 q-34 0-38-32Z" fill="#f59e0b"/>
+        <path d="M170 180 h300 l-8 112 H178Z" fill="#fbbf24"/>
+        <g fill="#fff7ed"><circle cx="205" cy="165" r="52"/><circle cx="285" cy="132" r="66"/><circle cx="375" cy="140" r="60"/><circle cx="445" cy="172" r="48"/><rect x="170" y="150" width="300" height="62" rx="30"/></g>
+        <path class="drinkFoam" d="M225 205 q8 72-12 105 q42 18 58-28 q12-42 8-77Z" fill="#fff7ed"/>
+        <g fill="#fde68a"><circle class="whaleBubble" cx="255" cy="450" r="16"/><circle class="whaleBubble b2" cx="320" cy="405" r="12"/><circle class="whaleBubble b3" cx="382" cy="458" r="18"/><circle class="whaleBubble" cx="355" cy="345" r="10"/></g>
+        <circle cx="292" cy="382" r="10" fill="#451a03"/><circle cx="352" cy="382" r="10" fill="#451a03"/><path d="M300 418 Q322 440 344 418" fill="none" stroke="#451a03" stroke-width="9" stroke-linecap="round"/>
+        <path d="M185 220 l18 278 M455 220 l-18 278" stroke="#fff7ed" stroke-width="12" stroke-linecap="round" opacity=".45"/>
+      </g>${sparkle(92,135,0.7)}${sparkle(552,120,0.6)}
+    </svg>`;
+  }
+  if (kind === 'whiskey') {
+    return `<svg class="giftSvg giftSvg-whiskey" viewBox="0 0 640 560" role="img" aria-label="كأس ويسكي متحرك">
+      <ellipse cx="320" cy="528" rx="225" ry="22" fill="rgba(0,0,0,.38)"/>
+      <g class="drinkWhole">
+        <path d="M165 150 h310 l-34 350 q-5 34-42 34 H241 q-37 0-42-34Z" fill="#e0f2fe" opacity=".55"/>
+        <path d="M178 255 h284 l-24 245 q-4 26-34 26 H236 q-30 0-34-26Z" fill="#b45309"/>
+        <path d="M178 255 h284 l-5 52 H183Z" fill="#f59e0b"/>
+        <g class="iceCube"><rect x="225" y="285" width="92" height="92" rx="18" fill="#e0f2fe" opacity=".88" transform="rotate(-12 271 331)"/></g>
+        <g class="iceCube ice2"><rect x="335" y="325" width="86" height="86" rx="18" fill="#bae6fd" opacity=".88" transform="rotate(14 378 368)"/></g>
+        <path d="M165 150 h310 l-34 350 q-5 34-42 34 H241 q-37 0-42-34Z" fill="none" stroke="#bae6fd" stroke-width="12"/>
+        <path d="M195 180 l24 320 M445 180 l-24 320" stroke="#fff" stroke-width="12" stroke-linecap="round" opacity=".55"/>
+        <circle cx="292" cy="448" r="9" fill="#451a03"/><circle cx="350" cy="448" r="9" fill="#451a03"/><path d="M302 478 Q321 494 340 478" fill="none" stroke="#451a03" stroke-width="8" stroke-linecap="round"/>
+      </g>${sparkle(98,125,0.75)}${sparkle(545,150,0.65)}${sparkle(525,405,0.55,'#bae6fd')}
+    </svg>`;
+  }
+  if (kind === 'scooter') {
+    return `<svg class="giftSvg giftSvg-scooter" viewBox="0 0 900 500" role="img" aria-label="سكوتر متحرك">
+      <g class="carSpeed" stroke="#7dd3fc" stroke-width="12" stroke-linecap="round" opacity=".8"><path d="M18 190 h180"/><path d="M42 260 h210"/><path d="M10 330 h155"/></g>
+      <ellipse cx="470" cy="452" rx="360" ry="24" fill="rgba(0,0,0,.38)"/>
+      <g class="scooterWhole">
+        <path d="M245 392 L650 392 L690 350 L735 118" fill="none" stroke="#2563eb" stroke-width="34" stroke-linecap="round" stroke-linejoin="round"/>
+        <path d="M255 368 h405" stroke="#38bdf8" stroke-width="24" stroke-linecap="round"/>
+        <path d="M650 105 h170" stroke="#1e3a8a" stroke-width="28" stroke-linecap="round"/>
+        <circle cx="650" cy="105" r="24" fill="#f59e0b"/><circle cx="820" cy="105" r="24" fill="#f59e0b"/>
+        <path d="M700 128 L660 350" stroke="#60a5fa" stroke-width="16" stroke-linecap="round"/>
+        <g class="carWheel"><circle cx="245" cy="405" r="58" fill="#111827"/><circle cx="245" cy="405" r="34" fill="#e5e7eb"/><path d="M245 375 v60 M215 405 h60 M224 384 l42 42 M266 384 l-42 42" stroke="#2563eb" stroke-width="9" stroke-linecap="round"/><circle cx="245" cy="405" r="12" fill="#f59e0b"/></g>
+        <g class="carWheel"><circle cx="690" cy="405" r="58" fill="#111827"/><circle cx="690" cy="405" r="34" fill="#e5e7eb"/><path d="M690 375 v60 M660 405 h60 M669 384 l42 42 M711 384 l-42 42" stroke="#2563eb" stroke-width="9" stroke-linecap="round"/><circle cx="690" cy="405" r="12" fill="#f59e0b"/></g>
+        <path d="M330 330 h210" stroke="#f59e0b" stroke-width="18" stroke-linecap="round"/>
+        ${sparkle(735,62,0.65)}
+      </g>
+    </svg>`;
+  }
+  if (kind === 'envelope' || kind === 'loveletter') {
+    const love = kind === 'loveletter';
+    return `<svg class="giftSvg giftSvg-${kind}" viewBox="0 0 640 560" role="img" aria-label="${love ? 'رسالة حب متحركة' : 'ظرف متحرك'}">
+      <ellipse cx="320" cy="525" rx="245" ry="23" fill="rgba(0,0,0,.38)"/>
+      <g class="letterWhole">
+        ${love ? '<rect x="185" y="62" width="270" height="300" rx="18" fill="#fff7ed"/><path d="M225 145 h190 M225 195 h190 M225 245 h130" stroke="#f9a8d4" stroke-width="13" stroke-linecap="round"/>' + heartPath(320,205,0.42,'#e11d48','heartPulse') : ''}
+        <rect x="82" y="205" width="476" height="300" rx="28" fill="${love ? '#fbcfe8' : '#fef3c7'}"/>
+        <path d="M82 232 L320 390 L558 232 L558 205 L82 205Z" fill="${love ? '#f472b6' : '#f59e0b'}"/>
+        <path d="M82 505 L270 350 M558 505 L370 350" fill="none" stroke="${love ? '#db2777' : '#b45309'}" stroke-width="12" stroke-linecap="round" opacity=".55"/>
+        ${heartPath(320,392,0.48,'#e11d48','heartPulse')}
+        <circle cx="320" cy="392" r="58" fill="none" stroke="#fff7ed" stroke-width="8" opacity=".8"/>
+      </g>
+      ${heartPath(105,145,0.3,'#fb7185','kissHeart')}${heartPath(535,135,0.26,'#f472b6','kissHeart h3')}${sparkle(525,390,0.55)}
+    </svg>`;
+  }
+  if (kind === 'heartfire') {
+    return `<svg class="giftSvg giftSvg-heartfire" viewBox="0 0 640 560" role="img" aria-label="قلب ناري متحرك">
+      <g class="flameWhole"><path d="M320 28 C360 118 455 150 478 255 C500 355 430 455 320 505 C210 455 140 355 162 255 C180 170 250 140 270 62 C300 105 318 132 330 175 C345 120 335 72 320 28Z" fill="#f97316"/><path d="M320 118 C350 185 420 220 432 300 C443 380 390 445 320 472 C250 445 197 380 208 300 C218 228 278 198 292 140 C310 175 320 198 326 225 C338 185 332 150 320 118Z" fill="#facc15"/></g>
+      ${heartPath(320,335,0.92,'#e11d48','heartPulse')}
+      ${sparkle(92,150,0.7,'#fdba74')}${sparkle(548,135,0.6,'#fde68a')}
+    </svg>`;
+  }
+  if (kind === 'heartmend') {
+    return `<svg class="giftSvg giftSvg-heartmend" viewBox="0 0 640 560" role="img" aria-label="قلب يتعافى متحرك">
+      ${heartPath(320,320,1.08,'#fb7185','heartPulse')}
+      <g class="bandage" transform="rotate(-24 320 285)"><rect x="190" y="245" width="260" height="82" rx="41" fill="#fde68a"/><rect x="275" y="245" width="90" height="82" fill="#fcd34d"/><g fill="#b45309"><circle cx="232" cy="272" r="7"/><circle cx="232" cy="300" r="7"/><circle cx="408" cy="272" r="7"/><circle cx="408" cy="300" r="7"/></g></g>
+      <path d="M320 118 v72 M284 154 h72" stroke="#fff" stroke-width="20" stroke-linecap="round"/>
+      ${sparkle(100,145,0.75,'#a7f3d0')}${sparkle(540,150,0.65,'#fbcfe8')}${sparkle(525,405,0.55)}
+    </svg>`;
+  }
+  if (kind === 'heartbreak') {
+    return `<svg class="giftSvg giftSvg-heartbreak" viewBox="0 0 640 560" role="img" aria-label="قلب مكسور متحرك">
+      <g class="heartHalfL"><path d="M302 455 C190 365 118 285 118 190 C118 105 178 58 242 58 C278 58 302 82 312 112 L282 178 L330 220 L282 272 L322 330 L286 392Z" fill="#be123c"/><ellipse cx="205" cy="135" rx="48" ry="27" fill="#fff" opacity=".28" transform="rotate(-24 205 135)"/></g>
+      <g class="heartHalfR"><path d="M338 455 C450 365 522 285 522 190 C522 105 462 58 398 58 C362 58 338 82 328 112 L358 178 L310 220 L358 272 L318 330 L354 392Z" fill="#e11d48"/><ellipse cx="435" cy="135" rx="48" ry="27" fill="#fff" opacity=".24" transform="rotate(24 435 135)"/></g>
+      <path d="M320 112 L282 178 L330 220 L282 272 L322 330 L286 392 L320 455" fill="none" stroke="#450a0a" stroke-width="13" stroke-linejoin="round"/>
+      <g fill="#7dd3fc"><path class="tearDrop" d="M150 390 C128 430 128 462 150 478 C172 462 172 430 150 390Z"/><path class="tearDrop d2" d="M490 390 C468 430 468 462 490 478 C512 462 512 430 490 390Z"/></g>
+    </svg>`;
+  }
+  if (kind === 'heartgift') {
+    return `<svg class="giftSvg giftSvg-heartgift" viewBox="0 0 640 560" role="img" aria-label="قلب هدية متحرك">
+      <ellipse cx="320" cy="528" rx="225" ry="22" fill="rgba(0,0,0,.38)"/>
+      <g class="heartGiftWhole">
+        ${heartPath(320,315,1.08,'#e11d48','heartPulse')}
+        <rect x="292" y="82" width="56" height="390" rx="18" fill="#f59e0b"/>
+        <path d="M320 105 C245 28 145 58 158 132 C168 192 258 190 320 132 C382 190 472 192 482 132 C495 58 395 28 320 105Z" fill="#fbbf24"/>
+        <circle cx="320" cy="122" r="34" fill="#d97706"/>
+        <path d="M205 92 C245 72 288 88 306 118 M435 92 C395 72 352 88 334 118" fill="none" stroke="#92400e" stroke-width="10" stroke-linecap="round" opacity=".55"/>
+      </g>${sparkle(92,170,0.75)}${sparkle(548,165,0.65)}${sparkle(525,410,0.55,'#fbcfe8')}
+    </svg>`;
+  }
+
+  if (kind === 'hearthands') {
+    return `<svg class="giftSvg giftSvg-hearthands" viewBox="0 0 640 560" role="img" aria-label="قلب باليدين متحرك">
+      <g class="heartHandsWhole">
+        ${heartPath(320,300,1.02,'#e11d48','heartPulse')}
+        <g class="handL" fill="#f2b183"><path d="M78 430 C70 330 118 245 205 205 L250 255 C190 292 158 350 160 430 C160 485 205 512 255 500 L250 545 C150 548 86 515 78 430Z"/><path d="M205 205 C235 168 292 172 305 212 C315 244 282 272 250 255Z"/><g fill="#f2b183"><rect x="218" y="150" width="34" height="92" rx="17" transform="rotate(28 235 196)"/><rect x="258" y="142" width="34" height="96" rx="17" transform="rotate(12 275 190)"/></g><path d="M160 330 q48-38 92-18 M165 390 q45-30 88-12" fill="none" stroke="#c97b4a" stroke-width="10" stroke-linecap="round"/></g>
+        <g class="handR" fill="#e79a67"><path d="M562 430 C570 330 522 245 435 205 L390 255 C450 292 482 350 480 430 C480 485 435 512 385 500 L390 545 C490 548 554 515 562 430Z"/><path d="M435 205 C405 168 348 172 335 212 C325 244 358 272 390 255Z"/><g fill="#e79a67"><rect x="388" y="150" width="34" height="92" rx="17" transform="rotate(-28 405 196)"/><rect x="348" y="142" width="34" height="96" rx="17" transform="rotate(-12 365 190)"/></g><path d="M480 330 q-48-38-92-18 M475 390 q-45-30-88-12" fill="none" stroke="#b96f3f" stroke-width="10" stroke-linecap="round"/></g>
+      </g>${sparkle(92,120,0.75)}${sparkle(548,110,0.65)}${heartPath(105,205,0.24,'#fb7185','kissHeart')}${heartPath(535,205,0.24,'#f472b6','kissHeart h3')}
+    </svg>`;
+  }
+  if (kind === 'lipbite' || kind === 'pinkkiss' || kind === 'mouth') {
+    const pink = kind === 'pinkkiss';
+    const bite = kind === 'lipbite';
+    return `<svg class="giftSvg giftSvg-${kind}" viewBox="0 0 640 560" role="img" aria-label="${bite ? 'عضّة شفة متحركة' : pink ? 'بوسة وردية متحركة' : 'فم متحرك'}">
+      <defs><linearGradient id="lips-${u}" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="${pink ? '#f9a8d4' : '#fb7185'}"/><stop offset=".55" stop-color="${pink ? '#ec4899' : '#e11d48'}"/><stop offset="1" stop-color="${pink ? '#be185d' : '#881337'}"/></linearGradient></defs>
+      <ellipse cx="320" cy="500" rx="235" ry="24" fill="rgba(0,0,0,.38)"/>
+      <g class="kissWhole"><g class="kissLips">
+        <path d="M320 205 C270 128 165 112 98 190 C150 330 235 430 320 430 C405 430 490 330 542 190 C475 112 370 128 320 205Z" fill="url(#lips-${u})"/>
+        <path d="M132 215 C220 285 420 285 508 215 C455 345 390 398 320 398 C250 398 185 345 132 215Z" fill="#450a0a"/>
+        <ellipse cx="320" cy="350" rx="105" ry="48" fill="#fb7185"/>
+        <path d="M185 238 Q320 300 455 238 L438 282 Q320 330 202 282Z" fill="#fff7ed"/>
+        ${bite ? '<path d="M252 300 h92 l-12 72 q-34 22-68 0Z" fill="#fff7ed"/><path d="M252 300 h92" stroke="#fecdd3" stroke-width="10" stroke-linecap="round"/>' : ''}
+        <path d="M150 190 C205 145 275 150 318 198 M490 190 C435 145 365 150 322 198" fill="none" stroke="#fff" stroke-width="15" stroke-linecap="round" opacity=".45"/>
+      </g></g>
+      ${heartPath(105,145,0.3,'#fb7185','kissHeart')}${heartPath(535,135,0.26,'#f472b6','kissHeart h3')}${sparkle(520,405,0.6)}${sparkle(105,410,0.55)}
+    </svg>`;
+  }
+  if (kind === 'hug') {
+    return `<svg class="giftSvg giftSvg-hug" viewBox="0 0 640 560" role="img" aria-label="حضن متحرك">
+      <ellipse cx="320" cy="528" rx="240" ry="23" fill="rgba(0,0,0,.38)"/>
+      <g class="hugWhole">
+        <g class="hugPersonL"><circle cx="238" cy="150" r="72" fill="#f2b183"/><path d="M166 152 C166 82 314 82 314 152 C282 118 198 118 166 152Z" fill="#451a03"/><circle cx="214" cy="155" r="9" fill="#1c1917"/><circle cx="264" cy="155" r="9" fill="#1c1917"/><path d="M218 190 Q239 208 260 190" fill="none" stroke="#7c2d12" stroke-width="8" stroke-linecap="round"/><path d="M150 250 C190 218 292 218 326 255 L345 520 L132 520Z" fill="#2563eb"/></g>
+        <g class="hugPersonR"><circle cx="402" cy="150" r="72" fill="#c68642"/><path d="M330 152 C330 82 474 82 474 152 C442 118 362 118 330 152Z" fill="#111827"/><circle cx="378" cy="155" r="9" fill="#1c1917"/><circle cx="428" cy="155" r="9" fill="#1c1917"/><path d="M382 190 Q403 208 424 190" fill="none" stroke="#451a03" stroke-width="8" stroke-linecap="round"/><path d="M314 255 C348 218 450 218 490 250 L508 520 L295 520Z" fill="#db2777"/></g>
+        <path class="hugArmL" d="M185 300 C270 355 380 365 465 315" fill="none" stroke="#f2b183" stroke-width="48" stroke-linecap="round"/>
+        <path class="hugArmR" d="M455 365 C370 420 260 425 175 375" fill="none" stroke="#c68642" stroke-width="48" stroke-linecap="round"/>
+        ${heartPath(320,300,0.52,'#e11d48','heartPulse')}
+      </g>${heartPath(92,120,0.28,'#fb7185','kissHeart')}${heartPath(548,115,0.25,'#f472b6','kissHeart h3')}${sparkle(535,410,0.55)}
+    </svg>`;
+  }
+  if (kind === 'bride') {
+    return `<svg class="giftSvg giftSvg-bride" viewBox="0 0 640 560" role="img" aria-label="عروس متحركة">
+      <ellipse cx="320" cy="532" rx="235" ry="23" fill="rgba(0,0,0,.38)"/>
+      <g class="weddingWhole">
+        <path class="veil" d="M320 48 C205 70 155 190 178 360 C190 455 245 520 320 520 C395 520 450 455 462 360 C485 190 435 70 320 48Z" fill="#fff7ed" opacity=".72"/>
+        <path d="M320 245 C255 300 205 430 165 532 L475 532 C435 430 385 300 320 245Z" fill="#ffffff"/>
+        <path d="M320 245 C275 330 245 440 225 532 L415 532 C395 440 365 330 320 245Z" fill="#fdf2f8"/>
+        <path d="M255 285 Q320 330 385 285 L400 350 Q320 392 240 350Z" fill="#fbcfe8"/>
+        <circle cx="320" cy="165" r="82" fill="#f2b183"/>
+        <path d="M238 160 C240 72 400 65 404 168 C375 112 268 108 238 160Z" fill="#451a03"/>
+        <path d="M258 88 L292 48 L320 84 L348 48 L382 88 L360 112 L280 112Z" fill="#facc15"/>
+        <circle cx="290" cy="168" r="10" fill="#1c1917"/><circle cx="350" cy="168" r="10" fill="#1c1917"/>
+        <path d="M292 205 Q320 228 348 205" fill="none" stroke="#be123c" stroke-width="10" stroke-linecap="round"/>
+        <ellipse cx="262" cy="198" rx="25" ry="14" fill="#f9a8d4"/><ellipse cx="378" cy="198" rx="25" ry="14" fill="#f9a8d4"/>
+        <g class="bouquet"><path d="M320 405 L282 475 L358 475Z" fill="#16a34a"/><circle cx="278" cy="385" r="34" fill="#fb7185"/><circle cx="320" cy="360" r="38" fill="#e11d48"/><circle cx="362" cy="385" r="34" fill="#f9a8d4"/><circle cx="300" cy="415" r="28" fill="#f472b6"/><circle cx="345" cy="415" r="28" fill="#be123c"/></g>
+      </g>${heartPath(92,145,0.28,'#fb7185','kissHeart')}${heartPath(548,140,0.25,'#f472b6','kissHeart h3')}${sparkle(525,390,0.6)}
+    </svg>`;
+  }
+  if (kind === 'groom') {
+    return `<svg class="giftSvg giftSvg-groom" viewBox="0 0 640 560" role="img" aria-label="عريس متحرك">
+      <ellipse cx="320" cy="532" rx="225" ry="23" fill="rgba(0,0,0,.38)"/>
+      <g class="weddingWhole">
+        <path d="M205 300 C245 255 395 255 435 300 L462 532 L178 532Z" fill="#111827"/>
+        <path d="M320 275 L255 532 L385 532Z" fill="#ffffff"/>
+        <path d="M255 285 L320 390 L292 532 L205 532Z M385 285 L320 390 L348 532 L435 532Z" fill="#1f2937"/>
+        <g class="bowtie"><path d="M320 315 L245 278 L245 352Z M320 315 L395 278 L395 352Z" fill="#be123c"/><circle cx="320" cy="315" r="24" fill="#881337"/></g>
+        <circle cx="320" cy="165" r="84" fill="#c68642"/>
+        <path d="M236 158 C240 68 402 62 406 162 C372 105 270 102 236 158Z" fill="#111827"/>
+        <circle cx="290" cy="168" r="10" fill="#1c1917"/><circle cx="350" cy="168" r="10" fill="#1c1917"/>
+        <path d="M290 208 Q320 232 350 208" fill="none" stroke="#7c2d12" stroke-width="10" stroke-linecap="round"/>
+        <ellipse cx="262" cy="198" rx="24" ry="13" fill="#e79a67"/><ellipse cx="378" cy="198" rx="24" ry="13" fill="#e79a67"/>
+        <g><circle cx="418" cy="365" r="28" fill="#e11d48"/><circle cx="418" cy="365" r="14" fill="#fb7185"/><path d="M418 392 q-8 34-28 48" fill="none" stroke="#16a34a" stroke-width="10" stroke-linecap="round"/></g>
+        <g fill="#facc15"><circle cx="320" cy="430" r="10"/><circle cx="320" cy="478" r="10"/></g>
+      </g>${heartPath(92,145,0.28,'#fb7185','kissHeart')}${heartPath(548,140,0.25,'#f472b6','kissHeart h3')}${sparkle(525,390,0.6)}
+    </svg>`;
+  }
+
+  if (kind === 'dragonface') {
+    return `<svg class="giftSvg giftSvg-dragonface" viewBox="0 0 640 560" role="img" aria-label="وجه تنين متحرك">
+      <defs><radialGradient id="dragonFace-${u}" cx=".5" cy=".35" r=".85"><stop offset="0" stop-color="#86efac"/><stop offset=".6" stop-color="#16a34a"/><stop offset="1" stop-color="#14532d"/></radialGradient></defs>
+      <g class="dragonWhole">
+        <path d="M190 150 C120 95 82 38 92 8 C150 42 205 92 232 142Z M450 150 C520 95 558 38 548 8 C490 42 435 92 408 142Z" fill="#facc15"/>
+        <path d="M150 235 C82 205 38 150 42 98 C105 128 155 172 182 218Z M490 235 C558 205 602 150 598 98 C535 128 485 172 458 218Z" fill="#15803d"/>
+        <ellipse cx="320" cy="285" rx="185" ry="205" fill="url(#dragonFace-${u})"/>
+        <path d="M245 105 L278 48 L305 102 L335 42 L362 102 L395 52 L398 118 Q320 82 245 105Z" fill="#f59e0b"/>
+        <path d="M205 205 q48-42 92-12 M435 205 q-48-42-92-12" fill="none" stroke="#14532d" stroke-width="17" stroke-linecap="round"/>
+        <circle cx="252" cy="238" r="27" fill="#fef08a"/><circle cx="388" cy="238" r="27" fill="#fef08a"/>
+        <ellipse cx="252" cy="238" rx="9" ry="22" fill="#111827"/><ellipse cx="388" cy="238" rx="9" ry="22" fill="#111827"/>
+        <ellipse cx="320" cy="365" rx="118" ry="88" fill="#bbf7d0"/>
+        <circle cx="282" cy="338" r="15" fill="#14532d"/><circle cx="358" cy="338" r="15" fill="#14532d"/>
+        <g class="dragonFire"><path d="M320 430 C285 475 250 490 205 485 C245 525 285 535 320 518 C355 535 395 525 435 485 C390 490 355 475 320 430Z" fill="#f97316"/><path d="M320 452 C300 482 278 492 252 490 C278 512 302 516 320 505 C338 516 362 512 388 490 C362 492 340 482 320 452Z" fill="#facc15"/></g>
+        <path d="M245 405 Q320 448 395 405 Q385 462 320 470 Q255 462 245 405Z" fill="#450a0a"/>
+        <path d="M262 408 l18 42 20-38 M378 408 l-18 42-20-38" fill="#fff"/>
+        <path d="M175 330 C105 345 62 385 48 438 M465 330 C535 345 578 385 592 438" fill="none" stroke="#facc15" stroke-width="11" stroke-linecap="round"/>
+        <g fill="#14532d" opacity=".45"><circle cx="225" cy="155" r="13"/><circle cx="320" cy="135" r="15"/><circle cx="415" cy="155" r="13"/><circle cx="190" cy="300" r="11"/><circle cx="450" cy="300" r="11"/></g>
+      </g>${sparkle(82,470,0.65,'#fdba74')}${sparkle(558,470,0.65,'#fdba74')}
+    </svg>`;
+  }
+  if (kind === 'dragon') {
+    return `<svg class="giftSvg giftSvg-dragon" viewBox="0 0 900 520" role="img" aria-label="تنين متحرك">
+      <defs><linearGradient id="dragonBody-${u}" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#4ade80"/><stop offset=".6" stop-color="#16a34a"/><stop offset="1" stop-color="#14532d"/></linearGradient>
+      <linearGradient id="dragonWing-${u}" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#f59e0b"/><stop offset="1" stop-color="#b45309"/></linearGradient></defs>
+      <g class="planeClouds" fill="#e0f2fe" opacity=".82"><ellipse cx="150" cy="462" rx="140" ry="36"/><ellipse cx="750" cy="462" rx="150" ry="38"/></g>
+      <g class="dragonWhole">
+        <path class="dragonTail" d="M250 330 C145 355 72 305 58 218 C50 165 102 140 132 178 C160 214 145 272 255 278Z" fill="url(#dragonBody-${u})"/>
+        <path d="M62 218 L18 168 L92 168 L70 118 L142 178Z" fill="#f59e0b"/>
+        <g class="dragonWing"><path d="M420 245 C350 95 205 28 82 58 C155 105 150 150 92 182 C190 190 205 238 145 278 C285 292 390 300 450 285Z" fill="url(#dragonWing-${u})"/><path d="M420 255 C330 155 220 105 130 108 M425 280 C320 225 215 205 150 222" fill="none" stroke="#92400e" stroke-width="10" stroke-linecap="round" opacity=".6"/></g>
+        <path d="M235 335 C275 245 430 205 575 230 C680 248 735 300 720 360 C705 425 575 455 430 445 C300 436 205 405 235 335Z" fill="url(#dragonBody-${u})"/>
+        <path d="M300 420 C430 455 620 445 700 385 C650 438 520 465 400 455 C330 449 300 438 300 420Z" fill="#fef3c7"/>
+        <path d="M315 250 L350 195 L382 245 L420 188 L450 242 L490 192 L515 250 Q415 218 315 250Z" fill="#f59e0b"/>
+        <g fill="#14532d" opacity=".45"><circle cx="360" cy="305" r="16"/><circle cx="455" cy="285" r="14"/><circle cx="550" cy="320" r="17"/><circle cx="410" cy="370" r="13"/><circle cx="520" cy="385" r="14"/></g>
+        <g class="dragonLeg"><path d="M355 420 L315 485 Q308 505 338 505 L405 505 L430 438Z" fill="url(#dragonBody-${u})"/><path d="M330 505 l-28 18 M365 505 l-8 24 M400 505 l18 20" stroke="#facc15" stroke-width="11" stroke-linecap="round"/></g>
+        <g class="dragonLeg leg2"><path d="M600 420 L650 485 Q662 505 632 505 L565 505 L545 438Z" fill="url(#dragonBody-${u})"/><path d="M580 505 l-20 20 M612 505 l2 24 M642 505 l28 16" stroke="#facc15" stroke-width="11" stroke-linecap="round"/></g>
+        <path d="M625 385 C665 330 690 285 705 235 L790 260 C765 330 725 390 675 425Z" fill="url(#dragonBody-${u})"/>
+        <g class="dragonHead">
+          <path d="M665 235 C665 150 730 95 805 112 C868 126 895 180 875 238 C858 288 795 315 740 295 C695 279 665 262 665 235Z" fill="url(#dragonBody-${u})"/>
+          <path d="M690 132 C650 92 625 48 632 12 C678 48 710 92 722 132Z M755 112 C735 62 738 24 758 2 C782 48 788 92 782 128Z" fill="#facc15"/>
+          <ellipse cx="825" cy="252" rx="58" ry="42" fill="#bbf7d0"/>
+          <circle cx="862" cy="235" r="14" fill="#14532d"/>
+          <circle cx="765" cy="188" r="17" fill="#fef08a"/><ellipse cx="765" cy="188" rx="6" ry="15" fill="#111827"/>
+          <path d="M728 162 q38-28 72-8" fill="none" stroke="#14532d" stroke-width="13" stroke-linecap="round"/>
+          <path d="M790 282 Q828 302 862 278 Q850 315 812 315 Q790 302 790 282Z" fill="#450a0a"/>
+          <path d="M800 286 l13 30 15-27 M848 284 l-12 28-14-25" fill="#fff"/>
+          <g class="dragonFire"><path d="M862 300 C905 325 925 355 918 392 C890 365 862 350 832 352 C852 335 858 318 862 300Z" fill="#f97316"/><path d="M858 322 C885 340 895 360 890 380 C872 360 852 350 838 350 C850 340 855 332 858 322Z" fill="#facc15"/></g>
+        </g>
+      </g>
+    </svg>`;
+  }
+
+  return `<svg class="giftSvg giftSvg-coins" viewBox="0 0 640 600" role="img" aria-label="رشاش يرش فلوس ورقية">
     <defs>
-      <radialGradient id="coinGold-${u}" cx=".35" cy=".3" r=".9"><stop offset="0" stop-color="#fef08a"/><stop offset=".62" stop-color="#facc15"/><stop offset="1" stop-color="#b45309"/></radialGradient>
-      <linearGradient id="chestWood-${u}" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#b45309"/><stop offset="1" stop-color="#451a03"/></linearGradient>
+      <linearGradient id="bill-${u}" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#bbf7d0"/><stop offset=".55" stop-color="#4ade80"/><stop offset="1" stop-color="#16a34a"/></linearGradient>
+      <linearGradient id="moneyGun-${u}" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#fde68a"/><stop offset=".5" stop-color="#f59e0b"/><stop offset="1" stop-color="#b45309"/></linearGradient>
+      <linearGradient id="moneyGunRed-${u}" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#fb7185"/><stop offset="1" stop-color="#be123c"/></linearGradient>
     </defs>
-    <ellipse cx="280" cy="482" rx="230" ry="24" fill="rgba(0,0,0,.4)"/>
+    <ellipse cx="320" cy="552" rx="255" ry="24" fill="rgba(0,0,0,.4)"/>
     <g class="coinsWhole">
-      <g class="coinFountain">
-        <g class="coinFloat c1"><circle cx="280" cy="104" r="48" fill="url(#coinGold-${u})"/><circle cx="280" cy="104" r="34" fill="none" stroke="#92400e" stroke-width="6"/><polygon points="280,80 286,95 303,97 290,107 294,123 280,115 266,123 270,107 257,97 274,95" fill="#92400e"/></g>
-        <g class="coinFloat c2"><circle cx="166" cy="150" r="38" fill="url(#coinGold-${u})"/><circle cx="166" cy="150" r="26" fill="none" stroke="#92400e" stroke-width="5"/><polygon points="166,131 171,143 184,144 174,153 177,165 166,159 155,165 158,153 148,144 161,143" fill="#92400e"/></g>
-        <g class="coinFloat c3"><circle cx="396" cy="150" r="38" fill="url(#coinGold-${u})"/><circle cx="396" cy="150" r="26" fill="none" stroke="#92400e" stroke-width="5"/><polygon points="396,131 401,143 414,144 404,153 407,165 396,159 385,165 388,153 378,144 391,143" fill="#92400e"/></g>
-        <g class="coinFloat c4"><circle cx="104" cy="248" r="30" fill="url(#coinGold-${u})"/><polygon points="104,233 108,243 118,243 110,250 113,260 104,255 95,260 98,250 90,243 100,243" fill="#92400e"/></g>
-        <g class="coinFloat c5"><circle cx="458" cy="248" r="30" fill="url(#coinGold-${u})"/><polygon points="458,233 462,243 472,243 464,250 467,260 458,255 449,260 452,250 444,243 454,243" fill="#92400e"/></g>
-        <g class="coinFloat c6"><circle cx="220" cy="214" r="28" fill="url(#coinGold-${u})"/><polygon points="220,200 224,209 233,210 226,216 228,225 220,220 212,225 214,216 207,210 216,209" fill="#92400e"/></g>
-        <g class="coinFloat c7"><circle cx="344" cy="214" r="28" fill="url(#coinGold-${u})"/><polygon points="344,200 348,209 357,210 350,216 352,225 344,220 336,225 338,216 331,210 340,209" fill="#92400e"/></g>
+      <g transform="translate(320 92) rotate(-12) scale(1.05)"><g class="billFloat b1"><rect x="-72" y="-38" width="144" height="76" rx="10" fill="url(#bill-${u})"/><rect x="-60" y="-27" width="120" height="54" rx="7" fill="none" stroke="#166534" stroke-width="4" opacity=".65"/><ellipse cx="0" cy="0" rx="27" ry="21" fill="#dcfce7" stroke="#15803d" stroke-width="4"/><text x="0" y="10" text-anchor="middle" font-family="Arial" font-size="30" font-weight="bold" fill="#166534">€</text><circle cx="-48" cy="-16" r="8" fill="#bbf7d0"/><circle cx="48" cy="16" r="8" fill="#bbf7d0"/><path d="M-58 20 q28-14 58 0 q30 14 58 0" fill="none" stroke="#15803d" stroke-width="4" opacity=".45"/></g></g><g transform="translate(205 132) rotate(-28) scale(0.92)"><g class="billFloat b2"><rect x="-72" y="-38" width="144" height="76" rx="10" fill="url(#bill-${u})"/><rect x="-60" y="-27" width="120" height="54" rx="7" fill="none" stroke="#166534" stroke-width="4" opacity=".65"/><ellipse cx="0" cy="0" rx="27" ry="21" fill="#dcfce7" stroke="#15803d" stroke-width="4"/><text x="0" y="10" text-anchor="middle" font-family="Arial" font-size="30" font-weight="bold" fill="#166534">€</text><circle cx="-48" cy="-16" r="8" fill="#bbf7d0"/><circle cx="48" cy="16" r="8" fill="#bbf7d0"/><path d="M-58 20 q28-14 58 0 q30 14 58 0" fill="none" stroke="#15803d" stroke-width="4" opacity=".45"/></g></g><g transform="translate(438 132) rotate(24) scale(0.92)"><g class="billFloat b3"><rect x="-72" y="-38" width="144" height="76" rx="10" fill="url(#bill-${u})"/><rect x="-60" y="-27" width="120" height="54" rx="7" fill="none" stroke="#166534" stroke-width="4" opacity=".65"/><ellipse cx="0" cy="0" rx="27" ry="21" fill="#dcfce7" stroke="#15803d" stroke-width="4"/><text x="0" y="10" text-anchor="middle" font-family="Arial" font-size="30" font-weight="bold" fill="#166534">€</text><circle cx="-48" cy="-16" r="8" fill="#bbf7d0"/><circle cx="48" cy="16" r="8" fill="#bbf7d0"/><path d="M-58 20 q28-14 58 0 q30 14 58 0" fill="none" stroke="#15803d" stroke-width="4" opacity=".45"/></g></g><g transform="translate(128 225) rotate(-42) scale(0.82)"><g class="billFloat b4"><rect x="-72" y="-38" width="144" height="76" rx="10" fill="url(#bill-${u})"/><rect x="-60" y="-27" width="120" height="54" rx="7" fill="none" stroke="#166534" stroke-width="4" opacity=".65"/><ellipse cx="0" cy="0" rx="27" ry="21" fill="#dcfce7" stroke="#15803d" stroke-width="4"/><text x="0" y="10" text-anchor="middle" font-family="Arial" font-size="30" font-weight="bold" fill="#166534">€</text><circle cx="-48" cy="-16" r="8" fill="#bbf7d0"/><circle cx="48" cy="16" r="8" fill="#bbf7d0"/><path d="M-58 20 q28-14 58 0 q30 14 58 0" fill="none" stroke="#15803d" stroke-width="4" opacity=".45"/></g></g><g transform="translate(515 225) rotate(40) scale(0.82)"><g class="billFloat b5"><rect x="-72" y="-38" width="144" height="76" rx="10" fill="url(#bill-${u})"/><rect x="-60" y="-27" width="120" height="54" rx="7" fill="none" stroke="#166534" stroke-width="4" opacity=".65"/><ellipse cx="0" cy="0" rx="27" ry="21" fill="#dcfce7" stroke="#15803d" stroke-width="4"/><text x="0" y="10" text-anchor="middle" font-family="Arial" font-size="30" font-weight="bold" fill="#166534">€</text><circle cx="-48" cy="-16" r="8" fill="#bbf7d0"/><circle cx="48" cy="16" r="8" fill="#bbf7d0"/><path d="M-58 20 q28-14 58 0 q30 14 58 0" fill="none" stroke="#15803d" stroke-width="4" opacity=".45"/></g></g><g transform="translate(255 205) rotate(-18) scale(0.78)"><g class="billFloat b6"><rect x="-72" y="-38" width="144" height="76" rx="10" fill="url(#bill-${u})"/><rect x="-60" y="-27" width="120" height="54" rx="7" fill="none" stroke="#166534" stroke-width="4" opacity=".65"/><ellipse cx="0" cy="0" rx="27" ry="21" fill="#dcfce7" stroke="#15803d" stroke-width="4"/><text x="0" y="10" text-anchor="middle" font-family="Arial" font-size="30" font-weight="bold" fill="#166534">€</text><circle cx="-48" cy="-16" r="8" fill="#bbf7d0"/><circle cx="48" cy="16" r="8" fill="#bbf7d0"/><path d="M-58 20 q28-14 58 0 q30 14 58 0" fill="none" stroke="#15803d" stroke-width="4" opacity=".45"/></g></g><g transform="translate(390 205) rotate(16) scale(0.78)"><g class="billFloat b7"><rect x="-72" y="-38" width="144" height="76" rx="10" fill="url(#bill-${u})"/><rect x="-60" y="-27" width="120" height="54" rx="7" fill="none" stroke="#166534" stroke-width="4" opacity=".65"/><ellipse cx="0" cy="0" rx="27" ry="21" fill="#dcfce7" stroke="#15803d" stroke-width="4"/><text x="0" y="10" text-anchor="middle" font-family="Arial" font-size="30" font-weight="bold" fill="#166534">€</text><circle cx="-48" cy="-16" r="8" fill="#bbf7d0"/><circle cx="48" cy="16" r="8" fill="#bbf7d0"/><path d="M-58 20 q28-14 58 0 q30 14 58 0" fill="none" stroke="#15803d" stroke-width="4" opacity=".45"/></g></g><g transform="translate(320 178) rotate(4) scale(0.88)"><g class="billFloat b8"><rect x="-72" y="-38" width="144" height="76" rx="10" fill="url(#bill-${u})"/><rect x="-60" y="-27" width="120" height="54" rx="7" fill="none" stroke="#166534" stroke-width="4" opacity=".65"/><ellipse cx="0" cy="0" rx="27" ry="21" fill="#dcfce7" stroke="#15803d" stroke-width="4"/><text x="0" y="10" text-anchor="middle" font-family="Arial" font-size="30" font-weight="bold" fill="#166534">€</text><circle cx="-48" cy="-16" r="8" fill="#bbf7d0"/><circle cx="48" cy="16" r="8" fill="#bbf7d0"/><path d="M-58 20 q28-14 58 0 q30 14 58 0" fill="none" stroke="#15803d" stroke-width="4" opacity=".45"/></g></g><g transform="translate(170 310) rotate(-55) scale(0.7)"><g class="billFloat b9"><rect x="-72" y="-38" width="144" height="76" rx="10" fill="url(#bill-${u})"/><rect x="-60" y="-27" width="120" height="54" rx="7" fill="none" stroke="#166534" stroke-width="4" opacity=".65"/><ellipse cx="0" cy="0" rx="27" ry="21" fill="#dcfce7" stroke="#15803d" stroke-width="4"/><text x="0" y="10" text-anchor="middle" font-family="Arial" font-size="30" font-weight="bold" fill="#166534">€</text><circle cx="-48" cy="-16" r="8" fill="#bbf7d0"/><circle cx="48" cy="16" r="8" fill="#bbf7d0"/><path d="M-58 20 q28-14 58 0 q30 14 58 0" fill="none" stroke="#15803d" stroke-width="4" opacity=".45"/></g></g><g transform="translate(472 310) rotate(52) scale(0.7)"><g class="billFloat b10"><rect x="-72" y="-38" width="144" height="76" rx="10" fill="url(#bill-${u})"/><rect x="-60" y="-27" width="120" height="54" rx="7" fill="none" stroke="#166534" stroke-width="4" opacity=".65"/><ellipse cx="0" cy="0" rx="27" ry="21" fill="#dcfce7" stroke="#15803d" stroke-width="4"/><text x="0" y="10" text-anchor="middle" font-family="Arial" font-size="30" font-weight="bold" fill="#166534">€</text><circle cx="-48" cy="-16" r="8" fill="#bbf7d0"/><circle cx="48" cy="16" r="8" fill="#bbf7d0"/><path d="M-58 20 q28-14 58 0 q30 14 58 0" fill="none" stroke="#15803d" stroke-width="4" opacity=".45"/></g></g>
+      <g class="moneyGun">
+        <path d="M238 386 L402 386 L438 478 Q442 512 406 512 L234 512 Q198 512 202 478Z" fill="url(#moneyGun-${u})"/>
+        <rect x="218" y="348" width="204" height="62" rx="24" fill="url(#moneyGunRed-${u})"/>
+        <rect x="252" y="318" width="136" height="48" rx="18" fill="#78350f"/>
+        <rect x="276" y="330" width="88" height="24" rx="10" fill="#111827"/>
+        <g transform="translate(320 300) rotate(-8)"><g class="billFloat b11"><rect x="-72" y="-34" width="144" height="68" rx="9" fill="url(#bill-${u})"/><rect x="-60" y="-24" width="120" height="48" rx="6" fill="none" stroke="#166534" stroke-width="4" opacity=".65"/><ellipse cx="0" cy="0" rx="25" ry="19" fill="#dcfce7" stroke="#15803d" stroke-width="4"/><text x="0" y="9" text-anchor="middle" font-family="Arial" font-size="27" font-weight="bold" fill="#166534">€</text></g></g>
+        <circle cx="320" cy="448" r="42" fill="#fff7ed" stroke="#92400e" stroke-width="7"/>
+        <text x="320" y="464" text-anchor="middle" font-family="Arial" font-size="44" font-weight="bold" fill="#b45309">€</text>
+        <path d="M232 512 h176 l18 34 q6 18-16 18 H230 q-22 0-16-18Z" fill="#78350f"/>
+        <rect x="228" y="398" width="34" height="72" rx="14" fill="#92400e" opacity=".55"/><rect x="378" y="398" width="34" height="72" rx="14" fill="#92400e" opacity=".55"/>
       </g>
-      <g class="chestLid">
-        <path d="M116 292 C116 214 190 168 280 168 C370 168 444 214 444 292Z" fill="url(#chestWood-${u})"/>
-        <path d="M150 292 C156 232 212 198 280 198 C348 198 404 232 410 292Z" fill="#92400e"/>
-        <rect x="258" y="172" width="44" height="120" fill="#facc15"/>
-      </g>
-      <ellipse cx="280" cy="302" rx="164" ry="42" fill="url(#coinGold-${u})"/>
-      <circle cx="196" cy="292" r="30" fill="url(#coinGold-${u})"/><circle cx="280" cy="282" r="36" fill="url(#coinGold-${u})"/><circle cx="364" cy="292" r="30" fill="url(#coinGold-${u})"/>
-      <path d="M104 306 h352 l-24 150 q-4 24-30 24 H158 q-26 0-30-24Z" fill="url(#chestWood-${u})"/>
-      <path d="M104 306 h352 l-6 42 H110Z" fill="#78350f"/>
-      <rect x="146" y="306" width="38" height="168" fill="#facc15"/><rect x="376" y="306" width="38" height="168" fill="#facc15"/>
-      <rect x="246" y="330" width="68" height="82" rx="14" fill="#facc15"/>
-      <circle cx="280" cy="366" r="15" fill="#451a03"/><rect x="273" y="374" width="14" height="24" rx="7" fill="#451a03"/>
-      <path d="M160 386 l24-28 l24 28 l-24 34Z" fill="#38bdf8"/><path d="M356 386 l24-28 l24 28 l-24 34Z" fill="#f472b6"/>
     </g>
   </svg>`;
 }

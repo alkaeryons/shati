@@ -481,7 +481,7 @@ input,textarea,select{max-width:calc(100% - 28px)}
 .giftCost{color:#facc15;font-size:14px;max-width:100%;overflow-wrap:anywhere}
 .giftNote{margin-top:8px;text-align:center}
 
-/* 🎁 هدايا كبيرة مثل تيك توك v54: رسم SVG كامل كوحدة وحدة: تفقع فقع بالنص مثل الألعاب النارية،
+/* 🎁 هدايا كبيرة مثل تيك توك v55: رسم SVG كامل كوحدة وحدة: تفقع فقع بالنص مثل الألعاب النارية،
  * ما تروح يمين ولا يسار: تكبر بالنص بحجم كبير حلو يبين كامل داخل الشاشة بلا قص،
  * شرارات بكل الاتجاهات، وبعدين تصغر وتروح. */
 .giftBtnBig{border-color:#f59e0b;background:linear-gradient(160deg,#3b2f12,#1d2939)}
@@ -491,11 +491,11 @@ input,textarea,select{max-width:calc(100% - 28px)}
 .giftFx::before{content:"";position:absolute;inset:0;background:radial-gradient(circle at 50% 45%,rgba(245,158,11,.42),rgba(88,28,135,.72) 48%,rgba(2,6,23,.96) 100%);animation:giftFxBackdrop 4.6s ease-in-out both}
 .giftFxArt{position:absolute;inset:0;z-index:2;display:grid;place-items:center;will-change:transform,opacity;animation:giftFxStage 4.6s ease-in-out both}
 .giftFxArt .giftSvg{width:min(82vw,58vh);height:auto;overflow:visible;filter:drop-shadow(0 24px 38px rgba(0,0,0,.65))}
-.giftFxArt .giftSvg-whale,.giftFxArt .giftSvg-car{width:min(94vw,76vh)}
+.giftFxArt .giftSvg-whale,.giftFxArt .giftSvg-car,.giftFxArt .giftSvg-ship,.giftFxArt .giftSvg-yacht,.giftFxArt .giftSvg-plane,.giftFxArt .giftSvg-eagle,.giftFxArt .giftSvg-cheetah,.giftFxArt .giftSvg-scooter,.giftFxArt .giftSvg-dragon{width:min(94vw,76vh)}
 .giftSvg *{transform-box:fill-box}
 .giftBtnBig .giftIcon{display:block;height:56px;line-height:1}
 .giftBtnBig .giftIcon .giftSvg{width:58px;height:56px;overflow:visible}
-.giftBtnBig .giftIcon .giftSvg-whale,.giftBtnBig .giftIcon .giftSvg-car{width:82px}
+.giftBtnBig .giftIcon .giftSvg-whale,.giftBtnBig .giftIcon .giftSvg-car,.giftBtnBig .giftIcon .giftSvg-ship,.giftBtnBig .giftIcon .giftSvg-yacht,.giftBtnBig .giftIcon .giftSvg-plane,.giftBtnBig .giftIcon .giftSvg-eagle,.giftBtnBig .giftIcon .giftSvg-cheetah,.giftBtnBig .giftIcon .giftSvg-scooter,.giftBtnBig .giftIcon .giftSvg-dragon{width:82px}
 .giftBtnBig .giftIcon .giftSvg *{animation:none!important}
 .giftFxSparkles{position:absolute;top:max(18px,env(safe-area-inset-top));left:0;right:0;z-index:3;text-align:center;font-size:38px;letter-spacing:16px;animation:giftFxSparkle 1s ease-in-out infinite alternate}
 .giftFxCaption{position:absolute;left:50%;bottom:max(28px,env(safe-area-inset-bottom));z-index:3;width:max-content;max-width:88vw;transform:translateX(-50%);padding:10px 20px;border-radius:999px;background:rgba(10,15,30,.86);border:1px solid #f59e0b;color:#fff;font-size:19px;font-weight:bold;text-align:center;animation:giftFxCaptionIn .5s ease-out both}
@@ -521,45 +521,17 @@ input,textarea,select{max-width:calc(100% - 28px)}
   72%{transform:scale(1);opacity:1}
   85%{transform:scale(.45);opacity:1}
   100%{transform:scale(.12);opacity:0}}
-/* 🦁 الأسد كله يندفع ويزأر: الجسم والراس والفك والذيل والمخلب متصلين ويتحركون معًا */
-.lionWhole{transform-origin:50% 78%;animation:lionWhole 4.6s ease-in-out both}
-@keyframes lionWhole{
-  0%,12%{transform:translateX(0) scale(1)}
-  22%{transform:translateX(14px) scale(1.025)}
-  34%{transform:translateX(4px) scale(1.01)}
-  46%{transform:translateX(16px) scale(1.03)}
-  58%{transform:translateX(6px) scale(1.015)}
-  72%,100%{transform:translateX(0) scale(1)}}
-.lionHead{transform-origin:34% 62%;animation:lionHead 4.6s ease-in-out both}
-@keyframes lionHead{
-  0%,12%{transform:rotate(0)}
-  22%{transform:rotate(-4deg) translate(8px,-5px)}
-  34%{transform:rotate(1deg)}
-  46%{transform:rotate(-4deg) translate(9px,-6px)}
-  58%{transform:rotate(0)}
-  72%,100%{transform:rotate(0)}}
-.lionJaw{transform-origin:8% 18%;animation:lionJaw 4.6s ease-in-out both}
-@keyframes lionJaw{
-  0%,5%{transform:rotate(0)}
-  12%{transform:rotate(25deg)}
-  22%{transform:rotate(13deg)}
-  32%{transform:rotate(26deg)}
-  42%{transform:rotate(14deg)}
-  52%{transform:rotate(22deg)}
-  64%,100%{transform:rotate(0)}}
-.lionMouthCavity{transform-origin:50% 0;transform:scaleY(.14);animation:lionMouthCavity 4.6s ease-in-out both}
-@keyframes lionMouthCavity{
-  0%,5%{transform:scaleY(.14)}
-  12%{transform:scaleY(1)}
-  22%{transform:scaleY(.55)}
-  32%{transform:scaleY(1)}
-  42%{transform:scaleY(.58)}
-  52%{transform:scaleY(.9)}
-  64%,100%{transform:scaleY(.14)}}
-.lionTail{transform-origin:88% 92%;animation:lionTail 1.15s ease-in-out infinite alternate}
-@keyframes lionTail{from{transform:rotate(-7deg)}to{transform:rotate(10deg)}}
+/* 🦁 أسد مواجه الشاشة: لبدة متناسقة، جسم ورجلين، وفك سفلي ينزل مع الزئير */
+.lionWhole{transform-origin:50% 82%;animation:lionWhole 4.6s ease-in-out both}
+@keyframes lionWhole{0%,12%{transform:translateY(0) scale(1)}22%{transform:translateY(-8px) scale(1.025)}34%{transform:translateY(-2px) scale(1.01)}46%{transform:translateY(-9px) scale(1.03)}58%{transform:translateY(-3px) scale(1.015)}72%,100%{transform:translateY(0) scale(1)}}
+.lionHead{transform-origin:50% 58%;animation:lionHead 4.6s ease-in-out both}
+@keyframes lionHead{0%,12%{transform:rotate(0) translateY(0)}22%{transform:rotate(-2deg) translateY(-5px)}34%{transform:rotate(1deg)}46%{transform:rotate(2deg) translateY(-6px)}58%{transform:rotate(0)}72%,100%{transform:rotate(0)}}
+.lionJaw{transform-origin:50% 0;animation:lionJaw 4.6s ease-in-out both}
+@keyframes lionJaw{0%,5%{transform:translateY(0)}12%{transform:translateY(42px)}22%{transform:translateY(22px)}32%{transform:translateY(44px)}42%{transform:translateY(24px)}52%{transform:translateY(38px)}64%,100%{transform:translateY(0)}}
+.lionMouthCavity{transform-origin:50% 0;transform:scaleY(.12);animation:lionMouthCavity 4.6s ease-in-out both}
+@keyframes lionMouthCavity{0%,5%{transform:scaleY(.12)}12%{transform:scaleY(1)}22%{transform:scaleY(.55)}32%{transform:scaleY(1)}42%{transform:scaleY(.58)}52%{transform:scaleY(.9)}64%,100%{transform:scaleY(.12)}}
 .lionPaw{transform-origin:50% 4%;animation:lionPaw 4.6s ease-in-out both}
-@keyframes lionPaw{0%,16%{transform:rotate(0)}30%{transform:rotate(-10deg)}46%{transform:rotate(5deg)}62%,100%{transform:rotate(0)}}
+@keyframes lionPaw{0%,16%{transform:translateY(0)}30%{transform:translateY(-7px)}46%{transform:translateY(2px)}62%,100%{transform:translateY(0)}}
 /* 🐋 الحوت كله يسبح: الجسم يتموّج والذيل المتصل يلعب والزعنفة ترفرف والموج تحته */
 .whaleWhole{transform-origin:50% 55%;animation:whaleWhole 2.3s ease-in-out infinite alternate}
 @keyframes whaleWhole{from{transform:translateY(-10px) rotate(-2.5deg)}to{transform:translateY(12px) rotate(2.5deg)}}
@@ -600,17 +572,156 @@ input,textarea,select{max-width:calc(100% - 28px)}
 @keyframes carSkids{0%,18%{opacity:0}34%,76%{opacity:.85}100%{opacity:.35}}
 .carSpeed{animation:carSpeed .7s ease-in-out infinite alternate}
 @keyframes carSpeed{from{transform:translateX(14px);opacity:.45}to{transform:translateX(-18px);opacity:.95}}
-/* 🪙 رش العملات: صندوق كامل ينط والعملات تفور منه وترجع */
+/* 💵 رش فلوس ورقية: رشاش يرش أوراق نقدية ترفرف وتطير */
 .coinsWhole{transform-origin:50% 88%;animation:coinsWhole 1.15s ease-in-out infinite alternate}
 @keyframes coinsWhole{from{transform:translateY(4px) scale(1)}to{transform:translateY(-8px) scale(1.025)}}
-.chestLid{transform-origin:8% 96%;animation:chestLid 1.15s ease-in-out infinite alternate}
-@keyframes chestLid{from{transform:rotate(-2deg)}to{transform:rotate(-8deg)}}
-.coinFloat{transform-origin:center;animation:coinFloat 1.35s ease-in-out infinite alternate}
-.coinFloat.c2{animation-delay:.18s}.coinFloat.c3{animation-delay:.36s}.coinFloat.c4{animation-delay:.54s}
-.coinFloat.c5{animation-delay:.72s}.coinFloat.c6{animation-delay:.9s}.coinFloat.c7{animation-delay:1.08s}
-@keyframes coinFloat{from{transform:translateY(16px) rotate(-9deg) scale(.94)}to{transform:translateY(-24px) rotate(10deg) scale(1.06)}}
-.coinRays{transform-origin:center;animation:coinRays 2.4s ease-in-out infinite alternate}
-@keyframes coinRays{from{transform:scale(.92);opacity:.45}to{transform:scale(1.06);opacity:.95}}
+.moneyGun{transform-origin:50% 82%;animation:moneyGun .38s ease-in-out infinite alternate}
+@keyframes moneyGun{from{transform:translateY(3px) rotate(-.7deg)}to{transform:translateY(-4px) rotate(.7deg)}}
+.billFloat{transform-origin:center;animation:billFloat 1.25s ease-in-out infinite alternate}
+.billFloat.b2{animation-delay:.14s}.billFloat.b3{animation-delay:.28s}.billFloat.b4{animation-delay:.42s}.billFloat.b5{animation-delay:.56s}
+.billFloat.b6{animation-delay:.7s}.billFloat.b7{animation-delay:.84s}.billFloat.b8{animation-delay:.98s}.billFloat.b9{animation-delay:1.12s}
+.billFloat.b10{animation-delay:1.26s}.billFloat.b11{animation-delay:.2s}
+@keyframes billFloat{from{transform:translateY(18px) rotate(-7deg) scale(.96)}to{transform:translateY(-28px) rotate(8deg) scale(1.05)}}
+/* 💋 بوسة متحركة: شفاه تنفخ وتقبّل وقلوب تطير حواليها */
+.kissWhole{transform-origin:50% 62%;animation:kissWhole 1.15s ease-in-out infinite alternate}
+@keyframes kissWhole{from{transform:translateY(5px) scale(1)}to{transform:translateY(-8px) scale(1.025)}}
+.kissLips{transform-origin:50% 58%;animation:kissLips .58s ease-in-out infinite alternate}
+@keyframes kissLips{from{transform:scaleX(1) scaleY(1)}to{transform:scaleX(.9) scaleY(1.08)}}
+.kissHeart{transform-origin:center;animation:kissHeart 1.25s ease-in-out infinite alternate}
+.kissHeart.h2{animation-delay:.16s}.kissHeart.h3{animation-delay:.32s}.kissHeart.h4{animation-delay:.48s}
+.kissHeart.h5{animation-delay:.64s}.kissHeart.h6{animation-delay:.8s}.kissHeart.h7{animation-delay:.96s}
+@keyframes kissHeart{from{transform:translateY(14px) scale(.92)}to{transform:translateY(-24px) scale(1.1)}}
+.kissSparkles{transform-origin:center;animation:kissSparkles .8s ease-in-out infinite alternate}
+@keyframes kissSparkles{from{opacity:.45;transform:scale(.94)}to{opacity:1;transform:scale(1.06)}}
+/* 💰 كيس فلوس ينط ويرتجف والأوراق ترفرف حواليه */
+.bagWhole{transform-origin:50% 88%;animation:bagWhole .72s ease-in-out infinite alternate}
+@keyframes bagWhole{from{transform:translateY(8px) scale(1.03,.96)}to{transform:translateY(-16px) scale(.98,1.04)}}
+.bagSparkles{transform-origin:center;animation:kissSparkles .8s ease-in-out infinite alternate}
+/* 🛳️ سفينة تتمايل على المي ودخانها يطلع */
+.shipWhole{transform-origin:50% 72%;animation:shipWhole 2.2s ease-in-out infinite alternate}
+@keyframes shipWhole{from{transform:translateY(-7px) rotate(-1.6deg)}to{transform:translateY(9px) rotate(1.6deg)}}
+.shipSmoke{transform-origin:38% 90%;animation:shipSmoke 1.8s ease-in-out infinite alternate}
+@keyframes shipSmoke{from{transform:translate(0,8px) scale(.92);opacity:.65}to{transform:translate(28px,-18px) scale(1.12);opacity:1}}
+.shipWaves{animation:whaleWaves 2.4s ease-in-out infinite alternate}
+/* 🛥️ يخت ينزلق ويتمايل مع أثر المي وراه */
+.yachtWhole{transform-origin:50% 72%;animation:yachtWhole 1.7s ease-in-out infinite alternate}
+@keyframes yachtWhole{from{transform:translate(-10px,-6px) rotate(-1.8deg)}to{transform:translate(14px,8px) rotate(1.8deg)}}
+.yachtWake{animation:carSpeed .8s ease-in-out infinite alternate}
+/* ✈️ طيارة تطير وتميل والغيوم تمر تحتها */
+.planeWhole{transform-origin:50% 58%;animation:planeWhole 1.6s ease-in-out infinite alternate}
+@keyframes planeWhole{from{transform:translate(-12px,10px) rotate(-2deg)}to{transform:translate(18px,-18px) rotate(2.5deg)}}
+.planeClouds{animation:planeClouds 2.2s ease-in-out infinite alternate}
+@keyframes planeClouds{from{transform:translateX(24px)}to{transform:translateX(-34px)}}
+.planeSpeed{animation:carSpeed .65s ease-in-out infinite alternate}
+
+/* 🐙 أخطبوط يتمايل وأذرعه تلعب */
+.octoWhole{transform-origin:50% 58%;animation:octoWhole 1.8s ease-in-out infinite alternate}
+@keyframes octoWhole{from{transform:translateY(-8px) rotate(-2deg)}to{transform:translateY(12px) rotate(2deg)}}
+.octoArm{transform-origin:50% 0;animation:octoArm 1.05s ease-in-out infinite alternate}
+.octoArm.a2{animation-delay:.18s}.octoArm.a3{animation-delay:.36s}.octoArm.a4{animation-delay:.54s}.octoArm.a5{animation-delay:.72s}
+@keyframes octoArm{from{transform:rotate(-4deg)}to{transform:rotate(5deg)}}
+/* 🦋 فراشة ترفرف بجناحيها وتطير */
+.butterflyWhole{transform-origin:50% 55%;animation:butterflyWhole 1.5s ease-in-out infinite alternate}
+@keyframes butterflyWhole{from{transform:translate(-8px,10px) rotate(-2deg)}to{transform:translate(10px,-18px) rotate(2deg)}}
+.butterflyWingL{transform-origin:100% 52%;animation:butterflyWingL .42s ease-in-out infinite alternate}
+.butterflyWingR{transform-origin:0 52%;animation:butterflyWingR .42s ease-in-out infinite alternate}
+@keyframes butterflyWingL{from{transform:scaleX(1)}to{transform:scaleX(.72)}}
+@keyframes butterflyWingR{from{transform:scaleX(1)}to{transform:scaleX(.72)}}
+/* 🦅 نسر يخفق بجناحيه */
+.eagleWhole{transform-origin:50% 55%;animation:eagleWhole 1.7s ease-in-out infinite alternate}
+@keyframes eagleWhole{from{transform:translateY(8px)}to{transform:translateY(-16px)}}
+.eagleWingL{transform-origin:100% 72%;animation:eagleWingL .72s ease-in-out infinite alternate}
+.eagleWingR{transform-origin:0 72%;animation:eagleWingR .72s ease-in-out infinite alternate}
+@keyframes eagleWingL{from{transform:rotate(5deg)}to{transform:rotate(-7deg)}}
+@keyframes eagleWingR{from{transform:rotate(-5deg)}to{transform:rotate(7deg)}}
+.eagleBeak{transform-origin:50% 0;animation:eagleBeak .72s ease-in-out infinite alternate}
+@keyframes eagleBeak{from{transform:scaleY(.92)}to{transform:scaleY(1.08)}}
+/* 🐆 فهد يركض ورجليه تتحرك */
+.cheetahWhole{transform-origin:50% 62%;animation:cheetahWhole .55s ease-in-out infinite alternate}
+@keyframes cheetahWhole{from{transform:translate(-8px,5px) rotate(-1deg)}to{transform:translate(12px,-9px) rotate(1deg)}}
+.cheetahLeg{transform-origin:50% 0;animation:cheetahLeg .38s ease-in-out infinite alternate}
+.cheetahLeg.legFront,.cheetahLeg.legBack2{animation-delay:.19s}
+@keyframes cheetahLeg{from{transform:rotate(-7deg)}to{transform:rotate(8deg)}}
+.cheetahTail{transform-origin:100% 88%;animation:cheetahTail .7s ease-in-out infinite alternate}
+@keyframes cheetahTail{from{transform:rotate(-5deg)}to{transform:rotate(7deg)}}
+.cheetahHead{transform-origin:12% 72%;animation:cheetahHead .55s ease-in-out infinite alternate}
+@keyframes cheetahHead{from{transform:rotate(-2deg)}to{transform:rotate(2.5deg)}}
+/* 🐅 نمر مواجه يزأر وذيله يلعب */
+.tigerWhole{transform-origin:50% 82%;animation:lionWhole 4.6s ease-in-out both}
+.tigerHead{transform-origin:50% 58%;animation:lionHead 4.6s ease-in-out both}
+.tigerTail{transform-origin:0 92%;animation:tigerTail .9s ease-in-out infinite alternate}
+@keyframes tigerTail{from{transform:rotate(-6deg)}to{transform:rotate(8deg)}}
+/* 🦚 طاووس يفتح ريشه ويتمايل */
+.peacockWhole{transform-origin:50% 84%;animation:peacockWhole 1.9s ease-in-out infinite alternate}
+@keyframes peacockWhole{from{transform:translateY(5px) rotate(-1.4deg)}to{transform:translateY(-9px) rotate(1.4deg)}}
+.peacockFan{transform-origin:50% 92%;animation:peacockFan 1.45s ease-in-out infinite alternate}
+@keyframes peacockFan{from{transform:scale(.97) rotate(-1deg)}to{transform:scale(1.025) rotate(1deg)}}
+.peacockHead{transform-origin:50% 100%;animation:peacockHead 1.2s ease-in-out infinite alternate}
+@keyframes peacockHead{from{transform:rotate(-3deg)}to{transform:rotate(3deg)}}
+.peacockWingL{transform-origin:100% 12%;animation:octoArm 1.1s ease-in-out infinite alternate}
+.peacockWingR{transform-origin:0 12%;animation:octoArm 1.1s ease-in-out infinite alternate-reverse}
+
+/* 🌼🌸🌹🌺 ورد يتمايل وورقه يتحرك */
+.flowerWhole{transform-origin:50% 92%;animation:flowerWhole 1.7s ease-in-out infinite alternate}
+@keyframes flowerWhole{from{transform:rotate(-2.4deg)}to{transform:rotate(2.4deg)}}
+.flowerHead{transform-origin:50% 48%;animation:flowerHead 1.15s ease-in-out infinite alternate}
+@keyframes flowerHead{from{transform:scale(.97) rotate(-1.5deg)}to{transform:scale(1.035) rotate(1.5deg)}}
+.flowerLeaf{transform-origin:100% 50%;animation:octoArm 1.25s ease-in-out infinite alternate}
+.flowerLeaf.leafR{transform-origin:0 50%;animation-direction:alternate-reverse}
+/* 🍒🍼 كرز ورضّاعة ينطّون */
+.cherryWhole,.bottleWhole{transform-origin:50% 88%;animation:bagWhole .78s ease-in-out infinite alternate}
+.cherryFruit{transform-origin:50% 0;animation:octoArm 1s ease-in-out infinite alternate}
+.cherryFruit.fruitR{animation-delay:.35s;animation-direction:alternate-reverse}
+/* 🍺🥃 مشروبات تتمايل والفقاعات والثلج يتحركون */
+.drinkWhole{transform-origin:50% 88%;animation:drinkWhole 1.35s ease-in-out infinite alternate}
+@keyframes drinkWhole{from{transform:rotate(-2deg) translateY(4px)}to{transform:rotate(2deg) translateY(-7px)}}
+.drinkFoam{transform-origin:50% 0;animation:drinkFoam 1.1s ease-in-out infinite alternate}
+@keyframes drinkFoam{from{transform:scaleY(.92)}to{transform:scaleY(1.12)}}
+.iceCube{transform-origin:center;animation:iceCube 1.2s ease-in-out infinite alternate}
+.iceCube.ice2{animation-delay:.35s;animation-direction:alternate-reverse}
+@keyframes iceCube{from{transform:translateY(5px) rotate(-2deg)}to{transform:translateY(-9px) rotate(3deg)}}
+/* 🛴 سكوتر يمشي وكفراته تدور */
+.scooterWhole{transform-origin:50% 82%;animation:scooterWhole .65s ease-in-out infinite alternate}
+@keyframes scooterWhole{from{transform:translate(-10px,4px) rotate(-1deg)}to{transform:translate(14px,-7px) rotate(1deg)}}
+/* 📨💌 ظرف ورسالة يطيرون والقلب ينبض */
+.letterWhole{transform-origin:50% 62%;animation:letterWhole 1.5s ease-in-out infinite alternate}
+@keyframes letterWhole{from{transform:translateY(9px) rotate(-2deg)}to{transform:translateY(-16px) rotate(2deg)}}
+.heartPulse{transform-origin:center;animation:heartPulse .72s ease-in-out infinite alternate}
+@keyframes heartPulse{from{transform:scale(.96)}to{transform:scale(1.055)}}
+/* ❤️‍🔥❤️‍🩹💔💝 قلوب نار وشفاء وكسر وهدية */
+.flameWhole{transform-origin:50% 92%;animation:flameWhole .55s ease-in-out infinite alternate}
+@keyframes flameWhole{from{transform:scale(.97,1.02) rotate(-1.5deg)}to{transform:scale(1.04,.98) rotate(1.5deg)}}
+.bandage{transform-origin:center;animation:bandage 1.2s ease-in-out infinite alternate}
+@keyframes bandage{from{transform:rotate(-27deg) scale(.98)}to{transform:rotate(-21deg) scale(1.03)}}
+.heartHalfL{transform-origin:92% 58%;animation:heartHalfL 1.25s ease-in-out infinite alternate}
+.heartHalfR{transform-origin:8% 58%;animation:heartHalfR 1.25s ease-in-out infinite alternate}
+@keyframes heartHalfL{from{transform:translateX(4px) rotate(1deg)}to{transform:translateX(-16px) rotate(-4deg)}}
+@keyframes heartHalfR{from{transform:translateX(-4px) rotate(-1deg)}to{transform:translateX(16px) rotate(4deg)}}
+.tearDrop{animation:whaleDrop 1.25s ease-in-out infinite alternate}
+.tearDrop.d2{animation-delay:.35s}
+.heartGiftWhole{transform-origin:50% 88%;animation:bagWhole .85s ease-in-out infinite alternate}
+
+/* 🫶🏻🫦👄💋🫂👰🏻🤵‍♂️ قلب يدين وشفاه وحضن وعروس وعريس */
+.heartHandsWhole,.hugWhole,.weddingWhole{transform-origin:50% 82%;animation:bagWhole .95s ease-in-out infinite alternate}
+.handL{transform-origin:92% 58%;animation:heartHalfL 1.1s ease-in-out infinite alternate}
+.handR{transform-origin:8% 58%;animation:heartHalfR 1.1s ease-in-out infinite alternate}
+.hugPersonL{transform-origin:88% 62%;animation:heartHalfL 1.15s ease-in-out infinite alternate}
+.hugPersonR{transform-origin:12% 62%;animation:heartHalfR 1.15s ease-in-out infinite alternate}
+.hugArmL,.hugArmR{transform-origin:center;animation:heartPulse 1.15s ease-in-out infinite alternate}
+.veil{transform-origin:50% 8%;animation:octoArm 1.6s ease-in-out infinite alternate}
+.bouquet{transform-origin:50% 88%;animation:octoArm 1.05s ease-in-out infinite alternate}
+.bowtie{transform-origin:center;animation:heartPulse .9s ease-in-out infinite alternate}
+
+/* 🐲🐉 تنين يطير وينفخ نار */
+.dragonWhole{transform-origin:50% 62%;animation:dragonWhole 1.8s ease-in-out infinite alternate}
+@keyframes dragonWhole{from{transform:translateY(8px) rotate(-1.5deg)}to{transform:translateY(-14px) rotate(1.5deg)}}
+.dragonWing{transform-origin:92% 88%;animation:dragonWing .72s ease-in-out infinite alternate}
+@keyframes dragonWing{from{transform:rotate(6deg)}to{transform:rotate(-8deg)}}
+.dragonTail{transform-origin:100% 72%;animation:tigerTail .95s ease-in-out infinite alternate}
+.dragonHead{transform-origin:8% 72%;animation:cheetahHead .8s ease-in-out infinite alternate}
+.dragonLeg{transform-origin:50% 0;animation:cheetahLeg .65s ease-in-out infinite alternate}
+.dragonLeg.leg2{animation-delay:.32s}
+.dragonFire{transform-origin:50% 0;animation:flameWhole .42s ease-in-out infinite alternate}
 @media (prefers-reduced-motion:reduce){
   .giftFxArt{animation:giftFxReduced 4.6s ease-out both}
   .giftFxArt .giftSvg *,.giftFxSparkles,.giftFxParticle,.giftFxRing{animation:none!important}
