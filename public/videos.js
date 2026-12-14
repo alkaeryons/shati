@@ -294,7 +294,7 @@ function toast(msg) {
   setTimeout(() => { t.hidden = true; }, 3200);
 }
 function inviteUrl(commId, groupId) {
-  return location.origin + '/videos.html?v=57&lang=' + lang + (commId ? '&comm=' + encodeURIComponent(commId) : '') +
+  return location.origin + '/videos.html?v=58&lang=' + lang + (commId ? '&comm=' + encodeURIComponent(commId) : '') +
     (groupId ? '&group=' + encodeURIComponent(groupId) : '');
 }
 async function shareInvite(commId, name, groupId) {
@@ -1644,20 +1644,25 @@ function giftSvg(kind, uid) {
   }
   if (kind === 'plane') {
     return `<svg class="giftSvg giftSvg-plane" viewBox="0 0 900 500" role="img" aria-label="طيارة متحركة">
-      <defs><linearGradient id="planeBody-${u}" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#ffffff"/><stop offset=".55" stop-color="#e2e8f0"/><stop offset="1" stop-color="#94a3b8"/></linearGradient><linearGradient id="planeWing-${u}" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#38bdf8"/><stop offset="1" stop-color="#0369a1"/></linearGradient></defs>
-      <g class="planeClouds" fill="#e0f2fe" opacity=".9"><ellipse cx="150" cy="420" rx="120" ry="38"/><ellipse cx="250" cy="438" rx="140" ry="42"/><ellipse cx="720" cy="430" rx="150" ry="44"/><ellipse cx="835" cy="412" rx="110" ry="36"/></g>
-      <g class="planeSpeed" stroke="#bae6fd" stroke-width="12" stroke-linecap="round" opacity=".75"><path d="M18 300 h150"/><path d="M42 348 h190"/><path d="M10 252 h120"/></g>
+      <defs><linearGradient id="planeBody-${u}" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#ffffff"/><stop offset=".5" stop-color="#f1f5f9"/><stop offset="1" stop-color="#cbd5e1"/></linearGradient><linearGradient id="planeWing-${u}" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#38bdf8"/><stop offset="1" stop-color="#075985"/></linearGradient><linearGradient id="planeTail-${u}" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#f472b6"/><stop offset=".55" stop-color="#db2777"/><stop offset="1" stop-color="#9d174d"/></linearGradient></defs>
+      <g class="planeClouds" fill="#e0f2fe" opacity=".92"><ellipse cx="140" cy="452" rx="125" ry="34"/><ellipse cx="255" cy="466" rx="140" ry="32"/><ellipse cx="700" cy="462" rx="150" ry="34"/><ellipse cx="825" cy="446" rx="105" ry="30"/><ellipse cx="120" cy="86" rx="95" ry="26"/><ellipse cx="790" cy="70" rx="110" ry="28"/></g>
+      <g class="planeSpeed" stroke="#bae6fd" stroke-width="11" stroke-linecap="round" opacity=".8"><path d="M22 272 h118"/><path d="M48 322 h150"/><path d="M16 222 h96"/></g>
       <g class="planeWhole">
-        <path d="M165 300 L250 172 L318 172 L295 292Z" fill="url(#planeWing-${u})"/>
-        <path d="M120 318 C120 262 205 228 360 220 L690 220 C800 220 880 252 880 292 C880 332 800 362 690 362 L360 362 C205 362 120 352 120 318Z" fill="url(#planeBody-${u})"/>
-        <path d="M760 238 q76 12 104 48 q-52 20-112 8Z" fill="#0369a1"/>
-        <g fill="#0ea5e9"><circle cx="330" cy="276" r="14"/><circle cx="378" cy="276" r="14"/><circle cx="426" cy="276" r="14"/><circle cx="474" cy="276" r="14"/><circle cx="522" cy="276" r="14"/><circle cx="570" cy="276" r="14"/><circle cx="618" cy="276" r="14"/><circle cx="666" cy="276" r="14"/></g>
-        <path d="M390 348 L300 470 L390 470 L520 356Z" fill="url(#planeWing-${u})"/>
-        <path d="M455 352 L410 438 L470 438 L545 356Z" fill="#075985"/>
-        <ellipse cx="430" cy="398" rx="58" ry="30" fill="#334155"/><ellipse cx="462" cy="398" rx="24" ry="22" fill="#0f172a"/>
-        <path d="M170 330 L105 405 L180 405 L245 348Z" fill="url(#planeWing-${u})"/>
-        <path d="M205 232 q30-44 76-62 l-24 66Z" fill="#f59e0b"/>
-        <path d="M150 330 q260 28 610 8" fill="none" stroke="#e11d48" stroke-width="12" stroke-linecap="round"/>
+        <path d="M505 240 L425 138 Q418 126 436 128 L492 136 L585 238Z" fill="#0369a1" opacity=".82"/>
+        <path d="M185 262 L118 128 Q108 104 138 108 L228 122 Q248 126 258 148 L300 252Z" fill="url(#planeTail-${u})"/>
+        <path d="M178 150 q14-22 34-6 q20-16 34 6 q10 24-34 48 q-44-24-34-48Z" fill="#fff7ed"/>
+        <path d="M205 338 L128 420 Q118 432 138 432 L212 430 L292 352Z" fill="url(#planeWing-${u})"/>
+        <path d="M118 302 C118 258 195 230 330 226 L648 226 C762 226 848 252 866 288 C850 326 762 352 648 352 L330 352 C195 352 118 340 118 302Z" fill="url(#planeBody-${u})"/>
+        <path d="M128 322 C300 344 620 344 838 306 C812 336 738 352 648 352 L330 352 C220 352 150 342 128 322Z" fill="#bae6fd" opacity=".65"/>
+        <path d="M150 312 C340 330 620 328 800 300" fill="none" stroke="#db2777" stroke-width="11" stroke-linecap="round"/>
+        <path d="M748 242 Q812 252 844 282 Q800 292 744 282Z" fill="#082f49"/>
+        <path d="M762 252 Q800 258 824 276" fill="none" stroke="#7dd3fc" stroke-width="7" stroke-linecap="round"/>
+        <g fill="#0284c7"><rect x="322" y="262" width="30" height="24" rx="12"/><rect x="372" y="262" width="30" height="24" rx="12"/><rect x="422" y="262" width="30" height="24" rx="12"/><rect x="472" y="262" width="30" height="24" rx="12"/><rect x="522" y="262" width="30" height="24" rx="12"/><rect x="572" y="262" width="30" height="24" rx="12"/><rect x="622" y="262" width="30" height="24" rx="12"/><rect x="672" y="262" width="30" height="24" rx="12"/></g>
+        <rect x="262" y="248" width="38" height="78" rx="17" fill="none" stroke="#94a3b8" stroke-width="5"/>
+        <path d="M492 342 L372 462 Q360 476 384 476 L468 476 L600 350Z" fill="url(#planeWing-${u})"/>
+        <path d="M372 462 L344 410 Q340 398 356 402 L392 414Z" fill="#db2777"/>
+        <g><rect x="438" y="382" width="112" height="58" rx="29" fill="#334155"/><ellipse cx="540" cy="411" rx="18" ry="27" fill="#0f172a"/><ellipse cx="546" cy="411" rx="8" ry="16" fill="#38bdf8"/><path d="M452 396 h62" stroke="#e2e8f0" stroke-width="8" stroke-linecap="round" opacity=".7"/></g>
+        ${sparkle(842,150,0.65)}${sparkle(620,120,0.5)}${sparkle(330,105,0.45)}
       </g>
     </svg>`;
   }
@@ -1958,10 +1963,10 @@ function giftSvg(kind, uid) {
   }
   if (kind === 'heartbreak') {
     return `<svg class="giftSvg giftSvg-heartbreak" viewBox="0 0 640 560" role="img" aria-label="قلب مكسور متحرك">
-      <g class="heartHalfL"><path d="M302 455 C190 365 118 285 118 190 C118 105 178 58 242 58 C278 58 302 82 312 112 L282 178 L330 220 L282 272 L322 330 L286 392Z" fill="#be123c"/><ellipse cx="205" cy="135" rx="48" ry="27" fill="#fff" opacity=".28" transform="rotate(-24 205 135)"/></g>
-      <g class="heartHalfR"><path d="M338 455 C450 365 522 285 522 190 C522 105 462 58 398 58 C362 58 338 82 328 112 L358 178 L310 220 L358 272 L318 330 L354 392Z" fill="#e11d48"/><ellipse cx="435" cy="135" rx="48" ry="27" fill="#fff" opacity=".24" transform="rotate(24 435 135)"/></g>
-      <path d="M320 112 L282 178 L330 220 L282 272 L322 330 L286 392 L320 455" fill="none" stroke="#450a0a" stroke-width="13" stroke-linejoin="round"/>
-      <g fill="#7dd3fc"><path class="tearDrop" d="M150 390 C128 430 128 462 150 478 C172 462 172 430 150 390Z"/><path class="tearDrop d2" d="M490 390 C468 430 468 462 490 478 C512 462 512 430 490 390Z"/></g>
+      <g transform="translate(-26 10) rotate(-6 320 280)"><g class="heartHalfL"><path d="M302 455 C190 365 118 285 118 190 C118 105 178 58 242 58 C278 58 302 82 312 112 L282 178 L330 220 L282 272 L322 330 L286 392Z" fill="#be123c"/><path d="M312 112 L282 178 L330 220 L282 272 L322 330 L286 392 L302 455" fill="none" stroke="#fff1f2" stroke-width="10" stroke-linejoin="round" opacity=".85"/><ellipse cx="205" cy="135" rx="48" ry="27" fill="#fff" opacity=".28" transform="rotate(-24 205 135)"/></g></g>
+      <g transform="translate(26 10) rotate(6 320 280)"><g class="heartHalfR"><path d="M338 455 C450 365 522 285 522 190 C522 105 462 58 398 58 C362 58 338 82 328 112 L358 178 L310 220 L358 272 L318 330 L354 392Z" fill="#e11d48"/><path d="M328 112 L358 178 L310 220 L358 272 L318 330 L354 392 L338 455" fill="none" stroke="#fff1f2" stroke-width="10" stroke-linejoin="round" opacity=".85"/><ellipse cx="435" cy="135" rx="48" ry="27" fill="#fff" opacity=".24" transform="rotate(24 435 135)"/></g></g>
+      <g fill="#e11d48"><path class="tearDrop" d="M320 300 l26 34 l-40 8Z"/><path class="tearDrop d2" d="M292 392 l30 22 l-36 18Z"/><path class="tearDrop" d="M338 440 l24 28 l-38 4Z"/></g>
+      <g fill="#7dd3fc"><path class="tearDrop" d="M118 400 C94 444 94 480 118 498 C142 480 142 444 118 400Z"/><path class="tearDrop d2" d="M522 400 C498 444 498 480 522 498 C546 480 546 444 522 400Z"/></g>
     </svg>`;
   }
   if (kind === 'heartgift') {
@@ -2006,13 +2011,14 @@ function giftSvg(kind, uid) {
   if (kind === 'hug') {
     return `<svg class="giftSvg giftSvg-hug" viewBox="0 0 640 560" role="img" aria-label="حضن متحرك">
       <ellipse cx="320" cy="528" rx="240" ry="23" fill="rgba(0,0,0,.38)"/>
-      <g class="hugWhole">
-        <g class="hugPersonL"><circle cx="238" cy="150" r="72" fill="#f2b183"/><path d="M166 152 C166 82 314 82 314 152 C282 118 198 118 166 152Z" fill="#451a03"/><circle cx="214" cy="155" r="9" fill="#1c1917"/><circle cx="264" cy="155" r="9" fill="#1c1917"/><path d="M218 190 Q239 208 260 190" fill="none" stroke="#7c2d12" stroke-width="8" stroke-linecap="round"/><path d="M150 250 C190 218 292 218 326 255 L345 520 L132 520Z" fill="#2563eb"/></g>
-        <g class="hugPersonR"><circle cx="402" cy="150" r="72" fill="#c68642"/><path d="M330 152 C330 82 474 82 474 152 C442 118 362 118 330 152Z" fill="#111827"/><circle cx="378" cy="155" r="9" fill="#1c1917"/><circle cx="428" cy="155" r="9" fill="#1c1917"/><path d="M382 190 Q403 208 424 190" fill="none" stroke="#451a03" stroke-width="8" stroke-linecap="round"/><path d="M314 255 C348 218 450 218 490 250 L508 520 L295 520Z" fill="#db2777"/></g>
+      <g class="hugWhole"><g transform="translate(0 38)">
+        <g class="hugPersonL"><circle cx="238" cy="150" r="72" fill="#f2b183"/><path d="M166 152 C166 82 314 82 314 152 C282 118 198 118 166 152Z" fill="#451a03"/><circle cx="214" cy="155" r="9" fill="#1c1917"/><circle cx="264" cy="155" r="9" fill="#1c1917"/><path d="M218 190 Q239 208 260 190" fill="none" stroke="#7c2d12" stroke-width="8" stroke-linecap="round"/><path d="M150 250 C190 218 292 218 326 255 L345 492 L132 492Z" fill="#2563eb"/></g>
+        <g class="hugPersonR"><circle cx="402" cy="150" r="72" fill="#c68642"/><path d="M330 152 C330 82 474 82 474 152 C442 118 362 118 330 152Z" fill="#111827"/><circle cx="378" cy="155" r="9" fill="#1c1917"/><circle cx="428" cy="155" r="9" fill="#1c1917"/><path d="M382 190 Q403 208 424 190" fill="none" stroke="#451a03" stroke-width="8" stroke-linecap="round"/><path d="M314 255 C348 218 450 218 490 250 L508 492 L295 492Z" fill="#db2777"/></g>
         <path class="hugArmL" d="M185 300 C270 355 380 365 465 315" fill="none" stroke="#f2b183" stroke-width="48" stroke-linecap="round"/>
         <path class="hugArmR" d="M455 365 C370 420 260 425 175 375" fill="none" stroke="#c68642" stroke-width="48" stroke-linecap="round"/>
-        ${heartPath(320,300,0.52,'#e11d48','heartPulse')}
-      </g>${heartPath(92,120,0.28,'#fb7185','kissHeart')}${heartPath(548,115,0.25,'#f472b6','kissHeart h3')}${sparkle(535,410,0.55)}
+      </g></g>
+      <g class="hugTopHeart">${heartPath(320,122,0.44,'#e11d48','')}</g>
+      ${heartPath(92,150,0.26,'#fb7185','')}${heartPath(548,145,0.23,'#f472b6','')}${sparkle(535,410,0.55)}${sparkle(105,415,0.5)}
     </svg>`;
   }
   if (kind === 'bride') {
