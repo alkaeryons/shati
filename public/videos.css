@@ -346,7 +346,7 @@ body.inComm .view{padding-top:0}
 .micBtns{display:flex;gap:4px;margin-top:4px;flex-wrap:wrap}
 .micBtns .btn{flex:1;padding:4px 6px;font-size:13px}
 
-/* 🤖 غرفة مساعد مجتمعي */
+/* ✨ غرفة مساعد مجتمعي */
 .aiCard{display:flex;align-items:center;gap:12px;width:calc(100% - 28px);margin:14px 14px 2px;padding:16px;border:0;border-radius:20px;background:linear-gradient(135deg,#7c3aed,#db2777);color:#fff;text-align:right;cursor:pointer;font:inherit;box-shadow:0 4px 14px rgba(0,0,0,.35);touch-action:manipulation}
 .aiCard:active{transform:scale(.98)}
 .aiCardIcon{font-size:44px;flex:0 0 auto}
@@ -359,3 +359,15 @@ body.inComm .view{padding-top:0}
 .aiBox{max-height:52dvh;overflow-y:auto;padding:4px 14px;margin-top:6px}
 .aiQuick{display:flex;gap:7px;flex-wrap:wrap;padding:10px 14px 90px}
 .aiComposer input{flex:1}
+
+/* 🌍 زر اللغة واتجاه LTR للغات غير العربية */
+.topText{flex:1;min-width:0}
+.langSel{width:auto;margin:0;padding:10px 8px;font-size:16px;font-weight:bold;border-radius:12px;flex:0 0 auto}
+html[dir="ltr"] .card,html[dir="ltr"] .mrow,html[dir="ltr"] .opt,html[dir="ltr"] .aiCard,
+html[dir="ltr"] .groupRow .groupMain,html[dir="ltr"] .peopleRow,html[dir="ltr"] .voiceRow,
+html[dir="ltr"] .videoTile,html[dir="ltr"] .reports{text-align:left}
+html[dir="ltr"] .opt .fill{right:auto;left:0}
+
+.aiIconSvg{width:44px;height:44px;display:block}
+.msgAva .aiIconSvg{width:34px;height:34px}
+.roomHeadIcon .aiIconSvg{width:42px;height:42px}

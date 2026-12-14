@@ -862,6 +862,11 @@ function communitySeeds() { return [
   { id: 'sport', icon: '⚽', name: 'الرياضة', desc: 'كرة قدم ورياضة وتوقعات المباريات', color: '#16a34a' },
   { id: 'arab', icon: '🌙', name: 'سوالف عربية', desc: 'سوالف وضحك وأجواء عربية', color: '#d97706' },
   { id: 'tech', icon: '📱', name: 'تقنية', desc: 'هواتف وتطبيقات وأخبار التقنية', color: '#2563eb' },
+  // 🌍 مجتمعات بداية بلغات ثانية حتى ينتشر البرنامج لكل مكان مو بس عرب
+  { id: 'global-en', icon: '🌍', name: 'Global Friends', desc: 'Chat, voice and meet people from everywhere — free, join as guest', color: '#0891b2' },
+  { id: 'deutschland', icon: '🇩🇪', name: 'Deutschland', desc: 'Treffe Leute, chatte und sprich Deutsch — kostenlos, als Gast dabei', color: '#d97706' },
+  { id: 'turkce', icon: '🇹🇷', name: 'Türkçe Sohbet', desc: 'Sohbet, sesli oda ve kamera — ücretsiz, misafir olarak katıl', color: '#db2777' },
+  { id: 'espanol', icon: '🌎', name: 'Español', desc: 'Comunidades, chat de voz y cámara — gratis, entra como invitado', color: '#16a34a' },
 ]; }
 function defaultCommunity() {
   return {

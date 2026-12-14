@@ -20,6 +20,136 @@ let notifsOpen = false;
 let pendingCommCover = '';
 let pendingGroupCover = ''; // null = الغرفة العامة للمجتمع، أو id قروب داخله
 
+/* 🌍 لغات الواجهة: عربي/إنجليزي/ألماني/تركي — حتى ينتشر البرنامج لكل مكان مو بس عرب.
+ * الترجمة لأهم نصوص الواجهة (تنقّل، دخول، اكتشف، مجتمع، قروبات، منشورات، ملف، مراسلة).
+ * محتوى المستخدمين وأسماء المجتمعات وردود المساعد ورسائل السيرفر تبقى كما هي. */
+const I18N = {"en": {"اكتشف": "Discover", "مجتمعاتي": "My communities", "انشر": "Post", "دردشات": "Chats", "ملفي": "My profile", "كل شي مجاني إلا الهدايا والإطارات": "Everything is free except gifts and frames", "تثبيت البرنامج مع التطبيقات": "Install the app with your apps", "جاري التحميل…": "Loading…", "حط اسمك وادخل كزائر مجانًا — بلا كلمة سر وبلا حساب.": "Enter your name and join free as a guest — no password, no account.", "اسمك": "Your name", "ادخل": "Enter", "عندي حساب": "I have an account", "اسم المستخدم": "Username", "كلمة السر": "Password", "دخول بحسابي": "Log in", "حساب جديد مجانًا": "Create free account", "تسجيل الخروج": "Log out", "خروج الزائر": "Leave as guest", "غيّر اسمي": "Change my name", "أهلًا بالمالك": "Welcome, owner", "أهلًا": "Hello", "أنت داخل كزائر، كل شي مجاني وبلا كلمة سر.": "You're in as a guest — everything free, no password.", "اكتشف المجتمعات": "Discover communities", "ادخل المجتمع": "Enter community", "انضممت": "Joined", "نشط الآن": "Active now", "نشط": "Active", "أهلًا بيك في مجتمعي": "Welcome to Mujtamaai", "مجتمعات عربية: دردشة كتابية وصوت وكاميرا ومنشورات — كل شي مجاني، والضيف يدخل بلا حساب.": "Communities for everyone: text chat, voice, camera and posts — everything free, guests join without an account.", "ادعُ أصحابك": "Invite your friends", "إشعاراتي": "My notifications", "تسجيل حضور اليوم +نقاط": "Daily check-in +points", "سجّلت حضورك اليوم": "Checked in today", "ادخل كزائر فورًا": "Join as guest now", "قصص اليوم": "Today's stories", "قصتي": "My story", "حط قصة اليوم (تروح بعد ٢٤ ساعة)": "Add today's story (disappears after 24 hours)", "شو عندك اليوم؟": "What's up today?", "انشر القصة": "Post story", "الصورة اختيارية": "Photo is optional", "الصورة جاهزة": "Photo ready", "تحدي اليوم": "Today's challenge", "تقدمك:": "Your progress:", "دوّر على شخص باسمه": "Search for a person by name", "دوّر على مجتمع": "Search communities", "آخر المنشورات": "Latest posts", "لسا ما في منشورات. انضم لمجتمع وانشر أول منشور": "No posts yet. Join a community and make the first post.", "أصدقاء بالقرب": "Friends nearby", "فعّل أصدقاء بالقرب": "Enable friends nearby", "حدّث القريبين": "Refresh nearby", "إيقاف وحذف موقعي": "Turn off and delete my location", "الأكثر نشاطًا": "Most active", "سوّي مجتمعك مجانًا": "Create your community free", "اسم المجتمع": "Community name", "وصف قصير": "Short description", "عن شو هالمجتمع؟": "What's this community about?", "أيقونة": "Icon", "إنشاء المجتمع": "Create community", "مثال: أبو فهد": "e.g. Alex", "مثال: أهل العراق": "e.g. Football fans", "صورة واجهة المجتمع (اختياري)": "Community cover photo (optional)", "اختر صورة من تلفونك": "Choose a photo from your phone", "غرفة مساعد مجتمعي": "Mujtamaai assistant room", "جديد هنا؟ تعال أشرحلك البرنامج وأساعدك خطوة خطوة": "New here? Let me explain the app and help you step by step.", "اسألني عن البرنامج: مجتمع، قروب، مايك، هدايا، صداقة، تثبيت": "Ask me about the app: communities, groups, mic, gifts, friends, installing.", "لسا ما انضممت لأي مجتمع. روح اكتشف وانضم": "You haven't joined any community yet. Go discover and join.", "ادخل كزائر مجانًا من فوق أو سجّل دخولك حتى تشوف مجتمعاتك.": "Join free as a guest above or log in to see your communities.", "مراسلة خاصة": "Private messages", "دردشاتي": "My chats", "جديد": "new", "لسا ما في رسائل، ابدأ الدردشة": "No messages yet, start chatting.", "قروب بقلب": "Group inside", "الغرفة": "Room", "قروبات": "Groups", "المنشورات": "Posts", "الأعضاء": "Members", "استطلاعات": "Polls", "ويكي": "Wiki", "انضم مجانًا": "Join free", "اترك": "Leave", "رجوع": "Back", "مضيف القروب": "Group host", "المضيف": "Host", "القائد المالك": "Leader-owner", "القادة": "Leaders", "المنسقون": "Coordinators", "قائد": "Leader", "منسق": "Coordinator", "أنت محظور من هالمجتمع.": "You're banned from this community.", "غيّر صورة الواجهة": "Change cover photo", "حط صورة واجهة من تلفونك": "Add a cover photo from your phone", "حط صورة واجهة": "Add cover photo", "صورة الواجهة": "Cover photo", "شيل الصورة": "Remove photo", "تعديل المجتمع": "Edit community", "حذف المجتمع": "Delete community", "انسخ رابط القروب": "Copy group link", "شارك رابط القروب": "Share group link", "اسم القروب الجديد": "New group name", "افتح قروب": "Open a group", "صورة واجهة (اختياري)": "Cover photo (optional)", "أي عضو يقدر يفتح قروب مجانًا، حتى الزائر باسمه": "Any member can open a group free, even a guest with just a name.", "الغرفة العامة": "General room", "غرفة المجتمع الرئيسية": "The community's main room", "لسا ما في قروبات بهالمجتمع. افتح أول قروب": "No groups in this community yet. Open the first group.", "اكتب رسالتك…": "Write your message…", "ابعت": "Send", "المايك": "Microphone", "الكاميرا": "Camera", "مشاهدة يوتيوب معًا": "Watch YouTube together", "ابعت هدية": "Send a gift", "اطلع من الصوت": "Leave voice", "رصيدك": "Your balance", "الهدايا بعملات مدفوعة، وكل شي ثاني مجاني. اشتري عملات من ملفك": "Gifts cost paid coins, everything else is free. Buy coins from your profile.", "مثبّت": "Pinned", "حذف": "Delete", "تثبيت": "Pin", "بلّغ": "Report", "اكتب تعليقك": "Write your comment", "ابعت التعليق": "Send comment", "لسا ما في تعليقات، كن أول واحد": "No comments yet, be the first.", "سجّل دخولك حتى تعلّق.": "Log in to comment.", "منشور جديد": "New post", "المجتمع": "Community", "العنوان": "Title", "عنوان المنشور": "Post title", "النص": "Text", "اكتب منشورك هنا": "Write your post here", "صورة (اختياري)": "Photo (optional)", "انضم لمجتمع أولًا من الرئيسية، بعدين انشر فيه": "Join a community first, then post in it.", "ادخل كزائر مجانًا من فوق أو سجّل دخولك حتى تنشر.": "Join free as a guest above or log in to post.", "مالك مجتمعي": "Mujtamaai owner", "المستوى": "Level", "متابِع": "followers", "يتابع": "following", "مجتمعاته": "Their communities", "منشوراته": "Their posts", "لسا ما نشر شي.": "Nothing posted yet.", "راسله خاص": "Message privately", "اطلب صداقة": "Add friend", "اقبل الصداقة": "Accept friendship", "طلب صداقة مرسل": "Friend request sent", "أصدقاء": "Friends", "إلغاء الصداقة": "unfriend", "إلغاء الطلب": "cancel request", "المراسلة الخاصة بس بين الأصدقاء": "Private messaging is only between friends.", "اطلب صداقته أولًا، وبس يقبل تقدرون تتراسلون خاص.": "Send a friend request first; once accepted, you can message privately.", "غيّر صورة البروفايل": "Change profile photo", "حط صورة بروفايل": "Add profile photo", "احذف الصورة": "Delete photo", "إطارات البروفايل": "Profile frames", "سجّل دخولك فوق حتى تشوف ملفك.": "Log in above to see your profile.", "مراسلة خاصة بين الأصدقاء": "Private chat between friends", "فك الحظر": "Unblock", "حظر": "Block", "اكتب رسالتك الخاصة": "Write your private message", "ابدأ المراسلة الخاصة": "Start the private chat", "أنت": "You", "زائر": "Guest", "صديق": "friend", "عجبتني": "Like", "احذف القصة": "Delete story", "بتروح بعد ٢٤ ساعة": "disappears after 24 hours", "إخفاء": "Hide", "تمام، فهمت": "OK, got it", "ثبّت «مجتمعي» مع تطبيقاتك": "Install Mujtamaai with your apps", "افتح هالرابط بمتصفح": "Open this link in the", "كبس زر": "Tap the", "المشاركة": "Share", "تحت": "below", "اختار": "Choose", "إضافة إلى الشاشة الرئيسية": "Add to Home Screen", "كبس": "Tap", "إضافة": "Add", "بيصير أيقونة مع تطبيقاتك": "it becomes an icon with your apps", "كبس زر التثبيت فوق، وإذا ما طلع: قائمة": "Tap the install button above; if it doesn't show: menu", "تثبيت التطبيق": "Install app", "أعضاء": "Members", "عيّنه قائد": "Make leader", "إزالة قائد": "Remove leader", "عيّنه منسق": "Make coordinator", "إزالة منسق": "Remove coordinator", "ملفه": "Profile", "طرد": "Kick", "استطلاع جديد": "New poll", "سؤال الاستطلاع": "Poll question", "كل خيار بسطر": "One option per line", "انشر الاستطلاع": "Post poll", "انضم للمجتمع حتى تسوّي استطلاع.": "Join the community to create a poll.", "لسا ما في استطلاعات بهالمجتمع.": "No polls in this community yet.", "تعديل الويكي": "Edit wiki", "اكتب تعريف المجتمع وقوانينه": "Write the community's description and rules", "حفظ الويكي": "Save wiki", "لسا ما في ويكي. القادة والمنسقون يقدرون يكتبون تعريف المجتمع وقوانينه هنا.": "No wiki yet. Leaders and coordinators can write the community description and rules here.", "انضم للمجتمع حتى تنشر فيه.": "Join the community to post in it.", "لسا ما في منشورات بهالمجتمع.": "No posts in this community yet.", "طالب مايك": "requesting mic", "مكتوم": "muted", "اقبل": "Accept", "ارفض": "Reject", "اسحب المايك": "Take mic", "أعطه مايك": "Give mic", "فك الكتم": "Unmute", "اكتم": "Mute", "اطرد": "Kick", "احظر": "Ban", "اطلب مايك وادخل": "Request mic and join", "جاري الدخول…": "Joining…", "طلبت المايك، ناطر قبول صاحب القروب…": "You requested the mic, waiting for the group host…", "مايكك مقفل، اطلبه من صاحب القروب بزر": "Your mic is locked; request it from the group host with the button", "أنت لحالك بالصوت، ناطرين الباقي": "You're alone in voice, waiting for the others.", "جاري تحميل الأعضاء…": "Loading members…", "عملات الهدايا": "Gift coins", "كل شي مجاني إلا الهدايا وإطارات البروفايل.": "Everything is free except gifts and profile frames.", "اشتري": "Buy", "ادفع عبر PayPal إلى": "Pay via PayPal to", "واكتب رقم الطلب بملاحظة الدفع، والمالك يفعّل عملاتك يدويًا بعد وصول الدفع.": "and write the order number in the payment note; the owner activates your coins manually after payment arrives.", "تنشرى بالعملات وتضل عندك على طول، وبتبين حول صورتك بكل مكان.": "Bought with coins, yours forever, shown around your photo everywhere.", "إطار": "Frame", "عندك": "Owned", "لابسه": "Wearing", "البس": "Wear", "بلا إطار": "No frame", "شيل الإطار": "Remove frame", "طلباتي": "My orders", "رقم الطلب:": "Order number:", "طلبات الشراء": "Purchase orders", "فعّل": "Activate", "رفض": "Reject", "مفعّل": "Activated", "مرفوض": "Rejected", "بانتظار دفعك وتفعيل المالك": "Waiting for your payment and owner activation", "الاسم": "Name", "الوصف": "Description", "رسالة ترحيب / قوانين قصيرة": "Welcome message / short rules", "حفظ التعديل": "Save changes", "لسا ما في صورة واجهة.": "No cover photo yet.", "اسأل المساعد عن البرنامج…": "Ask the assistant about the app…", "يشرح للجدد عن البرنامج ويساعدهم": "Explains the app to newcomers and helps them", "مساعد مجتمعي": "Mujtamaai assistant", "عم أكتب…": "Typing…", "هسه": "now", "ما لقينا مجتمع بهالاسم.": "No community found with that name.", "ما لقينا شخص بهالاسم.": "No person found with that name.", "ما لقينا منشور بهالكلمة.": "No post found with that word.", "لسا ما في إشعارات. بس حدا يطلب صداقتك أو يعجبه منشورك بيبين هون": "No notifications yet. Friend requests and likes on your posts will show here.", "انضم لمجتمع أولًا حتى تدردش فيه.": "Join a community first to chat in it.", "ادخل كزائر مجانًا من فوق أو سجّل دخولك حتى تشوف دردشاتك.": "Join free as a guest above or log in to see your chats.", "لسا ما في مراسلات خاصة.": "No private messages yet.", "اطلب صداقة من ملف الشخص، وبس يقبل راسله خاص.": "Send a friend request from the person's profile; once accepted, message them privately."}, "de": {"اكتشف": "Entdecken", "مجتمعاتي": "Meine Communities", "انشر": "Posten", "دردشات": "Chats", "ملفي": "Mein Profil", "كل شي مجاني إلا الهدايا والإطارات": "Alles ist kostenlos, außer Geschenke und Rahmen", "تثبيت البرنامج مع التطبيقات": "App mit deinen Apps installieren", "جاري التحميل…": "Lädt…", "حط اسمك وادخل كزائر مجانًا — بلا كلمة سر وبلا حساب.": "Gib deinen Namen ein und tritt kostenlos als Gast bei — kein Passwort, kein Konto.", "اسمك": "Dein Name", "ادخل": "Beitreten", "عندي حساب": "Ich habe ein Konto", "اسم المستخدم": "Benutzername", "كلمة السر": "Passwort", "دخول بحسابي": "Anmelden", "حساب جديد مجانًا": "Kostenloses Konto erstellen", "تسجيل الخروج": "Abmelden", "خروج الزائر": "Als Gast verlassen", "غيّر اسمي": "Namen ändern", "أهلًا بالمالك": "Willkommen, Inhaber", "أهلًا": "Hallo", "أنت داخل كزائر، كل شي مجاني وبلا كلمة سر.": "Du bist als Gast drin — alles kostenlos, kein Passwort.", "اكتشف المجتمعات": "Communities entdecken", "ادخل المجتمع": "Community betreten", "انضممت": "Beigetreten", "نشط الآن": "Jetzt aktiv", "نشط": "Aktiv", "أهلًا بيك في مجتمعي": "Willkommen bei Mujtamaai", "مجتمعات عربية: دردشة كتابية وصوت وكاميرا ومنشورات — كل شي مجاني، والضيف يدخل بلا حساب.": "Communities für alle: Textchat, Sprache, Kamera und Beiträge — alles kostenlos, Gäste ohne Konto.", "ادعُ أصحابك": "Lade deine Freunde ein", "إشعاراتي": "Meine Mitteilungen", "تسجيل حضور اليوم +نقاط": "Täglich einchecken +Punkte", "سجّلت حضورك اليوم": "Heute eingecheckt", "ادخل كزائر فورًا": "Sofort als Gast beitreten", "قصص اليوم": "Heutige Storys", "قصتي": "Meine Story", "حط قصة اليوم (تروح بعد ٢٤ ساعة)": "Heutige Story hinzufügen (verschwindet nach 24 Stunden)", "شو عندك اليوم؟": "Was gibt es heute?", "انشر القصة": "Story posten", "الصورة اختيارية": "Foto ist optional", "الصورة جاهزة": "Foto bereit", "تحدي اليوم": "Heutige Challenge", "تقدمك:": "Dein Fortschritt:", "دوّر على شخص باسمه": "Person nach Namen suchen", "دوّر على مجتمع": "Communities suchen", "آخر المنشورات": "Neueste Beiträge", "لسا ما في منشورات. انضم لمجتمع وانشر أول منشور": "Noch keine Beiträge. Tritt einer Community bei und poste als Erster.", "أصدقاء بالقرب": "Freunde in der Nähe", "فعّل أصدقاء بالقرب": "Freunde in der Nähe aktivieren", "حدّث القريبين": "In der Nähe aktualisieren", "إيقاف وحذف موقعي": "Ausschalten und Standort löschen", "الأكثر نشاطًا": "Aktivste", "سوّي مجتمعك مجانًا": "Erstelle deine Community kostenlos", "اسم المجتمع": "Name der Community", "وصف قصير": "Kurze Beschreibung", "عن شو هالمجتمع؟": "Worum geht es in dieser Community?", "أيقونة": "Symbol", "إنشاء المجتمع": "Community erstellen", "مثال: أبو فهد": "z. B. Alex", "مثال: أهل العراق": "z. B. Fußballfans", "صورة واجهة المجتمع (اختياري)": "Titelbild der Community (optional)", "اختر صورة من تلفونك": "Foto vom Handy wählen", "غرفة مساعد مجتمعي": "Mujtamaai-Assistentenraum", "جديد هنا؟ تعال أشرحلك البرنامج وأساعدك خطوة خطوة": "Neu hier? Ich erkläre dir die App und helfe Schritt für Schritt.", "اسألني عن البرنامج: مجتمع، قروب، مايك، هدايا، صداقة، تثبيت": "Frag mich zur App: Communities, Gruppen, Mikrofon, Geschenke, Freunde, Installation.", "لسا ما انضممت لأي مجتمع. روح اكتشف وانضم": "Du bist noch keiner Community beigetreten. Entdecke und tritt bei.", "ادخل كزائر مجانًا من فوق أو سجّل دخولك حتى تشوف مجتمعاتك.": "Tritt oben kostenlos als Gast bei oder melde dich an, um deine Communities zu sehen.", "مراسلة خاصة": "Private Nachrichten", "دردشاتي": "Meine Chats", "جديد": "neu", "لسا ما في رسائل، ابدأ الدردشة": "Noch keine Nachrichten, starte den Chat.", "قروب بقلب": "Gruppe in", "الغرفة": "Raum", "قروبات": "Gruppen", "المنشورات": "Beiträge", "الأعضاء": "Mitglieder", "استطلاعات": "Umfragen", "ويكي": "Wiki", "انضم مجانًا": "Kostenlos beitreten", "اترك": "Verlassen", "رجوع": "Zurück", "مضيف القروب": "Gruppenhost", "المضيف": "Host", "القائد المالك": "Leiter-Inhaber", "القادة": "Leiter", "المنسقون": "Koordinatoren", "قائد": "Leiter", "منسق": "Koordinator", "أنت محظور من هالمجتمع.": "Du bist aus dieser Community gesperrt.", "غيّر صورة الواجهة": "Titelbild ändern", "حط صورة واجهة من تلفونك": "Titelbild vom Handy hinzufügen", "حط صورة واجهة": "Titelbild hinzufügen", "صورة الواجهة": "Titelbild", "شيل الصورة": "Foto entfernen", "تعديل المجتمع": "Community bearbeiten", "حذف المجتمع": "Community löschen", "انسخ رابط القروب": "Gruppenlink kopieren", "شارك رابط القروب": "Gruppenlink teilen", "اسم القروب الجديد": "Name der neuen Gruppe", "افتح قروب": "Gruppe eröffnen", "صورة واجهة (اختياري)": "Titelbild (optional)", "أي عضو يقدر يفتح قروب مجانًا، حتى الزائر باسمه": "Jedes Mitglied kann kostenlos eine Gruppe eröffnen, sogar ein Gast nur mit Namen.", "الغرفة العامة": "Allgemeiner Raum", "غرفة المجتمع الرئيسية": "Der Hauptraum der Community", "لسا ما في قروبات بهالمجتمع. افتح أول قروب": "Noch keine Gruppen in dieser Community. Eröffne die erste Gruppe.", "اكتب رسالتك…": "Schreib deine Nachricht…", "ابعت": "Senden", "المايك": "Mikrofon", "الكاميرا": "Kamera", "مشاهدة يوتيوب معًا": "YouTube zusammen schauen", "ابعت هدية": "Geschenk senden", "اطلع من الصوت": "Sprache verlassen", "رصيدك": "Dein Guthaben", "الهدايا بعملات مدفوعة، وكل شي ثاني مجاني. اشتري عملات من ملفك": "Geschenke kosten bezahlte Münzen, alles andere ist kostenlos. Kaufe Münzen in deinem Profil.", "مثبّت": "Angepinnt", "حذف": "Löschen", "تثبيت": "Anpinnen", "بلّغ": "Melden", "اكتب تعليقك": "Schreib deinen Kommentar", "ابعت التعليق": "Kommentar senden", "لسا ما في تعليقات، كن أول واحد": "Noch keine Kommentare, sei der Erste.", "سجّل دخولك حتى تعلّق.": "Melde dich an, um zu kommentieren.", "منشور جديد": "Neuer Beitrag", "المجتمع": "Community", "العنوان": "Titel", "عنوان المنشور": "Beitragstitel", "النص": "Text", "اكتب منشورك هنا": "Schreib hier deinen Beitrag", "صورة (اختياري)": "Foto (optional)", "انضم لمجتمع أولًا من الرئيسية، بعدين انشر فيه": "Tritt zuerst einer Community bei und poste dann darin.", "ادخل كزائر مجانًا من فوق أو سجّل دخولك حتى تنشر.": "Tritt oben kostenlos als Gast bei oder melde dich an, um zu posten.", "مالك مجتمعي": "Inhaber von Mujtamaai", "المستوى": "Level", "متابِع": "Follower", "يتابع": "folgt", "مجتمعاته": "Ihre Communities", "منشوراته": "Ihre Beiträge", "لسا ما نشر شي.": "Noch nichts gepostet.", "راسله خاص": "Privat schreiben", "اطلب صداقة": "Freundschaft anfragen", "اقبل الصداقة": "Freundschaft annehmen", "طلب صداقة مرسل": "Freundschaftsanfrage gesendet", "أصدقاء": "Freunde", "إلغاء الصداقة": "Freundschaft beenden", "إلغاء الطلب": "Anfrage abbrechen", "المراسلة الخاصة بس بين الأصدقاء": "Private Nachrichten nur zwischen Freunden.", "اطلب صداقته أولًا، وبس يقبل تقدرون تتراسلون خاص.": "Sende zuerst eine Freundschaftsanfrage; nach Annahme könnt ihr privat schreiben.", "غيّر صورة البروفايل": "Profilbild ändern", "حط صورة بروفايل": "Profilbild hinzufügen", "احذف الصورة": "Foto löschen", "إطارات البروفايل": "Profilrahmen", "سجّل دخولك فوق حتى تشوف ملفك.": "Melde dich oben an, um dein Profil zu sehen.", "مراسلة خاصة بين الأصدقاء": "Privater Chat zwischen Freunden", "فك الحظر": "Entsperren", "حظر": "Sperren", "اكتب رسالتك الخاصة": "Schreib deine private Nachricht", "ابدأ المراسلة الخاصة": "Starte den privaten Chat", "أنت": "Du", "زائر": "Gast", "صديق": "Freund", "عجبتني": "Gefällt mir", "احذف القصة": "Story löschen", "بتروح بعد ٢٤ ساعة": "verschwindet nach 24 Stunden", "إخفاء": "Ausblenden", "تمام، فهمت": "OK, verstanden", "ثبّت «مجتمعي» مع تطبيقاتك": "Mujtamaai mit deinen Apps installieren", "افتح هالرابط بمتصفح": "Öffne diesen Link im", "كبس زر": "Tippe auf den", "المشاركة": "Teilen", "تحت": "unten", "اختار": "Wähle", "إضافة إلى الشاشة الرئيسية": "Zum Home-Bildschirm hinzufügen", "كبس": "Tippe", "إضافة": "Hinzufügen", "بيصير أيقونة مع تطبيقاتك": "es wird ein Symbol bei deinen Apps", "كبس زر التثبيت فوق، وإذا ما طلع: قائمة": "Tippe oben auf Installieren; falls es fehlt: Menü", "تثبيت التطبيق": "App installieren", "أعضاء": "Mitglieder", "عيّنه قائد": "Zum Leiter machen", "إزالة قائد": "Leiter entfernen", "عيّنه منسق": "Zum Koordinator machen", "إزالة منسق": "Koordinator entfernen", "ملفه": "Profil", "طرد": "Rauswerfen", "استطلاع جديد": "Neue Umfrage", "سؤال الاستطلاع": "Umfragefrage", "كل خيار بسطر": "Eine Option pro Zeile", "انشر الاستطلاع": "Umfrage posten", "انضم للمجتمع حتى تسوّي استطلاع.": "Tritt der Community bei, um eine Umfrage zu erstellen.", "لسا ما في استطلاعات بهالمجتمع.": "Noch keine Umfragen in dieser Community.", "تعديل الويكي": "Wiki bearbeiten", "اكتب تعريف المجتمع وقوانينه": "Beschreibung und Regeln der Community schreiben", "حفظ الويكي": "Wiki speichern", "لسا ما في ويكي. القادة والمنسقون يقدرون يكتبون تعريف المجتمع وقوانينه هنا.": "Noch kein Wiki. Leiter und Koordinatoren können hier Beschreibung und Regeln schreiben.", "انضم للمجتمع حتى تنشر فيه.": "Tritt der Community bei, um darin zu posten.", "لسا ما في منشورات بهالمجتمع.": "Noch keine Beiträge in dieser Community.", "طالب مايك": "Mikrofon angefragt", "مكتوم": "stumm", "اقبل": "Annehmen", "ارفض": "Ablehnen", "اسحب المايك": "Mikrofon entziehen", "أعطه مايك": "Mikrofon geben", "فك الكتم": "Stummschaltung aufheben", "اكتم": "Stummschalten", "اطرد": "Rauswerfen", "احظر": "Sperren", "اطلب مايك وادخل": "Mikrofon anfragen und beitreten", "جاري الدخول…": "Beitritt läuft…", "طلبت المايك، ناطر قبول صاحب القروب…": "Du hast das Mikrofon angefragt, wartest auf den Gruppenhost…", "مايكك مقفل، اطلبه من صاحب القروب بزر": "Dein Mikrofon ist gesperrt; frage es beim Gruppenhost mit dem Button an", "أنت لحالك بالصوت، ناطرين الباقي": "Du bist allein im Sprachchat, wir warten auf die anderen.", "جاري تحميل الأعضاء…": "Mitglieder laden…", "عملات الهدايا": "Geschenkmünzen", "كل شي مجاني إلا الهدايا وإطارات البروفايل.": "Alles ist kostenlos, außer Geschenke und Profilrahmen.", "اشتري": "Kaufen", "ادفع عبر PayPal إلى": "Zahle per PayPal an", "واكتب رقم الطلب بملاحظة الدفع، والمالك يفعّل عملاتك يدويًا بعد وصول الدفع.": "und schreibe die Bestellnummer in die Zahlungsnotiz; der Inhaber aktiviert deine Münzen manuell nach Zahlungseingang.", "تنشرى بالعملات وتضل عندك على طول، وبتبين حول صورتك بكل مكان.": "Mit Münzen gekauft, für immer deins, überall um dein Foto sichtbar.", "إطار": "Rahmen", "عندك": "Gehört dir", "لابسه": "Trägst du", "البس": "Tragen", "بلا إطار": "Kein Rahmen", "شيل الإطار": "Rahmen entfernen", "طلباتي": "Meine Bestellungen", "رقم الطلب:": "Bestellnummer:", "طلبات الشراء": "Kaufbestellungen", "فعّل": "Aktivieren", "رفض": "Ablehnen", "مفعّل": "Aktiviert", "مرفوض": "Abgelehnt", "بانتظار دفعك وتفعيل المالك": "Wartet auf deine Zahlung und Aktivierung durch den Inhaber", "الاسم": "Name", "الوصف": "Beschreibung", "رسالة ترحيب / قوانين قصيرة": "Willkommensnachricht / kurze Regeln", "حفظ التعديل": "Änderungen speichern", "لسا ما في صورة واجهة.": "Noch kein Titelbild.", "اسأل المساعد عن البرنامج…": "Frag den Assistenten zur App…", "يشرح للجدد عن البرنامج ويساعدهم": "Erklärt Neuen die App und hilft ihnen", "مساعد مجتمعي": "Mujtamaai-Assistent", "عم أكتب…": "Schreibt…", "هسه": "jetzt", "ما لقينا مجتمع بهالاسم.": "Keine Community mit diesem Namen gefunden.", "ما لقينا شخص بهالاسم.": "Keine Person mit diesem Namen gefunden.", "ما لقينا منشور بهالكلمة.": "Kein Beitrag mit diesem Wort gefunden.", "لسا ما في إشعارات. بس حدا يطلب صداقتك أو يعجبه منشورك بيبين هون": "Noch keine Mitteilungen. Freundschaftsanfragen und Likes erscheinen hier.", "انضم لمجتمع أولًا حتى تدردش فيه.": "Tritt zuerst einer Community bei, um darin zu chatten.", "ادخل كزائر مجانًا من فوق أو سجّل دخولك حتى تشوف دردشاتك.": "Tritt oben kostenlos als Gast bei oder melde dich an, um deine Chats zu sehen.", "لسا ما في مراسلات خاصة.": "Noch keine privaten Nachrichten.", "اطلب صداقة من ملف الشخص، وبس يقبل راسله خاص.": "Sende eine Freundschaftsanfrage im Profil; nach Annahme privat schreiben."}, "tr": {"اكتشف": "Keşfet", "مجتمعاتي": "Topluluklarım", "انشر": "Paylaş", "دردشات": "Sohbetler", "ملفي": "Profilim", "كل شي مجاني إلا الهدايا والإطارات": "Hediyeler ve çerçeveler dışında her şey ücretsiz", "تثبيت البرنامج مع التطبيقات": "Uygulamayı yükle", "جاري التحميل…": "Yükleniyor…", "حط اسمك وادخل كزائر مجانًا — بلا كلمة سر وبلا حساب.": "Adını yaz ve misafir olarak ücretsiz katıl — şifre yok, hesap yok.", "اسمك": "Adın", "ادخل": "Gir", "عندي حساب": "Hesabım var", "اسم المستخدم": "Kullanıcı adı", "كلمة السر": "Şifre", "دخول بحسابي": "Giriş yap", "حساب جديد مجانًا": "Ücretsiz hesap oluştur", "تسجيل الخروج": "Çıkış yap", "خروج الزائر": "Misafir çıkışı", "غيّر اسمي": "Adımı değiştir", "أهلًا بالمالك": "Hoş geldin, sahip", "أهلًا": "Merhaba", "أنت داخل كزائر، كل شي مجاني وبلا كلمة سر.": "Misafir olarak girdin — her şey ücretsiz, şifre yok.", "اكتشف المجتمعات": "Toplulukları keşfet", "ادخل المجتمع": "Topluluğa gir", "انضممت": "Katıldın", "نشط الآن": "Şimdi aktif", "نشط": "Aktif", "أهلًا بيك في مجتمعي": "Mujtamaai'ye hoş geldin", "مجتمعات عربية: دردشة كتابية وصوت وكاميرا ومنشورات — كل شي مجاني، والضيف يدخل بلا حساب.": "Herkes için topluluklar: yazılı sohbet, ses, kamera ve gönderiler — her şey ücretsiz, misafirler hesapsız katılır.", "ادعُ أصحابك": "Arkadaşlarını davet et", "إشعاراتي": "Bildirimlerim", "تسجيل حضور اليوم +نقاط": "Günlük giriş +puan", "سجّلت حضورك اليوم": "Bugün giriş yaptın", "ادخل كزائر فورًا": "Hemen misafir olarak gir", "قصص اليوم": "Bugünün hikâyeleri", "قصتي": "Hikâyem", "حط قصة اليوم (تروح بعد ٢٤ ساعة)": "Bugünün hikâyesini ekle (24 saat sonra kaybolur)", "شو عندك اليوم؟": "Bugün ne var?", "انشر القصة": "Hikâyeyi paylaş", "الصورة اختيارية": "Fotoğraf isteğe bağlı", "الصورة جاهزة": "Fotoğraf hazır", "تحدي اليوم": "Bugünün görevi", "تقدمك:": "İlerlemen:", "دوّر على شخص باسمه": "Kişiyi adıyla ara", "دوّر على مجتمع": "Topluluk ara", "آخر المنشورات": "Son gönderiler", "لسا ما في منشورات. انضم لمجتمع وانشر أول منشور": "Henüz gönderi yok. Bir topluluğa katıl ve ilk gönderiyi paylaş.", "أصدقاء بالقرب": "Yakındaki arkadaşlar", "فعّل أصدقاء بالقرب": "Yakındaki arkadaşları etkinleştir", "حدّث القريبين": "Yakındakileri yenile", "إيقاف وحذف موقعي": "Kapat ve konumumu sil", "الأكثر نشاطًا": "En aktifler", "سوّي مجتمعك مجانًا": "Topluluğunu ücretsiz oluştur", "اسم المجتمع": "Topluluk adı", "وصف قصير": "Kısa açıklama", "عن شو هالمجتمع؟": "Bu topluluk ne hakkında?", "أيقونة": "Simge", "إنشاء المجتمع": "Topluluk oluştur", "مثال: أبو فهد": "örn. Ali", "مثال: أهل العراق": "örn. Futbol severler", "صورة واجهة المجتمع (اختياري)": "Topluluk kapak fotoğrafı (isteğe bağlı)", "اختر صورة من تلفونك": "Telefonundan fotoğraf seç", "غرفة مساعد مجتمعي": "Mujtamaai yardımcı odası", "جديد هنا؟ تعال أشرحلك البرنامج وأساعدك خطوة خطوة": "Yeni misin? Uygulamayı adım adım anlatıp yardım edeyim.", "اسألني عن البرنامج: مجتمع، قروب، مايك، هدايا، صداقة، تثبيت": "Uygulamayı sor: topluluklar, gruplar, mikrofon, hediyeler, arkadaşlık, yükleme.", "لسا ما انضممت لأي مجتمع. روح اكتشف وانضم": "Henüz hiçbir topluluğa katılmadın. Keşfet ve katıl.", "ادخل كزائر مجانًا من فوق أو سجّل دخولك حتى تشوف مجتمعاتك.": "Topluluklarını görmek için yukarıdan misafir olarak katıl veya giriş yap.", "مراسلة خاصة": "Özel mesajlar", "دردشاتي": "Sohbetlerim", "جديد": "yeni", "لسا ما في رسائل، ابدأ الدردشة": "Henüz mesaj yok, sohbete başla.", "قروب بقلب": "İçindeki grup", "الغرفة": "Oda", "قروبات": "Gruplar", "المنشورات": "Gönderiler", "الأعضاء": "Üyeler", "استطلاعات": "Anketler", "ويكي": "Viki", "انضم مجانًا": "Ücretsiz katıl", "اترك": "Ayrıl", "رجوع": "Geri", "مضيف القروب": "Grup ev sahibi", "المضيف": "Ev sahibi", "القائد المالك": "Lider-sahip", "القادة": "Liderler", "المنسقون": "Koordinatörler", "قائد": "Lider", "منسق": "Koordinatör", "أنت محظور من هالمجتمع.": "Bu topluluktan yasaklandın.", "غيّر صورة الواجهة": "Kapak fotoğrafını değiştir", "حط صورة واجهة من تلفونك": "Telefonundan kapak fotoğrafı ekle", "حط صورة واجهة": "Kapak fotoğrafı ekle", "صورة الواجهة": "Kapak fotoğrafı", "شيل الصورة": "Fotoğrafı kaldır", "تعديل المجتمع": "Topluluğu düzenle", "حذف المجتمع": "Topluluğu sil", "انسخ رابط القروب": "Grup bağlantısını kopyala", "شارك رابط القروب": "Grup bağlantısını paylaş", "اسم القروب الجديد": "Yeni grup adı", "افتح قروب": "Grup aç", "صورة واجهة (اختياري)": "Kapak fotoğrafı (isteğe bağlı)", "أي عضو يقدر يفتح قروب مجانًا، حتى الزائر باسمه": "Her üye ücretsiz grup açabilir, sadece adıyla misafir bile.", "الغرفة العامة": "Genel oda", "غرفة المجتمع الرئيسية": "Topluluğun ana odası", "لسا ما في قروبات بهالمجتمع. افتح أول قروب": "Bu toplulukta henüz grup yok. İlk grubu aç.", "اكتب رسالتك…": "Mesajını yaz…", "ابعت": "Gönder", "المايك": "Mikrofon", "الكاميرا": "Kamera", "مشاهدة يوتيوب معًا": "Birlikte YouTube izle", "ابعت هدية": "Hediye gönder", "اطلع من الصوت": "Sesten ayrıl", "رصيدك": "Bakiyen", "الهدايا بعملات مدفوعة، وكل شي ثاني مجاني. اشتري عملات من ملفك": "Hediyeler ücretli jetonla, geri kalan her şey ücretsiz. Profilinden jeton al.", "مثبّت": "Sabitlendi", "حذف": "Sil", "تثبيت": "Sabitle", "بلّغ": "Bildir", "اكتب تعليقك": "Yorumunu yaz", "ابعت التعليق": "Yorumu gönder", "لسا ما في تعليقات، كن أول واحد": "Henüz yorum yok, ilk sen ol.", "سجّل دخولك حتى تعلّق.": "Yorum yapmak için giriş yap.", "منشور جديد": "Yeni gönderi", "المجتمع": "Topluluk", "العنوان": "Başlık", "عنوان المنشور": "Gönderi başlığı", "النص": "Metin", "اكتب منشورك هنا": "Gönderini buraya yaz", "صورة (اختياري)": "Fotoğraf (isteğe bağlı)", "انضم لمجتمع أولًا من الرئيسية، بعدين انشر فيه": "Önce bir topluluğa katıl, sonra orada paylaş.", "ادخل كزائر مجانًا من فوق أو سجّل دخولك حتى تنشر.": "Paylaşmak için yukarıdan misafir olarak katıl veya giriş yap.", "مالك مجتمعي": "Mujtamaai sahibi", "المستوى": "Seviye", "متابِع": "takipçi", "يتابع": "takip edilen", "مجتمعاته": "Toplulukları", "منشوراته": "Gönderileri", "لسا ما نشر شي.": "Henüz bir şey paylaşmadı.", "راسله خاص": "Özel mesaj gönder", "اطلب صداقة": "Arkadaşlık isteği gönder", "اقبل الصداقة": "Arkadaşlığı kabul et", "طلب صداقة مرسل": "Arkadaşlık isteği gönderildi", "أصدقاء": "Arkadaşlar", "إلغاء الصداقة": "arkadaşlığı kaldır", "إلغاء الطلب": "isteği iptal et", "المراسلة الخاصة بس بين الأصدقاء": "Özel mesajlaşma sadece arkadaşlar arasında.", "اطلب صداقته أولًا، وبس يقبل تقدرون تتراسلون خاص.": "Önce arkadaşlık isteği gönder; kabul edince özel mesajlaşabilirsiniz.", "غيّر صورة البروفايل": "Profil fotoğrafını değiştir", "حط صورة بروفايل": "Profil fotoğrafı ekle", "احذف الصورة": "Fotoğrafı sil", "إطارات البروفايل": "Profil çerçeveleri", "سجّل دخولك فوق حتى تشوف ملفك.": "Profilini görmek için yukarıdan giriş yap.", "مراسلة خاصة بين الأصدقاء": "Arkadaşlar arası özel sohbet", "فك الحظر": "Engeli kaldır", "حظر": "Engelle", "اكتب رسالتك الخاصة": "Özel mesajını yaz", "ابدأ المراسلة الخاصة": "Özel sohbete başla", "أنت": "Sen", "زائر": "Misafir", "صديق": "arkadaş", "عجبتني": "Beğendim", "احذف القصة": "Hikâyeyi sil", "بتروح بعد ٢٤ ساعة": "24 saat sonra kaybolur", "إخفاء": "Gizle", "تمام، فهمت": "Tamam, anladım", "ثبّت «مجتمعي» مع تطبيقاتك": "Mujtamaai'yi uygulamalarınla yükle", "افتح هالرابط بمتصفح": "Bu bağlantıyı şu tarayıcıda aç:", "كبس زر": "Şu düğmeye dokun:", "المشاركة": "Paylaş", "تحت": "altta", "اختار": "Seç", "إضافة إلى الشاشة الرئيسية": "Ana Ekrana Ekle", "كبس": "Dokun", "إضافة": "Ekle", "بيصير أيقونة مع تطبيقاتك": "uygulamaların arasında simge olur", "كبس زر التثبيت فوق، وإذا ما طلع: قائمة": "Yukarıdaki yükleme düğmesine dokun; görünmezse: menü", "تثبيت التطبيق": "Uygulamayı yükle", "أعضاء": "Üyeler", "عيّنه قائد": "Lider yap", "إزالة قائد": "Liderliği kaldır", "عيّنه منسق": "Koordinatör yap", "إزالة منسق": "Koordinatörlüğü kaldır", "ملفه": "Profil", "طرد": "At", "استطلاع جديد": "Yeni anket", "سؤال الاستطلاع": "Anket sorusu", "كل خيار بسطر": "Her satıra bir seçenek", "انشر الاستطلاع": "Anketi paylaş", "انضم للمجتمع حتى تسوّي استطلاع.": "Anket oluşturmak için topluluğa katıl.", "لسا ما في استطلاعات بهالمجتمع.": "Bu toplulukta henüz anket yok.", "تعديل الويكي": "Vikiyi düzenle", "اكتب تعريف المجتمع وقوانينه": "Topluluğun tanımını ve kurallarını yaz", "حفظ الويكي": "Vikiyi kaydet", "لسا ما في ويكي. القادة والمنسقون يقدرون يكتبون تعريف المجتمع وقوانينه هنا.": "Henüz viki yok. Liderler ve koordinatörler topluluk tanımını ve kurallarını buraya yazabilir.", "انضم للمجتمع حتى تنشر فيه.": "Orada paylaşmak için topluluğa katıl.", "لسا ما في منشورات بهالمجتمع.": "Bu toplulukta henüz gönderi yok.", "طالب مايك": "mikrofon istiyor", "مكتوم": "sessizde", "اقبل": "Kabul et", "ارفض": "Reddet", "اسحب المايك": "Mikrofonu al", "أعطه مايك": "Mikrofon ver", "فك الكتم": "Sesi aç", "اكتم": "Sessize al", "اطرد": "At", "احظر": "Yasakla", "اطلب مايك وادخل": "Mikrofon iste ve katıl", "جاري الدخول…": "Katılıyor…", "طلبت المايك، ناطر قبول صاحب القروب…": "Mikrofon istedin, grup ev sahibini bekliyorsun…", "مايكك مقفل، اطلبه من صاحب القروب بزر": "Mikrofonun kilitli; grup ev sahibinden şu düğmeyle iste:", "أنت لحالك بالصوت، ناطرين الباقي": "Seste yalnızsın, diğerlerini bekliyoruz.", "جاري تحميل الأعضاء…": "Üyeler yükleniyor…", "عملات الهدايا": "Hediye jetonları", "كل شي مجاني إلا الهدايا وإطارات البروفايل.": "Hediyeler ve profil çerçeveleri dışında her şey ücretsiz.", "اشتري": "Satın al", "ادفع عبر PayPal إلى": "PayPal ile şuraya öde:", "واكتب رقم الطلب بملاحظة الدفع، والمالك يفعّل عملاتك يدويًا بعد وصول الدفع.": "ve sipariş numarasını ödeme notuna yaz; sahip, ödeme ulaşınca jetonlarını elle etkinleştirir.", "تنشرى بالعملات وتضل عندك على طول، وبتبين حول صورتك بكل مكان.": "Jetonla alınır, sonsuza kadar senin olur, fotoğrafının çevresinde her yerde görünür.", "إطار": "Çerçeve", "عندك": "Sende var", "لابسه": "Takıyorsun", "البس": "Tak", "بلا إطار": "Çerçevesiz", "شيل الإطار": "Çerçeveyi kaldır", "طلباتي": "Siparişlerim", "رقم الطلب:": "Sipariş numarası:", "طلبات الشراء": "Satın alma siparişleri", "فعّل": "Etkinleştir", "رفض": "Reddet", "مفعّل": "Etkinleştirildi", "مرفوض": "Reddedildi", "بانتظار دفعك وتفعيل المالك": "Ödemen ve sahibin etkinleştirmesi bekleniyor", "الاسم": "Ad", "الوصف": "Açıklama", "رسالة ترحيب / قوانين قصيرة": "Hoş geldin mesajı / kısa kurallar", "حفظ التعديل": "Değişiklikleri kaydet", "لسا ما في صورة واجهة.": "Henüz kapak fotoğrafı yok.", "اسأل المساعد عن البرنامج…": "Yardımcıya uygulamayı sor…", "يشرح للجدد عن البرنامج ويساعدهم": "Yenilere uygulamayı anlatır ve yardım eder", "مساعد مجتمعي": "Mujtamaai yardımcısı", "عم أكتب…": "Yazıyor…", "هسه": "şimdi", "ما لقينا مجتمع بهالاسم.": "Bu adla topluluk bulunamadı.", "ما لقينا شخص بهالاسم.": "Bu adla kişi bulunamadı.", "ما لقينا منشور بهالكلمة.": "Bu kelimeyle gönderi bulunamadı.", "لسا ما في إشعارات. بس حدا يطلب صداقتك أو يعجبه منشورك بيبين هون": "Henüz bildirim yok. Arkadaşlık istekleri ve gönderi beğenileri burada görünür.", "انضم لمجتمع أولًا حتى تدردش فيه.": "Sohbet etmek için önce bir topluluğa katıl.", "ادخل كزائر مجانًا من فوق أو سجّل دخولك حتى تشوف دردشاتك.": "Sohbetlerini görmek için yukarıdan misafir olarak katıl veya giriş yap.", "لسا ما في مراسلات خاصة.": "Henüz özel mesaj yok.", "اطلب صداقة من ملف الشخص، وبس يقبل راسله خاص.": "Kişinin profilinden arkadaşlık isteği gönder; kabul edince özel mesaj at."}};
+Object.assign(I18N.en, {'بس بين الأصدقاء':'only between friends','تعال جرّب مجتمعي 🌟 مجتمعات ودردشة وصوت وكاميرا، كل شي مجاني وبلا حساب:':'Come try Mujtamaai 🌟 communities, chat, voice and camera — everything free, no account:','تعال انضم لمجتمع «':'Come join the community «','» في مجتمعي 🌟 دردشة وصوت وكاميرا، كل شي مجاني وبلا حساب:':'» on Mujtamaai 🌟 chat, voice and camera — everything free, no account:'});
+Object.assign(I18N.de, {'بس بين الأصدقاء':'nur zwischen Freunden','تعال جرّب مجتمعي 🌟 مجتمعات ودردشة وصوت وكاميرا، كل شي مجاني وبلا حساب:':'Probier Mujtamaai 🌟 Communities, Chat, Sprache und Kamera — alles kostenlos, kein Konto:','تعال انضم لمجتمع «':'Tritt der Community « bei: ','» في مجتمعي 🌟 دردشة وصوت وكاميرا، كل شي مجاني وبلا حساب:':'» auf Mujtamaai 🌟 Chat, Sprache und Kamera — alles kostenlos, kein Konto:'});
+Object.assign(I18N.tr, {'بس بين الأصدقاء':'sadece arkadaşlar arasında','تعال جرّب مجتمعي 🌟 مجتمعات ودردشة وصوت وكاميرا، كل شي مجاني وبلا حساب:':'Mujtamaaiyi dene 🌟 topluluklar, sohbet, ses ve kamera — her şey ücretsiz, hesap yok:','تعال انضم لمجتمع «':'Şu topluluğa katıl «','» في مجتمعي 🌟 دردشة وصوت وكاميرا، كل شي مجاني وبلا حساب:':'» Mujtamaai üzerinde 🌟 sohbet, ses ve kamera — her şey ücretsiz, hesap yok:'});
+const LANGS = ['ar', 'en', 'de', 'tr'];
+let lang = 'ar';
+try {
+  const savedLang = localStorage.getItem('majtamaiLang');
+  if (LANGS.includes(savedLang)) lang = savedLang;
+  else {
+    const navLang = String(navigator.language || 'ar').slice(0, 2).toLowerCase();
+    lang = LANGS.includes(navLang) ? navLang : 'en';
+  }
+} catch (e) { lang = 'ar'; }
+const I18N_KEYS = {};
+for (const l of ['en', 'de', 'tr']) {
+  I18N_KEYS[l] = Object.keys(I18N[l]).sort((a, b) => b.length - a.length);
+}
+const I18N_PATTERNS = {
+  en: [[/قبل (\d+) دقيقة/g, '$1 min ago'], [/قبل (\d+) ساعة/g, '$1 h ago'],
+    [/قبل (\d+) يوم/g, '$1 d ago'], [/(\d+) بالصوت هسه/g, '$1 in voice now'],
+    [/(\d+) بالصوت/g, '$1 in voice'], [/(\d+) عضو/g, '$1 members'],
+    [/(\d+) منشور/g, '$1 posts'], [/(\d+) نقطة/g, '$1 points'],
+    [/مستوى (\d+)/g, 'Level $1'], [/(\d+) عملة/g, '$1 coins'],
+    [/(\d+) استطلاع/g, '$1 polls'], [/(\d+) صوت/g, '$1 votes'],
+    [/(\d+) يوم متتالي/g, '$1 day streak'], [/(\d+) يوم/g, '$1 days']],
+  de: [[/قبل (\d+) دقيقة/g, 'vor $1 Min.'], [/قبل (\d+) ساعة/g, 'vor $1 Std.'],
+    [/قبل (\d+) يوم/g, 'vor $1 Tagen'], [/(\d+) بالصوت هسه/g, '$1 jetzt im Sprachchat'],
+    [/(\d+) بالصوت/g, '$1 im Sprachchat'], [/(\d+) عضو/g, '$1 Mitglieder'],
+    [/(\d+) منشور/g, '$1 Beiträge'], [/(\d+) نقطة/g, '$1 Punkte'],
+    [/مستوى (\d+)/g, 'Level $1'], [/(\d+) عملة/g, '$1 Münzen'],
+    [/(\d+) استطلاع/g, '$1 Umfragen'], [/(\d+) صوت/g, '$1 Stimmen'],
+    [/(\d+) يوم متتالي/g, '$1 Tage Serie'], [/(\d+) يوم/g, '$1 Tage']],
+  tr: [[/قبل (\d+) دقيقة/g, '$1 dk önce'], [/قبل (\d+) ساعة/g, '$1 sa önce'],
+    [/قبل (\d+) يوم/g, '$1 gün önce'], [/(\d+) بالصوت هسه/g, '$1 kişi şimdi seste'],
+    [/(\d+) بالصوت/g, '$1 kişi seste'], [/(\d+) عضو/g, '$1 üye'],
+    [/(\d+) منشور/g, '$1 gönderi'], [/(\d+) نقطة/g, '$1 puan'],
+    [/مستوى (\d+)/g, 'Seviye $1'], [/(\d+) عملة/g, '$1 jeton'],
+    [/(\d+) استطلاع/g, '$1 anket'], [/(\d+) صوت/g, '$1 oy'],
+    [/(\d+) يوم متتالي/g, '$1 gün seri'], [/(\d+) يوم/g, '$1 gün']],
+};
+const isArLetter = (ch) => ch && ch >= '\u0600' && ch <= '\u06FF';
+function trText(s) {
+  if (lang === 'ar' || !s || !/[\u0600-\u06FF]/.test(s)) return s;
+  let out = String(s);
+  for (const [re, rep] of I18N_PATTERNS[lang]) out = out.replace(re, rep);
+  for (const key of I18N_KEYS[lang]) {
+    let idx = out.indexOf(key);
+    while (idx >= 0) {
+      const before = idx > 0 ? out[idx - 1] : '';
+      const after = out[idx + key.length] || '';
+      if (!isArLetter(before) && !isArLetter(after)) {
+        out = out.slice(0, idx) + I18N[lang][key] + out.slice(idx + key.length);
+        idx = out.indexOf(key, idx + I18N[lang][key].length);
+      } else idx = out.indexOf(key, idx + 1);
+    }
+  }
+  return out;
+}
+const TR_SKIP = '.bubble,.storyText,.post h3,.post>p,.comment,.msgName,.wiki,.welcomeMsg,' +
+  '.roomDesc,.card p,.card b,.chip,.mrow b,.profileCard>h2,.profileCard>p,#langSel,script,style';
+let translating = false;
+function translatePage() {
+  if (lang === 'ar' || translating || !document.body) return;
+  translating = true;
+  try {
+    const walker = document.createTreeWalker(document.body, NodeFilter.SHOW_TEXT);
+    const nodes = [];
+    while (walker.nextNode()) nodes.push(walker.currentNode);
+    for (const node of nodes) {
+      if (!/[\u0600-\u06FF]/.test(node.nodeValue)) continue;
+      const parent = node.parentElement;
+      if (!parent || parent.closest(TR_SKIP)) continue;
+      const next = trText(node.nodeValue);
+      if (next !== node.nodeValue) node.nodeValue = next;
+    }
+    document.querySelectorAll('[placeholder],[title],[aria-label]').forEach((el) => {
+      for (const attr of ['placeholder', 'title', 'aria-label']) {
+        const v = el.getAttribute(attr);
+        if (v && /[\u0600-\u06FF]/.test(v)) el.setAttribute(attr, trText(v));
+      }
+    });
+  } catch (e) { /* الترجمة ما توقف البرنامج */ }
+  translating = false;
+}
+let trTimer = null;
+function scheduleTranslate() {
+  if (lang === 'ar' || trTimer) return;
+  trTimer = setTimeout(() => { trTimer = null; translatePage(); }, 0);
+}
+if (window.MutationObserver) {
+  new MutationObserver(scheduleTranslate)
+    .observe(document.documentElement, { childList: true, subtree: true });
+}
+function applyLang() {
+  document.documentElement.lang = lang;
+  document.documentElement.dir = lang === 'ar' ? 'rtl' : 'ltr';
+  const sel = document.getElementById('langSel');
+  if (sel) sel.value = lang;
+  const NAV_AR = { discover: 'اكتشف', mine: 'مجتمعاتي', publish: 'انشر', chats: 'دردشات', profile: 'ملفي' };
+  document.querySelectorAll('.bar button').forEach((b) => {
+    const span = b.querySelector('span');
+    if (span && NAV_AR[b.dataset.nav]) span.textContent = trText(NAV_AR[b.dataset.nav]);
+  });
+  const ib = document.getElementById('installBtn');
+  if (ib) ib.textContent = trText('📲 تثبيت البرنامج مع التطبيقات');
+  const line = document.getElementById('ownerLine');
+  if (line) line.textContent = trText('كل شي مجاني إلا الهدايا والإطارات 🎁🖼️');
+  document.title = lang === 'ar' ? 'مجتمعي 🌟' : 'Mujtamaai 🌟 مجتمعي';
+  scheduleTranslate();
+}
+function rerenderCurrent() {
+  renderAuth(); paintChatBadge(); paintNotifBadge();
+  if (view === 'comm' && currentComm) {
+    const c = commById(currentComm);
+    if (c) paintComm(c); else renderDiscover();
+  } else if (view === 'mine') renderMine();
+  else if (view === 'chats') renderChats();
+  else if (view === 'publish') renderPublish();
+  else if (view === 'profile') renderProfile();
+  else if (view === 'ai') renderAiRoom();
+  else if (view === 'dm' && currentDm) renderDm(null, null, currentDm);
+  else renderDiscover();
+  scheduleTranslate();
+}
+const COMM_LANG_FIRST = { en: 'global-en', de: 'deutschland', tr: 'turkce' };
+
 const esc = (s) => String(s == null ? '' : s)
   .replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;')
   .replace(/"/g, '&quot;').replace(/'/g, '&#39;');
@@ -100,18 +230,18 @@ const timeAgo = (at) => {
 };
 function toast(msg) {
   const t = document.getElementById('toast');
-  t.textContent = msg; t.hidden = false;
+  t.textContent = trText(msg); t.hidden = false;
   setTimeout(() => { t.hidden = true; }, 3200);
 }
 function inviteUrl(commId, groupId) {
-  return location.origin + '/videos.html?v=30' + (commId ? '&comm=' + encodeURIComponent(commId) : '') +
+  return location.origin + '/videos.html?v=31&lang=' + lang + (commId ? '&comm=' + encodeURIComponent(commId) : '') +
     (groupId ? '&group=' + encodeURIComponent(groupId) : '');
 }
 async function shareInvite(commId, name, groupId) {
   const url = inviteUrl(commId, groupId);
-  const text = commId
+  const text = trText(commId
     ? 'تعال انضم لمجتمع «' + name + '» في مجتمعي 🌟 دردشة وصوت وكاميرا، كل شي مجاني وبلا حساب:'
-    : 'تعال جرّب مجتمعي 🌟 مجتمعات ودردشة وصوت وكاميرا، كل شي مجاني وبلا حساب:';
+    : 'تعال جرّب مجتمعي 🌟 مجتمعات ودردشة وصوت وكاميرا، كل شي مجاني وبلا حساب:');
   try {
     if (navigator.share) { await navigator.share({ title: 'مجتمعي 🌟', text, url }); }
     else {
@@ -149,7 +279,7 @@ function paintChatBadge() {
   const btn = document.querySelector('[data-nav="chats"] span');
   if (!btn) return;
   const n = unreadCount();
-  btn.textContent = 'دردشات' + (n ? ' 🔴' + n : '');
+  btn.textContent = trText('دردشات') + (n ? ' 🔴' + n : '');
 }
 function guestIdentity() {
   try { return JSON.parse(localStorage.getItem('majtamaiGuest') || 'null'); }
@@ -187,7 +317,7 @@ async function api(path, body) {
 async function load(commId) {
   data = await api('/api/community' + (commId ? '?comm=' + encodeURIComponent(commId) : ''));
   document.getElementById('ownerLine').textContent =
-    'كل شي مجاني إلا الهدايا والإطارات 🎁🖼️';
+    trText('كل شي مجاني إلا الهدايا والإطارات 🎁🖼️');
   renderAuth();
 }
 function accountBoxHtml() {
@@ -434,9 +564,9 @@ function paintNotifBadge() {
   const btn = document.querySelector('[data-nav="profile"] span');
   if (!btn) return;
   const n = data.notifUnread || 0;
-  btn.textContent = 'ملفي' + (n ? ' 🔴' + n : '');
+  btn.textContent = trText('ملفي') + (n ? ' 🔴' + n : '');
 }
-/* 🤖 غرفة مساعد مجتمعي: تشرح للجدد عن البرنامج وتساعدهم.
+/* ✨ غرفة مساعد مجتمعي: تشرح للجدد عن البرنامج وتساعدهم.
  * بصراحة بالواجهة: مساعد البرنامج يرد بقواعد جاهزة، مو ربط حي مع زين. */
 let aiMsgs = [];
 try { aiMsgs = JSON.parse(localStorage.getItem('majtamaiAiMsgs') || '[]'); } catch (e) { aiMsgs = []; }
@@ -448,11 +578,18 @@ function aiSave() {
   aiMsgs = aiMsgs.slice(-60);
   try { localStorage.setItem('majtamaiAiMsgs', JSON.stringify(aiMsgs)); } catch (e) {}
 }
+/* ✨ أيقونة أنيقة للمساعد: نجمة متدرجة بلا وجه روبوت */
+const AI_ICON = '<svg class="aiIconSvg" viewBox="0 0 48 48" aria-hidden="true">' +
+  '<defs><linearGradient id="aiGrad" x1="0" y1="0" x2="1" y2="1">' +
+  '<stop offset="0" stop-color="#a78bfa"/><stop offset="1" stop-color="#ec4899"/></linearGradient></defs>' +
+  '<circle cx="24" cy="24" r="22" fill="url(#aiGrad)"/>' +
+  '<path d="M24 10l3.2 9.8L37 23l-9.8 3.2L24 36l-3.2-9.8L11 23l9.8-3.2z" fill="#fff"/>' +
+  '<circle cx="36" cy="12" r="2.4" fill="#fde68a"/><circle cx="12" cy="35" r="1.8" fill="#bae6fd"/></svg>';
 function aiCardHtml() {
   let visited = false;
   try { visited = Boolean(localStorage.getItem('majtamaiAiVisited')); } catch (e) {}
   return '<button type="button" class="aiCard" data-act="openAi">' +
-    '<span class="aiCardIcon">🤖</span><span class="aiCardText"><b>غرفة مساعد مجتمعي</b>' +
+    '<span class="aiCardIcon">' + AI_ICON + '</span><span class="aiCardText"><b>غرفة مساعد مجتمعي</b>' +
     '<span>' + (visited ? 'اسألني عن البرنامج: مجتمع، قروب، مايك، هدايا، صداقة، تثبيت'
       : 'جديد هنا؟ تعال أشرحلك البرنامج وأساعدك خطوة خطوة 🌟') + '</span></span>' +
     '<span class="aiCardGo">ادخل ⬅️</span></button>';
@@ -462,8 +599,8 @@ function aiBubble(m) {
   const d = new Date(m.at || Date.now());
   const hh = String(d.getHours()).padStart(2, '0') + ':' + String(d.getMinutes()).padStart(2, '0');
   return '<div class="msgRow' + (mine ? ' mine' : '') + '">' +
-    '<div class="msgAva ' + (mine ? 'ava1' : 'ava4') + '">' + (mine ? '👤' : '🤖') + '</div>' +
-    '<div class="msgCol"><div class="msgName">' + (mine ? 'أنت' : 'مساعد مجتمعي 🤖') + '</div>' +
+    '<div class="msgAva ' + (mine ? 'ava1' : 'ava4') + '">' + (mine ? '👤' : AI_ICON) + '</div>' +
+    '<div class="msgCol"><div class="msgName">' + (mine ? 'أنت' : 'مساعد مجتمعي ✨') + '</div>' +
     '<div class="bubble ' + (mine ? 'bub1' : 'bub4') + '">' + esc(m.text) + '</div>' +
     '<div class="msgMeta"><span class="time">' + hh + '</span></div></div></div>';
 }
@@ -482,13 +619,13 @@ function renderAiRoom() {
   app.innerHTML =
     '<div class="roomTop"><div class="roomHead aiHead">' +
     '<button class="iconBtn" data-act="backAi" title="رجوع" aria-label="رجوع">⬅️</button>' +
-    '<div class="roomHeadIcon">🤖</div>' +
+    '<div class="roomHeadIcon">' + AI_ICON + '</div>' +
     '<div class="roomHeadText"><h2>غرفة مساعد مجتمعي</h2>' +
     '<p>يشرح للجدد عن البرنامج ويساعدهم 🌟</p></div></div></div>' +
-    '<p class="aiNote">🤖 أنا مساعد البرنامج داخل مجتمعي، أجاوبك بقواعد جاهزة عن البرنامج — ' +
+    '<p class="aiNote">✨ أنا مساعد البرنامج داخل مجتمعي، أجاوبك بقواعد جاهزة عن البرنامج — ' +
     'مو ربط حي مع زين.</p>' +
     '<div class="chatBox aiBox" id="aiBox">' + aiMsgs.map(aiBubble).join('') +
-    (aiBusy ? '<div class="msgRow"><div class="msgAva ava4">🤖</div>' +
+    (aiBusy ? '<div class="msgRow"><div class="msgAva ava4">' + AI_ICON + '</div>' +
       '<div class="msgCol"><div class="bubble bub4">عم أكتب… ✍️</div></div></div>' : '') +
     '</div>' +
     '<div class="aiQuick">' + AI_QUICK.map((q) =>
@@ -524,7 +661,10 @@ function renderDiscoverHome() {
   const xp = data.me && data.me.xp;
   app.innerHTML = aiCardHtml() +
     '<h2 class="section">🧭 اكتشف المجتمعات</h2><div class="grid" id="discGrid">' +
-    data.communities.map(commCard).join('') + '</div>' +
+    (COMM_LANG_FIRST[lang]
+      ? [...data.communities].sort((a, b) =>
+          (b.id === COMM_LANG_FIRST[lang] ? 1 : 0) - (a.id === COMM_LANG_FIRST[lang] ? 1 : 0))
+      : data.communities).map(commCard).join('') + '</div>' +
     (trending.some((c) => c.activityScore > 0)
       ? '<h2 class="section">🔥 نشط الآن</h2><div class="strip">' +
         trending.filter((c) => c.activityScore > 0).map((c) =>
@@ -2067,11 +2207,11 @@ window.addEventListener('appinstalled', () => {
   deferredInstall = null;
   toast('✅ تثبّت مجتمعي مع تطبيقاتك');
   paintInstallBtn();
+});
 setInterval(async () => {
   if (!data.me || view === 'dm') return;
   try { const r = await api('/api/community/dms'); data.dmUnread = r.dmUnread || 0; paintChatBadge(); } catch (e) {}
 }, 20000);
-});
 function isStandalone() {
   return window.matchMedia('(display-mode: standalone)').matches ||
     window.navigator.standalone === true;
@@ -2539,7 +2679,7 @@ document.addEventListener('click', async (e) => {
     } else if (act === 'aiSend') {
       const input = document.getElementById('aiText');
       const text = input ? input.value.trim() : '';
-      if (!text) { toast('اكتب سؤالك للمساعد 🤖'); return; }
+      if (!text) { toast('اكتب سؤالك للمساعد ✨'); return; }
       if (input) input.value = '';
       await aiAsk(text);
     } else if (act === 'aiChip') {
@@ -2593,6 +2733,15 @@ document.addEventListener('error', (e) => {
     e.target.hidden = true;
   }
 }, true);
+applyLang();
+const langSelEl = document.getElementById('langSel');
+if (langSelEl) langSelEl.addEventListener('change', () => {
+  if (!LANGS.includes(langSelEl.value)) return;
+  lang = langSelEl.value;
+  try { localStorage.setItem('majtamaiLang', lang); } catch (e) {}
+  applyLang();
+  rerenderCurrent();
+});
 paintInstallBtn();
 const dismissBtn = document.getElementById('installDismiss');
 if (dismissBtn) dismissBtn.addEventListener('click', () => {
