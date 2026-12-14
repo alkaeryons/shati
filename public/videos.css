@@ -485,18 +485,18 @@ input,textarea,select{max-width:calc(100% - 28px)}
 /* 🎁 هدايا كبيرة مثل تيك توك v55: رسم SVG كامل كوحدة وحدة: تفقع فقع بالنص مثل الألعاب النارية،
  * ما تروح يمين ولا يسار: تكبر بالنص بحجم كبير حلو يبين كامل داخل الشاشة بلا قص،
  * شرارات بكل الاتجاهات، وبعدين تصغر وتروح. */
-.giftBtnBig{border-color:#f59e0b;background:linear-gradient(160deg,#3b2f12,#1d2939)}
+.giftBtnBig{border-color:#f59e0b;background:radial-gradient(circle at 50% 32%,#57451a,#1d2939 72%)}
 .giftBtnBig .giftIcon{font-size:38px}
 .giftAnimated{color:#fde68a;font-size:13px;font-weight:bold}
 .giftFx{position:fixed;inset:0;z-index:9999;pointer-events:none;overflow:hidden}
 .giftFx::before{content:"";position:absolute;inset:0;background:radial-gradient(circle at 50% 45%,rgba(245,158,11,.42),rgba(88,28,135,.72) 48%,rgba(2,6,23,.96) 100%);animation:giftFxBackdrop 4.6s ease-in-out both}
 .giftFxArt{position:absolute;inset:0;z-index:2;display:grid;place-items:center;will-change:transform,opacity;animation:giftFxStage 4.6s ease-in-out both}
-.giftFxArt .giftSvg{width:min(82vw,58vh);height:auto;overflow:visible;filter:drop-shadow(0 24px 38px rgba(0,0,0,.65))}
-.giftFxArt .giftSvg-whale,.giftFxArt .giftSvg-car,.giftFxArt .giftSvg-ship,.giftFxArt .giftSvg-yacht,.giftFxArt .giftSvg-plane,.giftFxArt .giftSvg-eagle,.giftFxArt .giftSvg-scooter,.giftFxArt .giftSvg-dragon{width:min(94vw,76vh)}
+.giftFxArt .giftSvg{width:min(74vw,54dvh);height:auto;max-height:62dvh;overflow:visible;filter:saturate(1.18) contrast(1.06) drop-shadow(0 0 18px rgba(255,255,255,.35)) drop-shadow(0 24px 38px rgba(0,0,0,.65))}
+.giftFxArt .giftSvg-whale,.giftFxArt .giftSvg-car,.giftFxArt .giftSvg-ship,.giftFxArt .giftSvg-yacht,.giftFxArt .giftSvg-plane,.giftFxArt .giftSvg-eagle,.giftFxArt .giftSvg-scooter,.giftFxArt .giftSvg-dragon{width:min(88vw,64dvh)}
 .giftSvg *{transform-box:fill-box}
-.giftBtnBig .giftIcon{display:block;height:56px;line-height:1}
-.giftBtnBig .giftIcon .giftSvg{width:58px;height:56px;overflow:visible}
-.giftBtnBig .giftIcon .giftSvg-whale,.giftBtnBig .giftIcon .giftSvg-car,.giftBtnBig .giftIcon .giftSvg-ship,.giftBtnBig .giftIcon .giftSvg-yacht,.giftBtnBig .giftIcon .giftSvg-plane,.giftBtnBig .giftIcon .giftSvg-eagle,.giftBtnBig .giftIcon .giftSvg-scooter,.giftBtnBig .giftIcon .giftSvg-dragon{width:82px}
+.giftBtnBig .giftIcon{display:flex;align-items:center;justify-content:center;height:74px;max-width:100%;line-height:1}
+.giftBtnBig .giftIcon .giftSvg{width:78px;height:74px;max-width:100%;overflow:visible;filter:saturate(1.15) drop-shadow(0 4px 8px rgba(0,0,0,.5))}
+.giftBtnBig .giftIcon .giftSvg-whale,.giftBtnBig .giftIcon .giftSvg-car,.giftBtnBig .giftIcon .giftSvg-ship,.giftBtnBig .giftIcon .giftSvg-yacht,.giftBtnBig .giftIcon .giftSvg-plane,.giftBtnBig .giftIcon .giftSvg-eagle,.giftBtnBig .giftIcon .giftSvg-scooter,.giftBtnBig .giftIcon .giftSvg-dragon{width:98px}
 .giftBtnBig .giftIcon .giftSvg *{animation:none!important}
 .giftFxSparkles{position:absolute;top:max(18px,env(safe-area-inset-top));left:0;right:0;z-index:3;text-align:center;font-size:38px;letter-spacing:16px;animation:giftFxSparkle 1s ease-in-out infinite alternate}
 .giftFxCaption{position:absolute;left:50%;bottom:max(28px,env(safe-area-inset-bottom));z-index:3;width:max-content;max-width:88vw;transform:translateX(-50%);padding:10px 20px;border-radius:999px;background:rgba(10,15,30,.86);border:1px solid #f59e0b;color:#fff;font-size:19px;font-weight:bold;text-align:center;animation:giftFxCaptionIn .5s ease-out both}
@@ -508,6 +508,8 @@ input,textarea,select{max-width:calc(100% - 28px)}
   70%{opacity:1}
   100%{transform:translate(var(--x,0),calc(var(--y,0) + 9vmin)) scale(.25);opacity:0}}
 /* موجة الفقع: حلقة تكبر من النص */
+.giftFxBill{position:absolute;top:-8vh;z-index:3;font-size:44px;opacity:0;animation:giftBillFall var(--bd,2.6s) ease-in var(--bdel,0s) both;will-change:transform,opacity}
+@keyframes giftBillFall{0%{transform:translateY(0) rotate(0);opacity:0}12%{opacity:1}100%{transform:translateY(112vh) translateX(var(--bx,0)) rotate(var(--br,320deg));opacity:.95}}
 .giftFxRing{position:absolute;left:50%;top:45%;z-index:1;width:24vmin;height:24vmin;margin:-12vmin;border-radius:50%;border:5px solid rgba(250,204,21,.85);opacity:0;animation:giftFxRing 1.5s ease-out both}
 .giftFxRing2{border-color:rgba(244,114,182,.8);animation-delay:.55s}
 @keyframes giftFxRing{0%{transform:scale(.25);opacity:0}14%{opacity:1}100%{transform:scale(4.4);opacity:0}}
@@ -727,7 +729,9 @@ input,textarea,select{max-width:calc(100% - 28px)}
 .dragonFire{transform-origin:50% 0;animation:flameWhole .42s ease-in-out infinite alternate}
 @media (prefers-reduced-motion:reduce){
   .giftFxArt{animation:giftFxReduced 4.6s ease-out both}
-  .giftFxArt .giftSvg *,.giftFxSparkles,.giftFxParticle,.giftFxRing{animation:none!important}
+  .giftFxArt .giftSvg *,.giftFxSparkles,.giftFxParticle,.giftFxBill{position:absolute;top:-8vh;z-index:3;font-size:44px;opacity:0;animation:giftBillFall var(--bd,2.6s) ease-in var(--bdel,0s) both;will-change:transform,opacity}
+@keyframes giftBillFall{0%{transform:translateY(0) rotate(0);opacity:0}12%{opacity:1}100%{transform:translateY(112vh) translateX(var(--bx,0)) rotate(var(--br,320deg));opacity:.95}}
+.giftFxRing{animation:none!important}
 }
 @keyframes giftFxReduced{0%{transform:scale(.92);opacity:0}12%{transform:scale(1);opacity:1}72%{transform:scale(.72);opacity:1}100%{transform:scale(.45);opacity:0}}
 

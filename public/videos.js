@@ -310,7 +310,7 @@ function toast(msg) {
   setTimeout(() => { t.hidden = true; }, 3200);
 }
 function inviteUrl(commId, groupId) {
-  return location.origin + '/videos.html?v=69&lang=' + lang + (commId ? '&comm=' + encodeURIComponent(commId) : '') +
+  return location.origin + '/videos.html?v=70&lang=' + lang + (commId ? '&comm=' + encodeURIComponent(commId) : '') +
     (groupId ? '&group=' + encodeURIComponent(groupId) : '');
 }
 async function shareInvite(commId, name, groupId) {
@@ -2357,11 +2357,11 @@ function nextGiftAnimation() {
     esc(item.gift.name) + (item.toName ? ' إلى ' + esc(item.toName) : '') + '</div>';
   // 🎆 شرارات ألعاب نارية تفقع من النص بكل الاتجاهات (٣ دفعات)
   const colors = ['#facc15', '#f472b6', '#38bdf8', '#a78bfa', '#4ade80', '#fb923c', '#ffffff'];
-  for (let burst = 0; burst < 3; burst++) {
-    for (let i = 0; i < 16; i++) {
+  for (let burst = 0; burst < 4; burst++) {
+    for (let i = 0; i < 20; i++) {
       const p = document.createElement('span');
       p.className = 'giftFxParticle';
-      const ang = (i / 16) * Math.PI * 2 + burst * 0.4 + Math.random() * 0.25;
+      const ang = (i / 20) * Math.PI * 2 + burst * 0.4 + Math.random() * 0.25;
       const dist = 26 + Math.random() * 30;
       p.style.setProperty('--x', (Math.cos(ang) * dist).toFixed(1) + 'vmin');
       p.style.setProperty('--y', (Math.sin(ang) * dist).toFixed(1) + 'vmin');
@@ -2369,6 +2369,21 @@ function nextGiftAnimation() {
       p.style.setProperty('--d', (burst * 0.55 + Math.random() * 0.12).toFixed(2) + 's');
       p.style.setProperty('--s', (7 + Math.random() * 8).toFixed(0) + 'px');
       fx.appendChild(p);
+    }
+  }
+  if (item.gift.animated === 'coins') {
+    // 💵 رشاش فلوس ورقية: أوراق تنزل من فوق الشاشة كلها
+    const bills = ['💵', '💶', '💸', '💴'];
+    for (let i = 0; i < 30; i++) {
+      const b = document.createElement('span');
+      b.className = 'giftFxBill';
+      b.textContent = bills[i % bills.length];
+      b.style.left = (2 + Math.random() * 92) + 'vw';
+      b.style.setProperty('--bx', ((Math.random() - 0.5) * 22).toFixed(1) + 'vw');
+      b.style.setProperty('--br', ((Math.random() - 0.5) * 720).toFixed(0) + 'deg');
+      b.style.setProperty('--bd', (2.1 + Math.random() * 1.4).toFixed(2) + 's');
+      b.style.setProperty('--bdel', (Math.random() * 1.1).toFixed(2) + 's');
+      fx.appendChild(b);
     }
   }
   document.body.appendChild(fx);
@@ -4752,10 +4767,20 @@ document.addEventListener('click', async (e) => {
       const toUsername = toEl ? toEl.value : '';
       if (!toUsername) { toast('اختر شخصًا تهديه 🎁'); return; }
       giftAudio(); // لمسة الدعم تفتح الصوت حتى يسمع هدية الألعاب النارية
-      const r = await api('/api/community/gift',
-        { commId: t.dataset.id, giftId: t.dataset.gift, toUsername });
+      giftBoxOpen = false; // لائحة الدعم تروح فورًا بس يدعم، حتى يشوف الهدية على الشاشة
+      const cg0 = parentCommOf(t.dataset.id);
+      if (cg0) paintComposer(cg0);
+      let r;
+      try {
+        r = await api('/api/community/gift',
+          { commId: t.dataset.id, giftId: t.dataset.gift, toUsername });
+      } catch (err) {
+        giftBoxOpen = true; // فشل الدعم: ترجع اللائحة حتى يجرّب ثاني
+        if (cg0) paintComposer(cg0);
+        toast(err.message || 'الهدية ما انبعتت، جرّب ثاني 🎁');
+        return;
+      }
       data.balance = r.balance;
-      giftBoxOpen = false; // لائحة الدعم تروح تلقائيًا حتى يشوف الدعم على الشاشة
       toast(r.message);
       if (r.messageId) seenGiftFx.add(r.messageId);
       if (r.gift && r.gift.animated) {
