@@ -10,6 +10,7 @@ let chatTimer = null;
 let pendingImage = '';
 let nearbyState = { enabled: false, people: [], busy: false };
 let watchBoxOpen = false;
+let giftBoxOpen = false;
 let currentRoom = null; // null = الغرفة العامة للمجتمع، أو id قروب داخله
 
 const esc = (s) => String(s == null ? '' : s)
@@ -120,7 +121,7 @@ async function api(path, body) {
 async function load(commId) {
   data = await api('/api/community' + (commId ? '?comm=' + encodeURIComponent(commId) : ''));
   document.getElementById('ownerLine').textContent =
-    '👑 المالك: ' + data.owner + ' — كل شي مجاني';
+    '👑 المالك: ' + data.owner + ' — كل شي مجاني إلا الهدايا 🎁';
   renderAuth();
 }
 function accountBoxHtml() {
@@ -503,7 +504,7 @@ function renderCommRoom(c, prevChatText) {
   if (!body) return;
   // شاشة وحدة مثل أمينو: مشاهدة فوق إن شغالة، شريط صوت صغير، فقاعات، وكتابة ثابتة تحت
   body.innerHTML = '<div class="roomScreen"><div id="watchSlot"></div>' +
-    '<div id="voiceSlot"></div><div id="chatSlot" class="roomChat"></div>' +
+    '<div id="voiceSlot"></div><div id="chatSlot" class="roomChat"></div><div id="giftSlot"></div>' +
     '<div id="composerSlot"></div></div>';
   renderCommVoice(c);
   renderWatch(c);
@@ -534,6 +535,8 @@ function paintComposer(c, prevText) {
     '<button class="iconBtn' + (watchBoxOpen || watch.active ? ' on' : '') +
       '" data-act="watchBox" data-id="' + rid +
       '" title="مشاهدة يوتيوب معًا" aria-label="مشاهدة يوتيوب معًا">🎬</button>' +
+    '<button class="iconBtn' + (giftBoxOpen ? ' on' : '') + '" data-act="giftBox" data-id="' + rid +
+      '" title="ابعت هدية" aria-label="ابعت هدية">🎁</button>' +
     '<input id="chatText" placeholder="اكتب رسالتك…" autocomplete="off">' +
     '<button class="sendBtn" data-act="sendChat" data-id="' + rid + '">ابعت</button>' +
     (mine ? '<button class="iconBtn danger" data-act="voiceLeave" ' +
@@ -550,6 +553,20 @@ function paintComposer(c, prevText) {
       try { input.setSelectionRange(input.value.length, input.value.length); } catch (e) {}
     }
   }
+  paintGiftBox(c);
+}
+function paintGiftBox(c) {
+  const slot = document.getElementById('giftSlot');
+  if (!slot) return;
+  if (!giftBoxOpen) { slot.innerHTML = ''; return; }
+  const rid = roomIdOf(c);
+  const others = (c.members || []).filter((m) => !data.me || m.toLowerCase() !== data.me.username.toLowerCase());
+  slot.innerHTML = '<div class="watchRow giftRow"><span>🎁 رصيدك ' + (data.balance || 0) + ' عملة</span>' +
+    '<select id="giftTo">' + others.map((m) => '<option value="' + esc(m) + '">' + esc(m) + '</option>').join('') + '</select>' +
+    (data.gifts || []).map((g) => '<button class="chipBtn" data-act="sendGift" data-id="' + rid +
+      '" data-gift="' + g.id + '">' + g.icon + ' ' + esc(g.name) + ' · ' + g.cost + '</button>').join('') +
+    '<button class="iconBtn" data-act="giftBox" data-id="' + rid + '" aria-label="إخفاء">✕</button></div>' +
+    '<div class="sub">الهدايا بعملات مدفوعة، وكل شي ثاني مجاني. اشتري عملات من ملفك 👤</div>';
 }
 
 /* -------- 🎬 مشاهدة معًا: يوتيوب فوق الدردشة، المضيف يتحكم والكل يتزامن -------- */
@@ -885,6 +902,41 @@ function renderPublish() {
     '<button class="btn marginBtn" data-act="publishPick">انشر</button>';
   document.getElementById('postImage').addEventListener('change', (e) => compressImage(e.target.files[0]));
 }
+
+function moneyText(cents) { return (cents / 100).toFixed(2) + ' ' + (data.currency || 'EUR'); }
+function orderStatusText(st) {
+  return st === 'activated' ? '✅ مفعّل' : st === 'rejected' ? '❌ مرفوض' : '⏳ بانتظار دفعك وتفعيل المالك';
+}
+function coinsBoxHtml(p) {
+  const mine = data.me && !data.me.isGuest &&
+    data.me.username.toLowerCase() === p.username.toLowerCase();
+  if (!mine && !(data.me && data.me.isOwner && p.isOwner)) return '';
+  let html = '<div class="reports"><h3>🎁 عملات الهدايا</h3>' +
+    '<p>رصيدك: <b>' + (data.balance || 0) + ' عملة</b> · كل شي مجاني إلا الهدايا.</p>';
+  if (mine) {
+    html += (data.coinPlans || []).map((pl) =>
+      '<div class="row"><span class="growInput">' + esc(pl.label) + ' — ' + moneyText(pl.priceCents) + '</span>' +
+      '<button class="btn small" data-act="buyCoins" data-plan="' + pl.id + '">اشتري</button></div>').join('') +
+      '<p class="sub">ادفع عبر PayPal إلى <b dir="ltr">' + esc(data.paypalEmail || '') +
+      '</b> واكتب رقم الطلب بملاحظة الدفع، والمالك يفعّل عملاتك يدويًا بعد وصول الدفع.</p>';
+    if (data.myOrders && data.myOrders.length) {
+      html += '<h4>طلباتي</h4>' + data.myOrders.map((o) =>
+        '<p>' + esc(o.planSnapshot.label) + ' — ' + moneyText(o.amountCents) + ' — ' +
+        orderStatusText(o.status) + '<br><span class="sub">رقم الطلب: ' + esc(o.id) + '</span></p>').join('');
+    }
+  }
+  if (data.me && data.me.isOwner && p.isOwner && data.ownerOrders && data.ownerOrders.length) {
+    html += '<h4>👑 طلبات الشراء</h4>' + data.ownerOrders.map((o) =>
+      '<div class="row"><span class="growInput">' + esc(o.username) + ' — ' + esc(o.planSnapshot.label) +
+      ' — ' + moneyText(o.amountCents) + ' — ' + orderStatusText(o.status) +
+      '<br><span class="sub">رقم الطلب: ' + esc(o.id) + '</span></span>' +
+      (o.status.startsWith('pending')
+        ? '<button class="btn green small" data-act="orderApprove" data-id="' + o.id + '">✅ فعّل</button>' +
+          '<button class="btn red small" data-act="orderReject" data-id="' + o.id + '">رفض</button>' : '') +
+      '</div>').join('');
+  }
+  return html + '</div>';
+}
 async function renderProfile(username) {
   view = 'profile'; currentComm = null; setNav();
   if (!username && !data.me) {
@@ -901,6 +953,7 @@ async function renderProfile(username) {
       '<h2>' + esc(p.username) + (p.isOwner ? ' 👑 مالك مجتمعي' : '') + '</h2>' +
       '<p>' + esc(p.bio || '') + '</p><p>⭐ المستوى ' + p.level +
       (p.xp ? ' · ' + p.xp.points + ' نقطة' + (p.xp.streak ? ' · 🔥 ' + p.xp.streak + ' يوم متتالي' : '') : '') + '</p>' +
+      coinsBoxHtml(p) +
       (p.isOwner && data.reports && data.reports.length
         ? '<div class="reports"><h3>🚩 بلاغات (' + data.reports.length + ')</h3>' +
           data.reports.slice(0, 10).map((r) => '<p>من ' + esc(r.by) + ' · ' +
@@ -1714,6 +1767,28 @@ document.addEventListener('click', async (e) => {
       clearInterval(chatTimer);
       leaveVoice();
       await renderProfile(t.dataset.user);
+    } else if (act === 'giftBox') {
+      giftBoxOpen = !giftBoxOpen;
+      const cg = parentCommOf(t.dataset.id); if (cg) paintComposer(cg);
+    } else if (act === 'sendGift') {
+      const toEl = document.getElementById('giftTo');
+      const toUsername = toEl ? toEl.value : '';
+      if (!toUsername) { toast('اختر شخصًا تهديه 🎁'); return; }
+      const r = await api('/api/community/gift',
+        { commId: t.dataset.id, giftId: t.dataset.gift, toUsername });
+      data.balance = r.balance;
+      toast(r.message);
+      const cg2 = parentCommOf(t.dataset.id);
+      if (cg2) { paintComposer(cg2); await refreshChat(t.dataset.id); }
+    } else if (act === 'buyCoins') {
+      const r = await api('/api/orders', { planId: t.dataset.plan });
+      toast(r.message || 'وصل طلبك للمالك ✅');
+      await load(); await renderProfile();
+    } else if (act === 'orderApprove' || act === 'orderReject') {
+      await api('/api/community/order-action',
+        { orderId: t.dataset.id, action: act === 'orderApprove' ? 'approve' : 'reject' });
+      toast(act === 'orderApprove' ? '✅ تفعّل الطلب ووصلت العملات' : 'انرفض الطلب');
+      await load(); await renderProfile();
     } else if (act === 'follow') {
       await api('/api/community/follow', { username: t.dataset.user });
       await renderProfile(t.dataset.user);

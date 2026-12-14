@@ -815,14 +815,14 @@ function renderCommerce() {
     ? 'الزائر يقدر يستمع ويطلب المايك. الشراء والهدايا للحسابات المسجلة.'
     : `🪙 رصيدك: <strong>${commerce.balance || 0}</strong> عملة · أرباح مضيف: <strong>${commerce.earningsCoins || 0}</strong>
        ${commerce.vip ? `· 💎 VIP حتى ${dateText(commerce.vipUntil)}` : ''}
-       <span class="room-sub">${commerce.paymentConfigured ? 'الدفع الإلكتروني مضبوط عند المالك.' : 'الدفع غير مضبوط: الطلبات تفعيل يدوي بمراجعة المالك.'}</span>`;
+       <span class="room-sub">كل شيء مجاني 🎉 الهدايا بس بعملات: اختر باقة، ادفع PayPal للمالك، وهو يفعّلها يدويًا.</span>`;
   els.commerceBox.appendChild(head);
-  for (const plan of Object.values(settings.plans || {})) {
+  for (const plan of Object.values(settings.plans || {}).filter((pl) => pl.type === 'coins')) {
     const row = document.createElement('div');
     row.className = 'list-item';
     row.innerHTML = `<span class="grow">${esc(plan.label)}
       <span class="room-sub">${money(plan.priceCents, settings.currency)}${plan.days ? ` · ${plan.days} يوم` : ''}${plan.coins ? ` · ${plan.coins} عملة` : ''}${plan.capacity ? ` · سعة ${plan.capacity}` : ''}</span></span>`;
-    row.appendChild(actionBtn('طلب/شراء', () => createOrder(plan)));
+    row.appendChild(actionBtn('اشتري 🎁', () => createOrder(plan)));
     els.commerceBox.appendChild(row);
   }
   if (commerce.orders && commerce.orders.length) {
@@ -843,7 +843,7 @@ function renderCommerce() {
     }
     els.adsBox.appendChild(div);
   }
-  els.pricingBox.innerHTML = `${settings.paypalEmail ? `<p><strong>💳 الدفع عبر PayPal:</strong> ${esc(settings.paypalEmail)}<br>ادفع ثم انتظر تفعيل المالك لطلبك.</p>` : ''}<p><strong>الشروط:</strong> ${esc(settings.terms || '')}</p>
+  els.pricingBox.innerHTML = `${settings.paypalEmail ? `<p><strong>💳 الدفع عبر PayPal:</strong> ${esc(settings.paypalEmail)}<br>اختر باقة فوق، ادفع قيمتها على هالإيميل واكتب رقم الطلب بملاحظة الدفع، والمالك يفعّل عملاتك يدويًا بعد وصول الدفع. الغرف وكل شيء ثاني مجاني.</p>` : ''}<p><strong>الشروط:</strong> ${esc(settings.terms || '')}</p>
     <p><strong>الاسترداد:</strong> ${esc(settings.refund || '')}</p>
     <p>مزايا VIP: شارة ولون اسم وإطار وأولوية طابور مايك وغرف VIP وحدود غرف أعلى.</p>`;
 }
@@ -1026,7 +1026,7 @@ function renderNotifications() {
 function sendGift(user) {
   const gifts = commerce && commerce.settings.gifts || [];
   if (!gifts.length) return alert('لا هدايا مضبوطة.');
-  const choice = prompt('اختر هدية برقمها:\n' + gifts.map((g, i) => `${i + 1}. ${g.icon} ${g.name} — ${g.cost} عملة`).join('\n'));
+  const choice = prompt(`رصيدك ${commerce ? commerce.balance || 0 : 0} عملة. اختر هدية برقمها:\n` + gifts.map((g, i) => `${i + 1}. ${g.icon} ${g.name} — ${g.cost} عملة`).join('\n'));
   const gift = gifts[Number(choice) - 1];
   if (gift) send({ type: 'gift', giftId: gift.id, toId: user.id });
 }

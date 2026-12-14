@@ -112,20 +112,21 @@ function defaultCommerce() {
         vip90: { id: 'vip90', type: 'vip', label: 'VIP ٣ أشهر', priceCents: 0, days: 90, coins: 1800 },
         room30: { id: 'room30', type: 'premiumRoom', label: 'غرفة مميزة شهر', priceCents: 0, days: 30, capacity: 500 },
         promotion7: { id: 'promotion7', type: 'promotion', label: 'ترويج غرفة أسبوع', priceCents: 0, days: 7 },
-        coins100: { id: 'coins100', type: 'coins', label: '١٠٠ عملة', priceCents: 0, coins: 100 },
-        coins550: { id: 'coins550', type: 'coins', label: '٥٥٠ عملة', priceCents: 0, coins: 550 },
+        coins100: { id: 'coins100', type: 'coins', label: '١٠٠ عملة', priceCents: 199, coins: 100 },
+        coins550: { id: 'coins550', type: 'coins', label: '٥٥٠ عملة', priceCents: 799, coins: 550 },
+        coins1200: { id: 'coins1200', type: 'coins', label: '١٢٠٠ عملة', priceCents: 1499, coins: 1200 },
       },
       gifts: [
-        { id: 'rose', name: 'وردة', icon: '🌹', cost: 0 },
-        { id: 'star', name: 'نجمة', icon: '⭐', cost: 0 },
-        { id: 'coffee', name: 'قهوة', icon: '☕', cost: 0 },
-        { id: 'crown', name: 'تاج', icon: '👑', cost: 0 },
-        { id: 'rocket', name: 'صاروخ', icon: '🚀', cost: 0 },
+        { id: 'rose', name: 'وردة', icon: '🌹', cost: 10 },
+        { id: 'coffee', name: 'قهوة', icon: '☕', cost: 20 },
+        { id: 'star', name: 'نجمة', icon: '⭐', cost: 50 },
+        { id: 'crown', name: 'تاج', icon: '👑', cost: 100 },
+        { id: 'rocket', name: 'صاروخ', icon: '🚀', cost: 200 },
       ],
       ads: [], creatorSharePercent: 70,
       paypalEmail: 'alkaeryons@gmail.com',
-      terms: 'العضوية والغرف المميزة والعملات منتجات رقمية داخل شاتي. التفعيل بعد تأكيد الدفع أو موافقة المالك على الطلب اليدوي. الأسعار والمدد يضبطها صاحب الشات.',
-      refund: 'الاسترداد يراجعه صاحب الشات حسب القانون المطبق وحالة استخدام المنتج الرقمي. العملات والهدايا المستعملة لا تُسترد عادة.',
+      terms: 'كل شيء مجاني: الغرف والمجتمعات والقروبات. الهدايا بس بعملات مدفوعة: اشتري باقة عملات، ادفع عبر PayPal للمالك، وهو يفعّل طلبك يدويًا بعد وصول الدفع.',
+      refund: 'العملات والهدايا المستعملة لا تُسترد. أي مشكلة بالدفع راجع المالك.',
     },
     orders: {}, transactions: [], audit: [], payoutRequests: {},
   };
@@ -137,7 +138,14 @@ function normalizeCommerce(input) {
   settings.plans = { ...base.settings.plans, ...((input.settings && input.settings.plans) || {}) };
   if (!Array.isArray(settings.gifts) || !settings.gifts.length) settings.gifts = base.settings.gifts;
   if (!Array.isArray(settings.ads)) settings.ads = [];
-  for (const p of Object.values(settings.plans)) p.priceCents = 0; for (const g of settings.gifts) g.cost = 0; settings.terms='كل شيء في شاتي مجاني 🎉 الغرف وVIP والعملات والهدايا بدون دفع.'; settings.refund='كل شيء مجاني، ما في دفع ولا استرداد.'; settings.creatorSharePercent = 70;
+  // كل شيء مجاني إلا باقات العملات والهدايا (قرار المالك 2026-12-14)
+  for (const plan of Object.values(settings.plans)) {
+    if (plan.type === 'coins') { if (!(plan.priceCents > 0)) plan.priceCents = (base.settings.plans[plan.id] || {}).priceCents || 199; }
+    else plan.priceCents = 0;
+  }
+  for (const g of settings.gifts) { if (!(g.cost > 0)) g.cost = (base.settings.gifts.find((x) => x.id === g.id) || {}).cost || 10; }
+  if (!settings.paypalEmail) settings.paypalEmail = base.settings.paypalEmail;
+  settings.terms = base.settings.terms; settings.refund = base.settings.refund; settings.creatorSharePercent = 70;
   return {
     settings,
     orders: input.orders || {},
@@ -1155,6 +1163,17 @@ async function handleCommunityApi(req, res, url) {
           level: commLevel(v.points), streak: v.streak || 0, isGuest: k.startsWith('guest:') }))
         .sort((a, b) => b.points - a.points).slice(0, 10),
       reports: isOwner ? comm.reports.slice(-50).reverse() : [],
+      gifts: state.commerce.settings.gifts,
+      coinPlans: Object.values(state.commerce.settings.plans).filter((pl) => pl.type === 'coins'),
+      currency: state.commerce.settings.currency || 'EUR',
+      paypalEmail: state.commerce.settings.paypalEmail,
+      balance: me && !me.isGuest && userRecord(me.username) ? Math.floor(userRecord(me.username).coins || 0) : 0,
+      myOrders: me && !me.isGuest ? Object.values(state.commerce.orders)
+        .filter((o) => lower(o.username) === lower(me.username))
+        .sort((a, b) => b.createdAt - a.createdAt).slice(0, 10).map(publicOrder) : [],
+      ownerOrders: isOwner ? Object.values(state.commerce.orders)
+        .sort((a, b) => (b.status.startsWith('pending') - a.status.startsWith('pending')) || (b.createdAt - a.createdAt))
+        .slice(0, 30).map(publicOrder) : [],
       communities: comm.communities.map((c) => commPublic(c, meLower)),
       posts: posts.slice(0, commId ? 60 : 40).map((p) => commPostPublic(p, meLower)),
       polls: comm.polls.filter((p) => !commId || p.commId === commId)
@@ -1613,6 +1632,57 @@ async function handleCommunityApi(req, res, url) {
     saveState();
     return sendJson(res, 200, { ok: true, community: c ? commPublic(c, meLower) : null });
   }
+  if (url.pathname === '/api/community/gift') {
+    if (me.isGuest) return sendJson(res, 401, { error: 'الهدايا تحتاج حسابًا مسجلًا وعملات 🎁 سجّل مجانًا من فوق.' });
+    const room = resolveRoom(body.commId);
+    if (!room) return sendJson(res, 404, { error: 'المجتمع غير موجود.' });
+    if (!commAutoJoin(room.c, me, meLower)) return sendJson(res, 403, { error: 'أنت محظور من هالمجتمع.' });
+    const gift = state.commerce.settings.gifts.find((g) => g.id === String(body.giftId || ''));
+    if (!gift) return sendJson(res, 400, { error: 'الهدية غير موجودة.' });
+    const toName = cleanText(body.toUsername, 64);
+    if (!toName || lower(toName) === lower(me.username)) return sendJson(res, 400, { error: 'اختر شخصًا غيرك تهديه.' });
+    const recipient = userRecord(toName);
+    if (!recipient && lower(toName) !== lower(OWNER_USERNAME)) {
+      return sendJson(res, 404, { error: 'هالشخص ما عنده حساب مسجل، الهدايا للحسابات المسجلة بس.' });
+    }
+    const sender = userRecord(me.username);
+    const cost = isOwner ? 0 : Math.max(0, Math.floor(gift.cost || 0));
+    if ((!sender && cost > 0) || (sender && Math.floor(sender.coins || 0) < cost)) {
+      return sendJson(res, 402, { error: `رصيدك غير كافٍ: الهدية ${cost} عملة ورصيدك ${sender ? Math.floor(sender.coins || 0) : 0}. اشتري عملات من ملفك 🎁` });
+    }
+    if (sender) { sender.coins = Math.floor(sender.coins) - cost; ensureUserFields(sender).stats.giftsSent += 1; }
+    const recipientCoins = recipient ? Math.floor(cost / 2) : 0;
+    if (recipient) {
+      ensureUserFields(recipient).stats.giftsReceived += 1;
+      recipient.coins = Math.max(0, Math.floor(recipient.coins || 0)) + recipientCoins;
+    }
+    if (!comm.chats[room.roomId]) comm.chats[room.roomId] = [];
+    comm.chats[room.roomId].push({ id: newId(), author: me.username, authorKey: meLower,
+      text: `🎁 ${me.username} أهدى ${gift.icon} ${gift.name} إلى ${toName}`, at: Date.now(), likes: [] });
+    if (comm.chats[room.roomId].length > 300) comm.chats[room.roomId] = comm.chats[room.roomId].slice(-300);
+    addTransaction({ type: 'gift_sent', username: me.username, toUsername: toName,
+      giftId: gift.id, coins: -cost, balance: sender ? sender.coins : 0, where: 'community' });
+    if (recipient) addTransaction({ type: 'gift_received', username: recipient.username,
+      fromUsername: me.username, giftId: gift.id, coins: recipientCoins, balance: recipient.coins, where: 'community' });
+    audit(me.username, 'gift.sent', { giftId: gift.id, to: toName, cost, where: 'community' });
+    saveState();
+    return sendJson(res, 200, { ok: true, balance: sender ? sender.coins : 0,
+      message: `🎁 وصلت ${gift.icon} ${gift.name} إلى ${toName}` });
+  }
+  if (url.pathname === '/api/community/order-action') {
+    if (!isOwner) return sendJson(res, 403, { error: 'تفعيل الطلبات للمالك بس 👑' });
+    const order = state.commerce.orders[String(body.orderId || '')];
+    if (!order) return sendJson(res, 404, { error: 'الطلب غير موجود.' });
+    try {
+      if (body.action === 'approve') activateOrder(order, me.username, 'paypal-manual');
+      else if (body.action === 'reject') {
+        if (order.status === 'activated') return sendJson(res, 400, { error: 'الطلب مفعّل أصلًا.' });
+        order.status = 'rejected'; order.rejectedAt = Date.now();
+        audit(me.username, 'order.rejected', { orderId: order.id }); saveState();
+      } else return sendJson(res, 400, { error: 'إجراء غير معروف.' });
+    } catch (err) { return sendJson(res, 400, { error: err.message }); }
+    return sendJson(res, 200, { ok: true, order: publicOrder(order) });
+  }
   if (url.pathname === '/api/community/chat-react') {
     const room = resolveRoom(body.commId);
     if (!room) return sendJson(res, 404, { error: 'المجتمع غير موجود.' });
@@ -1872,6 +1942,7 @@ const server = http.createServer(async (req, res) => {
       const body = await readJsonBody(req);
       const plan = state.commerce.settings.plans[String(body.planId || '')];
       if (!plan) return sendJson(res, 400, { error: 'الباقة غير موجودة.' });
+      if (plan.type !== 'coins') return sendJson(res, 400, { error: 'كل شيء مجاني إلا باقات العملات للهدايا 🎁' });
       const order = {
         id: newId(), username: sess.username, planId: plan.id,
         planSnapshot: { ...plan }, amountCents: Math.max(0, Math.floor(plan.priceCents || 0)),
@@ -1916,7 +1987,7 @@ const server = http.createServer(async (req, res) => {
         ok: true, order: publicOrder(order), checkoutUrl,
         manual: !paymentConfigured(),
         message: paymentConfigured() ? 'أكمل الدفع عند المزود، ويُفعَّل الطلب بعد تأكيد Webhook.'
-          : 'طلبك وصل للمالك كطلب تفعيل يدوي، ولن يُفعَّل قبل مراجعته.',
+          : `طلبك وصل للمالك ✅ ادفع ${(order.amountCents / 100).toFixed(2)} ${order.currency} عبر PayPal إلى ${state.commerce.settings.paypalEmail} واكتب برقم الطلب ${order.id} بملاحظة الدفع، والمالك يفعّل عملاتك يدويًا بعد وصول الدفع.`, 
       });
     }
     if (url.pathname === '/api/payments/stripe/webhook' && req.method === 'POST') {
@@ -3339,12 +3410,11 @@ function handleMessage(conn, msg) {
         : connsOfUsername(cleanText(msg.targetUsername, 64))[0];
       if (!target || target.id === conn.id) return fail(conn, 'اختر مستخدمًا متصلًا غيرك.');
       const sender = userRecord(conn.account.username);
-      const cost = 0;
-      if (!sender || Math.floor(sender.coins || 0) < cost) {
-        return fail(conn, 'رصيد عملاتك غير كافٍ لهذه الهدية.');
+      const cost = isPlatformOwner(conn) ? 0 : Math.max(0, Math.floor(gift.cost || 0));
+      if ((!sender && cost > 0) || (sender && Math.floor(sender.coins || 0) < cost)) {
+        return fail(conn, `رصيدك غير كافٍ: الهدية ${cost} عملة ورصيدك ${sender ? Math.floor(sender.coins || 0) : 0}. اشتري عملات من ملفك 🎁`);
       }
-      sender.coins = Math.floor(sender.coins) - cost;
-      ensureUserFields(sender).stats.giftsSent += 1;
+      if (sender) { sender.coins = Math.floor(sender.coins) - cost; ensureUserFields(sender).stats.giftsSent += 1; }
       if (conn.roomId && state.rooms[conn.roomId]) state.rooms[conn.roomId].stats.gifts += 1;
       const recipient = userRecord(target.account.username);
       const recipientCoins = recipient ? Math.floor(cost / 2) : 0;
@@ -3359,7 +3429,7 @@ function handleMessage(conn, msg) {
         roomId: conn.roomId && conn.roomId === target.roomId ? conn.roomId : null, at: Date.now(),
       };
       addTransaction({ type: 'gift_sent', username: conn.account.username,
-        toUsername: target.account.username, giftId: gift.id, coins: -cost, balance: sender.coins });
+        toUsername: target.account.username, giftId: gift.id, coins: -cost, balance: sender ? sender.coins : 0 });
       if (recipient) addTransaction({ type: 'gift_received', username: target.account.username,
         fromUsername: conn.account.username, giftId: gift.id, coins: recipientCoins, balance: recipient.coins });
       audit(conn.account.username, 'gift.sent', { giftId: gift.id, to: target.account.username, cost });
