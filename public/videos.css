@@ -528,3 +528,11 @@ input,textarea,select{max-width:calc(100% - 28px)}
   .giftFxSparkles{animation:none}
 }
 @keyframes giftFxReduced{0%{transform:scale(.92);opacity:0}12%{transform:scale(1);opacity:1}72%{transform:scale(.72);opacity:1}100%{transform:scale(.45);opacity:0}}
+
+/* v50: بلاطات كاميرا المكالمة أكبر شوي بس (كانت 108px)، والدردشة تضل واضحة تحتها.
+   واحد أو اثنين بالكاميرا: أكبر بوضوح. ثلاثة وفوق: ثلاثة بالصف حتى ما تزحم الشاشة. */
+.voiceStrip .videoTile{flex:0 1 min(124px,calc((100% - 16px)/3));width:min(124px,calc((100% - 16px)/3))}
+.voiceStrip:has(>.videoTile:only-child) .videoTile{flex-basis:min(164px,64%);width:min(164px,64%)}
+.voiceStrip:has(>.videoTile:nth-child(2):last-child) .videoTile{flex-basis:min(156px,calc((100% - 8px)/2));width:min(156px,calc((100% - 8px)/2))}
+.voiceStrip .videoAvatar{font-size:42px}
+.voiceStrip .videoName{font-size:14px}
