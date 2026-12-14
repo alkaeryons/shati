@@ -970,11 +970,20 @@ function normalizeCommunity(input) {
     c.color = /^#[0-9a-f]{6}$/i.test(c.color || '') ? c.color : '#7c3aed';
     c.owner = cleanText(c.owner, 24) || OWNER_USERNAME;
     c.members = Array.isArray(c.members) ? [...new Set(c.members.map((m) => lowerEarly(m)).filter(Boolean))].slice(0, 5000) : [];
-    if (!c.members.includes(lowerEarly(c.owner))) c.members.push(lowerEarly(c.owner));
     c.ownerKey = lowerEarly(c.ownerKey || c.owner);
-    c.leaders = Array.isArray(c.leaders) ? [...new Set(c.leaders.map((m) => lowerEarly(m)).filter((m) => m && c.members.includes(m) && m !== c.ownerKey && m !== lowerEarly(OWNER_USERNAME)))].slice(0, 20) : [];
+    // الملكية بالمعرّف مو بالاسم: القائد المالك عضو بمعرّفه الحقيقي،
+    // ولا نضيف اسم العرض كعضو وهمي (كان يخلق «لولو» ثانية بلا هوية).
+    if (c.ownerKey.startsWith('guest:')) {
+      const phantom = lowerEarly(c.owner);
+      if (phantom && phantom !== c.ownerKey && !userRecord(phantom) &&
+          phantom !== lowerEarly(OWNER_USERNAME)) {
+        c.members = c.members.filter((m) => m !== phantom);
+      }
+    }
+    if (!c.members.includes(c.ownerKey)) c.members.unshift(c.ownerKey);
+    c.leaders = Array.isArray(c.leaders) ? [...new Set(c.leaders.map((m) => lowerEarly(m)).filter((m) => m && m !== c.ownerKey && m !== lowerEarly(OWNER_USERNAME)))].slice(0, 20) : [];
     // المشرفون القدامى يصيرون منسقين بنفس ترتيبهم: منسق ١، منسق ٢…
-    c.mods = Array.isArray(c.mods) ? [...new Set(c.mods.map((m) => lowerEarly(m)).filter((m) => m && c.members.includes(m) && m !== c.ownerKey && m !== lowerEarly(OWNER_USERNAME) && !c.leaders.includes(m)))].slice(0, 50) : [];
+    c.mods = Array.isArray(c.mods) ? [...new Set(c.mods.map((m) => lowerEarly(m)).filter((m) => m && m !== c.ownerKey && m !== lowerEarly(OWNER_USERNAME) && !c.leaders.includes(m)))].slice(0, 50) : [];
     c.wiki = cleanText(c.wiki, 4000);
     c.cover = cleanCover(c.cover);
     c.welcome = cleanText(c.welcome, 300);
@@ -1136,20 +1145,29 @@ function ensureCommunity() {
   for (const c of comm.communities) {
     if (!Array.isArray(c.leaders)) c.leaders = [];
     if (!Array.isArray(c.mods)) c.mods = [];
-    c.leaders = [...new Set(c.leaders.filter((m) => c.members.includes(m) && m !== (c.ownerKey || lower(c.owner)) && m !== lower(OWNER_USERNAME)))].slice(0, 20);
-    c.mods = [...new Set(c.mods.filter((m) => c.members.includes(m) && m !== (c.ownerKey || lower(c.owner)) && m !== lower(OWNER_USERNAME) && !c.leaders.includes(m)))].slice(0, 50);
+    // الرتب ما تنمسح إذا ترك العضو المجتمع مؤقتًا: تضل محفوظة وترجع بس يرجع.
+    // الطرد/الحظر وحدهما يشيلان الرتبة. والقائد المالك يضل عضوًا بمعرّفه.
+    if (!c.ownerKey) c.ownerKey = lower(c.owner);
+    if (String(c.ownerKey).startsWith('guest:')) {
+      const phantom = lower(c.owner);
+      if (phantom && phantom !== c.ownerKey && !userRecord(phantom) &&
+          phantom !== lower(OWNER_USERNAME)) {
+        c.members = c.members.filter((m) => m !== phantom);
+      }
+    }
+    if (!c.members.includes(c.ownerKey)) c.members.unshift(c.ownerKey);
+    c.leaders = [...new Set(c.leaders.filter((m) => m !== (c.ownerKey || lower(c.owner)) && m !== lower(OWNER_USERNAME)))].slice(0, 20);
+    c.mods = [...new Set(c.mods.filter((m) => m !== (c.ownerKey || lower(c.owner)) && m !== lower(OWNER_USERNAME) && !c.leaders.includes(m)))].slice(0, 50);
     if (typeof c.wiki !== 'string') c.wiki = '';
     if (typeof c.welcome !== 'string') c.welcome = '';
     if (!Array.isArray(c.bans)) c.bans = [];
-    if (!c.ownerKey) c.ownerKey = lower(c.owner);
     if (c.cover && !validCover(c.cover)) c.cover = '';
   }
   for (const g of comm.groups) {
     if (g.cover && !validCover(g.cover)) g.cover = '';
     const parent = comm.communities.find((x) => x.id === g.commId);
     g.hosts = Array.isArray(g.hosts) ? [...new Set(g.hosts
-      .filter((m) => m && m !== g.ownerKey && m !== lower(OWNER_USERNAME) &&
-        (!parent || parent.members.includes(m))))].slice(0, 20) : [];
+      .filter((m) => m && m !== g.ownerKey && m !== lower(OWNER_USERNAME)))].slice(0, 20) : [];
     if (!Array.isArray(g.bans)) g.bans = [];
   }
   return comm;
@@ -1256,21 +1274,26 @@ function commRankInfo(c, group, key) {
       : { tier: 'platformOwner', score: 600, number: 0, label: '👑 مالك المنصة' };
   }
   if (commIsLeader(c, key)) return { tier: 'leaderOwner', score: 500, number: 1, label: '👑 قائد مالك' };
-  const li = (c.leaders || []).indexOf(key);
+  // رتبة محفوظة بعد ترك المجتمع: ما تعطي صلاحية إلا بس يرجع عضوًا، وبعدها ترجع فورًا.
+  const isMember = (c.members || []).includes(key);
+  const li = isMember ? (c.leaders || []).indexOf(key) : -1;
   if (li >= 0) return { tier: 'leader', score: 400 - li, number: li + 2, label: '⭐ قائد ' + (li + 2) };
-  const ci = (c.mods || []).indexOf(key);
+  const ci = isMember ? (c.mods || []).indexOf(key) : -1;
   if (ci >= 0) return { tier: 'coordinator', score: 300 - ci, number: ci + 1, label: '🛡️ منسق ' + (ci + 1) };
   // صاحب القروب مضيفه الأول، والمضيفون اللي يعيّنهم تحته بشوي وبنفس صلاحيات المضيف بقروبهم
   if (group && group.ownerKey === key) return { tier: 'host', score: 210, number: 0, label: '🎤 مضيف' };
-  if (group && Array.isArray(group.hosts) && group.hosts.includes(key)) {
+  if (group && isMember && Array.isArray(group.hosts) && group.hosts.includes(key)) {
     return { tier: 'host', score: 200, number: 0, label: '🎤 مضيف' };
   }
   return { tier: 'member', score: 100, number: 0, label: '' };
 }
 function commIsAnyLeader(c, key) {
-  return commIsLeader(c, key) || (c.leaders || []).includes(key);
+  return commIsLeader(c, key) ||
+    ((c.members || []).includes(key) && (c.leaders || []).includes(key));
 }
-function commIsCoordinator(c, key) { return (c.mods || []).includes(key); }
+function commIsCoordinator(c, key) {
+  return (c.members || []).includes(key) && (c.mods || []).includes(key);
+}
 function commStripRanks(c, key) {
   c.leaders = (c.leaders || []).filter((m) => m !== key);
   c.mods = (c.mods || []).filter((m) => m !== key);
@@ -1794,7 +1817,7 @@ async function handleCommunityApi(req, res, url) {
     if (!c) return sendJson(res, 404, { error: 'المجتمع غير موجود.' });
     const grp = comm.groups.find((g) => g.id === String(url.searchParams.get('group') || '') &&
       g.commId === c.id) || null;
-    const members = c.members.slice(0, 200).map((m) => ({ ...commMemberPublic(c, m), memberRef: commMemberRef(m),
+    const members = c.members.slice(0, 200).map((m) => ({ ...commMemberPublic(c, m), isMe: m === meLower, memberRef: commMemberRef(m),
       isFriend: commAreFriends(meLower, m),
       iFollow: meLower ? (comm.follows[m] || []).includes(meLower) : false,
       followsMe: meLower ? (comm.follows[meLower] || []).includes(m) : false,
@@ -1966,9 +1989,9 @@ async function handleCommunityApi(req, res, url) {
     const c = findComm(body.id);
     if (!c) return sendJson(res, 404, { error: 'المجتمع غير موجود.' });
     if (commIsLeader(c, meLower)) return sendJson(res, 400, { error: 'القائد المالك ما يقدر يترك مجتمعه.' });
+    // الخروج المؤقت ما يمسح الملكية ولا الرتب: القائد/المنسق/المضيف ترجع رتبته
+    // فورًا بس يرجع وينضم. الطرد والحظر وحدهما يشيلان الرتبة.
     c.members = c.members.filter((m) => m !== meLower);
-    commStripRanks(c, meLower);
-    commStripGroupHosts(c, meLower);
     saveState();
     return sendJson(res, 200, { ok: true, community: commPublic(c, meLower) });
   }
@@ -2442,6 +2465,30 @@ async function handleCommunityApi(req, res, url) {
     commVoiceBroadcast(g.id);
     return sendJson(res, 200, { ok: true, removed: removing,
       rankLabel: removing ? '' : '🎤 مضيف',
+      group: commGroupPublic(g, meLower), community: commPublic(c, meLower) });
+  }
+  if (url.pathname === '/api/community/group-transfer') {
+    // استرجاع ملكية قروب: مالك المنصة بس ينقلها لصاحبها الحقيقي، مو بالاسم لحاله.
+    if (!isOwner) return sendJson(res, 403, { error: 'نقل ملكية القروب لمالك المنصة بس 👑' });
+    const g = comm.groups.find((x) => x.id === String(body.id || body.groupId || ''));
+    if (!g) return sendJson(res, 404, { error: 'القروب غير موجود.' });
+    const c = findComm(g.commId);
+    if (!c) return sendJson(res, 404, { error: 'المجتمع غير موجود.' });
+    const target = commResolveMember(c, body);
+    if (!target) return sendJson(res, 400, { error: 'لازم يكون عضو بالمجتمع أولًا.' });
+    if (target === lower(OWNER_USERNAME)) {
+      return sendJson(res, 400, { error: 'مالك المنصة فوق الكل أصلًا 👑' });
+    }
+    if (target === g.ownerKey) {
+      return sendJson(res, 400, { error: 'هاد صاحب القروب أصلًا 🎤' });
+    }
+    g.hosts = (g.hosts || []).filter((m) => m !== target);
+    g.ownerKey = target;
+    g.owner = commMemberPublic(c, target).username;
+    if (!c.members.includes(target)) c.members.push(target);
+    commNotify(target, '🎤', 'صرت صاحب قروب «' + g.name + '» ومضيفه 🎉');
+    saveState();
+    return sendJson(res, 200, { ok: true, transferred: true,
       group: commGroupPublic(g, meLower), community: commPublic(c, meLower) });
   }
   if (url.pathname === '/api/community/group-cover') {

@@ -276,7 +276,7 @@ function toast(msg) {
   setTimeout(() => { t.hidden = true; }, 3200);
 }
 function inviteUrl(commId, groupId) {
-  return location.origin + '/videos.html?v=39&lang=' + lang + (commId ? '&comm=' + encodeURIComponent(commId) : '') +
+  return location.origin + '/videos.html?v=40&lang=' + lang + (commId ? '&comm=' + encodeURIComponent(commId) : '') +
     (groupId ? '&group=' + encodeURIComponent(groupId) : '');
 }
 async function shareInvite(commId, name, groupId) {
@@ -356,6 +356,14 @@ function guestIdentity() {
 function ensureGuest(name) {
   const store = guestStore();
   let clean = String(name || '').trim().replace(/\s+/g, ' ').slice(0, 24);
+  // بلا اسم: لا تنشئ هوية «زائر» جديدة تسرق الملكية بعد الخروج.
+  // رجّع آخر هوية باسم محفوظة على الجهاز حتى تضل ملكية القروب والمنتدى لصاحبها.
+  if (!clean) {
+    const named = Object.values(store.identities || {})
+      .filter((g) => g && g.id && g.name && g.name !== 'زائر')
+      .sort((a, b) => (b.lastUsed || 0) - (a.lastUsed || 0))[0];
+    if (named) clean = named.name;
+  }
   if (!clean || /^زائر [A-Z0-9]{4}$/.test(clean)) clean = 'زائر';
   const key = guestNameKey(clean);
   let g = store.identities[key];
@@ -936,8 +944,8 @@ async function renderComm(id, skipLoad) {
 function paintComm(c) {
   const prevChat = document.getElementById('chatText');
   const prevChatText = prevChat ? prevChat.value : '';
-  const canDelete = data.me && (data.me.isOwner ||
-    data.me.username.toLowerCase() === c.owner.toLowerCase());
+  // الملكية بالهوية من السيرفر مو بتشابه الاسم: منتحل بنفس الاسم ما يشوف زر الحذف
+  const canDelete = data.me && (data.me.isOwner || c.isLeader);
   const curGroup = groupById(c, currentRoom);
   const rid = roomIdOf(c);
   const voiceN = (voiceActive() && voice.commId === rid) ? voice.peers.length
@@ -991,7 +999,7 @@ function paintComm(c) {
     tabBtn('wiki', '📚 ويكي') +
     (!c.joined
       ? '<button class="roomTab joinTab" data-act="join" data-id="' + c.id + '">✅ انضم مجانًا</button>'
-      : (data.me && data.me.username.toLowerCase() !== c.owner.toLowerCase()
+      : (data.me && !c.isLeader
         ? '<button class="roomTab" data-act="leave" data-id="' + c.id + '">اترك</button>' : '')) +
     '</div></div>' +
     (c.welcome ? '<p class="welcomeMsg slim">📌 ' + esc(c.welcome) + '</p>' : '') +
@@ -1412,12 +1420,16 @@ async function renderCommMembers(c) {
           : '<button class="btn small" data-act="toggleGroupHost" data-id="' + curGroup.id +
             '" data-ref="' + esc(m.memberRef || '') + '" data-user="' + esc(m.username) + '">🎤 عيّنه مضيف</button>';
       }
+      if (data.me.isOwner && curGroup && !m.isGroupOwner) {
+        out += '<button class="btn small" data-act="transferGroup" data-id="' + curGroup.id +
+          '" data-ref="' + esc(m.memberRef || '') + '" data-user="' + esc(m.username) + '">🎤 انقل ملكية القروب له</button>';
+      }
       if (data.me.isOwner && m.rankTier !== 'leaderOwner') {
         out += '<button class="btn small" data-act="toggleMod" data-rank="owner" data-id="' + c.id +
           '" data-ref="' + esc(m.memberRef || '') + '" data-user="' + esc(m.username) + '">👑 انقل القيادة له</button>';
       }
       if (m.isLeader) return out;
-      const isSelf = data.me.username.toLowerCase() === m.username.toLowerCase();
+      const isSelf = Boolean(m.isMe);
       if (iAmLeaderTier && m.rankTier !== 'leader') {
         out += '<button class="btn small" data-act="toggleMod" data-rank="leader" data-id="' + c.id +
           '" data-ref="' + esc(m.memberRef || '') + '" data-user="' + esc(m.username) + '">⭐ عيّنه قائد</button>';
@@ -1443,13 +1455,13 @@ async function renderCommMembers(c) {
         (curGroup.canAppointHost ? '، عيّن مضيف ثاني من عند اسمه 🎤' : '') : '') + '</p>' +
       r.members.map((m) =>
         '<div class="mrow">' + avaHtml(m.avatar, m.rankTier === 'leaderOwner' || m.isOwner ? '👑' : m.rankTier === 'leader' ? '⭐' : m.rankTier === 'coordinator' ? '🛡️' : '👤', m.frame) +
-        '<span class="grow"><b>' + esc(m.username) + '</b> ' +
+        '<span class="grow"><b>' + esc(m.username) + (m.isMe ? ' (أنت)' : '') + '</b> ' +
         (m.rankLabel ? '<span class="badge' + (m.rankTier === 'coordinator' ? ' mod' : '') + '">' + esc(m.rankLabel) + '</span> ' : '') +
         ((m.isGroupOwner || m.isGroupHost) && m.groupRankLabel && m.groupRankLabel !== m.rankLabel
           ? '<span class="badge">' + esc(m.groupRankLabel) + '</span> ' : '') +
         '<span class="badge lvl">⭐ مستوى ' + m.level + ' · ' + (m.points || 0) + ' نقطة</span></span>' +
         '<button class="btn ghost small" data-act="profile" data-user="' + esc(m.username) + '">ملفه</button>' +
-        (data.me && data.me.username.toLowerCase() !== m.username.toLowerCase()
+        (data.me && !m.isMe
           ? (m.isFriend
             ? '<button class="btn green small" data-act="openDm" data-ref="' + esc(m.memberRef || '') +
               '" data-user="' + esc(m.username) + '">💬 راسله خاص</button>'
@@ -1459,7 +1471,7 @@ async function renderCommMembers(c) {
           : '') +
         rankBtns(m) +
         (myScore >= 250 && !m.isOwner && !m.isLeader && myScore > m.rankScore &&
-          !(data.me && data.me.username.toLowerCase() === m.username.toLowerCase())
+          !(data.me && m.isMe)
           ? '<button class="btn red small" data-act="kickMember" data-id="' + c.id +
             '" data-ref="' + esc(m.memberRef || '') + '" data-user="' + esc(m.username) + '">طرد</button>' +
             '<button class="btn red small" data-act="banMember" data-id="' + c.id +
@@ -2658,6 +2670,13 @@ document.addEventListener('click', async (e) => {
       const rr = await api('/api/community/group-host', { id: t.dataset.id,
         memberRef: t.dataset.ref, username: t.dataset.user });
       toast(rr.removed ? '✅ انشالت مضيفيته' : '🎉 صار مضيف القروب 🎤');
+      commTab = 'members';
+      await renderComm(currentComm);
+    } else if (act === 'transferGroup') {
+      if (!confirm('تنقل ملكية القروب لـ«' + (t.dataset.user || '') + '» ويصير صاحبه ومضيفه؟')) return;
+      await api('/api/community/group-transfer', { id: t.dataset.id,
+        memberRef: t.dataset.ref, username: t.dataset.user });
+      toast('🎤 انتقلت ملكية القروب لـ«' + (t.dataset.user || '') + '»');
       commTab = 'members';
       await renderComm(currentComm);
     } else if (act === 'toggleMod') {
