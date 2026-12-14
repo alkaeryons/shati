@@ -282,7 +282,7 @@ function toast(msg) {
   setTimeout(() => { t.hidden = true; }, 3200);
 }
 function inviteUrl(commId, groupId) {
-  return location.origin + '/videos.html?v=45&lang=' + lang + (commId ? '&comm=' + encodeURIComponent(commId) : '') +
+  return location.origin + '/videos.html?v=46&lang=' + lang + (commId ? '&comm=' + encodeURIComponent(commId) : '') +
     (groupId ? '&group=' + encodeURIComponent(groupId) : '');
 }
 async function shareInvite(commId, name, groupId) {
@@ -1128,16 +1128,19 @@ function paintGiftBox(c) {
   const rid = roomIdOf(c);
   const others = (c.members || []).filter((m) => !data.me || m.toLowerCase() !== data.me.username.toLowerCase());
   const ownerFree = Boolean(data.me && data.me.isOwner);
-  slot.innerHTML = '<div class="watchRow giftRow"><span>' +
+  slot.innerHTML = '<div class="giftPanel"><div class="giftHead"><span>' +
     (ownerFree ? '👑 هداياك مجانًا كمالك' : '🎁 رصيدك ' + (data.balance || 0) + ' عملة') + '</span>' +
-    '<select id="giftTo">' + others.map((m) => '<option value="' + esc(m) + '">' + esc(m) + '</option>').join('') + '</select>' +
-    (data.gifts || []).map((g) => '<button class="chipBtn" data-act="sendGift" data-id="' + rid +
-      '" data-gift="' + g.id + '">' + g.icon + ' ' + esc(g.name) +
-      (ownerFree ? ' · مجانًا' : ' · ' + g.cost) + '</button>').join('') +
     '<button class="iconBtn" data-act="giftBox" data-id="' + rid + '" aria-label="إخفاء">✕</button></div>' +
-    '<div class="sub">' + (ownerFree
+    '<select id="giftTo" class="giftTo">' + others.map((m) => '<option value="' + esc(m) + '">' + esc(m) + '</option>').join('') + '</select>' +
+    '<div class="giftGrid">' +
+    (data.gifts || []).map((g) => '<button class="giftBtn" data-act="sendGift" data-id="' + rid +
+      '" data-gift="' + g.id + '"><span class="giftIcon">' + g.icon + '</span>' +
+      '<span class="giftName">' + esc(g.name) + '</span>' +
+      '<span class="giftCost">' + (ownerFree ? 'مجانًا' : g.cost + ' عملة') + '</span></button>').join('') +
+    '</div>' +
+    '<div class="sub giftNote">' + (ownerFree
       ? 'تقدر تهدي أي شخص بالقروب مجانًا 👑'
-      : 'الهدايا بعملات مدفوعة، وكل شي ثاني مجاني. اشتري عملات من ملفك 👤') + '</div>';
+      : 'الهدايا بعملات مدفوعة، وكل شي ثاني مجاني. اشتري عملات من ملفك 👤') + '</div></div>';
 }
 
 /* -------- 🎬 مشاهدة معًا: يوتيوب فوق الدردشة، المضيف يتحكم والكل يتزامن -------- */
