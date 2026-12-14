@@ -146,3 +146,14 @@ button.btn{padding:10px 14px;font-size:17px}
 .voiceBox{margin-top:10px;padding-bottom:12px}
 .chatBox{min-height:200px;margin-top:8px}
 .chatSend{padding-bottom:6px}
+
+/* v9: دعوة، نشاط، صدارات، بلاغات — هادي وواضح */
+.hero{background:linear-gradient(135deg,#312e81,#155e75);margin:12px 14px;border-radius:20px;padding:18px}
+.hero h2{margin:0 0 6px;font-size:26px}
+.hero p{margin:0;color:#e0e7ff;font-size:18px}
+.welcomeMsg{background:rgba(255,255,255,.18);border-radius:12px;padding:10px 12px;font-weight:bold}
+.reactBtn{background:#344054;color:#fff;border:0;border-radius:999px;padding:3px 10px;font-size:15px;cursor:pointer;touch-action:manipulation}
+.installWrap{display:flex;justify-content:center;align-items:center;gap:6px}
+.installDismiss{background:none;border:0;color:#94a3b8;font-size:18px;cursor:pointer;padding:8px}
+.reports{text-align:right;background:#3b0764;border-radius:14px;padding:12px 14px;margin:12px 0;font-size:16px}
+.chatBox{max-height:420px;overflow-y:auto}

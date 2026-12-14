@@ -1,7 +1,7 @@
 'use strict';
 const app = document.getElementById('app');
 const authBar = document.getElementById('authBar');
-let data = { me: null, owner: 'Yons', communities: [], posts: [], polls: [] };
+let data = { me: null, owner: 'Yons', communities: [], posts: [], polls: [], leaderboard: [], reports: [] };
 let view = 'discover';
 let currentComm = null;
 let commTab = 'room';
@@ -34,6 +34,43 @@ function toast(msg) {
   const t = document.getElementById('toast');
   t.textContent = msg; t.hidden = false;
   setTimeout(() => { t.hidden = true; }, 3200);
+}
+function inviteUrl(commId) {
+  return location.origin + '/videos.html?v=9' + (commId ? '&comm=' + encodeURIComponent(commId) : '');
+}
+async function shareInvite(commId, name) {
+  const url = inviteUrl(commId);
+  const text = commId
+    ? 'تعال انضم لمجتمع «' + name + '» في مجتمعي 🌟 دردشة وصوت وكاميرا، كل شي مجاني وبلا حساب:'
+    : 'تعال جرّب مجتمعي 🌟 مجتمعات ودردشة وصوت وكاميرا، كل شي مجاني وبلا حساب:';
+  try {
+    if (navigator.share) { await navigator.share({ title: 'مجتمعي 🌟', text, url }); }
+    else {
+      await navigator.clipboard.writeText(text + ' ' + url);
+      toast('📋 انسخ رابط الدعوة، ابعته لأصحابك');
+    }
+    try { localStorage.setItem('majtamaiShared', '1'); } catch (e) {}
+  } catch (e) { /* المستخدم لغى المشاركة */ }
+}
+function lastSeenMap() {
+  try { return JSON.parse(localStorage.getItem('majtamaiSeen') || '{}'); } catch (e) { return {}; }
+}
+function markSeen(commId) {
+  const m = lastSeenMap(); m[commId] = Date.now();
+  try { localStorage.setItem('majtamaiSeen', JSON.stringify(m)); } catch (e) {}
+  paintChatBadge();
+}
+function unreadCount() {
+  const m = lastSeenMap();
+  return data.communities.filter((c) => c.joined && c.lastChat &&
+    c.lastChat.at > (m[c.id] || 0) &&
+    (!data.me || c.lastChat.author !== data.me.username)).length;
+}
+function paintChatBadge() {
+  const btn = document.querySelector('[data-nav="chats"] span');
+  if (!btn) return;
+  const n = unreadCount();
+  btn.textContent = 'دردشات' + (n ? ' 🔴' + n : '');
 }
 function guestIdentity() {
   try { return JSON.parse(localStorage.getItem('majtamaiGuest') || 'null'); }
@@ -77,11 +114,13 @@ async function load(commId) {
 function renderAuth() {
   if (data.me && !data.me.isGuest) {
     authBar.innerHTML = '<div class="auth"><p>' +
-      (data.me.isOwner ? '👑 أهلًا بالمالك ' : '👋 أهلًا ') + '<b>' + esc(data.me.username) + '</b></p>' +
+      (data.me.isOwner ? '👑 أهلًا بالمالك ' : '👋 أهلًا ') + '<b>' + esc(data.me.username) + '</b>' +
+      (data.me.xp ? ' · ⭐ مستوى ' + data.me.xp.level + ' · ' + data.me.xp.points + ' نقطة' +
+        (data.me.xp.streak ? ' · 🔥 ' + data.me.xp.streak + ' يوم' : '') : '') + '</p>' +
       '<div class="row"><button class="btn ghost small" data-act="logout">تسجيل الخروج</button></div></div>';
   } else if (data.me && data.me.isGuest) {
     authBar.innerHTML = '<div class="auth"><p>🌟 أنت داخل كزائر: <b>' + esc(data.me.username) +
-      '</b> — تقدر تفتح مجتمع وتنضم وتنشر مجانًا بلا حساب.</p>' +
+      '</b> — تقدر تفتح مجتمع وتنضم وتنشر مجانًا بلا حساب.' + (data.me.xp ? ' ⭐ مستوى ' + data.me.xp.level + ' · ' + data.me.xp.points + ' نقطة' : '') + '</p>' +
       '<input id="authUser" placeholder="اسم المستخدم (اختياري: سوّي حساب)" autocomplete="username">' +
       '<input id="authPass" type="password" placeholder="كلمة السر" autocomplete="current-password">' +
       '<div class="row"><button class="btn" data-act="login">دخول بحسابي</button>' +
@@ -124,13 +163,14 @@ function postHtml(p) {
     (p.pinned ? ' · 📌 مثبّت' : '') + '</div>' +
     '<h3>' + esc(p.title) + '</h3>' +
     (p.body ? '<p>' + esc(p.body) + '</p>' : '') +
-    (p.image ? '<img alt="صورة المنشور" src="' + p.image + '">' : '') +
+    (p.image ? '<img class="postImg" alt="صورة المنشور" src="' + p.image + '">' : '') +
     '<div class="actions">' +
     '<button class="btn ghost small" data-act="like" data-id="' + p.id + '">' +
     (p.likedByMe ? '❤️' : '🤍') + ' ' + p.likes + '</button>' +
     '<button class="btn ghost small" data-act="toggleComments" data-id="' + p.id + '">💬 ' + p.comments.length + '</button>' +
     (mine ? '<button class="btn red small" data-act="deletePost" data-id="' + p.id + '">🗑️ حذف</button>' : '') +
     (data.me && data.me.isOwner ? '<button class="btn ghost small" data-act="pinPost" data-id="' + p.id + '">📌 تثبيت</button>' : '') +
+    (data.me && !mine ? '<button class="btn ghost small" data-act="reportPost" data-id="' + p.id + '" data-comm="' + p.commId + '">🚩 بلّغ</button>' : '') +
     '</div>' + comments + '</article>';
 }
 function commCard(c) {
@@ -138,6 +178,8 @@ function commCard(c) {
     '<b>' + esc(c.icon) + ' ' + esc(c.name) + '</b>' +
     '<p>' + esc(c.desc) + '</p>' +
     '<span class="meta">👥 ' + c.memberCount + ' عضو · 📝 ' + c.postsCount + ' منشور' +
+    (c.voiceCount ? ' · 🎙️ ' + c.voiceCount + ' بالصوت هسه' : '') +
+    (c.activityScore >= 10 ? ' · 🔥 نشط' : '') +
     (c.joined ? ' · انضممت ✅' : '') + '</span><br>' +
     '<span class="enter">ادخل المجتمع ⬅️</span></button>';
 }
@@ -168,7 +210,7 @@ function renderChats() {
       ? (mine.length
         ? mine.map((c) => '<button type="button" class="mrow" data-act="openChat" data-id="' + c.id + '">' +
             '<span class="ava">' + esc(c.icon) + '</span><span class="grow"><b>' + esc(c.name) + '</b>' +
-            '<div class="sub">' + (c.lastChat
+            '<div class="sub">' + ((c.lastChat && c.lastChat.at > (lastSeenMap()[c.id] || 0)) ? '🔴 جديد · ' : '') + (c.lastChat
               ? esc(c.lastChat.author) + ': ' + esc(c.lastChat.text) + ' · ' + timeAgo(c.lastChat.at)
               : 'لسا ما في رسائل، ابدأ الدردشة') + '</div></span><span>⬅️</span></button>').join('')
         : '<p class="empty">انضم لمجتمع أولًا حتى تدردش فيه.</p>')
@@ -189,7 +231,25 @@ function bindCreateComm() {}
 function renderDiscoverHome() {
   view = 'discover'; currentComm = null; setNav();
   const mine = data.communities.filter((c) => c.joined);
+  const trending = [...data.communities]
+    .sort((a, b) => (b.activityScore || 0) - (a.activityScore || 0)).slice(0, 4);
+  const xp = data.me && data.me.xp;
   app.innerHTML =
+    '<div class="hero"><h2>🌟 أهلًا بيك في مجتمعي</h2>' +
+    '<p>مجتمعات عربية: دردشة كتابية وصوت وكاميرا ومنشورات — كل شي مجاني، والضيف يدخل بلا حساب.</p>' +
+    '<div class="actions"><button class="btn green" data-act="shareApp">📤 ادعُ أصحابك</button>' +
+    (data.me
+      ? '<button class="btn" data-act="checkin">' +
+        (xp && xp.checkedInToday ? '✅ سجّلت حضورك اليوم 🔥' + (xp.streak || 0)
+          : '🎁 تسجيل حضور اليوم +نقاط') + '</button>'
+      : '<button class="btn" data-act="guestQuick">🚪 ادخل كزائر فورًا</button>') +
+    '</div></div>' +
+    (trending.some((c) => c.activityScore > 0)
+      ? '<h2 class="section">🔥 نشط الآن</h2><div class="strip">' +
+        trending.filter((c) => c.activityScore > 0).map((c) =>
+          '<button type="button" class="chip ' + colorClass(c) + '" data-act="openComm" data-id="' + c.id +
+          '">' + esc(c.icon) + ' ' + esc(c.name) +
+          (c.voiceCount ? ' 🎙️' + c.voiceCount : ' 🔥') + '</button>').join('') + '</div>' : '') +
     (mine.length ? '<h2 class="section">🏠 مجتمعاتي</h2><div class="strip">' +
       mine.map((c) => '<button type="button" class="chip ' + colorClass(c) + '" data-act="openComm" data-id="' + c.id +
         '">' + esc(c.icon) + ' ' + esc(c.name) + '</button>').join('') +
@@ -197,20 +257,37 @@ function renderDiscoverHome() {
     '<input class="search" id="search" placeholder="🔍 دوّر على مجتمع">' +
     '<h2 class="section">🧭 اكتشف المجتمعات</h2><div class="grid" id="discGrid">' +
     data.communities.map(commCard).join('') + '</div>' +
-    '<h2 class="section">📰 آخر المنشورات</h2>' +
+    '<h2 class="section">📰 آخر المنشورات</h2><div id="discPosts">' +
     (data.posts.length ? data.posts.map(postHtml).join('')
-      : '<p class="empty">لسا ما في منشورات. انضم لمجتمع وانشر أول منشور 🌟</p>') +
-    nearbyHtml() +
+      : '<p class="empty">لسا ما في منشورات. انضم لمجتمع وانشر أول منشور 🌟</p>') + '</div>' +
+    nearbyHtml() + leaderboardHtml() +
     '<h2 class="section">➕ سوّي مجتمعك مجانًا</h2>' + createCommHtml();
+  paintChatBadge();
   const search = document.getElementById('search');
   if (search) search.addEventListener('input', () => {
     const q = search.value.trim();
     const list = data.communities.filter((c) => !q || c.name.includes(q) || c.desc.includes(q));
     document.getElementById('discGrid').innerHTML =
       list.length ? list.map(commCard).join('') : '<p class="empty">ما لقينا مجتمع بهالاسم.</p>';
+    const postsEl = document.getElementById('discPosts');
+    if (postsEl) {
+      const found = q ? data.posts.filter((p) =>
+        (p.title + ' ' + p.body + ' ' + p.author).includes(q)) : data.posts;
+      postsEl.innerHTML = found.length ? found.map(postHtml).join('')
+        : '<p class="empty">ما لقينا منشور بهالكلمة.</p>';
+    }
   });
 }
 
+function leaderboardHtml() {
+  if (!data.leaderboard || !data.leaderboard.length) return '';
+  return '<h2 class="section">🏆 الأكثر نشاطًا</h2><div class="nearbyBox">' +
+    data.leaderboard.map((u, i) =>
+      '<div class="mrow nearbyRow"><span class="ava">' + (i === 0 ? '🥇' : i === 1 ? '🥈' : i === 2 ? '🥉' : '⭐') + '</span>' +
+      '<span class="grow"><b>' + esc(u.username) + '</b>' +
+      '<div class="sub">مستوى ' + u.level + (u.streak ? ' · 🔥 ' + u.streak + ' يوم' : '') + '</div></span>' +
+      '<b>' + u.points + ' نقطة</b></div>').join('') + '</div>';
+}
 function nearbyHtml() {
   const people = nearbyState.people.length
     ? nearbyState.people.map((p) =>
@@ -294,7 +371,12 @@ function paintComm(c) {
     '<p>👥 ' + c.memberCount + ' عضو · قائد المجتمع: ' +
     (c.owner === data.owner ? '👑 ' : '⭐ ') + esc(c.owner) +
     ((c.mods && c.mods.length) ? ' · 🛡️ المشرفون: ' + c.mods.map(esc).join('، ') : '') + '</p>' +
+    (c.welcome ? '<p class="welcomeMsg">📌 ' + esc(c.welcome) + '</p>' : '') +
+    (c.banned ? '<p class="welcomeMsg">🚫 أنت محظور من هالمجتمع.</p>' : '') +
     '<div class="actions">' +
+    '<button class="btn ghost small" data-act="shareComm" data-id="' + c.id + '" data-name="' + esc(c.name) + '">📤 ادعُ أصحابك</button>' +
+    (data.me && (data.me.isOwner || c.isLeader)
+      ? '<button class="btn ghost small" data-act="editComm" data-id="' + c.id + '">✏️ تعديل المجتمع</button>' : '') +
     (c.joined
       ? '<span class="btn green small">انضممت ✅</span>' +
         (data.me && data.me.username.toLowerCase() !== c.owner.toLowerCase()
@@ -311,11 +393,24 @@ function paintComm(c) {
     '<button class="btn ' + (commTab === 'wiki' ? '' : 'ghost') + '" data-act="tab" data-tab="wiki">📚 ويكي</button>' +
     '<button class="btn ghost" data-act="back">⬅️ رجوع</button></div>' +
     '<div id="commBody"></div>';
-  if (commTab === 'room') renderCommRoom(c, prevChatText);
+  if (commTab === 'edit') renderCommEdit(c);
+  else if (commTab === 'room') renderCommRoom(c, prevChatText);
   else if (commTab === 'posts') renderCommPosts(c);
   else if (commTab === 'members') renderCommMembers(c);
   else if (commTab === 'polls') renderCommPolls(c);
   else renderCommWiki(c);
+}
+function renderCommEdit(c) {
+  const body = document.getElementById('commBody');
+  body.innerHTML = '<h2 class="section">✏️ تعديل المجتمع</h2>' +
+    '<label>الاسم</label><input id="editName" value="' + esc(c.name) + '">' +
+    '<label>الوصف</label><input id="editDesc" value="' + esc(c.desc) + '">' +
+    '<label>رسالة ترحيب / قوانين قصيرة</label><textarea id="editWelcome" placeholder="مثال: أهلًا بالكل، الاحترام أولًا 🌟">' +
+    esc(c.welcome || '') + '</textarea>' +
+    '<label>الأيقونة</label><select id="editIcon">' +
+    ['🌟', '🎮', '🎬', '🎵', '⚽', '🌙', '📱', '🍔', '✈️', '📚', '🎨', '🚗']
+      .map((i) => '<option' + (i === c.icon ? ' selected' : '') + '>' + i + '</option>').join('') + '</select>' +
+    '<button class="btn marginBtn" data-act="saveEdit" data-id="' + c.id + '">حفظ التعديل</button>';
 }
 function renderCommRoom(c, prevChatText) {
   const body = document.getElementById('commBody');
@@ -338,11 +433,19 @@ async function renderCommMembers(c) {
         (m.isOwner ? '<span class="badge">مالك المنصة</span> ' : '') +
         (m.isLeader ? '<span class="badge">قائد المجتمع</span> ' : '') +
         (m.isMod ? '<span class="badge mod">🛡️ مشرف</span> ' : '') +
-        '<span class="badge lvl">⭐ مستوى ' + m.level + '</span></span>' +
+        '<span class="badge lvl">⭐ مستوى ' + m.level + ' · ' + (m.points || 0) + ' نقطة</span></span>' +
         '<button class="btn ghost small" data-act="profile" data-user="' + esc(m.username) + '">ملفه</button>' +
         (canMod && !m.isOwner && !m.isLeader
           ? '<button class="btn small" data-act="toggleMod" data-id="' + c.id +
-            '" data-user="' + esc(m.username) + '">' + (m.isMod ? 'إزالة إشراف' : 'تعيين مشرف') + '</button>'
+            '" data-ref="' + esc(m.memberRef || '') + '" data-user="' + esc(m.username) + '">' +
+            (m.isMod ? 'إزالة إشراف' : 'تعيين مشرف') + '</button>'
+          : '') +
+        ((canMod || c.isMod) && !m.isOwner && !m.isLeader &&
+          !(c.isMod && !canMod && m.isMod)
+          ? '<button class="btn red small" data-act="kickMember" data-id="' + c.id +
+            '" data-ref="' + esc(m.memberRef || '') + '" data-user="' + esc(m.username) + '">طرد</button>' +
+            '<button class="btn red small" data-act="banMember" data-id="' + c.id +
+            '" data-ref="' + esc(m.memberRef || '') + '" data-user="' + esc(m.username) + '">حظر</button>'
           : '') +
         '</div>').join('');
   } catch (err) { body.innerHTML = '<p class="empty">' + esc(err.message) + '</p>'; }
@@ -416,6 +519,7 @@ function compressImage(file) {
     if (pendingImage.length > 480000) pendingImage = canvas.toDataURL('image/jpeg', 0.45);
     toast('📷 الصورة جاهزة مع المنشور');
   };
+  img.onerror = () => { pendingImage = ''; toast('ما قدرنا نقرأ الصورة، جرّب صورة ثانية.'); };
   img.src = URL.createObjectURL(file);
 }
 async function renderCommChat(c, prevChatText) {
@@ -426,7 +530,8 @@ async function renderCommChat(c, prevChatText) {
     (c.joined && data.me
       ? '<div class="chatSend"><input id="chatText" placeholder="اكتب رسالتك">' +
         '<button class="btn" data-act="sendChat" data-id="' + c.id + '">ابعت</button></div>'
-      : '<p class="empty">' + (data.me ? 'انضم للمجتمع حتى تدردش.' : 'سجّل دخولك وانضم حتى تدردش.') + '</p>');
+      : '<p class="empty">انضم مجانًا حتى تدردش وتنشر هنا 🌟</p>' +
+        '<button class="btn green voiceJoin" data-act="join" data-id="' + c.id + '">✅ انضم للمجتمع مجانًا</button>');
   await refreshChat(c.id);
   clearInterval(chatTimer);
   chatTimer = setInterval(() => {
@@ -447,8 +552,13 @@ async function refreshChat(id) {
     box.innerHTML = r.messages.length
       ? r.messages.map((m) => '<div class="msg"><b>' +
         (m.author === data.owner ? '👑 ' : '') + esc(m.author) + ':</b> ' + esc(m.text) +
-        ' <span class="time">' + timeAgo(m.at) + '</span></div>').join('')
+        ' <span class="time">' + timeAgo(m.at) + '</span>' +
+        ' <button class="reactBtn" data-act="chatReact" data-id="' + id +
+        '" data-msg="' + m.id + '">' + (m.likedByMe ? '❤️' : '🤍') +
+        (m.likes ? ' ' + m.likes : '') + '</button></div>').join('')
       : '<p class="empty">لسا ما في رسائل، ابدأ الدردشة 💬</p>';
+    box.scrollTop = box.scrollHeight;
+    markSeen(id);
   } catch (err) { /* تحديث صامت */ }
 }
 async function sendChat(id) {
@@ -462,6 +572,7 @@ async function sendChat(id) {
   } catch (err) { toast(err.message); }
 }
 function renderPublish() {
+  pendingImage = '';
   view = 'publish'; currentComm = null; setNav();
   if (!data.me) {
     app.innerHTML = '<p class="empty">ادخل كزائر مجانًا من فوق أو سجّل دخولك حتى تنشر.</p>';
@@ -496,7 +607,13 @@ async function renderProfile(username) {
     app.innerHTML =
       '<div class="profileCard"><div class="avatar">' + (p.isOwner ? '👑' : '👤') + '</div>' +
       '<h2>' + esc(p.username) + (p.isOwner ? ' 👑 مالك مجتمعي' : '') + '</h2>' +
-      '<p>' + esc(p.bio || '') + '</p><p>⭐ المستوى ' + p.level + '</p>' +
+      '<p>' + esc(p.bio || '') + '</p><p>⭐ المستوى ' + p.level +
+      (p.xp ? ' · ' + p.xp.points + ' نقطة' + (p.xp.streak ? ' · 🔥 ' + p.xp.streak + ' يوم متتالي' : '') : '') + '</p>' +
+      (p.isOwner && data.reports && data.reports.length
+        ? '<div class="reports"><h3>🚩 بلاغات (' + data.reports.length + ')</h3>' +
+          data.reports.slice(0, 10).map((r) => '<p>من ' + esc(r.by) + ' · ' +
+            esc(r.commName || '') + ' · ' + esc(r.text || r.kind) + ' · ' + timeAgo(r.at) + '</p>').join('') + '</div>'
+        : '') +
       '<div class="stats"><div><b>' + p.posts.length + '</b>منشور</div>' +
       '<div><b>' + p.followers + '</b>متابِع</div>' +
       '<div><b>' + p.following + '</b>يتابع</div>' +
@@ -776,7 +893,6 @@ async function joinVoice(commId) {
       audio: { echoCancellation: true, noiseSuppression: true, autoGainControl: true },
     });
     voice.muted = false;
-    watchSpeaking('self', voice.stream);
     const grant = await api('/api/community/voice-token', { commId });
     const proto = location.protocol === 'https:' ? 'wss:' : 'ws:';
     const ws = new WebSocket(proto + '//' + location.host +
@@ -795,6 +911,7 @@ async function joinVoice(commId) {
           isGuest: msg.isGuest, isOwner: msg.role === 'owner', muted: false, camera: voice.camOn,
         }]);
         voice.status = 'متصل ✅ المايك مفتوح';
+        if (voice.stream) watchSpeaking(msg.selfId, voice.stream);
         for (const peer of msg.peers) makePeer(peer, true, msg.iceServers);
         refreshVoiceUi();
       } else if (msg.type === 'voicePresence') {
@@ -848,7 +965,7 @@ function cleanupVoice() {
   voice.videoSenders = {}; voice.remoteStreams = {};
   voice.ws = null; voice.commId = null; voice.selfId = null;
   voice.peers = []; voice.muted = false; voice.status = '';
-  delete voice.analysers.self;
+  voice.analysers = {};
 }
 function leaveVoice() {
   if (!voiceActive() && !voice.stream) return;
@@ -956,7 +1073,11 @@ function isIos() {
 function paintInstallBtn() {
   const btn = document.getElementById('installBtn');
   if (!btn) return;
-  btn.hidden = isStandalone();
+  let dismissed = 0;
+  try { dismissed = Number(localStorage.getItem('majtamaiInstallDismissed') || 0); } catch (e) {}
+  btn.hidden = isStandalone() || (dismissed && Date.now() - dismissed < 7 * 864e5);
+  const d = document.getElementById('installDismiss');
+  if (d) d.hidden = btn.hidden;
 }
 async function installApp() {
   if (isStandalone()) { toast('مجتمعي مثبّت عندك أصلًا ✅'); return; }
@@ -1024,8 +1145,49 @@ document.addEventListener('click', async (e) => {
     } else if (act === 'openChat') {
       commTab = 'room';
       await renderComm(t.dataset.id);
+    } else if (act === 'shareApp') {
+      await shareInvite('', '');
+    } else if (act === 'shareComm') {
+      await shareInvite(t.dataset.id, t.dataset.name || '');
+    } else if (act === 'guestQuick') {
+      ensureGuest('');
+      toast('🌟 دخلت كزائر، كل شي مجاني');
+      await refreshAndRender();
+    } else if (act === 'checkin') {
+      if (!data.me) { ensureGuest(''); await load(); }
+      const r = await api('/api/community/checkin', {});
+      toast(r.already ? '✅ سجّلت حضورك اليوم أصلًا' : '🎁 أخذت نقاط الحضور، سلسلتك 🔥' + r.xp.streak);
+      await load(); renderDiscover();
+    } else if (act === 'editComm') {
+      commTab = 'edit';
+      await renderComm(t.dataset.id);
+    } else if (act === 'saveEdit') {
+      await api('/api/community/edit', { id: t.dataset.id,
+        name: document.getElementById('editName').value.trim(),
+        desc: document.getElementById('editDesc').value.trim(),
+        welcome: document.getElementById('editWelcome').value.trim(),
+        icon: document.getElementById('editIcon').value });
+      toast('✅ انحفظ تعديل المجتمع');
+      commTab = 'room';
+      await renderComm(t.dataset.id);
+    } else if (act === 'kickMember' || act === 'banMember') {
+      const ban = act === 'banMember';
+      if (!confirm((ban ? 'حظر ' : 'طرد ') + t.dataset.user + ' من المجتمع؟')) return;
+      await api('/api/community/' + (ban ? 'ban' : 'kick'),
+        { id: t.dataset.id, memberRef: t.dataset.ref, username: t.dataset.user });
+      toast(ban ? '🚫 انحظر العضو' : 'انطرد العضو');
+      commTab = 'members';
+      await renderComm(t.dataset.id);
+    } else if (act === 'reportPost') {
+      await api('/api/community/report', { commId: t.dataset.comm, kind: 'post',
+        targetId: t.dataset.id, text: 'بلاغ عن منشور' });
+      toast('🚩 وصل بلاغك للمالك، شكرًا');
+    } else if (act === 'chatReact') {
+      if (!data.me) { ensureGuest(''); await load(); }
+      await api('/api/community/chat-react', { commId: t.dataset.id, messageId: t.dataset.msg });
+      await refreshChat(t.dataset.id);
     } else if (act === 'toggleMod') {
-      await api('/api/community/mod', { id: t.dataset.id, username: t.dataset.user });
+      await api('/api/community/mod', { id: t.dataset.id, memberRef: t.dataset.ref, username: t.dataset.user });
       toast('✅ تحدّثت صلاحيات الإشراف');
       await renderComm(t.dataset.id);
     } else if (act === 'createPoll') {
@@ -1086,18 +1248,24 @@ document.addEventListener('click', async (e) => {
       await publishPost(document.getElementById('pubComm').value);
     } else if (act === 'like') {
       if (!data.me) { toast('ادخل كزائر مجانًا حتى تحط لايك.'); return; }
+      const y = window.scrollY;
       await api('/api/community/like', { postId: t.dataset.id });
       await refreshAndRender();
+      window.scrollTo(0, y);
     } else if (act === 'toggleComments') {
+      const y = window.scrollY;
       openComments[t.dataset.id] = !openComments[t.dataset.id];
       await refreshAndRender();
+      window.scrollTo(0, y);
     } else if (act === 'comment') {
       const input = document.getElementById('comment-' + t.dataset.id);
       const text = input.value.trim();
       if (!text) { toast('اكتب تعليقك.'); return; }
       await api('/api/community/comment', { postId: t.dataset.id, text });
       openComments[t.dataset.id] = true;
+      const y = window.scrollY;
       await refreshAndRender();
+      window.scrollTo(0, y);
     } else if (act === 'deletePost') {
       if (!confirm('متأكد تحذف هالمنشور؟')) return;
       await api('/api/community/delete-post', { postId: t.dataset.id });
@@ -1142,9 +1310,38 @@ document.addEventListener('click', async (e) => {
     }
   } catch (err) { toast(err.message); }
 });
+document.addEventListener('keydown', (e) => {
+  if (e.key !== 'Enter') return;
+  if (e.target && (e.target.id === 'authPass' || e.target.id === 'authUser')) {
+    const btn = document.querySelector('[data-act="login"]');
+    if (btn) btn.click();
+  }
+  if (e.target && e.target.id === 'guestName') {
+    const btn = document.querySelector('[data-act="guestEnter"]');
+    if (btn) btn.click();
+  }
+});
+document.addEventListener('error', (e) => {
+  if (e.target && e.target.classList && e.target.classList.contains('postImg')) {
+    e.target.hidden = true;
+  }
+}, true);
 paintInstallBtn();
+const dismissBtn = document.getElementById('installDismiss');
+if (dismissBtn) dismissBtn.addEventListener('click', () => {
+  try { localStorage.setItem('majtamaiInstallDismissed', String(Date.now())); } catch (e) {}
+  paintInstallBtn();
+  dismissBtn.hidden = true;
+});
 (async () => {
-  try { await load(); renderDiscover(); }
+  try {
+    await load();
+    if (data.me && data.me.nearbyEnabled) nearbyState.enabled = true;
+    const deep = new URLSearchParams(location.search).get('comm');
+    if (deep && commById(deep)) { commTab = 'room'; await renderComm(deep); }
+    else renderDiscover();
+    paintChatBadge();
+  }
   catch (err) {
     app.innerHTML = '<p class="empty">ما قدرنا نحمّل مجتمعي. حدّث الصفحة وجرّب مرة ثانية.</p>';
   }
