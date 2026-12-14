@@ -646,9 +646,10 @@ function paintComm(c) {
     '<div class="roomHeadIcon">' + esc(curGroup ? curGroup.icon : c.icon) + '</div>' +
     '<div class="roomHeadText"><h2>' + esc(curGroup ? curGroup.name : c.name) + '</h2>' +
     '<p>' + (curGroup
-      ? 'قروب بقلب ' + esc(c.icon) + ' ' + esc(c.name) + ' · فتحه ' + esc(curGroup.owner)
-      : '👥 ' + c.memberCount + ' عضو · القائد ' +
-        (c.owner === data.owner ? '👑 ' : '⭐ ') + esc(c.owner)) +
+      ? 'قروب بقلب ' + esc(c.icon) + ' ' + esc(c.name) + ' · 🎤 المضيف ' + esc(curGroup.owner)
+      : '👥 ' + c.memberCount + ' عضو · 👑 القائد المالك ' + esc(c.owner) +
+        ((c.leaders || []).length ? ' · ⭐ القادة ' + c.leaders.map((l) => esc(l.username) + ' (' + l.number + ')').join('، ') : '') +
+        ((c.coordinators || []).length ? ' · 🛡️ المنسقون ' + c.coordinators.map((l) => esc(l.username) + ' (' + l.number + ')').join('، ') : '')) +
     (voiceN ? ' · 🎙️ ' + voiceN + ' بالصوت' : '') + '</p>' +
     (!curGroup && c.desc ? '<p class="roomDesc">' + esc(c.desc) + '</p>' : '') + '</div>' +
     '<button class="iconBtn" data-act="shareComm" data-id="' + c.id + '" data-name="' +
@@ -657,7 +658,7 @@ function paintComm(c) {
     '<button class="iconBtn" data-act="copyLink" data-id="' + c.id +
       '" data-group="' + (curGroup ? curGroup.id : '') +
       '" title="انسخ رابط القروب" aria-label="انسخ رابط القروب">🔗</button>' +
-    (data.me && (data.me.isOwner || c.isLeader)
+    (data.me && (data.me.isOwner || c.isAnyLeader)
       ? '<button class="iconBtn" data-act="editComm" data-id="' + c.id +
         '" title="تعديل المجتمع" aria-label="تعديل المجتمع">✏️</button>' : '') +
     (canDelete
@@ -718,7 +719,7 @@ function renderCommGroups(c) {
     return '<div class="groupRow">' +
       '<button type="button" class="groupMain" data-act="openGroup" data-id="' + g.id + '">' +
       coverThumb(g.cover, g.icon) + '<span class="grow"><b>' + esc(g.name) + '</b>' +
-      '<div class="sub">فتحه ' + esc(g.owner) + ' · ' + sub + '</div></span><span>⬅️</span></button>' +
+      '<div class="sub">🎤 المضيف ' + esc(g.owner) + ' · ' + sub + '</div></span><span>⬅️</span></button>' +
       '<button class="iconBtn" data-act="shareComm" data-id="' + c.id + '" data-name="' + esc(g.name) +
         '" data-group="' + g.id + '" title="شارك رابط القروب" aria-label="شارك رابط القروب">📤</button>' +
       '<button class="iconBtn" data-act="copyLink" data-id="' + c.id + '" data-group="' + g.id +
@@ -875,7 +876,7 @@ function watchSuggestionsHtml(rid) {
 }
 function canWatchControl(c) {
   if (!data.me) return false;
-  if (data.me.isOwner || c.isLeader || c.isMod) return true;
+  if (data.me.isOwner || c.isAnyLeader || c.isCoordinator) return true;
   const g = currentRoom ? (c.groups || []).find((x) => x.id === currentRoom) : null;
   return Boolean(g && g.isMine);
 }
@@ -966,7 +967,7 @@ function paintWatch(c) {
           (watch.playing ? '⏸️' : '▶️') + '</button>' +
         '<button class="iconBtn" data-act="watchSeek" data-id="' + rid + '" data-delta="10" title="تقديم 10 ثواني">⏩</button>' +
         '<button class="iconBtn danger" data-act="watchStop" data-id="' + rid + '" title="إغلاق المشاهدة">✕</button></span>'
-      : '<span class="watchMeta">التحكم للمشرفين 🎬</span>') +
+      : '<span class="watchMeta">التحكم للقادة والمنسقين والمضيف 🎬</span>') +
     '</div>' + frameHtml + '</div>';
   const frame = document.getElementById('watchFrame');
   if (frame && !frame.dataset.listening) {
@@ -1045,14 +1046,38 @@ async function renderCommMembers(c) {
   try {
     const r = await api('/api/community/members?comm=' + encodeURIComponent(c.id));
     if (view !== 'comm' || currentComm !== c.id) return;
-    const canMod = data.me && (data.me.isOwner || c.isLeader);
+    const myScore = (c.myRank && c.myRank.score) || 0;
+    const iAmLeaderTier = Boolean(data.me && (data.me.isOwner || c.isAnyLeader));
+    const iAmCoordinator = Boolean(c.isCoordinator);
+    const rankBtns = (m) => {
+      if (!data.me || m.isOwner || m.isLeader) return '';
+      let out = '';
+      const isSelf = data.me.username.toLowerCase() === m.username.toLowerCase();
+      if (iAmLeaderTier && m.rankTier !== 'leader') {
+        out += '<button class="btn small" data-act="toggleMod" data-rank="leader" data-id="' + c.id +
+          '" data-ref="' + esc(m.memberRef || '') + '" data-user="' + esc(m.username) + '">⭐ عيّنه قائد</button>';
+      }
+      if (iAmLeaderTier && m.rankTier === 'leader' && (myScore > m.rankScore || isSelf)) {
+        out += '<button class="btn ghost small" data-act="toggleMod" data-rank="leader" data-id="' + c.id +
+          '" data-ref="' + esc(m.memberRef || '') + '" data-user="' + esc(m.username) + '">إزالة قائد</button>';
+      }
+      if ((iAmLeaderTier || iAmCoordinator) && m.rankTier !== 'leader' && m.rankTier !== 'coordinator') {
+        out += '<button class="btn small" data-act="toggleMod" data-rank="coordinator" data-id="' + c.id +
+          '" data-ref="' + esc(m.memberRef || '') + '" data-user="' + esc(m.username) + '">🛡️ عيّنه منسق</button>';
+      }
+      if ((iAmLeaderTier || iAmCoordinator) && m.rankTier === 'coordinator' &&
+          (myScore > m.rankScore || isSelf)) {
+        out += '<button class="btn ghost small" data-act="toggleMod" data-rank="coordinator" data-id="' + c.id +
+          '" data-ref="' + esc(m.memberRef || '') + '" data-user="' + esc(m.username) + '">إزالة منسق</button>';
+      }
+      return out;
+    };
     body.innerHTML = '<h2 class="section">👥 أعضاء ' + esc(c.name) + '</h2>' +
+      '<p class="voiceStatus">👑 قائد مالك · ⭐ قائد ٢، ٣… · 🛡️ منسق ١، ٢… · 🎤 مضيف القروب</p>' +
       r.members.map((m) =>
-        '<div class="mrow">' + avaHtml(m.avatar, m.isOwner ? '👑' : m.isLeader ? '⭐' : '👤', m.frame) +
+        '<div class="mrow">' + avaHtml(m.avatar, m.rankTier === 'leaderOwner' || m.isOwner ? '👑' : m.rankTier === 'leader' ? '⭐' : m.rankTier === 'coordinator' ? '🛡️' : '👤', m.frame) +
         '<span class="grow"><b>' + esc(m.username) + '</b> ' +
-        (m.isOwner ? '<span class="badge">مالك المنصة</span> ' : '') +
-        (m.isLeader ? '<span class="badge">قائد المجتمع</span> ' : '') +
-        (m.isMod ? '<span class="badge mod">🛡️ مشرف</span> ' : '') +
+        (m.rankLabel ? '<span class="badge' + (m.rankTier === 'coordinator' ? ' mod' : '') + '">' + esc(m.rankLabel) + '</span> ' : '') +
         '<span class="badge lvl">⭐ مستوى ' + m.level + ' · ' + (m.points || 0) + ' نقطة</span></span>' +
         '<button class="btn ghost small" data-act="profile" data-user="' + esc(m.username) + '">ملفه</button>' +
         (data.me && data.me.username.toLowerCase() !== m.username.toLowerCase()
@@ -1063,13 +1088,9 @@ async function renderCommMembers(c) {
               '" data-user="' + esc(m.username) + '">' +
               (m.followsMe && !m.iFollow ? '✅ اقبل الصداقة' : m.iFollow ? '⏳ طلب صداقة مرسل' : '🤝 اطلب صداقة') + '</button>')
           : '') +
-        (canMod && !m.isOwner && !m.isLeader
-          ? '<button class="btn small" data-act="toggleMod" data-id="' + c.id +
-            '" data-ref="' + esc(m.memberRef || '') + '" data-user="' + esc(m.username) + '">' +
-            (m.isMod ? 'إزالة إشراف' : 'تعيين مشرف') + '</button>'
-          : '') +
-        ((canMod || c.isMod) && !m.isOwner && !m.isLeader &&
-          !(c.isMod && !canMod && m.isMod)
+        rankBtns(m) +
+        (myScore >= 250 && !m.isOwner && !m.isLeader && myScore > m.rankScore &&
+          !(data.me && data.me.username.toLowerCase() === m.username.toLowerCase())
           ? '<button class="btn red small" data-act="kickMember" data-id="' + c.id +
             '" data-ref="' + esc(m.memberRef || '') + '" data-user="' + esc(m.username) + '">طرد</button>' +
             '<button class="btn red small" data-act="banMember" data-id="' + c.id +
@@ -1108,10 +1129,10 @@ function renderCommPolls(c) {
 }
 function renderCommWiki(c) {
   const body = document.getElementById('commBody');
-  const canEdit = data.me && (data.me.isOwner || c.isLeader || c.isMod);
+  const canEdit = data.me && (data.me.isOwner || c.isAnyLeader || c.isCoordinator);
   body.innerHTML = '<h2 class="section">📚 ويكي ' + esc(c.name) + '</h2>' +
     '<div class="wiki">' + (c.wiki ? esc(c.wiki)
-      : 'لسا ما في ويكي. القائد والمشرفون يقدرون يكتبون تعريف المجتمع وقوانينه هنا.') + '</div>' +
+      : 'لسا ما في ويكي. القادة والمنسقون يقدرون يكتبون تعريف المجتمع وقوانينه هنا.') + '</div>' +
     (canEdit
       ? '<label>تعديل الويكي</label><textarea id="wikiText" placeholder="اكتب تعريف المجتمع وقوانينه">' +
         esc(c.wiki || '') + '</textarea>' +
@@ -1177,7 +1198,8 @@ async function refreshChat(id) {
         const hh = String(d.getHours()).padStart(2, '0') + ':' + String(d.getMinutes()).padStart(2, '0');
         return '<div class="msgRow' + (mine ? ' mine' : '') + '">' +
           '<div class="msgAva ava' + ci + frameCls(m.authorFrame) + '">' + (m.authorAvatar ? avatarImg(m.authorAvatar, 'msgAvaImg') : (m.author === data.owner ? '👑' : esc(String(m.author || '؟').trim().charAt(0) || '؟'))) + '</div>' +
-          '<div class="msgCol"><div class="msgName">' + (m.author === data.owner ? '👑 ' : '') + esc(m.author) + '</div>' +
+          '<div class="msgCol"><div class="msgName">' + esc(m.author) +
+          (m.authorRankLabel ? ' <span class="badge mod">' + esc(m.authorRankLabel) + '</span>' : '') + '</div>' +
           '<div class="bubble bub' + ci + '">' + esc(m.text) + '</div>' +
           '<div class="msgMeta"><span class="time">' + hh + ' · ' + timeAgo(m.at) + '</span>' +
           (!mine && data.me && m.isFriend
@@ -1490,7 +1512,7 @@ function paintVoicePeers() {
         (cam ? '' : '<div class="videoAvatar">' + (p.avatar ? avatarImg(p.avatar, 'videoAvaImg', p.frame) : (p.isOwner ? '👑' : '🎙️')) + '</div>') +
         '<div class="videoName"><b>' + esc(p.username) + '</b>' +
         (self ? ' (أنت)' : '') +
-        (p.isOwner ? ' <span class="badge">مالك</span>' : '') +
+        (p.rankLabel ? ' <span class="badge">' + esc(p.rankLabel) + '</span>' : '') +
         (p.isGuest ? ' <span class="badge mod">زائر</span>' : '') +
         (p.micRequested ? ' <span class="badge mod">✋ طالب مايك</span>' : '') +
         (p.modMuted ? ' <span class="badge mod">🔇 مكتوم</span>' : '') +
@@ -1710,7 +1732,7 @@ async function joinVoice(commId, withCam) {
       vt.onended = () => { if (voice.camOn) toggleVoiceCamera(); };
     }
     const grant = await api('/api/community/voice-token', { commId });
-    // العضو مايكه مقفل حتى يقبل صاحب القروب، والمشرف/المالك مباشر
+    // العضو مايكه مقفل حتى يقبل المضيف/المنسق/القائد، وهم مايكهم مباشر
     voice.canMic = Boolean(grant.micDirect);
     voice.approver = Boolean(grant.micDirect);
     voice.micRequested = !grant.micDirect;
@@ -1789,7 +1811,7 @@ async function joinVoice(commId, withCam) {
       } else if (msg.type === 'voiceMutedByMod') {
         voice.muted = true;
         for (const track of (voice.stream ? voice.stream.getAudioTracks() : [])) track.enabled = false;
-        toast('🔇 كتمك صاحب القروب أو المشرف');
+        toast('🔇 كتمك المضيف أو المنسق أو القائد');
         refreshVoiceUi();
       } else if (msg.type === 'voiceUnmutedByMod') {
         if (voice.canMic) {
@@ -2192,8 +2214,9 @@ document.addEventListener('click', async (e) => {
       await api('/api/community/chat-react', { commId: t.dataset.id, messageId: t.dataset.msg });
       await refreshChat(t.dataset.id);
     } else if (act === 'toggleMod') {
-      await api('/api/community/mod', { id: t.dataset.id, memberRef: t.dataset.ref, username: t.dataset.user });
-      toast('✅ تحدّثت صلاحيات الإشراف');
+      const rr = await api('/api/community/mod', { id: t.dataset.id, memberRef: t.dataset.ref,
+        username: t.dataset.user, rank: t.dataset.rank || 'coordinator' });
+      toast(rr.removed ? '✅ انشالت الرتبة' : '🎉 صار ' + (rr.rankLabel || 'برتبة جديدة'));
       await renderComm(t.dataset.id);
     } else if (act === 'createPoll') {
       const question = document.getElementById('pollQ').value.trim();
@@ -2348,7 +2371,7 @@ document.addEventListener('click', async (e) => {
       if (!data.me) { toast('حط اسمك وادخل كزائر من فوق أولًا 🌟'); window.scrollTo(0, 0); return; }
       if (watch.active) {
         try { await api('/api/community/watch/stop', { commId: t.dataset.id }); }
-        catch (err) { toast('مشرفو القروب والقائد بس يقدروا يبدّلوا الفيديو 🎬'); return; }
+        catch (err) { toast('القادة والمنسقون والمضيف بس يقدروا يبدّلوا الفيديو 🎬'); return; }
         watch.active = false; watch.videoId = null; watch.embedErrorFor = null;
       }
       const cRetry = parentCommOf(t.dataset.id);
