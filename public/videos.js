@@ -22,7 +22,7 @@ let storyImage = '';
 let notifsOpen = false;
 let discPage = 0;
 let discTimer = null;
-let discHoldUntil = 0;
+let discPointerDown = false;
 let pendingCommCover = '';
 let pendingGroupCover = ''; // null = الغرفة العامة للمجتمع، أو id قروب داخله
 /* 🔊 تشغيل بالخلفية وشاشة القفل: حالة واحدة للمايك ومشاهدة يوتيوب.
@@ -303,7 +303,7 @@ function toast(msg) {
   setTimeout(() => { t.hidden = true; }, 3200);
 }
 function inviteUrl(commId, groupId) {
-  return location.origin + '/videos.html?v=63&lang=' + lang + (commId ? '&comm=' + encodeURIComponent(commId) : '') +
+  return location.origin + '/videos.html?v=64&lang=' + lang + (commId ? '&comm=' + encodeURIComponent(commId) : '') +
     (groupId ? '&group=' + encodeURIComponent(groupId) : '');
 }
 async function shareInvite(commId, name, groupId) {
@@ -732,7 +732,7 @@ async function aiAsk(text) {
  * لصاحب المجتمع وللي منضم لمجتمعه بكل دفعة. مجتمعات الأساس بملكية مالك المنصة ما تنحجز إلو
  * حتى يشوف مجتمعات الناس كمان؛ إذا انتقلت قيادتها لشخص تنحجز لصاحبها. */
 const DISC_PAGE_SIZE = 4;
-const DISC_ROTATE_MS = 6000;
+const DISC_ROTATE_MS = 4000;
 function discIsOwn(c) {
   return Boolean(data.me && c && c.owner &&
     String(c.owner).toLowerCase() === String(data.me.username).toLowerCase() &&
@@ -751,24 +751,24 @@ function discBatches() {
   const sorted = discSorted();
   if (sorted.length <= DISC_PAGE_SIZE) return sorted.length ? [sorted] : [];
   const own = sorted.filter(discIsOwn);
-  // الظهور المضمون بس لصاحب المجتمع وللي منضم لمجتمعه: مجتمعاته أولًا
-  // ثم اللي منضم إلهن، بحد أقصى مكانين ثابتين حتى يضل نص الدفعة يتبدل
-  // ويكتشف مجتمعات جديدة؛ والباقي من مجتمعاته/انضماماته بأولوية التبديل.
+  // الظهور المضمون بس لصاحب المجتمع وللي منضم لمجتمعه: مجتمعه أولًا
+  // ثم اللي منضم إلو، بمكان ثابت واحد بس حتى ثلاثة من الأربعة يتبدلوا
+  // بوضوح كل مرة؛ والباقي من مجتمعاته/انضماماته بأولوية التبديل.
   // غيرهم يشوف المجتمع بالتبديل العادي حسب التفاعل حتى يقدر ينضم إلو.
   // مجتمعات الأساس ما تنحجز لمالك المنصة حتى يشوف مجتمعات الناس.
   const joined = sorted.filter((c) => c.joined && !discIsOwn(c) &&
     !(c.seed && data.me && data.me.isOwner));
   const candidates = [...own, ...joined];
-  const pinned = candidates.slice(0, 2);
-  const pool = [...candidates.slice(2),
+  const pinned = candidates.slice(0, 1);
+  const pool = [...candidates.slice(1),
     ...sorted.filter((c) => !candidates.includes(c))];
   const batches = [];
   const slots = DISC_PAGE_SIZE - pinned.length;
+  // نافذة دائرية: كل دفعة تختلف عن اللي قبلها حتى آخر دفعة،
+  // بلا تكرار نفس المجتمعات بشكل يبين كأنو ما تبدّل شي.
   for (let i = 0; i < pool.length; i += slots) {
-    const batch = [...pinned, ...pool.slice(i, i + slots)];
-    for (let j = 0; batch.length < DISC_PAGE_SIZE && j < pool.length; j++) {
-      if (!batch.includes(pool[j])) batch.push(pool[j]);
-    }
+    const batch = [...pinned];
+    for (let j = 0; j < slots; j++) batch.push(pool[(i + j) % pool.length]);
     batches.push(batch);
   }
   return batches;
@@ -788,14 +788,16 @@ function paintDiscGrid() {
       '" data-act="discPage" data-page="' + i + '" aria-label="' + (i + 1) + '"></button>').join('') : '';
   }
 }
-function startDiscRotation() {
-  clearInterval(discTimer); discTimer = null;
-  if (discBatches().length <= 1) return;
+function startDiscRotation(force) {
+  // المؤقّت ما يموت ولا يتصفّر مع كل إعادة رسم: إعادة الرسم المتكررة أو
+  // لمس الشاشة للتمرير كانت تأجّل التبديل بلا نهاية عند يونس.
+  if (discTimer && !force) return;
+  clearInterval(discTimer);
   discTimer = setInterval(() => {
     const grid = document.getElementById('discGrid');
-    if (view !== 'discover' || !grid) { clearInterval(discTimer); discTimer = null; return; }
+    if (view !== 'discover' || !grid || discPointerDown) return;
     const search = document.getElementById('search');
-    if (document.hidden || (search && search.value.trim()) || Date.now() < discHoldUntil) return;
+    if (document.hidden || (search && search.value.trim())) return;
     const count = discBatches().length;
     if (count <= 1) return;
     discPage = (discPage + 1) % count;
@@ -846,9 +848,19 @@ function renderDiscoverHome() {
   paintChatBadge(); paintNotifBadge(); bindCreateComm();
   paintDiscGrid(); startDiscRotation();
   const discGridEl = document.getElementById('discGrid');
-  if (discGridEl) discGridEl.addEventListener('pointerdown', () => {
-    discHoldUntil = Date.now() + 15000; // ما تتبدل الدفعة تحت إصبعك
-  });
+  if (discGridEl) {
+    // بس والإصبع نازل فعليًا؛ أول ما يرفع أو يبدأ التمرير يرجع التبديل.
+    // (قبل: كل لمسة/تمرير توقف التبديل ١٥ ثانية، فما كان يتبدل أبدًا.)
+    discGridEl.addEventListener('pointerdown', () => { discPointerDown = true; });
+    const discRelease = () => {
+      if (!discPointerDown) return;
+      discPointerDown = false;
+      startDiscRotation(true);
+    };
+    discGridEl.addEventListener('pointerup', discRelease);
+    discGridEl.addEventListener('pointercancel', discRelease);
+    discGridEl.addEventListener('pointerleave', discRelease);
+  }
   document.querySelectorAll('.challengeFill').forEach((el) => {
     el.style.width = (el.dataset.pct || 0) + '%';
   });
@@ -4157,8 +4169,8 @@ document.addEventListener('click', async (e) => {
       await load(); renderLoginGate();
     } else if (act === 'discPage') {
       discPage = Number(t.dataset.page) || 0;
-      discHoldUntil = Date.now() + DISC_ROTATE_MS;
-      paintDiscGrid(); startDiscRotation();
+      discPointerDown = false;
+      paintDiscGrid(); startDiscRotation(true);
     } else if (act === 'openComm') {
       if ((voiceActive() || voice.joining) && (voice.commId || voice.joiningId) !== t.dataset.id) leaveVoice();
       currentRoom = null; watchBoxOpen = false;
