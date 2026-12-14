@@ -22,6 +22,15 @@ let storyImage = '';
 let notifsOpen = false;
 let pendingCommCover = '';
 let pendingGroupCover = ''; // null = الغرفة العامة للمجتمع، أو id قروب داخله
+/* 🔊 تشغيل بالخلفية وشاشة القفل: حالة واحدة للمايك ومشاهدة يوتيوب.
+ * المتصفح هو اللي يقرر بالنهاية، خصوصًا آيفون؛ هون نستخدم كل الطرق المسموحة:
+ * Media Session + Audio Session + Wake Lock + عنصر صوت حي + استئناف عند الرجوع. */
+const bgPlayback = {
+  keepAlive: null, keepAliveSrc: '', wakeLock: null, wakeLockBusy: false,
+  userPaused: false, micWasOpen: false, desiredVoiceId: null,
+  desiredCam: false, desiredMuted: false, rejoinBusy: false,
+  handlersReady: false, lastMetaKey: '',
+};
 
 /* 🌍 لغات الواجهة: عربي/إنجليزي/ألماني/تركي — حتى ينتشر البرنامج لكل مكان مو بس عرب.
  * الترجمة لأهم نصوص الواجهة (تنقّل، دخول، اكتشف، مجتمع، قروبات، منشورات، ملف، مراسلة).
@@ -282,7 +291,7 @@ function toast(msg) {
   setTimeout(() => { t.hidden = true; }, 3200);
 }
 function inviteUrl(commId, groupId) {
-  return location.origin + '/videos.html?v=46&lang=' + lang + (commId ? '&comm=' + encodeURIComponent(commId) : '') +
+  return location.origin + '/videos.html?v=47&lang=' + lang + (commId ? '&comm=' + encodeURIComponent(commId) : '') +
     (groupId ? '&group=' + encodeURIComponent(groupId) : '');
 }
 async function shareInvite(commId, name, groupId) {
@@ -1146,6 +1155,7 @@ function paintGiftBox(c) {
 /* -------- 🎬 مشاهدة معًا: يوتيوب فوق الدردشة، المضيف يتحكم والكل يتزامن -------- */
 const watch = { commId: null, videoId: null, playing: false, basePos: 0, baseAt: 0,
   isHost: false, canControl: false, hostName: '', viewers: 0, timer: null, active: false,
+  title: '', channel: '', thumb: '', durationSec: 0,
   embedErrorFor: null, paintedKey: '', serverPlaying: null };
 // فيديوهات معروفة تقبل التضمين، كبدائل سريعة إذا صاحب الفيديو منع التشغيل هنا
 const WATCH_SUGGESTIONS = [
@@ -1173,7 +1183,9 @@ function watchResultsHtml(rid) {
   }
   return '<div class="watchResults">' + watchSearch.results.map((r) =>
     '<button class="watchResult" data-act="watchSuggest" data-id="' + rid +
-    '" data-vid="' + esc(r.videoId) + '">' +
+    '" data-vid="' + esc(r.videoId) + '" data-title="' + esc(r.title || '') +
+    '" data-channel="' + esc(r.channel || '') + '" data-duration="' +
+    esc(r.duration || '') + '">' +
     '<img class="ytThumb" alt="" loading="lazy" src="' + esc(r.thumb) + '">' +
     '<span class="ytInfo"><span class="ytTitle">' + esc(r.title) + '</span>' +
     '<span class="ytChan">' + esc(r.channel) +
@@ -1248,6 +1260,7 @@ function paintWatch(c) {
       searchEl.value = oldVal;
       if (watchSearch.wantFocus) { watchSearch.wantFocus = false; searchEl.focus(); }
     }
+    updateBackgroundPlayback();
     return;
   }
   const blocked = watch.embedErrorFor === watch.videoId;
@@ -1266,7 +1279,7 @@ function paintWatch(c) {
     }
     const tog = document.getElementById('watchToggleBtn');
     if (tog) tog.textContent = watch.playing ? '⏸️' : '▶️';
-    if (!blocked) return;
+    if (!blocked) { updateBackgroundPlayback(); return; }
     if (watch.paintedControl === control) return;
     // محظور التضمين: ما في فيديو شغال ينطفئ، إعادة الرسم آمنة لعرض أزرار التحكم
   }
@@ -1289,7 +1302,7 @@ function paintWatch(c) {
       '?autoplay=1&playsinline=1&rel=0&enablejsapi=1&origin=' +
       encodeURIComponent(location.origin) + '&start=' + Math.floor(watchLocalPos()) + '"' +
       ' referrerpolicy="strict-origin-when-cross-origin"' +
-      ' title="مشاهدة معًا" allow="autoplay; encrypted-media; picture-in-picture" allowfullscreen></iframe></div>';
+      ' title="مشاهدة معًا" allow="autoplay; encrypted-media; picture-in-picture; fullscreen" allowfullscreen></iframe></div>';
   slot.innerHTML = '<div class="watchBox"><div class="watchHead">' +
     '<span class="watchBadge">🎬 مشاهدة معًا</span>' +
     '<span class="watchMeta" id="watchMeta">' + esc(watch.hostName) +
@@ -1310,6 +1323,7 @@ function paintWatch(c) {
     frame.addEventListener('load', hello);
     hello();
   }
+  updateBackgroundPlayback();
 }
 async function refreshWatch(c, first) {
   const rid = roomIdOf(c);
@@ -1320,9 +1334,11 @@ async function refreshWatch(c, first) {
     if (!w.active) {
       if (watch.active || first) {
         watch.active = false; watch.videoId = null; watch.embedErrorFor = null;
+        watch.title = ''; watch.channel = ''; watch.thumb = ''; watch.durationSec = 0;
         watch.commId = rid; watch.serverPlaying = null; watch.paintedKey = '';
         paintWatch(c);
       }
+      updateBackgroundPlayback();
       return;
     }
     const newVideo = watch.videoId !== w.videoId || !watch.active;
@@ -1333,6 +1349,10 @@ async function refreshWatch(c, first) {
     watch.active = true; watch.commId = rid; watch.videoId = w.videoId;
     watch.isHost = Boolean(w.canControl); watch.hostName = w.hostName || '';
     watch.viewers = w.viewers || 0;
+    watch.title = w.title || watch.title || '';
+    watch.channel = w.channel || watch.channel || '';
+    watch.thumb = w.thumb || watch.thumb || '';
+    watch.durationSec = Number(w.durationSec) || watch.durationSec || 0;
     watch.playing = Boolean(w.playing);
     if (newVideo || drift > 3) { watch.basePos = serverPos; watch.baseAt = Date.now(); }
     paintWatch(c);
@@ -1349,11 +1369,12 @@ async function refreshWatch(c, first) {
       }
     }
     watch.serverPlaying = watch.playing;
+    updateBackgroundPlayback();
   } catch (err) { /* تحديث صامت */ }
 }
 function renderWatch(c) {
   const rid = roomIdOf(c);
-  if (watch.commId !== rid) { watch.active = false; watch.videoId = null; watch.embedErrorFor = null; watch.paintedKey = ''; watch.serverPlaying = null; }
+  if (watch.commId !== rid) { watch.active = false; watch.videoId = null; watch.embedErrorFor = null; watch.title = ''; watch.channel = ''; watch.thumb = ''; watch.durationSec = 0; watch.paintedKey = ''; watch.serverPlaying = null; }
   watch.commId = rid;
   const seed = currentRoom ? null : c.watch;
   if (seed && seed.active && watch.videoId !== seed.videoId) {
@@ -1361,6 +1382,8 @@ function renderWatch(c) {
     watch.playing = Boolean(seed.playing);
     watch.basePos = Number(seed.position) || 0; watch.baseAt = Date.now();
     watch.canControl = Boolean(seed.canControl); watch.isHost = watch.canControl; watch.hostName = seed.hostName || '';
+    watch.title = seed.title || ''; watch.channel = seed.channel || '';
+    watch.thumb = seed.thumb || ''; watch.durationSec = Number(seed.durationSec) || 0;
     watch.viewers = seed.viewers || 0;
   }
   paintWatch(c);
@@ -1847,6 +1870,410 @@ async function publishPost(commId) {
   await renderComm(commId);
 }
 
+
+/* -------- 🔊 الخلفية وشاشة القفل (مايك + يوتيوب) --------
+ * حدود صريحة: صفحة ويب ما عندها صلاحية تطبيق أصلي. آيفون/Safari يقدر يعلّق
+ * المايك أو فيديو يوتيوب المضمّن عند قفل الشاشة رغم كل هالطرق، ويوتيوب نفسه
+ * يتحكم بمشغّله. اللي نقدر نسويه: جلسة صوت صحيحة، مشغّل شاشة قفل بعنوان وصورة
+ * وأزرار، إبقاء الشاشة صاحية وهي مفتوحة (Wake Lock)، عنصر <audio> حي حتى ما
+ * تنام الصفحة بسرعة، واستئناف/رجوع تلقائي للمايك والمشاهدة عند فتح الهاتف. */
+function bgVoiceOn() {
+  return typeof voice !== 'undefined' && Boolean(voice.ws && voice.commId);
+}
+function bgWatchOn() { return Boolean(watch.active && watch.videoId); }
+function bgAnyOn() { return bgVoiceOn() || bgWatchOn(); }
+function bgRoomNames() {
+  const rid = bgVoiceOn() ? voice.commId : watch.commId;
+  const c = rid ? parentCommOf(rid) : null;
+  if (!c) return { comm: 'مجتمعي', room: '' };
+  const g = (c.groups || []).find((x) => x.id === rid);
+  return { comm: c.name || 'مجتمعي', room: g ? (g.name || '') : '' };
+}
+function bgKeepAliveSrc() {
+  if (bgPlayback.keepAliveSrc) return bgPlayback.keepAliveSrc;
+  // WAV قصير جدًا بتردد منخفض وسعة صغيرة: عنصر صوت حقيقي يضل «شغال» بلا ما
+  // يزعج السامع، حتى المتصفح يعامل الصفحة كمشغّل صوت مو صفحة نايمة.
+  const rate = 8000, seconds = 2, n = rate * seconds;
+  const bytes = new Uint8Array(44 + n * 2);
+  const view = new DataView(bytes.buffer);
+  const writeStr = (off, s) => { for (let i = 0; i < s.length; i++) bytes[off + i] = s.charCodeAt(i); };
+  writeStr(0, 'RIFF'); view.setUint32(4, 36 + n * 2, true); writeStr(8, 'WAVE');
+  writeStr(12, 'fmt '); view.setUint32(16, 16, true); view.setUint16(20, 1, true);
+  view.setUint16(22, 1, true); view.setUint32(24, rate, true);
+  view.setUint32(28, rate * 2, true); view.setUint16(32, 2, true);
+  view.setUint16(34, 16, true); writeStr(36, 'data'); view.setUint32(40, n * 2, true);
+  for (let i = 0; i < n; i++) {
+    const sample = Math.round(Math.sin(2 * Math.PI * 30 * i / rate) * 500);
+    view.setInt16(44 + i * 2, sample, true);
+  }
+  let bin = '';
+  for (let i = 0; i < bytes.length; i += 8192) {
+    bin += String.fromCharCode.apply(null, bytes.subarray(i, i + 8192));
+  }
+  bgPlayback.keepAliveSrc = 'data:audio/wav;base64,' + btoa(bin);
+  return bgPlayback.keepAliveSrc;
+}
+function bgKeepAliveEl() {
+  if (bgPlayback.keepAlive) return bgPlayback.keepAlive;
+  const au = document.createElement('audio');
+  au.id = 'bgKeepAlive';
+  au.loop = true;
+  au.preload = 'auto';
+  au.playsInline = true;
+  au.volume = 0.08;
+  au.src = bgKeepAliveSrc();
+  au.setAttribute('aria-hidden', 'true');
+  au.style.display = 'none';
+  au.addEventListener('play', () => updateBackgroundPlayback(false));
+  au.addEventListener('pause', () => {
+    // إذا النظام وقّفه عند القفل وما كان إيقاف من المستخدم، نحاول مرة وحدة
+    // بعد لحظة؛ وإذا رفض المتصفح ما نضل نطارده بحلقة.
+    if (bgAnyOn() && !bgPlayback.userPaused && document.hidden) {
+      setTimeout(() => {
+        if (bgAnyOn() && !bgPlayback.userPaused) bgStartKeepAlive();
+      }, 350);
+    }
+  });
+  document.body.appendChild(au);
+  bgPlayback.keepAlive = au;
+  return au;
+}
+function bgStartKeepAlive() {
+  if (!bgAnyOn() || bgPlayback.userPaused) return Promise.resolve(false);
+  try {
+    const au = bgKeepAliveEl();
+    if (!au.paused) return Promise.resolve(true);
+    const p = au.play();
+    return p && p.then ? p.then(() => true).catch(() => false) : Promise.resolve(true);
+  } catch (e) { return Promise.resolve(false); }
+}
+function bgStopKeepAlive() {
+  const au = bgPlayback.keepAlive;
+  if (au && !au.paused) { try { au.pause(); } catch (e) {} }
+}
+function bgSetAudioSession() {
+  try {
+    if (!navigator.audioSession) return;
+    navigator.audioSession.type = bgVoiceOn() ? 'play-and-record'
+      : bgWatchOn() ? 'playback' : 'auto';
+  } catch (e) { /* متصفح ما يدعمها */ }
+}
+async function bgRequestWakeLock() {
+  if (!bgAnyOn() || bgPlayback.userPaused || document.hidden ||
+      bgPlayback.wakeLock || bgPlayback.wakeLockBusy ||
+      !navigator.wakeLock || !navigator.wakeLock.request) return;
+  bgPlayback.wakeLockBusy = true;
+  try {
+    const lock = await navigator.wakeLock.request('screen');
+    if (!bgAnyOn() || bgPlayback.userPaused || document.hidden) {
+      try { await lock.release(); } catch (e) {}
+      return;
+    }
+    bgPlayback.wakeLock = lock;
+    lock.addEventListener('release', () => {
+      if (bgPlayback.wakeLock === lock) bgPlayback.wakeLock = null;
+    });
+  } catch (e) { /* Wake Lock اختياري، وينرفض إذا الصفحة مخفية/البطارية ضعيفة */ }
+  finally { bgPlayback.wakeLockBusy = false; }
+}
+function bgReleaseWakeLock() {
+  const lock = bgPlayback.wakeLock;
+  bgPlayback.wakeLock = null;
+  if (lock) { try { lock.release(); } catch (e) {} }
+}
+function bgArtwork() {
+  const art = [];
+  if (bgWatchOn()) {
+    const thumb = watch.thumb ||
+      ('https://i.ytimg.com/vi/' + encodeURIComponent(watch.videoId) + '/hqdefault.jpg');
+    art.push({ src: thumb, sizes: '480x360', type: 'image/jpeg' });
+  }
+  art.push({ src: location.origin + '/mujtamaai-icon-512.png?v=41', sizes: '512x512', type: 'image/png' });
+  art.push({ src: location.origin + '/mujtamaai-icon-192.png?v=41', sizes: '192x192', type: 'image/png' });
+  return art;
+}
+function bgMetadata() {
+  const names = bgRoomNames();
+  const where = names.room ? names.room + ' · ' + names.comm : names.comm;
+  if (bgWatchOn()) {
+    return {
+      title: watch.title || 'مشاهدة يوتيوب معًا 🎬',
+      artist: (watch.channel ? watch.channel + ' · ' : '') + where,
+      album: 'مجتمعي 🌟',
+    };
+  }
+  const peers = (voice.peers || []).filter((p) => p.id !== voice.selfId)
+    .map((p) => p.username).filter(Boolean).slice(0, 4).join('، ');
+  const mic = voice.canMic && !voice.muted ? 'المايك مفتوح 🎙️' : 'المايك مكتوم 🔇';
+  return {
+    title: 'محادثة صوتية 🎙️ ' + where,
+    artist: (peers ? peers + ' · ' : '') + mic,
+    album: 'مجتمعي 🌟',
+  };
+}
+function bgSetPositionState() {
+  if (!('mediaSession' in navigator) || !navigator.mediaSession.setPositionState) return;
+  try {
+    if (bgWatchOn() && watch.durationSec > 0) {
+      navigator.mediaSession.setPositionState({
+        duration: watch.durationSec,
+        playbackRate: 1,
+        position: Math.min(watch.durationSec, Math.max(0, watchLocalPos())),
+      });
+    } else {
+      navigator.mediaSession.setPositionState();
+    }
+  } catch (e) { /* بعض المتصفحات ترفض مدة/موضع غير معروف */ }
+}
+async function bgWatchControl(action, extra) {
+  if (!bgWatchOn()) return;
+  const rid = watch.commId;
+  const control = watch.canControl || (() => {
+    const c = parentCommOf(rid);
+    return Boolean(c && canWatchControl(c));
+  })();
+  if (action === 'play') {
+    if (control && !watch.playing) {
+      await api('/api/community/watch/control', { commId: rid, action: 'play' });
+      watch.playing = true; watch.basePos = watchLocalPos(); watch.baseAt = Date.now();
+    }
+    watchCmd('seekTo', [watchLocalPos(), true]);
+    watchCmd('playVideo');
+  } else if (action === 'pause') {
+    if (control && watch.playing) {
+      const pos = watchLocalPos();
+      await api('/api/community/watch/control', { commId: rid, action: 'pause' });
+      watch.playing = false; watch.basePos = pos; watch.baseAt = Date.now();
+    }
+    watchCmd('pauseVideo');
+  } else if (action === 'seek') {
+    const target = Math.max(0, Number(extra && extra.position) || 0);
+    if (control) {
+      await api('/api/community/watch/control',
+        { commId: rid, action: 'seek', position: target });
+      watch.basePos = target; watch.baseAt = Date.now();
+    }
+    watchCmd('seekTo', [target, true]);
+    if (!watch.playing || bgPlayback.userPaused) watchCmd('pauseVideo');
+  }
+  const c = parentCommOf(rid);
+  if (c && view === 'comm' && commTab === 'room') {
+    paintWatch(c);
+    refreshWatch(c).catch(() => {});
+  }
+}
+async function bgPlayFromLockScreen() {
+  bgPlayback.userPaused = false;
+  bgSetAudioSession();
+  await bgStartKeepAlive();
+  if (bgVoiceOn()) {
+    for (const au of Object.values(voice.audios || {})) {
+      const peer = (voice.peers || []).find((p) => voice.audios[p.id] === au);
+      au.muted = !(peer && peer.canMic);
+      const p = au.play(); if (p && p.catch) p.catch(() => {});
+    }
+    // زر التشغيل يرجّع السمع، ويرجّع المايك بس إذا كان مفتوح قبل إيقاف شاشة القفل
+    if (bgPlayback.micWasOpen && voice.canMic && voice.muted && !voice.modMuted) {
+      toggleVoiceMute();
+    }
+    bgPlayback.micWasOpen = false;
+  }
+  if (bgWatchOn()) {
+    try { await bgWatchControl('play'); } catch (e) { watchCmd('playVideo'); }
+  }
+  updateBackgroundPlayback();
+}
+async function bgPauseFromLockScreen() {
+  bgPlayback.userPaused = true;
+  if (bgVoiceOn()) {
+    bgPlayback.micWasOpen = Boolean(voice.canMic && !voice.muted);
+    if (bgPlayback.micWasOpen) toggleVoiceMute();
+    for (const au of Object.values(voice.audios || {})) {
+      try { au.pause(); } catch (e) {}
+    }
+  }
+  if (bgWatchOn()) {
+    try { await bgWatchControl('pause'); } catch (e) { watchCmd('pauseVideo'); }
+  }
+  bgStopKeepAlive();
+  bgReleaseWakeLock();
+  updateBackgroundPlayback(false);
+}
+function bgSetupMediaSessionHandlers() {
+  if (bgPlayback.handlersReady || !('mediaSession' in navigator)) return;
+  bgPlayback.handlersReady = true;
+  const set = (action, handler) => {
+    try { navigator.mediaSession.setActionHandler(action, handler); } catch (e) {}
+  };
+  set('play', () => { bgPlayFromLockScreen(); });
+  set('pause', () => { bgPauseFromLockScreen(); });
+  set('stop', async () => {
+    if (bgWatchOn() && watch.canControl) {
+      try {
+        await api('/api/community/watch/stop', { commId: watch.commId });
+        watch.active = false; watch.videoId = null; watch.paintedKey = '';
+      } catch (e) {}
+    }
+    if (bgVoiceOn()) leaveVoice();
+    bgPlayback.userPaused = false;
+    updateBackgroundPlayback();
+  });
+  set('seekbackward', (details) => {
+    const by = Number(details && details.seekOffset) || 10;
+    bgWatchControl('seek', { position: watchLocalPos() - by }).catch(() => {});
+  });
+  set('seekforward', (details) => {
+    const by = Number(details && details.seekOffset) || 10;
+    bgWatchControl('seek', { position: watchLocalPos() + by }).catch(() => {});
+  });
+  set('seekto', (details) => {
+    if (details && Number.isFinite(Number(details.seekTime))) {
+      bgWatchControl('seek', { position: Number(details.seekTime) }).catch(() => {});
+    }
+  });
+  set('togglemicrophone', () => { if (bgVoiceOn()) toggleVoiceMute(); });
+  set('togglecamera', () => { if (bgVoiceOn()) toggleVoiceCamera(); });
+  set('hangup', () => { if (bgVoiceOn()) leaveVoice(); });
+  set('enterpictureinpicture', async () => {
+    const vid = document.querySelector('.peerVideo:not([hidden])');
+    if (vid && vid.requestPictureInPicture) {
+      try { await vid.requestPictureInPicture(); } catch (e) {}
+    }
+  });
+}
+function updateBackgroundPlayback(startAudio) {
+  const active = bgAnyOn();
+  bgSetAudioSession();
+  if (!active) {
+    bgPlayback.userPaused = false;
+    bgPlayback.micWasOpen = false;
+    bgPlayback.lastMetaKey = '';
+    bgStopKeepAlive();
+    bgReleaseWakeLock();
+    if ('mediaSession' in navigator) {
+      try {
+        navigator.mediaSession.playbackState = 'none';
+        navigator.mediaSession.metadata = null;
+        if (navigator.mediaSession.setPositionState) navigator.mediaSession.setPositionState();
+        if (navigator.mediaSession.setMicrophoneActive) {
+          navigator.mediaSession.setMicrophoneActive(false).catch(() => {});
+        }
+        if (navigator.mediaSession.setCameraActive) {
+          navigator.mediaSession.setCameraActive(false).catch(() => {});
+        }
+      } catch (e) {}
+    }
+    return;
+  }
+  bgSetupMediaSessionHandlers();
+  const playing = !bgPlayback.userPaused &&
+    (bgVoiceOn() || (bgWatchOn() && watch.playing));
+  if ('mediaSession' in navigator) {
+    try {
+      const meta = bgMetadata();
+      const key = [meta.title, meta.artist, meta.album,
+        bgWatchOn() ? watch.videoId : '', bgVoiceOn() ? voice.commId : '',
+        bgVoiceOn() ? String(voice.canMic) + ':' + String(voice.muted) : ''].join('|');
+      if (key !== bgPlayback.lastMetaKey && typeof MediaMetadata !== 'undefined') {
+        bgPlayback.lastMetaKey = key;
+        navigator.mediaSession.metadata = new MediaMetadata({
+          title: meta.title, artist: meta.artist, album: meta.album,
+          artwork: bgArtwork(),
+        });
+      }
+      navigator.mediaSession.playbackState = playing ? 'playing' : 'paused';
+      if (navigator.mediaSession.setMicrophoneActive) {
+        navigator.mediaSession.setMicrophoneActive(
+          Boolean(bgVoiceOn() && voice.canMic && !voice.muted)).catch(() => {});
+      }
+      if (navigator.mediaSession.setCameraActive) {
+        navigator.mediaSession.setCameraActive(
+          Boolean(bgVoiceOn() && voice.camOn)).catch(() => {});
+      }
+    } catch (e) { /* شاشة القفل تحسين، ما توقف البرنامج */ }
+  }
+  bgSetPositionState();
+  if (playing) {
+    if (startAudio !== false) bgStartKeepAlive();
+    bgRequestWakeLock();
+  } else {
+    bgStopKeepAlive();
+    bgReleaseWakeLock();
+  }
+}
+async function bgResumeAfterReturn() {
+  if (!bgAnyOn() && !bgPlayback.desiredVoiceId) return;
+  bgSetAudioSession();
+  if (voice.audioCtx && voice.audioCtx.state === 'suspended') {
+    try { await voice.audioCtx.resume(); } catch (e) {}
+  }
+  if (!bgPlayback.userPaused) {
+    await bgStartKeepAlive();
+    if (bgVoiceOn()) {
+      for (const au of Object.values(voice.audios || {})) {
+        const p = au.play(); if (p && p.catch) p.catch(() => {});
+      }
+    }
+    if (bgWatchOn() && watch.playing) {
+      watchCmd('seekTo', [watchLocalPos(), true]);
+      watchCmd('playVideo');
+    }
+  }
+  // إذا آيفون قطع المايك/الاتصال وهو مقفل، نرجع لنفس القروب عند الفتح
+  if (bgPlayback.desiredVoiceId && !bgVoiceOn() && !voice.joining &&
+      !bgPlayback.rejoinBusy && data.me) {
+    bgPlayback.rejoinBusy = true;
+    const rid = bgPlayback.desiredVoiceId;
+    const wantCam = bgPlayback.desiredCam;
+    const wantMuted = bgPlayback.desiredMuted;
+    try {
+      const ok = await joinVoice(rid, wantCam);
+      if (ok && wantMuted && voice.canMic && !voice.muted && !voice.modMuted) {
+        toggleVoiceMute();
+      }
+    } finally { bgPlayback.rejoinBusy = false; }
+  } else if (bgVoiceOn() && bgPlayback.desiredCam && !voice.camOn && !voice.camBusy) {
+    // الكاميرا تنطفي بالخلفية عادة؛ نرجعها عند فتح الهاتف إذا كانت شغالة
+    toggleVoiceCamera();
+  }
+  if (bgWatchOn()) {
+    const c = parentCommOf(watch.commId);
+    if (c && view === 'comm' && commTab === 'room') refreshWatch(c).catch(() => {});
+  }
+  updateBackgroundPlayback();
+}
+document.addEventListener('visibilitychange', () => {
+  if (document.hidden) {
+    // آخر فرصة قبل القفل/الخلفية: ثبّت جلسة الصوت والمشغّل وحاول إبقاء الصوت
+    updateBackgroundPlayback();
+    if (!bgPlayback.userPaused) {
+      bgStartKeepAlive();
+      if (bgWatchOn() && watch.playing) watchCmd('playVideo');
+      if (bgVoiceOn()) {
+        for (const au of Object.values(voice.audios || {})) {
+          const p = au.play(); if (p && p.catch) p.catch(() => {});
+        }
+      }
+    }
+  } else {
+    bgResumeAfterReturn();
+  }
+});
+window.addEventListener('pagehide', () => {
+  // ما نطلع من الصوت هون: قفل الشاشة/تبديل التطبيق مو خروج من القروب
+  updateBackgroundPlayback();
+  if (!bgPlayback.userPaused) bgStartKeepAlive();
+});
+window.addEventListener('pageshow', () => { bgResumeAfterReturn(); });
+window.addEventListener('focus', () => { bgResumeAfterReturn(); });
+window.addEventListener('online', () => { bgResumeAfterReturn(); });
+document.addEventListener('freeze', () => { updateBackgroundPlayback(); });
+document.addEventListener('resume', () => { bgResumeAfterReturn(); });
+document.addEventListener('pointerdown', () => {
+  // كبسة المستخدم تفتح إذن الصوت بالمتصفحات الصارمة
+  if (bgAnyOn() && !bgPlayback.userPaused) bgStartKeepAlive();
+}, true);
+
 /* -------- محادثة صوتية داخل المجتمع (WebRTC mesh) -------- */
 const voice = {
   commId: null, ws: null, selfId: null, stream: null, muted: false,
@@ -2026,6 +2453,8 @@ function makePeer(peer, initiator, iceServers) {
       au = document.createElement('audio');
       au.autoplay = true;
       au.playsInline = true;
+      au.preload = 'auto';
+      au.disableRemotePlayback = false;
       voice.audios[peer.id] = au;
       voiceAudioBox().appendChild(au);
     }
@@ -2038,6 +2467,7 @@ function makePeer(peer, initiator, iceServers) {
       refreshVoiceUi();
     });
     watchSpeaking(peer.id, e.streams[0]);
+    updateBackgroundPlayback();
   };
   pc.onconnectionstatechange = () => {
     if (['failed', 'disconnected', 'closed'].includes(pc.connectionState)) {
@@ -2108,6 +2538,11 @@ async function joinVoice(commId, withCam) {
     return;
   }
   voice.joining = true;
+  bgPlayback.desiredVoiceId = commId;
+  bgPlayback.desiredCam = Boolean(withCam);
+  bgPlayback.userPaused = false;
+  bgSetAudioSession();
+  bgStartKeepAlive();
   refreshVoiceUi();
   try {
     // المايك والكاميرا بطلب إذن واحد إذا كبس 📷 — أثبت على آيفون من طلبين ورا بعض
@@ -2170,8 +2605,10 @@ async function joinVoice(commId, withCam) {
         if (voice.stream) watchSpeaking(msg.selfId, voice.stream);
         for (const peer of msg.peers) makePeer(peer, true, msg.iceServers);
         if (voice.camOn) voiceSend({ type: 'voiceCamera', camera: true });
+        bgPlayback.desiredMuted = voice.muted;
         clearTimeout(helloTimer); helloResolve(true);
         refreshVoiceUi();
+        updateBackgroundPlayback();
       } else if (msg.type === 'voicePresence') {
         const ids = new Set(msg.peers.map((p) => p.id));
         for (const peerId of Object.keys(voice.pcs)) {
@@ -2194,12 +2631,15 @@ async function joinVoice(commId, withCam) {
           if (au) au.muted = !p.canMic;
         }
         refreshVoiceUi();
+        updateBackgroundPlayback();
       } else if (msg.type === 'voiceMicApproved') {
         voice.canMic = true; voice.micRequested = false; voice.muted = voice.modMuted;
         for (const track of (voice.stream ? voice.stream.getAudioTracks() : [])) track.enabled = !voice.modMuted;
         voice.status = 'متصل ✅ المايك مفتوح';
         toast('🎙️ انقبل طلبك، مايكك مفتوح هسه');
+        bgPlayback.desiredMuted = voice.muted;
         refreshVoiceUi();
+        updateBackgroundPlayback();
       } else if (msg.type === 'voiceMicRejected') {
         voice.micRequested = false; voice.muted = true;
         voice.status = 'انرفض طلب المايك هالمرة';
@@ -2210,12 +2650,16 @@ async function joinVoice(commId, withCam) {
         for (const track of (voice.stream ? voice.stream.getAudioTracks() : [])) track.enabled = false;
         voice.status = 'انسحب المايك';
         toast('🔇 صاحب القروب سحب المايك');
+        bgPlayback.desiredMuted = true;
         refreshVoiceUi();
+        updateBackgroundPlayback();
       } else if (msg.type === 'voiceMutedByMod') {
         voice.modMuted = true; voice.muted = true;
         for (const track of (voice.stream ? voice.stream.getAudioTracks() : [])) track.enabled = false;
         toast('🔇 كتمك المضيف أو المنسق أو القائد');
+        bgPlayback.desiredMuted = true;
         refreshVoiceUi();
+        updateBackgroundPlayback();
       } else if (msg.type === 'voiceUnmutedByMod') {
         voice.modMuted = false;
         if (voice.canMic) {
@@ -2223,9 +2667,13 @@ async function joinVoice(commId, withCam) {
           for (const track of (voice.stream ? voice.stream.getAudioTracks() : [])) track.enabled = true;
         }
         toast('🔊 انفك الكتم عنك');
+        bgPlayback.desiredMuted = voice.muted;
         refreshVoiceUi();
+        updateBackgroundPlayback();
       } else if (msg.type === 'voiceKicked' || msg.type === 'voiceBanned') {
         toast(msg.type === 'voiceBanned' ? '🚫 انحظرت من القروب' : '👢 انطردت من الصوت');
+        bgPlayback.desiredVoiceId = null;
+        bgPlayback.desiredCam = false;
         const kickedWs = voice.ws;
         cleanupVoice();
         if (kickedWs) { try { kickedWs.close(); } catch (e) {} }
@@ -2239,10 +2687,14 @@ async function joinVoice(commId, withCam) {
         const wasIn = Boolean(voice.selfId);
         clearTimeout(helloTimer);
         if (!wasIn) helloReject(new Error('voice-closed'));
+        const willRejoin = Boolean(wasIn && bgPlayback.desiredVoiceId && document.hidden);
         cleanupVoice();
-        toast(wasIn ? 'انقطعت المحادثة الصوتية.'
-          : 'ما قدرنا نوصل المكالمة، جرّب كبس 🎙️ مرة ثانية.');
+        if (!willRejoin) {
+          toast(wasIn ? 'انقطعت المحادثة الصوتية.'
+            : 'ما قدرنا نوصل المكالمة، جرّب كبس 🎙️ مرة ثانية.');
+        }
         refreshVoiceUi();
+        updateBackgroundPlayback();
       }
     };
     ws.onerror = () => { voice.status = 'صار خطأ بالاتصال الصوتي.'; refreshVoiceUi(); };
@@ -2252,6 +2704,9 @@ async function joinVoice(commId, withCam) {
     return true;
   } catch (err) {
     cleanupVoice();
+    bgPlayback.desiredVoiceId = null;
+    bgPlayback.desiredCam = false;
+    updateBackgroundPlayback();
     if (err && (err.name === 'NotAllowedError' || err.name === 'SecurityError')) {
       toast('لازم تسمح بالمايك: كبس «سماح» أو فعّله من إعدادات المتصفح.');
     } else if (err && err.name === 'NotFoundError') {
@@ -2284,9 +2739,13 @@ function cleanupVoice() {
   voice.canMic = false; voice.approver = false; voice.micRequested = false;
   voice.modMuted = false;
   voice.analysers = {};
+  updateBackgroundPlayback();
 }
 function leaveVoice() {
-  if (!voiceActive() && !voice.stream) return;
+  bgPlayback.desiredVoiceId = null;
+  bgPlayback.desiredCam = false;
+  bgPlayback.userPaused = false;
+  if (!voiceActive() && !voice.stream) { updateBackgroundPlayback(); return; }
   voiceSend({ type: 'voiceLeave' });
   const ws = voice.ws;
   cleanupVoice();
@@ -2321,7 +2780,9 @@ function toggleVoiceMute() {
   const me = voice.peers.find((p) => p.id === voice.selfId);
   if (me) me.muted = voice.muted;
   voiceSend({ type: 'voiceMute', muted: voice.muted });
+  bgPlayback.desiredMuted = voice.muted;
   refreshVoiceUi();
+  updateBackgroundPlayback();
 }
 
 async function toggleVoiceCamera() {
@@ -2337,6 +2798,7 @@ async function toggleVoiceCamera() {
         voice.camStream = null;
       }
       voice.camOn = false;
+      bgPlayback.desiredCam = false;
       voice.status = 'الكاميرا مطفية 📷';
     } else {
       if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) {
@@ -2366,6 +2828,7 @@ async function toggleVoiceCamera() {
         }
       }
       voice.camOn = true;
+      bgPlayback.desiredCam = true;
       voice.status = 'الكاميرا شغالة 📷✅';
     }
     const me = voice.peers.find((p) => p.id === voice.selfId);
@@ -2386,6 +2849,7 @@ async function toggleVoiceCamera() {
   } finally {
     voice.camBusy = false;
     refreshVoiceUi();
+    updateBackgroundPlayback();
   }
 }
 window.addEventListener('beforeunload', () => { leaveVoice(); });
@@ -2804,6 +3268,7 @@ document.addEventListener('click', async (e) => {
       // إذا لصق رابط يوتيوب بنفس الخانة يشتغل فورًا، بلا بحث
       const pasted = q.match(/(?:youtube\.com\/(?:watch\?[^#]*v=|shorts\/|live\/|embed\/)|youtu\.be\/)([A-Za-z0-9_-]{11})/);
       if (pasted) {
+        bgPlayback.userPaused = false; bgSetAudioSession(); bgStartKeepAlive();
         await api('/api/community/watch/start', { commId: t.dataset.id, url: q });
         watchBoxOpen = false; watchSearchReset();
         toast('🎬 بدأت المشاهدة، الكل يشوف معك');
@@ -2831,8 +3296,11 @@ document.addEventListener('click', async (e) => {
       }
       const cRetry = parentCommOf(t.dataset.id);
       if (act === 'watchSuggest') {
+        bgPlayback.userPaused = false; bgSetAudioSession(); bgStartKeepAlive();
         await api('/api/community/watch/start',
-          { commId: t.dataset.id, url: 'https://youtu.be/' + t.dataset.vid });
+          { commId: t.dataset.id, url: 'https://youtu.be/' + t.dataset.vid,
+            title: t.dataset.title || '', channel: t.dataset.channel || '',
+            duration: t.dataset.duration || '' });
         watchBoxOpen = false; watchSearchReset();
         toast('🎬 بدأت المشاهدة، الكل يشوف معك');
         if (cRetry) await refreshWatch(cRetry, true);
@@ -2842,6 +3310,7 @@ document.addEventListener('click', async (e) => {
         if (cRetry) { paintWatch(cRetry); paintComposer(cRetry); }
       }
     } else if (act === 'watchToggle') {
+      bgPlayback.userPaused = false;
       await api('/api/community/watch/control',
         { commId: t.dataset.id, action: watch.playing ? 'pause' : 'play' });
       const c2 = parentCommOf(t.dataset.id); if (c2) await refreshWatch(c2);
@@ -2852,7 +3321,9 @@ document.addEventListener('click', async (e) => {
     } else if (act === 'watchStop') {
       await api('/api/community/watch/stop', { commId: t.dataset.id });
       watch.active = false; watch.videoId = null; watch.embedErrorFor = null;
+      watch.title = ''; watch.channel = ''; watch.thumb = ''; watch.durationSec = 0;
       watch.paintedKey = ''; watch.serverPlaying = null; watchBoxOpen = false;
+      updateBackgroundPlayback();
       toast('انغلقت المشاهدة 🎬');
       const c4 = parentCommOf(t.dataset.id);
       if (c4) { paintWatch(c4); paintComposer(c4); await refreshWatch(c4, true); }

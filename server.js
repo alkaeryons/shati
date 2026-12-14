@@ -1173,7 +1173,10 @@ function normalizeCommunity(input, users) {
     for (const [id, w] of Object.entries(input.watch)) {
       if (roomIds.has(id) && w && /^[A-Za-z0-9_-]{11}$/.test(String(w.videoId || ''))) {
         watch[id] = { videoId: w.videoId, hostKey: lowerEarly(w.hostKey),
-          hostName: cleanText(w.hostName, 24) || 'زائر', playing: Boolean(w.playing),
+          hostName: cleanText(w.hostName, 24) || 'زائر',
+          title: cleanText(w.title, 140), channel: cleanText(w.channel, 80),
+          durationSec: Math.max(0, Math.min(86400, Math.floor(Number(w.durationSec) || 0))),
+          playing: Boolean(w.playing),
           position: Math.max(0, Math.min(86400, Number(w.position) || 0)),
           updatedAt: Number(w.updatedAt) || Date.now() };
       }
@@ -1328,7 +1331,7 @@ function commAiReply(rawText, me) {
     return R('community', 'فتح مجتمع مجاني 🌟: روح لتبويب «🧭 اكتشف»، انزل لآخر الصفحة عند «➕ سوّي مجتمعك مجانًا»، حط اسم المجتمع ووصفه وأيقونة وصورة واجهة إذا بدك، وكبس «إنشاء المجتمع». وإنت تصير «👑 قائد مالك» مجتمعك، وتقدر تعيّن قادة ومنسقين يساعدوك. وبقلب مجتمعك أي عضو يقدر يفتح قروب 👥');
   }
   if (has('مايك', 'ميكروفون', 'صوت', 'كاميرا', 'كامره', 'مكالمه', 'مكالمة', 'اتكلم', 'احكي', 'اسولف')) {
-    return R('mic', 'المايك بإذن صاحب القروب 🎙️: ادخل القروب وكبس زر 🎙️ جنب خانة الكتابة، بتدخل طالب مايك ✋ ومكتوم، وبس يقبلك المضيف أو المشرف بيطلع صوتك. زر 📷 يدخّلك صوت وكاميرا مع بعض بإذن واحد من تلفونك. المضيف والقادة والمنسقون مايكهم مباشر، وهم يقدرون يعطون مايك ويكتمون ويطردون. إذا ما اشتغل الصوت: تأكد إنك عطيت إذن المايك للمتصفح، وجرّب تطلع وترجع تدخل.');
+    return R('mic', 'المايك بإذن صاحب القروب 🎙️: ادخل القروب وكبس زر 🎙️ جنب خانة الكتابة، بتدخل طالب مايك ✋ ومكتوم، وبس يقبلك المضيف أو المشرف بيطلع صوتك. زر 📷 يدخّلك صوت وكاميرا مع بعض بإذن واحد من تلفونك. المضيف والقادة والمنسقون مايكهم مباشر، وهم يقدرون يعطون مايك ويكتمون ويطردون. إذا ما اشتغل الصوت: تأكد إنك عطيت إذن المايك للمتصفح، وجرّب تطلع وترجع تدخل. وإذا قفلت الهاتف والمايك شغال، البرنامج يحاول يخلي الصوت شغال ويبين بمشغّل شاشة القفل، بس آيفون يقدر يعلّق مايك صفحات الويب أحيانًا؛ بس تفتح الهاتف يرجع للقروب لحاله.');
   }
   if (has('فقاعه', 'فقاعة', 'فقاعات', 'فقاعتي')) {
     return R('bubbles', 'فقاعات الدردشة 💬 شكل مميز لرسائلك بالدردشة العامة والخاصة: غروب 🌅 ومحيط 🌊 ٥٠ عملة، نيون ⚡ ١٠٠، ذهبي 👑 ٢٠٠، ملكي 💜 ٣٠٠، ماسي 💎 ٥٠٠. تلاقيها بـ«👤 ملفي» تحت «فقاعات الدردشة»: تشتري الفقاعة مرة وحدة بالعملات وتضل إلك على طول، وتبديلها أو شيلها مجاني. العملات تنشرى من ملفك عبر PayPal والمالك يفعّل الطلب، بحسابك المسجل.');
@@ -1352,7 +1355,7 @@ function commAiReply(rawText, me) {
     return R('post', 'النشر 📝: كبس تبويب «➕ انشر» تحت، اختر المجتمع، اكتب منشورك وحط صورة إذا بدك، وانشره — بيبين لأعضاء المجتمع وباكتشف. والقصص ⏳ من شريط «قصص اليوم» باكتشف: حط قصة نص أو صورة بتضل ٢٤ ساعة وبتروح لحالها، وتاخذ نقاط عليها. وصورة بروفايلك من «👤 ملفي» 📷');
   }
   if (has('يوتيوب', 'مشاهده', 'مشاهدة', 'فيديو')) {
-    return R('watch', 'مشاهدة يوتيوب مع بعض 🎬: بقلب القروب، القادة والمنسقون ومضيف القروب يقدرون يبدون المشاهدة: يكبسون 🎬 جنب خانة الكتابة، ويكتبون اسم أغنية أو أي شي بدّهم ياه، وتطلعلهم نتائج يختارون منها، والفيديو يشتغل عند الكل بنفس الوقت وهم يتحكمون بالتشغيل والإيقاف. ما في داعي تجيب رابط، وإذا لصقت رابط بنفس الخانة يشتغل كمان. باقي الأعضاء يتفرجون ويسولفون بالدردشة تحت الفيديو. إذا فيديو ما اشتغل، صاحبه مانع تشغيله برا يوتيوب، جرّب نتيجة ثانية.');
+    return R('watch', 'مشاهدة يوتيوب مع بعض 🎬: بقلب القروب، القادة والمنسقون ومضيف القروب يقدرون يبدون المشاهدة: يكبسون 🎬 جنب خانة الكتابة، ويكتبون اسم أغنية أو أي شي بدّهم ياه، وتطلعلهم نتائج يختارون منها، والفيديو يشتغل عند الكل بنفس الوقت وهم يتحكمون بالتشغيل والإيقاف. ما في داعي تجيب رابط، وإذا لصقت رابط بنفس الخانة يشتغل كمان. باقي الأعضاء يتفرجون ويسولفون بالدردشة تحت الفيديو. إذا فيديو ما اشتغل، صاحبه مانع تشغيله برا يوتيوب، جرّب نتيجة ثانية. وإذا المايك أو المشاهدة شغالين وقفلت الهاتف، البرنامج يحاول يخلي الصوت شغال ويبين بمشغّل شاشة القفل، بس آيفون ويوتيوب يقدرون يوقفونه أحيانًا لأنه برنامج ويب مو تطبيق أصلي؛ بس تفتح الهاتف يرجع يكمل.');
   }
   if (has('مشرف', 'قائد', 'منسق', 'مضيف', 'صلاحيات', 'طرد', 'حظر', 'كتم', 'اشراف', 'إشراف')) {
     return R('ranks', 'رتب الإشراف بكل مجتمع 🏅: 👑 قائد مالك (صاحب المجتمع) فوق الكل بمجتمعه، بعده ⭐ قائد ٢ وقائد ٣…، بعده 🛡️ منسق ١ ومنسق ٢…، وصاحب القروب 🎤 مضيف بقروبه بس. القائد يقدر يعيّن قادة ثانين ومنسقين، والقادة يعطون منسقين، والمنسق يعيّن منسقين بعده. التعيين من تبويب «👥 الأعضاء» بالمجتمع، وصاحب القروب يقدر يعيّن مضيف ثاني بقروبه من نفس التبويب وهو داخل القروب ويشيله متى ما بده. القادة والمنسقون والمضيف عندهم صلاحيات: إعطاء مايك وكتم وطرد وحظر.');
@@ -1657,9 +1660,20 @@ function commWatchPublic(c, meLower, roomId, group) {
   for (const [k, t] of viewersMap) if (Date.now() - t > 12000) viewersMap.delete(k);
   if (!w) return { active: false, viewers: 0, canControl };
   return { active: true, videoId: w.videoId, hostName: w.hostName,
+    title: w.title || '', channel: w.channel || '',
+    thumb: 'https://i.ytimg.com/vi/' + w.videoId + '/hqdefault.jpg',
+    durationSec: Number(w.durationSec) || 0,
     canControl, isHost: canControl,
     playing: Boolean(w.playing), position: Math.round(commWatchPosition(w) * 10) / 10,
     updatedAt: w.updatedAt, viewers: viewersMap.size };
+}
+function commWatchDurationSec(input) {
+  if (Number.isFinite(Number(input)) && Number(input) > 0) {
+    return Math.min(86400, Math.floor(Number(input)));
+  }
+  const parts = String(input || '').trim().split(':').map((x) => Number(x));
+  if (!parts.length || parts.length > 3 || parts.some((x) => !Number.isFinite(x) || x < 0)) return 0;
+  return Math.min(86400, parts.reduce((sum, x) => sum * 60 + Math.floor(x), 0));
 }
 function commYoutubeId(input) {
   const str = String(input || '').trim();
@@ -2080,6 +2094,8 @@ async function handleCommunityApi(req, res, url) {
       return sendJson(res, 429, { error: 'مشاهدات كثيرة بسرعة، انتظر شوي.' });
     }
     comm.watch[room.roomId] = { videoId, hostKey: meLower, hostName: me.username,
+      title: cleanText(body.title, 140), channel: cleanText(body.channel, 80),
+      durationSec: commWatchDurationSec(body.durationSec || body.duration),
       playing: true, position: 0, updatedAt: Date.now() };
     if (!commWatchViewers.has(room.roomId)) commWatchViewers.set(room.roomId, new Map());
     commWatchViewers.get(room.roomId).set(meLower, Date.now());
@@ -3016,7 +3032,10 @@ function securityHeaders(res) {
   res.setHeader('X-Content-Type-Options', 'nosniff');
   res.setHeader('X-Frame-Options', 'DENY');
   res.setHeader('Referrer-Policy', 'strict-origin-when-cross-origin');
-  res.setHeader('Permissions-Policy', 'camera=(self), microphone=(self), geolocation=(self), display-capture=(self)');
+  res.setHeader('Permissions-Policy',
+    'camera=(self), microphone=(self), geolocation=(self), display-capture=(self), ' +
+    'screen-wake-lock=(self), autoplay=(self "https://www.youtube-nocookie.com"), ' +
+    'picture-in-picture=(self "https://www.youtube-nocookie.com")');
   res.setHeader('Content-Security-Policy',
     "default-src 'self'; script-src 'self'; style-src 'self'; img-src 'self' data: blob: https://i.ytimg.com; " +
     "media-src 'self' blob: data: https:; connect-src 'self' ws: wss:; worker-src 'self'; manifest-src 'self'; " +
