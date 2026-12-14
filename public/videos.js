@@ -309,7 +309,7 @@ function toast(msg) {
   setTimeout(() => { t.hidden = true; }, 3200);
 }
 function inviteUrl(commId, groupId) {
-  return location.origin + '/videos.html?v=67&lang=' + lang + (commId ? '&comm=' + encodeURIComponent(commId) : '') +
+  return location.origin + '/videos.html?v=68&lang=' + lang + (commId ? '&comm=' + encodeURIComponent(commId) : '') +
     (groupId ? '&group=' + encodeURIComponent(groupId) : '');
 }
 async function shareInvite(commId, name, groupId) {
@@ -2362,6 +2362,25 @@ function nextGiftAnimation() {
   setTimeout(() => { fx.remove(); nextGiftAnimation(); }, 4700);
 }
 let giftToSel = ''; // اختيار المُهدى إليه يضل محفوظ عبر إعادة الرسم
+let lastChatAuthors = []; // آخر مين كتب بالغرفة، يطلع أول بقائمة الهدايا
+let giftRefreshBusy = false;
+// عضو جديد انضم بعد ما فتحت الصفحة ما كان يبين بالهدايا لأن القائمة من
+// بيانات قديمة؛ نجيب الأعضاء طازجين من السيرفر كل ما تنفتح لوحة الهدايا
+async function refreshGiftRecipients(c) {
+  if (!c || giftRefreshBusy) return;
+  giftRefreshBusy = true;
+  try {
+    const grp = groupById(c, currentRoom);
+    const r = await api('/api/community/members?comm=' + encodeURIComponent(c.id) +
+      (grp ? '&group=' + encodeURIComponent(grp.id) : ''));
+    const fresh = commById(c.id);
+    if (fresh && Array.isArray(r.members)) {
+      fresh.members = r.members.map((m) => m.username);
+      fresh.memberCount = r.members.length;
+      if (giftBoxOpen && view === 'comm' && currentComm === c.id) paintGiftBox(fresh);
+    }
+  } catch (e) { /* القائمة القديمة تضل */ } finally { giftRefreshBusy = false; }
+}
 function paintGiftBox(c) {
   const slot = document.getElementById('giftSlot');
   if (!slot) return;
@@ -2369,7 +2388,13 @@ function paintGiftBox(c) {
   if (prevSel && prevSel.value) giftToSel = prevSel.value;
   if (!giftBoxOpen) { slot.innerHTML = ''; return; }
   const rid = roomIdOf(c);
-  const others = (c.members || []).filter((m) => !data.me || m.toLowerCase() !== data.me.username.toLowerCase());
+  const seenNames = new Set();
+  const others = [...lastChatAuthors, ...(c.members || [])].filter((m) => {
+    const k = String(m || '').toLowerCase();
+    if (!k || seenNames.has(k)) return false;
+    seenNames.add(k);
+    return !data.me || k !== data.me.username.toLowerCase();
+  });
   const ownerFree = Boolean(data.me && data.me.isOwner);
   slot.innerHTML = '<div class="giftPanel"><div class="giftHead"><span>' +
     (ownerFree ? '👑 هداياك مجانًا كمالك' : '🎁 رصيدك ' + (data.balance || 0) + ' عملة') + '</span>' +
@@ -2725,7 +2750,9 @@ async function renderCommMembers(c) {
               (m.followsMe && !m.iFollow ? '✅ اقبل الصداقة' : m.iFollow ? '⏳ طلب صداقة مرسل' : '🤝 اطلب صداقة') + '</button>')
           : '') +
         rankBtns(m) +
-        (myScore >= 250 && !m.isOwner && m.rankTier !== 'leaderOwner' && myScore > m.rankScore &&
+        (((data.me && (data.me.isOwner || data.me.isGlobalMod)) || myScore >= 250) &&
+          !m.isOwner && m.rankTier !== 'leaderOwner' &&
+          ((data.me && data.me.isOwner) || myScore > m.rankScore) &&
           !(data.me && m.isMe)
           ? '<button class="btn red small" data-act="kickMember" data-id="' + c.id +
             '" data-ref="' + esc(m.memberRef || '') + '" data-user="' + esc(m.username) + '">طرد</button>' +
@@ -2858,6 +2885,19 @@ async function refreshChat(id) {
           playGiftAnimation({ id: m.giftId, name: m.giftName, icon: m.giftIcon, animated: m.giftAnimated }, m.author, m.giftTo);
         }
       }
+    }
+    const authors = [];
+    for (let i = r.messages.length - 1; i >= 0; i--) {
+      const a = r.messages[i].author;
+      if (a && !authors.includes(a)) authors.push(a);
+    }
+    lastChatAuthors = authors;
+    if (giftBoxOpen) {
+      const sel = document.getElementById('giftTo');
+      const known = sel ? [...sel.options].map((o) => o.value.toLowerCase()) : [];
+      const missing = authors.some((a) => data.me &&
+        a.toLowerCase() !== data.me.username.toLowerCase() && !known.includes(a.toLowerCase()));
+      if (missing) refreshGiftRecipients(curComm);
     }
     markSeen(id);
   } catch (err) { /* تحديث صامت */ }
@@ -3078,6 +3118,26 @@ async function renderProfile(username) {
             ? data.globalMods.map((g) => '<div class="row"><span class="growInput">🌐 ' + esc(g.username) + '</span>' +
               '<button class="btn ghost small" data-act="toggleGlobalMod" data-user="' + esc(g.username) + '">إزالة الإشراف العام</button></div>').join('')
             : '<p class="sub">لسا ما عيّنت مشرف عام. افتح ملف أي شخص أو أعضاء أي مجتمع وكبس «🌐 عيّنه مشرف عام».</p>') + '</div>'
+        : '') +
+      (data.me && data.me.isOwner && !p.isOwner && !p.isGuest && (data.frames || []).length
+        ? '<div class="reports"><h3>🖼️ اعطيه إطار مجانًا 👑</h3>' +
+          '<p class="sub">إنت المالك، تقدر تعطي ' + esc(p.username) + ' أي إطار مجانًا ويلبسه فورًا.</p>' +
+          data.frames.map((fr) => {
+            const has = (p.ownedFrames || []).includes(fr.id);
+            const on = p.frame === fr.id;
+            return '<div class="row"><span class="framePreview ava-frame frame-' + fr.id + '">' + fr.icon + '</span>' +
+              '<span class="growInput">إطار ' + esc(fr.name) + (on ? ' · لابسه ✅' : has ? ' · عنده ✅' : '') + '</span>' +
+              '<button class="btn small" data-act="giveFrame" data-frame="' + fr.id +
+              '" data-user="' + esc(p.username) + '">' + (on ? 'لابسه ✅' : 'اعطيه 🖼️') + '</button></div>';
+          }).join('') + '</div>'
+        : '') +
+      (data.me && (data.me.isOwner || data.me.isGlobalMod) && !p.isOwner && !p.isGuest && joined.length
+        ? '<div class="reports"><h3>🚫 طرد / حظر</h3>' +
+          joined.map((c) => '<div class="row"><span class="growInput">' + esc(c.icon) + ' ' + esc(c.name) + '</span>' +
+            '<button class="btn red small" data-act="kickMember" data-id="' + c.id +
+            '" data-user="' + esc(p.username) + '" data-profile="1">طرد</button>' +
+            '<button class="btn red small" data-act="banMember" data-id="' + c.id +
+            '" data-user="' + esc(p.username) + '" data-profile="1">حظر</button></div>').join('') + '</div>'
         : '') +
       coinsBoxHtml(p) +
       ((p.isOwner || (data.me && data.me.isGlobalMod &&
@@ -4235,7 +4295,7 @@ document.addEventListener('click', async (e) => {
   const GUARDED_ACTS = ['buyCoins', 'buyFrame', 'buyBubble', 'sendGift', 'createComm', 'createGroup',
     'publishHere', 'publishPick', 'storyPublish', 'createPoll',
     'login', 'register', 'logout', 'deleteComm', 'deleteGroup', 'deletePost',
-    'kickMember', 'banMember', 'nearbyOff', 'nearbyOn', 'orderApprove', 'orderReject',
+    'kickMember', 'banMember', 'giveFrame', 'nearbyOff', 'nearbyOn', 'orderApprove', 'orderReject',
     'transferGroup', 'toggleMod', 'toggleGroupHost', 'join', 'leave', 'checkin',
     'follow', 'pollVote', 'avatarDelete', 'coverDelete', 'storyDelete', 'saveEdit'];
   const guardKey = GUARDED_ACTS.includes(act)
@@ -4404,8 +4464,8 @@ document.addEventListener('click', async (e) => {
       await api('/api/community/' + (ban ? 'ban' : 'kick'),
         { id: t.dataset.id, memberRef: t.dataset.ref, username: t.dataset.user });
       toast(ban ? '🚫 انحظر العضو' : 'انطرد العضو');
-      commTab = 'members';
-      await renderComm(t.dataset.id);
+      if (t.dataset.profile) { await load(); await renderProfile(t.dataset.user); }
+      else { commTab = 'members'; await renderComm(t.dataset.id); }
     } else if (act === 'reportPost') {
       await api('/api/community/report', { commId: t.dataset.comm, kind: 'post',
         targetId: t.dataset.id, text: 'بلاغ عن منشور' });
@@ -4663,7 +4723,8 @@ document.addEventListener('click', async (e) => {
       await renderProfile(t.dataset.user);
     } else if (act === 'giftBox') {
       giftBoxOpen = !giftBoxOpen;
-      const cg = parentCommOf(t.dataset.id); if (cg) paintComposer(cg);
+      const cg = parentCommOf(t.dataset.id);
+      if (cg) { paintComposer(cg); if (giftBoxOpen) refreshGiftRecipients(cg); }
     } else if (act === 'sendGift') {
       const toEl = document.getElementById('giftTo');
       const toUsername = toEl ? toEl.value : '';
@@ -4680,6 +4741,11 @@ document.addEventListener('click', async (e) => {
       }
       const cg2 = parentCommOf(t.dataset.id);
       if (cg2) { paintComposer(cg2); await refreshChat(t.dataset.id); }
+    } else if (act === 'giveFrame') {
+      const r = await api('/api/community/frame',
+        { frameId: t.dataset.frame, action: 'give', toUsername: t.dataset.user });
+      toast(r.message);
+      await load(); await renderProfile(t.dataset.user);
     } else if (act === 'buyFrame' || act === 'equipFrame') {
       const fr = (data.frames || []).find((f) => f.id === t.dataset.frame);
       if (act === 'buyFrame' && fr &&

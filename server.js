@@ -1847,7 +1847,7 @@ function commPublic(c, meLower) {
     globalMods: (comm.globalMods || []).filter((m) => userRecord(m)).map((m) => commNameOf(m)),
     owner: c.owner, createdAt: c.createdAt, seed: Boolean(c.seed),
     memberCount: c.members.length,
-    members: c.members.slice(-50).map((m) => commMemberPublic(c, m).username),
+    members: c.members.slice(-200).map((m) => commMemberPublic(c, m).username),
     leaders: (c.leaders || []).map((m, i) => ({ username: commMemberPublic(c, m).username, number: i + 2, label: '⭐ قائد ' + (i + 2) })),
     coordinators: (c.mods || []).map((m, i) => ({ username: commMemberPublic(c, m).username, number: i + 1, label: '🛡️ منسق ' + (i + 1) })),
     mods: (c.mods || []).map((m) => commMemberPublic(c, m).username),
@@ -2093,7 +2093,7 @@ async function handleCommunityApi(req, res, url) {
     if (commBanned(c, meLower) || commGroupBanned(grp, meLower)) {
       return sendJson(res, 403, { error: 'أنت محظور من هالمجتمع/القروب 🚫' });
     }
-    const members = c.members.slice(0, 200).map((m) => ({ ...commMemberPublic(c, m), isMe: m === meLower, memberRef: commMemberRef(m),
+    const members = c.members.slice(-500).map((m) => ({ ...commMemberPublic(c, m), isMe: m === meLower, memberRef: commMemberRef(m),
       isFriend: commAreFriends(meLower, m),
       iFollow: meLower ? (comm.follows[m] || []).includes(meLower) : false,
       followsMe: meLower ? (comm.follows[meLower] || []).includes(m) : false,
@@ -2889,6 +2889,23 @@ async function handleCommunityApi(req, res, url) {
     return sendJson(res, 200, { ok: true, community: c ? commPublic(c, meLower) : null });
   }
   if (url.pathname === '/api/community/frame') {
+    // 👑 المالك يقدر يعطي إطار لأي عضو مجانًا من ملفه، ويلبسه فورًا
+    if (body.action === 'give' || body.toUsername) {
+      if (!isOwner) return sendJson(res, 403, { error: 'إعطاء الإطارات مجانًا للمالك بس 👑' });
+      const frame = FRAME_CATALOG.find((f) => f.id === String(body.frameId || ''));
+      if (!frame) return sendJson(res, 400, { error: 'الإطار غير موجود.' });
+      const target = userRecord(cleanText(body.toUsername, 64));
+      if (!target) return sendJson(res, 404, { error: 'هالشخص ما عنده حساب مسجل، الإطارات للحسابات المسجلة بس.' });
+      ensureUserFields(target);
+      if (!target.ownedFrames.includes(frame.id)) target.ownedFrames.push(frame.id);
+      target.frame = frame.id;
+      commNotify(lower(target.username), '🖼️', 'المالك أعطاك إطار ' + frame.icon + ' ' + frame.name + ' مجانًا 👑');
+      audit(me.username, 'frame.given', { frameId: frame.id, to: target.username });
+      saveState();
+      return sendJson(res, 200, { ok: true, balance: 0, frame: frame.id,
+        toUsername: target.username,
+        message: '🖼️ أعطيت ' + target.username + ' إطار ' + frame.icon + ' ' + frame.name + ' مجانًا ولبسه فورًا 👑' });
+    }
     const result = body.action === 'equip'
       ? equipFrameFor(me.username, body.frameId, isOwner)
       : buyFrameFor(me.username, body.frameId, isOwner);
