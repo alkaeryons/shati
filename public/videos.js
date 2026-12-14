@@ -310,7 +310,7 @@ function toast(msg) {
   setTimeout(() => { t.hidden = true; }, 3200);
 }
 function inviteUrl(commId, groupId) {
-  return location.origin + '/videos.html?v=74&lang=' + lang + (commId ? '&comm=' + encodeURIComponent(commId) : '') +
+  return location.origin + '/videos.html?v=75&lang=' + lang + (commId ? '&comm=' + encodeURIComponent(commId) : '') +
     (groupId ? '&group=' + encodeURIComponent(groupId) : '');
 }
 async function shareInvite(commId, name, groupId) {
@@ -1196,9 +1196,14 @@ function paintComm(c) {
           : '') +
         '<button class="btn red small" data-act="deleteComm" data-id="' + c.id + '">🔒 سكّر المجتمع</button>' +
         '<span class="sub">من الأعضاء: عيّن 🌐 مشرف عام أو ⭐ قائد أو 🛡️ منسق، اطرد واحظر أي عضو،' +
-        (curGroup ? ' وخود القروب من صاحبه واعطيه لشخص ثاني بزر «انقل ملكية القروب له»، وخود المجتمع من قائده الحالي «' + esc(c.owner) + '» واعطيها لأي عضو بزر «👑 خود المجتمع واعطيه له» عند كل عضو.' : ' وخود المجتمع من قائده الحالي «' + esc(c.owner) + '» واعطيها لأي عضو بزر «👑 خود المجتمع واعطيه له» عند كل عضو، وتقدر تسكّر المجتمع بزر «🔒 سكّر المجتمع» وترجّعه من المسكّرات بملفك.') +
+        (curGroup ? ' وخود القروب من صاحبه «' + esc(curGroup.owner) + '» واعطيه لمين ما بدك بزر «🎤 خود القروب واعطيه له» عند كل عضو، وخود المجتمع من قائده الحالي «' + esc(c.owner) + '» واعطيها لأي عضو بزر «👑 خود المجتمع واعطيه له» عند كل عضو.' : ' وخود المجتمع من قائده الحالي «' + esc(c.owner) + '» واعطيها لأي عضو بزر «👑 خود المجتمع واعطيه له» عند كل عضو، وتقدر تسكّر المجتمع بزر «🔒 سكّر المجتمع» وترجّعه من المسكّرات بملفك.') +
         '</span></div>'
-      : '') +
+      : (curGroup && curGroup.canTransfer
+        ? '<div class="ownerBar"><b>🎤 خيارات القادة والمنسقين</b>' +
+          '<button class="btn small" data-act="tab" data-tab="members">🎤 خود القروب من صاحبه واعطيه لغيره</button>' +
+          '<span class="sub">إنت قائد/منسق بهالمجتمع: من الأعضاء، عند كل عضو زر «🎤 خود القروب واعطيه له» حتى تاخذ قروب «' +
+          esc(curGroup.name) + '» من صاحبه «' + esc(curGroup.owner) + '» وتعطيه لمين ما بدك.</span></div>'
+        : '')) +
     (c.welcome ? '<p class="welcomeMsg slim">📌 ' + esc(c.welcome) + '</p>' : '') +
     (c.banned ? '<p class="welcomeMsg slim">🚫 أنت محظور من هالمجتمع.</p>' : '') +
     '<div id="commBody"></div>';
@@ -2722,9 +2727,10 @@ async function renderCommMembers(c) {
           : '<button class="btn small" data-act="toggleGroupHost" data-id="' + curGroup.id +
             '" data-ref="' + esc(m.memberRef || '') + '" data-user="' + esc(m.username) + '">🎤 عيّنه مضيف</button>';
       }
-      if (data.me.isOwner && curGroup && !m.isGroupOwner && !m.isGuest) {
-        out += '<button class="btn small" data-act="transferGroup" data-id="' + curGroup.id +
-          '" data-ref="' + esc(m.memberRef || '') + '" data-user="' + esc(m.username) + '">🎤 انقل ملكية القروب له</button>';
+      if (curGroup && curGroup.canTransfer && !m.isGroupOwner && !m.isGuest) {
+        out += '<button class="btn gold small" data-act="transferGroup" data-id="' + curGroup.id +
+          '" data-ref="' + esc(m.memberRef || '') + '" data-user="' + esc(m.username) +
+          '" data-from="' + esc(curGroup.owner) + '">🎤 خود القروب واعطيه له</button>';
       }
       if (data.me.isOwner && !m.isLeaderOwner && !m.isLeader) {
         out += '<button class="btn gold small" data-act="toggleMod" data-rank="owner" data-id="' + c.id +
@@ -2805,8 +2811,10 @@ async function renderCommMembers(c) {
       (data.me && data.me.isOwner
         ? ' — إنت مالك المنصة: عند كل عضو زر «👑 خود المجتمع واعطيه له» حتى تاخذ المجتمع من قائده الحالي «' + esc(c.owner) + '» وتعطيه لهالعضو.'
         : '') +
-      (curGroup ? ' — إنت بقروب «' + esc(curGroup.name) + '»' +
-        (curGroup.canAppointHost ? '، عيّن مضيف ثاني من عند اسمه 🎤' : '') : '') + '</p>' +
+      (curGroup ? ' — إنت بقروب «' + esc(curGroup.name) + '» وصاحبه «' + esc(curGroup.owner) + '»' +
+        (curGroup.canAppointHost ? '، عيّن مضيف ثاني من عند اسمه 🎤' : '') +
+        (curGroup.canTransfer
+          ? '، وعند كل عضو زر «🎤 خود القروب واعطيه له» حتى تاخذ القروب من صاحبه وتعطيه لمين ما بدك.' : '') : '') + '</p>' +
       sections.map(([key, title, emptyText]) => {
         const list = r.members.filter((m) => sectionOf(m) === key);
         if (!list.length && !emptyText) return '';
@@ -4578,10 +4586,10 @@ document.addEventListener('click', async (e) => {
       commTab = 'members';
       await renderComm(currentComm);
     } else if (act === 'transferGroup') {
-      if (!confirm('تنقل ملكية القروب لـ«' + (t.dataset.user || '') + '» ويصير صاحبه ومضيفه؟')) return;
+      if (!confirm('تاخذ القروب من «' + (t.dataset.from || 'صاحبه الحالي') + '» وتعطيه لـ«' + (t.dataset.user || '') + '» ويصير صاحبه ومضيفه، والصاحب القديم يصير عضو عادي؟')) return;
       await api('/api/community/group-transfer', { id: t.dataset.id,
         memberRef: t.dataset.ref, username: t.dataset.user });
-      toast('🎤 انتقلت ملكية القروب لـ«' + (t.dataset.user || '') + '»');
+      toast('🎤 أخذت القروب وأعطيته لـ«' + (t.dataset.user || '') + '»');
       commTab = 'members';
       await renderComm(currentComm);
     } else if (act === 'toggleGlobalMod') {

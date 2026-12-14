@@ -1560,6 +1560,16 @@ function commIsCoordinator(c, key) {
   return commIsGlobalMod(key) ||
     ((c.members || []).includes(key) && (c.mods || []).includes(key));
 }
+/* 🎤 نقل ملكية قروب: مالك المنصة وقائد المجتمع والقادة الثانين والمنسقين
+ * يقدرون ياخذون القروب من صاحبه ويعطونه لمين ما بدهم.
+ * المشرف العام لحاله لا (إشراف بس)، إلا إذا كان قائد/منسق بالمجتمع نفسه. */
+function commCanTransferGroup(c, key) {
+  if (!c || !key) return false;
+  if (key === lower(OWNER_USERNAME)) return true;
+  const isMember = (c.members || []).includes(key);
+  return commIsLeader(c, key) ||
+    (isMember && ((c.leaders || []).includes(key) || (c.mods || []).includes(key)));
+}
 function commStripRanks(c, key) {
   c.leaders = (c.leaders || []).filter((m) => m !== key);
   c.mods = (c.mods || []).filter((m) => m !== key);
@@ -1899,6 +1909,8 @@ function commGroupPublic(g, meLower) {
     isHost: Boolean(meLower) && commIsGroupHost(g, meLower),
     canAppointHost: Boolean(meLower) &&
       (meLower === lower(OWNER_USERNAME) || commIsGlobalMod(meLower) || g.ownerKey === meLower),
+    canTransfer: Boolean(meLower) && Boolean(parent) && commCanTransferGroup(parent, meLower) &&
+      !(meLower !== lower(OWNER_USERNAME) && (commBanned(parent, meLower) || commGroupBanned(g, meLower))),
     canDelete: Boolean(meLower) && (meLower === lower(OWNER_USERNAME) ||
       g.ownerKey === meLower || (parent && commRankInfo(parent, null, meLower).score >= 250)),
     voiceCount: voicePeers.length,
@@ -2949,12 +2961,18 @@ async function handleCommunityApi(req, res, url) {
       group: commGroupPublic(g, meLower), community: commPublic(c, meLower) });
   }
   if (url.pathname === '/api/community/group-transfer') {
-    // استرجاع ملكية قروب: مالك المنصة بس ينقلها لصاحبها الحقيقي، مو بالاسم لحاله.
-    if (!isOwner) return sendJson(res, 403, { error: 'نقل ملكية القروب لمالك المنصة بس 👑' });
+    // 🎤 أخذ القروب من صاحبه وإعطاؤه لغيره: مالك المنصة وقائد المجتمع
+    // والقادة الثانين والمنسقين، مو بالاسم لحاله.
     const g = comm.groups.find((x) => x.id === String(body.id || body.groupId || ''));
     if (!g) return sendJson(res, 404, { error: 'القروب غير موجود.' });
     const c = findComm(g.commId);
     if (!c) return sendJson(res, 404, { error: 'المجتمع غير موجود.' });
+    if (!isOwner && (commBanned(c, meLower) || commGroupBanned(g, meLower))) {
+      return sendJson(res, 403, { error: 'أنت محظور من هالمجتمع/القروب 🚫' });
+    }
+    if (!commCanTransferGroup(c, meLower)) {
+      return sendJson(res, 403, { error: 'نقل ملكية القروب لمالك المنصة وقائد المجتمع والقادة الثانين والمنسقين بس 🎤' });
+    }
     const target = commResolveMember(c, body);
     if (!target) return sendJson(res, 400, { error: 'لازم يكون عضو بالمجتمع أولًا.' });
     if (target === lower(OWNER_USERNAME)) {
@@ -2964,15 +2982,36 @@ async function handleCommunityApi(req, res, url) {
       return sendJson(res, 400, { error: 'هاد صاحب القروب أصلًا 🎤' });
     }
     if (String(target).startsWith('guest:')) {
-      return sendJson(res, 400, { error: 'هاد حساب زائر قديم وما عاد يقدر يدخل. انقل الملكية لحساب مسجل.' });
+      return sendJson(res, 400, { error: 'هاد حساب زائر قديم وما عاد يقدر يدخل. لازم يسجّل حساب وينضم، وبعدها تنقل له القروب.' });
     }
-    g.hosts = (g.hosts || []).filter((m) => m !== target);
+    if (commBanned(c, target) || commGroupBanned(g, target)) {
+      return sendJson(res, 400, { error: 'هالعضو محظور، فك حظره أولًا.' });
+    }
+    const previousOwnerKey = g.ownerKey;
+    const previousOwner = g.owner;
+    g.hosts = (g.hosts || []).filter((m) => m !== target && m !== previousOwnerKey);
     g.ownerKey = target;
     g.owner = commMemberPublic(c, target).username;
     if (!c.members.includes(target)) c.members.push(target);
-    commNotify(target, '🎤', 'صرت صاحب قروب «' + g.name + '» ومضيفه 🎉');
+    // صلاحية المايك بالصوت تتحدث فورًا: الصاحب الجديد مضيف، والقديم عضو عادي
+    for (const peer of commVoicePeers(g.id)) {
+      const score = commRankInfo(c, g, peer.key).score;
+      if (score >= 200) { peer.canMic = true; peer.approver = true; peer.micRequested = false; }
+      else if (peer.key === previousOwnerKey) {
+        peer.canMic = false; peer.approver = false; peer.micRequested = false; peer.muted = true;
+      }
+    }
+    if (target !== meLower) {
+      commNotify(target, '🎤', 'صرت صاحب قروب «' + g.name + '» ومضيفه 🎉');
+    }
+    if (previousOwnerKey && previousOwnerKey !== meLower &&
+        !String(previousOwnerKey).startsWith('guest:')) {
+      commNotify(previousOwnerKey, 'ℹ️',
+        'انأخذ منك قروب «' + g.name + '» وصار صاحبه «' + g.owner + '»');
+    }
     saveState();
-    return sendJson(res, 200, { ok: true, transferred: true,
+    commVoiceBroadcast(g.id);
+    return sendJson(res, 200, { ok: true, transferred: true, previousOwner,
       group: commGroupPublic(g, meLower), community: commPublic(c, meLower) });
   }
   if (url.pathname === '/api/community/group-cover') {
