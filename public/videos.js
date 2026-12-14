@@ -294,7 +294,7 @@ function toast(msg) {
   setTimeout(() => { t.hidden = true; }, 3200);
 }
 function inviteUrl(commId, groupId) {
-  return location.origin + '/videos.html?v=53&lang=' + lang + (commId ? '&comm=' + encodeURIComponent(commId) : '') +
+  return location.origin + '/videos.html?v=54&lang=' + lang + (commId ? '&comm=' + encodeURIComponent(commId) : '') +
     (groupId ? '&group=' + encodeURIComponent(groupId) : '');
 }
 async function shareInvite(commId, name, groupId) {
@@ -1147,9 +1147,24 @@ function giftAudio() {
     const AC = window.AudioContext || window.webkitAudioContext;
     if (!AC) return null;
     if (!giftAudioCtx) giftAudioCtx = new AC();
+    // آيفون: وضع التشغيل حتى صوت الهدية ما ينكتم مع وضع الصامت (بلا كسر المايك)
+    try {
+      if (navigator.audioSession && navigator.audioSession.type !== 'play-and-record') {
+        navigator.audioSession.type = 'playback';
+      }
+    } catch (e) { /* متصفح ما يدعمها */ }
     if (giftAudioCtx.state === 'suspended') giftAudioCtx.resume().catch(() => {});
     return giftAudioCtx;
   } catch (e) { return null; }
+}
+/* فتح صوت الهدايا بأول لمسة/كبسة: المتصفحات (خصوصًا آيفون) ما تشغّل صوت
+ * بلا تفاعل، فأي لمسة بالبرنامج تفتح الصوت حتى المرسل واللي بالقروب يسمعون
+ * صوت كل هدية بس تنبعث. */
+function unlockGiftAudio() { giftAudio(); }
+if (typeof document !== 'undefined') {
+  document.addEventListener('pointerdown', unlockGiftAudio, { passive: true });
+  document.addEventListener('touchstart', unlockGiftAudio, { passive: true });
+  document.addEventListener('keydown', unlockGiftAudio);
 }
 function giftNoiseBuffer(ctx) {
   const len = Math.floor(ctx.sampleRate * 1.2);
@@ -1248,6 +1263,191 @@ function playGiftSound(kind) {
     }
   } catch (e) { /* الصوت اختياري، الحركة تكمل */ }
 }
+/* 🎨 كل هدية كبيرة رسم SVG كامل كوحدة وحدة: الأسد بجسمه ولبدته وفكه المتصل،
+ * الحوت بجسمه وذيله، السيارة بجسمها وكفراتها ودخانها، ورش العملات بصندوقه —
+ * بلا إيموجي وبلا أجزاء منفصلة مبينة فوقه. uid يفرّق تدرّجات كل نسخة. */
+function giftSvg(kind, uid) {
+  const u = String(uid || 'fx').replace(/[^a-z0-9-]/gi, '');
+  if (kind === 'lion') {
+    return `<svg class="giftSvg giftSvg-lion" viewBox="0 0 640 520" role="img" aria-label="أسد يزأر">
+      <defs>
+        <linearGradient id="lionMane-${u}" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#f59e0b"/><stop offset=".55" stop-color="#b45309"/><stop offset="1" stop-color="#78350f"/></linearGradient>
+        <linearGradient id="lionBody-${u}" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#fbbf24"/><stop offset="1" stop-color="#d97706"/></linearGradient>
+        <radialGradient id="lionFace-${u}" cx=".42" cy=".35" r=".85"><stop offset="0" stop-color="#fde68a"/><stop offset=".65" stop-color="#f59e0b"/><stop offset="1" stop-color="#d97706"/></radialGradient>
+      </defs>
+      <ellipse cx="320" cy="482" rx="255" ry="24" fill="rgba(0,0,0,.38)"/>
+      <g class="lionWhole">
+        <g class="lionTail">
+          <path d="M168 292 C92 300 52 238 72 158" fill="none" stroke="#b45309" stroke-width="23" stroke-linecap="round"/>
+          <path d="M72 108 C96 138 98 168 76 194 C50 166 50 134 72 108Z" fill="#78350f"/>
+        </g>
+        <path d="M196 336 C182 384 176 424 184 458 L238 458 C232 416 238 376 252 342Z" fill="#b45309"/>
+        <path d="M378 336 C368 384 364 424 372 458 L426 458 C420 416 426 376 440 342Z" fill="#b45309"/>
+        <path d="M138 252 C198 192 360 184 442 232 C484 288 456 358 378 384 L202 384 C126 358 100 300 138 252Z" fill="url(#lionBody-${u})"/>
+        <path d="M196 358 C268 384 372 382 428 350 C394 390 252 400 196 358Z" fill="#fde68a" opacity=".7"/>
+        <path d="M232 346 C218 392 212 430 222 462 L282 462 C274 420 280 380 294 350Z" fill="url(#lionBody-${u})"/>
+        <ellipse cx="248" cy="468" rx="44" ry="16" fill="#f59e0b"/>
+        <g class="lionPaw">
+          <path d="M406 346 C396 392 394 430 404 462 L466 462 C458 420 462 380 476 350Z" fill="url(#lionBody-${u})"/>
+          <ellipse cx="438" cy="468" rx="46" ry="16" fill="#f59e0b"/>
+          <path d="M416 460 v10 M438 458 v12 M460 460 v10" stroke="#92400e" stroke-width="5" stroke-linecap="round"/>
+        </g>
+        <g fill="url(#lionMane-${u})"><circle cx="470" cy="212" r="132"/><circle cx="588" cy="212" r="36"/><circle cx="581" cy="252" r="36"/><circle cx="560" cy="288" r="36"/><circle cx="529" cy="314" r="36"/><circle cx="490" cy="328" r="36"/><circle cx="450" cy="328" r="36"/><circle cx="411" cy="314" r="36"/><circle cx="380" cy="288" r="36"/><circle cx="359" cy="252" r="36"/><circle cx="352" cy="212" r="36"/><circle cx="359" cy="172" r="36"/><circle cx="380" cy="136" r="36"/><circle cx="411" cy="110" r="36"/><circle cx="450" cy="96" r="36"/><circle cx="490" cy="96" r="36"/><circle cx="529" cy="110" r="36"/><circle cx="560" cy="136" r="36"/><circle cx="581" cy="172" r="36"/></g>
+        <g fill="#92400e" opacity=".45"><circle cx="470" cy="212" r="104"/><circle cx="566" cy="212" r="30"/><circle cx="559" cy="249" r="30"/><circle cx="538" cy="280" r="30"/><circle cx="507" cy="301" r="30"/><circle cx="470" cy="308" r="30"/><circle cx="433" cy="301" r="30"/><circle cx="402" cy="280" r="30"/><circle cx="381" cy="249" r="30"/><circle cx="374" cy="212" r="30"/><circle cx="381" cy="175" r="30"/><circle cx="402" cy="144" r="30"/><circle cx="433" cy="123" r="30"/><circle cx="470" cy="116" r="30"/><circle cx="507" cy="123" r="30"/><circle cx="538" cy="144" r="30"/><circle cx="559" cy="175" r="30"/></g>
+        <g class="lionHead">
+          <circle cx="428" cy="142" r="31" fill="#b45309"/><circle cx="428" cy="142" r="17" fill="#fbbf24"/>
+          <ellipse cx="482" cy="216" rx="90" ry="86" fill="url(#lionFace-${u})"/>
+          <ellipse cx="530" cy="248" rx="58" ry="44" fill="#fde68a"/>
+          <path d="M478 166 q34-18 62 2" fill="none" stroke="#78350f" stroke-width="10" stroke-linecap="round"/>
+          <path d="M486 194 q24-17 48 0 q-24 18-48 0Z" fill="#fff7ed"/>
+          <circle cx="512" cy="194" r="11" fill="#451a03"/><circle cx="516" cy="190" r="4" fill="#fff"/>
+          <path d="M562 228 q22-5 27 8 q-2 16-22 16 q-18-2-16-14 q1-8 11-10Z" fill="#7f1d1d"/>
+          <path d="M568 254 v16" stroke="#92400e" stroke-width="6" stroke-linecap="round"/>
+          <circle cx="524" cy="242" r="4" fill="#92400e"/><circle cx="542" cy="236" r="4" fill="#92400e"/><circle cx="538" cy="254" r="4" fill="#92400e"/>
+          <g class="lionMouthCavity">
+            <path d="M462 278 C506 258 562 264 584 288 C572 338 524 362 488 348 C458 336 450 300 462 278Z" fill="#450a0a"/>
+            <path d="M488 322 C514 306 552 310 566 328 C554 350 518 358 498 346 C484 338 480 330 488 322Z" fill="#e11d48"/>
+            <path d="M544 274 l7 30 l10-29Z" fill="#fff7ed"/>
+            <path d="M498 272 l6 24 l9-23Z" fill="#fff7ed"/>
+            <path d="M534 338 l7-22 l10 23Z" fill="#fff7ed"/>
+            <path d="M488 334 l6-19 l9 20Z" fill="#fff7ed"/>
+          </g>
+          <g class="lionJaw">
+            <path d="M450 290 C500 278 556 286 586 300 C578 342 540 366 496 362 C460 358 442 322 450 290Z" fill="url(#lionFace-${u})"/>
+          </g>
+        </g>
+      </g>
+    </svg>`;
+  }
+  if (kind === 'whale') {
+    return `<svg class="giftSvg giftSvg-whale" viewBox="0 0 640 430" role="img" aria-label="حوت يلعب بذيله">
+      <defs>
+        <linearGradient id="whaleBody-${u}" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#38bdf8"/><stop offset=".58" stop-color="#0284c7"/><stop offset="1" stop-color="#075985"/></linearGradient>
+        <linearGradient id="whaleBelly-${u}" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#e0f2fe"/><stop offset="1" stop-color="#7dd3fc"/></linearGradient>
+      </defs>
+      <ellipse cx="320" cy="392" rx="272" ry="22" fill="rgba(2,32,54,.42)"/>
+      <g class="whaleWaves" fill="none" stroke="#7dd3fc" stroke-width="13" stroke-linecap="round" opacity=".9">
+        <path d="M28 366 q42-30 84 0 t84 0 t84 0 t84 0 t84 0 t84 0 t84 0"/>
+        <path d="M72 398 q42-28 84 0 t84 0 t84 0 t84 0 t84 0 t84 0" stroke="#38bdf8"/>
+      </g>
+      <g class="whaleWhole">
+        <g class="whaleTail">
+          <path d="M500 198 C548 150 590 112 626 118 C608 158 610 196 634 238 C596 250 548 238 506 224 C486 216 486 208 500 198Z" fill="url(#whaleBody-${u})"/>
+          <path d="M512 210 C552 190 590 184 620 196" fill="none" stroke="#bae6fd" stroke-width="8" stroke-linecap="round" opacity=".65"/>
+        </g>
+        <g class="whaleBodyG">
+          <path d="M66 232 C66 142 182 88 308 98 C420 107 512 160 548 214 C508 280 408 336 286 340 C172 344 66 318 66 232Z" fill="url(#whaleBody-${u})"/>
+          <path d="M92 272 C190 330 408 330 516 238 C486 306 390 344 282 342 C190 340 118 316 92 272Z" fill="url(#whaleBelly-${u})"/>
+          <path d="M132 292 q118 42 250 18 M150 314 q104 30 214 10" fill="none" stroke="#0284c7" stroke-width="7" stroke-linecap="round" opacity=".45"/>
+          <path d="M330 104 q34-34 72-28 q-22 28-52 40Z" fill="#0369a1"/>
+          <ellipse cx="205" cy="150" rx="92" ry="34" fill="#bae6fd" opacity=".18" transform="rotate(-12 205 150)"/>
+          <circle cx="158" cy="218" r="15" fill="#082f49"/><circle cx="164" cy="212" r="5" fill="#fff"/>
+          <path d="M92 258 q54 34 112 18" fill="none" stroke="#082f49" stroke-width="9" stroke-linecap="round"/>
+          <circle cx="120" cy="248" r="17" fill="#f9a8d4" opacity=".65"/>
+          <g class="whaleFin">
+            <path d="M286 306 C330 330 356 366 350 398 C312 390 278 356 270 322Z" fill="#0369a1"/>
+            <path d="M292 322 q28 22 42 54" fill="none" stroke="#7dd3fc" stroke-width="7" stroke-linecap="round" opacity=".7"/>
+          </g>
+        </g>
+        <g class="whaleSpout" fill="none" stroke="#bae6fd" stroke-width="11" stroke-linecap="round">
+          <path d="M205 104 C190 66 158 48 126 58"/>
+          <path d="M218 100 C218 58 240 34 272 30"/>
+          <path d="M230 104 C252 70 286 58 314 72"/>
+        </g>
+        <g fill="#e0f2fe">
+          <circle class="whaleDrop d1" cx="118" cy="62" r="11"/><circle class="whaleDrop d2" cx="278" cy="30" r="13"/>
+          <circle class="whaleDrop d3" cx="322" cy="76" r="10"/><circle class="whaleDrop d4" cx="548" cy="282" r="11"/>
+          <circle class="whaleDrop d5" cx="596" cy="258" r="9"/><circle class="whaleDrop d6" cx="512" cy="306" r="8"/>
+        </g>
+      </g>
+      <g fill="#e0f2fe" opacity=".8">
+        <circle class="whaleBubble b1" cx="92" cy="340" r="9"/><circle class="whaleBubble b2" cx="438" cy="356" r="12"/><circle class="whaleBubble b3" cx="574" cy="330" r="8"/>
+      </g>
+    </svg>`;
+  }
+  if (kind === 'car') {
+    return `<svg class="giftSvg giftSvg-car" viewBox="0 0 640 430" role="img" aria-label="سيارة تخمّس">
+      <defs>
+        <linearGradient id="carBody-${u}" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#fb7185"/><stop offset=".45" stop-color="#e11d48"/><stop offset="1" stop-color="#881337"/></linearGradient>
+        <linearGradient id="carGlass-${u}" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#e0f2fe"/><stop offset="1" stop-color="#0369a1"/></linearGradient>
+      </defs>
+      <ellipse cx="320" cy="386" rx="282" ry="24" fill="rgba(0,0,0,.42)"/>
+      <g class="carSkids" fill="none" stroke="#0f172a" stroke-width="10" stroke-linecap="round" opacity=".82">
+        <path d="M58 374 C190 356 390 360 584 342"/>
+        <path d="M82 398 C220 384 410 386 566 370"/>
+      </g>
+      <g class="carSmoke" fill="#e2e8f0">
+        <circle class="carPuff p1" cx="104" cy="342" r="30"/><circle class="carPuff p2" cx="78" cy="330" r="36"/>
+        <circle class="carPuff p3" cx="56" cy="348" r="27"/><circle class="carPuff p4" cx="122" cy="322" r="24"/>
+        <circle class="carPuff p5" cx="88" cy="360" r="32"/><circle class="carPuff p6" cx="42" cy="322" r="22"/>
+      </g>
+      <g class="carSpeed" stroke="#fde68a" stroke-width="10" stroke-linecap="round" opacity=".85">
+        <path d="M24 176 h92"/><path d="M8 224 h118"/><path d="M34 272 h76"/>
+      </g>
+      <g class="carWhole">
+        <g class="carFlame">
+          <path d="M70 324 C42 312 20 324 12 338 C30 352 54 350 72 340Z" fill="#f97316"/>
+          <path d="M68 330 C48 322 32 330 26 338 C40 346 58 344 70 338Z" fill="#fde047"/>
+        </g>
+        <path d="M62 318 C58 272 92 248 150 240 L218 232 C258 176 318 142 394 146 C462 150 512 190 548 232 C590 244 614 268 610 306 C608 334 584 348 544 350 L512 350 A58 58 0 0 0 398 350 L218 350 A58 58 0 0 0 104 350 C76 348 64 338 62 318Z" fill="url(#carBody-${u})"/>
+        <path d="M238 228 C272 182 322 160 384 162 C438 164 482 192 516 228Z" fill="url(#carGlass-${u})"/>
+        <path d="M356 164 L350 228 M452 184 L478 228" stroke="#881337" stroke-width="13" stroke-linecap="round"/>
+        <path d="M104 248 L122 216 L146 214 L140 244Z" fill="#881337"/>
+        <path d="M66 224 L168 208" stroke="#881337" stroke-width="17" stroke-linecap="round"/>
+        <path d="M66 224 L168 208" stroke="#fb7185" stroke-width="7" stroke-linecap="round"/>
+        <path d="M150 258 C280 238 470 240 592 282" fill="none" stroke="#fecdd3" stroke-width="9" stroke-linecap="round" opacity=".75"/>
+        <path d="M300 244 q-8 52 4 96 M470 246 q18 48 12 94" fill="none" stroke="#881337" stroke-width="8" opacity=".65"/>
+        <rect x="392" y="262" width="48" height="13" rx="6" fill="#fecdd3"/>
+        <path d="M548 262 q48 4 58 28 q-34 12-62-4Z" fill="#fef08a"/>
+        <path d="M66 276 q28-8 42 8 q-20 16-42 8Z" fill="#fda4af"/>
+        <path d="M560 318 h42" stroke="#0f172a" stroke-width="14" stroke-linecap="round"/>
+        <circle cx="161" cy="350" r="58" fill="#111827"/><circle cx="455" cy="350" r="58" fill="#111827"/>
+        <g class="carWheel">
+          <circle cx="161" cy="350" r="50" fill="#1f2937"/><circle cx="161" cy="350" r="31" fill="#e5e7eb"/>
+          <path d="M161 322 v56 M133 350 h56 M141 330 l40 40 M181 330 l-40 40" stroke="#475569" stroke-width="10" stroke-linecap="round"/>
+          <circle cx="161" cy="350" r="11" fill="#e11d48"/>
+        </g>
+        <g class="carWheel">
+          <circle cx="455" cy="350" r="50" fill="#1f2937"/><circle cx="455" cy="350" r="31" fill="#e5e7eb"/>
+          <path d="M455 322 v56 M427 350 h56 M435 330 l40 40 M475 330 l-40 40" stroke="#475569" stroke-width="10" stroke-linecap="round"/>
+          <circle cx="455" cy="350" r="11" fill="#e11d48"/>
+        </g>
+      </g>
+    </svg>`;
+  }
+  return `<svg class="giftSvg giftSvg-coins" viewBox="0 0 560 520" role="img" aria-label="رش عملات">
+    <defs>
+      <radialGradient id="coinGold-${u}" cx=".35" cy=".3" r=".9"><stop offset="0" stop-color="#fef08a"/><stop offset=".62" stop-color="#facc15"/><stop offset="1" stop-color="#b45309"/></radialGradient>
+      <linearGradient id="chestWood-${u}" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#b45309"/><stop offset="1" stop-color="#451a03"/></linearGradient>
+    </defs>
+    <ellipse cx="280" cy="482" rx="230" ry="24" fill="rgba(0,0,0,.4)"/>
+    <g class="coinsWhole">
+      <g class="coinFountain">
+        <g class="coinFloat c1"><circle cx="280" cy="104" r="48" fill="url(#coinGold-${u})"/><circle cx="280" cy="104" r="34" fill="none" stroke="#92400e" stroke-width="6"/><polygon points="280,80 286,95 303,97 290,107 294,123 280,115 266,123 270,107 257,97 274,95" fill="#92400e"/></g>
+        <g class="coinFloat c2"><circle cx="166" cy="150" r="38" fill="url(#coinGold-${u})"/><circle cx="166" cy="150" r="26" fill="none" stroke="#92400e" stroke-width="5"/><polygon points="166,131 171,143 184,144 174,153 177,165 166,159 155,165 158,153 148,144 161,143" fill="#92400e"/></g>
+        <g class="coinFloat c3"><circle cx="396" cy="150" r="38" fill="url(#coinGold-${u})"/><circle cx="396" cy="150" r="26" fill="none" stroke="#92400e" stroke-width="5"/><polygon points="396,131 401,143 414,144 404,153 407,165 396,159 385,165 388,153 378,144 391,143" fill="#92400e"/></g>
+        <g class="coinFloat c4"><circle cx="104" cy="248" r="30" fill="url(#coinGold-${u})"/><polygon points="104,233 108,243 118,243 110,250 113,260 104,255 95,260 98,250 90,243 100,243" fill="#92400e"/></g>
+        <g class="coinFloat c5"><circle cx="458" cy="248" r="30" fill="url(#coinGold-${u})"/><polygon points="458,233 462,243 472,243 464,250 467,260 458,255 449,260 452,250 444,243 454,243" fill="#92400e"/></g>
+        <g class="coinFloat c6"><circle cx="220" cy="214" r="28" fill="url(#coinGold-${u})"/><polygon points="220,200 224,209 233,210 226,216 228,225 220,220 212,225 214,216 207,210 216,209" fill="#92400e"/></g>
+        <g class="coinFloat c7"><circle cx="344" cy="214" r="28" fill="url(#coinGold-${u})"/><polygon points="344,200 348,209 357,210 350,216 352,225 344,220 336,225 338,216 331,210 340,209" fill="#92400e"/></g>
+      </g>
+      <g class="chestLid">
+        <path d="M116 292 C116 214 190 168 280 168 C370 168 444 214 444 292Z" fill="url(#chestWood-${u})"/>
+        <path d="M150 292 C156 232 212 198 280 198 C348 198 404 232 410 292Z" fill="#92400e"/>
+        <rect x="258" y="172" width="44" height="120" fill="#facc15"/>
+      </g>
+      <ellipse cx="280" cy="302" rx="164" ry="42" fill="url(#coinGold-${u})"/>
+      <circle cx="196" cy="292" r="30" fill="url(#coinGold-${u})"/><circle cx="280" cy="282" r="36" fill="url(#coinGold-${u})"/><circle cx="364" cy="292" r="30" fill="url(#coinGold-${u})"/>
+      <path d="M104 306 h352 l-24 150 q-4 24-30 24 H158 q-26 0-30-24Z" fill="url(#chestWood-${u})"/>
+      <path d="M104 306 h352 l-6 42 H110Z" fill="#78350f"/>
+      <rect x="146" y="306" width="38" height="168" fill="#facc15"/><rect x="376" y="306" width="38" height="168" fill="#facc15"/>
+      <rect x="246" y="330" width="68" height="82" rx="14" fill="#facc15"/>
+      <circle cx="280" cy="366" r="15" fill="#451a03"/><rect x="273" y="374" width="14" height="24" rx="7" fill="#451a03"/>
+      <path d="M160 386 l24-28 l24 28 l-24 34Z" fill="#38bdf8"/><path d="M356 386 l24-28 l24 28 l-24 34Z" fill="#f472b6"/>
+    </g>
+  </svg>`;
+}
+let giftFxCounter = 0;
 function playGiftAnimation(gift, fromName, toName) {
   if (!gift || !ANIMATED_GIFT_KINDS.includes(gift.animated)) return;
   giftFxQueue.push({ gift, fromName: fromName || '', toName: toName || '' });
@@ -1262,7 +1462,7 @@ function nextGiftAnimation() {
   fx.setAttribute('aria-hidden', 'true');
   fx.innerHTML = '<div class="giftFxRing"></div><div class="giftFxRing giftFxRing2"></div>' +
     '<div class="giftFxSparkles">✨⭐✨</div>' +
-    '<div class="giftFxIcon">' + esc(item.gift.icon) + '</div>' +
+    '<div class="giftFxArt">' + giftSvg(item.gift.animated, 'fx' + (++giftFxCounter)) + '</div>' +
     '<div class="giftFxCaption">🎁 ' + esc(item.fromName) + ' أهدى ' + esc(item.gift.icon) + ' ' +
     esc(item.gift.name) + (item.toName ? ' إلى ' + esc(item.toName) : '') + '</div>';
   // 🎆 شرارات ألعاب نارية تفقع من النص بكل الاتجاهات (٣ دفعات)
@@ -1280,57 +1480,6 @@ function nextGiftAnimation() {
       p.style.setProperty('--s', (7 + Math.random() * 8).toFixed(0) + 'px');
       fx.appendChild(p);
     }
-  }
-  // 🪙 رش العملات: عملات تنزل من فوق الشاشة كلها
-  if (item.gift.animated === 'coins') {
-    for (let i = 0; i < 28; i++) {
-      const coin = document.createElement('span');
-      coin.className = 'giftFxCoinRain';
-      coin.textContent = '🪙';
-      coin.style.setProperty('--left', (Math.random() * 96).toFixed(1) + 'vw');
-      coin.style.setProperty('--d', (Math.random() * 1.6).toFixed(2) + 's');
-      coin.style.setProperty('--s', (26 + Math.random() * 34).toFixed(0) + 'px');
-      fx.appendChild(coin);
-    }
-  }
-  // 🦁 الأسد يفتح فمه مع الزئير: فم يفتح ويسكّر فوق وجهه بنفس توقيت الصوت
-  if (item.gift.animated === 'lion') {
-    const mouth = document.createElement('div');
-    mouth.className = 'giftFxMouth';
-    mouth.innerHTML = '<span class="giftFxTeeth"></span><span class="giftFxTongue"></span>';
-    fx.appendChild(mouth);
-  }
-  // 🐋 الحوت يلعب بذيله ويرش مي حواليه
-  if (item.gift.animated === 'whale') {
-    for (let i = 0; i < 20; i++) {
-      const drop = document.createElement('span');
-      drop.className = 'giftFxSplash';
-      drop.textContent = i % 3 ? '💧' : '💦';
-      drop.style.setProperty('--x', ((Math.random() * 70 - 35)).toFixed(1) + 'vmin');
-      drop.style.setProperty('--y', (-(14 + Math.random() * 26)).toFixed(1) + 'vmin');
-      drop.style.setProperty('--d', (0.25 + Math.random() * 2.1).toFixed(2) + 's');
-      drop.style.setProperty('--s', (22 + Math.random() * 30).toFixed(0) + 'px');
-      fx.appendChild(drop);
-    }
-    const waves = document.createElement('div');
-    waves.className = 'giftFxWaves';
-    waves.textContent = '🌊🌊🌊';
-    fx.appendChild(waves);
-  }
-  // 🚗 السيارة تخمّس: دخان من وراها وخطوط كفرات على الأرض
-  if (item.gift.animated === 'car') {
-    for (let i = 0; i < 24; i++) {
-      const puff = document.createElement('span');
-      puff.className = 'giftFxSmoke';
-      puff.style.setProperty('--left', (8 + Math.random() * 30).toFixed(1) + 'vw');
-      puff.style.setProperty('--d', (0.35 + Math.random() * 2.2).toFixed(2) + 's');
-      puff.style.setProperty('--s', (34 + Math.random() * 70).toFixed(0) + 'px');
-      fx.appendChild(puff);
-    }
-    const skid = document.createElement('div');
-    skid.className = 'giftFxSkid';
-    skid.innerHTML = '<span></span><span></span>';
-    fx.appendChild(skid);
   }
   document.body.appendChild(fx);
   playGiftSound(item.gift.animated);
@@ -1351,7 +1500,7 @@ function paintGiftBox(c) {
     (data.gifts || []).map((g) => '<button class="giftBtn' + (g.animated ? ' giftBtnBig' : '') +
       '" data-act="sendGift" data-id="' + rid +
       '" data-gift="' + g.id + '"' + (g.animated ? ' title="هدية كبيرة متحركة على الشاشة"' : '') +
-      '><span class="giftIcon">' + g.icon + '</span>' +
+      '><span class="giftIcon">' + (g.animated ? giftSvg(g.animated, 'panel') : g.icon) + '</span>' +
       '<span class="giftName">' + esc(g.name) + '</span>' +
       (g.animated ? '<span class="giftAnimated">متحركة ✨</span>' : '') +
       '<span class="giftCost">' + (ownerFree ? 'مجانًا' : g.cost + ' عملة') + '</span></button>').join('') +
