@@ -211,6 +211,7 @@ const COMM_LANG_FIRST = { en: 'global-en', de: 'deutschland', tr: 'turkce' };
 const esc = (s) => String(s == null ? '' : s)
   .replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;')
   .replace(/"/g, '&quot;').replace(/'/g, '&#39;');
+const handleHtml = (h) => h ? ' <span class="handle" dir="ltr">@' + esc(h) + '</span>' : '';
 const commById = (id) => data.communities.find((c) => c.id === id);
 const groupById = (c, id) => ((c && c.groups) || []).find((g) => g.id === id);
 const roomIdOf = (c) => (currentRoom && groupById(c, currentRoom)) ? currentRoom : c.id;
@@ -309,7 +310,7 @@ function toast(msg) {
   setTimeout(() => { t.hidden = true; }, 3200);
 }
 function inviteUrl(commId, groupId) {
-  return location.origin + '/videos.html?v=68&lang=' + lang + (commId ? '&comm=' + encodeURIComponent(commId) : '') +
+  return location.origin + '/videos.html?v=69&lang=' + lang + (commId ? '&comm=' + encodeURIComponent(commId) : '') +
     (groupId ? '&group=' + encodeURIComponent(groupId) : '');
 }
 async function shareInvite(commId, name, groupId) {
@@ -395,7 +396,7 @@ function meCardHtml() {
     ? avatarImg(me.avatar, 'avaImg meCardAva', me.frame)
     : '<span class="meCardAva meCardFallback">' + (me.isOwner ? '👑' : '🌟') + '</span>';
   return '<div class="meCard">' + ava +
-    '<div class="meCardMain"><b class="meCardName">' + (me.isOwner ? '👑 ' : '') + esc(me.username) + '</b>' +
+    '<div class="meCardMain"><b class="meCardName">' + (me.isOwner ? '👑 ' : '') + esc(me.username) + '</b>' + handleHtml(me.handle) +
     '<div class="meCardStats">' +
     '<span><b>⭐ ' + xp.level + '</b> المستوى</span>' +
     '<span><b>' + xp.points + '</b> نقطة</span>' +
@@ -433,7 +434,7 @@ function postHtml(p) {
   const comments = openComments[p.id]
     ? '<div class="comments">' +
       (p.comments.length ? p.comments.map((cm) =>
-        '<div class="comment">' + avatarImg(cm.authorAvatar, 'avaImg inlineAva', cm.authorFrame) + '<b>' + esc(cm.author) + '</b> ' + esc(cm.text) +
+        '<div class="comment">' + avatarImg(cm.authorAvatar, 'avaImg inlineAva', cm.authorFrame) + '<b>' + esc(cm.author) + '</b>' + handleHtml(cm.authorHandle) + ' ' + esc(cm.text) +
         ' <span class="time">' + timeAgo(cm.at) + '</span></div>').join('')
         : '<p>لسا ما في تعليقات، كن أول واحد 💬</p>') +
       (data.me
@@ -444,7 +445,7 @@ function postHtml(p) {
     : '';
   return '<article class="post">' +
     '<div class="who"><button data-act="profile" data-user="' + esc(p.author) + '">' +
-    (p.authorAvatar ? avatarImg(p.authorAvatar, 'avaImg inlineAva', p.authorFrame) : (p.author === data.owner ? '👑 ' : '👤 ')) + esc(p.author) + '</button> · ' +
+    (p.authorAvatar ? avatarImg(p.authorAvatar, 'avaImg inlineAva', p.authorFrame) : (p.author === data.owner ? '👑 ' : '👤 ')) + esc(p.author) + '</button>' + handleHtml(p.authorHandle) + ' · ' +
     (c ? esc(c.icon) + ' ' + esc(c.name) + ' · ' : '') + timeAgo(p.at) +
     (p.pinned ? ' · 📌 مثبّت' : '') + '</div>' +
     '<h3>' + esc(p.title) + '</h3>' +
@@ -1031,7 +1032,7 @@ function leaderboardHtml() {
   return '<h2 class="section">🏆 الأكثر نشاطًا</h2><div class="nearbyBox">' +
     data.leaderboard.map((u, i) =>
       '<div class="mrow nearbyRow">' + avaHtml(u.avatar, i === 0 ? '🥇' : i === 1 ? '🥈' : i === 2 ? '🥉' : '⭐', u.frame) +
-      '<span class="grow"><b>' + esc(u.username) + '</b>' +
+      '<span class="grow"><b>' + esc(u.username) + '</b>' + handleHtml(u.handle) +
       '<div class="sub">مستوى ' + u.level + (u.streak ? ' · 🔥 ' + u.streak + ' يوم' : '') + '</div></span>' +
       '<b>' + u.points + ' نقطة</b></div>').join('') + '</div>';
 }
@@ -1039,7 +1040,7 @@ function nearbyHtml() {
   const people = nearbyState.people.length
     ? nearbyState.people.map((p) =>
       '<div class="mrow nearbyRow">' + avaHtml(p.avatar, p.isOwner ? '👑' : '👤', p.frame) +
-      '<span class="grow"><b>' + esc(p.username) + '</b>' +
+      '<span class="grow"><b>' + esc(p.username) + '</b>' + handleHtml(p.handle) +
       (p.isGuest ? ' <span class="badge mod">حساب زائر قديم</span>' : '') +
       '<div class="sub">📍 ' + esc(p.band) + '</div></span>' +
       (p.canFollow
@@ -1184,6 +1185,19 @@ function paintComm(c) {
       : (data.me && !c.isLeader
         ? '<button class="roomTab" data-act="leave" data-id="' + c.id + '">اترك</button>' : '')) +
     '</div></div>' +
+    (data.me && data.me.isOwner
+      ? '<div class="ownerBar"><b>👑 خيارات المالك</b>' +
+        '<button class="btn small" data-act="tab" data-tab="members">👥 الأعضاء: حظر/طرد/مشرفين' +
+        (curGroup ? '/نقل القروب' : '') + '</button>' +
+        (curGroup
+          ? '<button class="btn red small" data-act="deleteGroup" data-id="' + curGroup.id +
+            '" data-name="' + esc(curGroup.name) + '">🔒 سكّر القروب</button>'
+          : '') +
+        '<button class="btn red small" data-act="deleteComm" data-id="' + c.id + '">🔒 سكّر المجتمع</button>' +
+        '<span class="sub">من الأعضاء: عيّن 🌐 مشرف عام أو ⭐ قائد أو 🛡️ منسق، اطرد واحظر أي عضو،' +
+        (curGroup ? ' وخود القروب من صاحبه واعطيه لشخص ثاني بزر «انقل ملكية القروب له».' : ' وانقل قيادة المجتمع.') +
+        '</span></div>'
+      : '') +
     (c.welcome ? '<p class="welcomeMsg slim">📌 ' + esc(c.welcome) + '</p>' : '') +
     (c.banned ? '<p class="welcomeMsg slim">🚫 أنت محظور من هالمجتمع.</p>' : '') +
     '<div id="commBody"></div>';
@@ -2734,7 +2748,7 @@ async function renderCommMembers(c) {
         (curGroup.canAppointHost ? '، عيّن مضيف ثاني من عند اسمه 🎤' : '') : '') + '</p>' +
       r.members.map((m) =>
         '<div class="mrow">' + avaHtml(m.avatar, m.rankTier === 'leaderOwner' || m.isOwner ? '👑' : m.rankTier === 'leader' ? '⭐' : m.rankTier === 'coordinator' ? '🛡️' : '👤', m.frame) +
-        '<span class="grow"><b>' + esc(m.username) + (m.isMe ? ' (أنت)' : '') + '</b> ' +
+        '<span class="grow"><b>' + esc(m.username) + (m.isMe ? ' (أنت)' : '') + '</b>' + handleHtml(m.handle) + ' ' +
         (m.isGuest ? '<span class="badge mod">حساب زائر قديم</span> ' : '') +
         (m.rankLabel ? '<span class="badge' + (m.rankTier === 'coordinator' ? ' mod' : '') + '">' + esc(m.rankLabel) + '</span> ' : '') +
         ((m.isGroupOwner || m.isGroupHost) && m.groupRankLabel && m.groupRankLabel !== m.rankLabel
@@ -2751,7 +2765,7 @@ async function renderCommMembers(c) {
           : '') +
         rankBtns(m) +
         (((data.me && (data.me.isOwner || data.me.isGlobalMod)) || myScore >= 250) &&
-          !m.isOwner && m.rankTier !== 'leaderOwner' &&
+          !m.isOwner && ((data.me && data.me.isOwner) || m.rankTier !== 'leaderOwner') &&
           ((data.me && data.me.isOwner) || myScore > m.rankScore) &&
           !(data.me && m.isMe)
           ? '<button class="btn red small" data-act="kickMember" data-id="' + c.id +
@@ -2865,7 +2879,7 @@ async function refreshChat(id) {
         const hh = String(d.getHours()).padStart(2, '0') + ':' + String(d.getMinutes()).padStart(2, '0');
         return '<div class="msgRow' + (mine ? ' mine' : '') + '">' +
           '<div class="msgAva ava' + ci + frameCls(m.authorFrame) + '">' + (m.authorAvatar ? avatarImg(m.authorAvatar, 'msgAvaImg') : (m.author === data.owner ? '👑' : esc(String(m.author || '؟').trim().charAt(0) || '؟'))) + '</div>' +
-          '<div class="msgCol"><div class="msgName">' + esc(m.author) +
+          '<div class="msgCol"><div class="msgName">' + esc(m.author) + handleHtml(m.authorHandle) +
           (m.authorRankLabel ? ' <span class="badge mod">' + esc(m.authorRankLabel) + '</span>' : '') + '</div>' +
           '<div class="bubble ' + (BUBBLE_IDS.includes(m.authorBubble) ? 'cbub-' + m.authorBubble : 'bub' + ci) + '">' + esc(m.text) + '</div>' +
           '<div class="msgMeta"><span class="time">' + hh + ' · ' + timeAgo(m.at) + '</span>' +
@@ -2923,7 +2937,7 @@ function dmBubble(m) {
   return '<div class="msgRow' + (m.mine ? ' mine' : '') + '">' +
     '<div class="msgAva ava' + ci + frameCls(m.authorFrame) + '">' +
     (m.authorAvatar ? avatarImg(m.authorAvatar, 'msgAvaImg') : esc(String(m.author || '؟').trim().charAt(0) || '؟')) + '</div>' +
-    '<div class="msgCol"><div class="msgName">' + esc(m.author) + '</div>' +
+    '<div class="msgCol"><div class="msgName">' + esc(m.author) + handleHtml(m.authorHandle) + '</div>' +
     '<div class="bubble ' + (BUBBLE_IDS.includes(m.authorBubble) ? 'cbub-' + m.authorBubble : 'bub' + ci) + '">' + esc(m.text) + '</div>' +
     '<div class="msgMeta"><span class="time">' + hh + ' · ' + timeAgo(m.at) + '</span></div></div></div>';
 }
@@ -3104,6 +3118,14 @@ async function renderProfile(username) {
       '<h2>' + esc(p.username) + (p.isOwner ? ' 👑 مالك مجتمعي' : '') +
       (p.isGlobalMod ? ' <span class="badge mod">🌐 مشرف عام</span>' : '') +
       (p.isGuest ? ' <span class="badge mod">حساب زائر قديم</span>' : '') + '</h2>' +
+      (p.handle ? '<p class="handleBig" dir="ltr">@' + esc(p.handle) + '</p>' : '') +
+      (data.me && data.me.username.toLowerCase() === p.username.toLowerCase() && !p.isGuest
+        ? '<div class="reports"><h3>🏷️ النك نيم تبعك</h3>' +
+          '<p class="sub">نك نيمك فريد مثل التيك توك، ما يتكرر عند حدا ثاني، ويبين بملفك وبجنب اسمك.</p>' +
+          '<div class="row"><input id="handleInput" class="growInput" dir="ltr" maxlength="24" value="' +
+          esc(p.handle || '') + '" placeholder="gjkl509">' +
+          '<button class="btn small" data-act="changeHandle">غيّر النك نيم</button></div></div>'
+        : '') +
       '<p>' + esc(p.bio || '') + '</p><p>⭐ المستوى ' + p.level +
       (p.xp ? ' · ' + p.xp.points + ' نقطة' + (p.xp.streak ? ' · 🔥 ' + p.xp.streak + ' يوم متتالي' : '') : '') + '</p>' +
       (data.me && data.me.isOwner && !p.isOwner && !p.isGuest
@@ -4741,6 +4763,13 @@ document.addEventListener('click', async (e) => {
       }
       const cg2 = parentCommOf(t.dataset.id);
       if (cg2) { paintComposer(cg2); await refreshChat(t.dataset.id); }
+    } else if (act === 'changeHandle') {
+      const input = document.getElementById('handleInput');
+      const handle = input ? input.value.trim() : '';
+      if (!handle) { toast('اكتب نك نيم مثل gjkl509'); return; }
+      const r = await api('/api/community/handle', { handle });
+      toast(r.message);
+      await load(); await renderProfile();
     } else if (act === 'giveFrame') {
       const r = await api('/api/community/frame',
         { frameId: t.dataset.frame, action: 'give', toUsername: t.dataset.user });

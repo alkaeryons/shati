@@ -778,3 +778,9 @@ input,textarea,select{max-width:calc(100% - 28px)}
 @keyframes discSwapIn{from{opacity:.25;transform:translateY(8px)}to{opacity:1;transform:none}}
 .grid.discSwap .card{animation:discSwapIn .45s ease both}
 @media (prefers-reduced-motion: reduce){.grid.discSwap .card{animation:none}}
+
+/* نك نيم فريد مثل التيك توك @gjkl509 */
+.handle { color: #9db4ff; font-size: .82em; font-weight: 600; unicode-bidi: isolate; }
+.handleBig { color: #9db4ff; font-size: 1.15em; font-weight: 700; margin: 2px 0 8px; unicode-bidi: isolate; }
+.ownerBar { display:flex; flex-wrap:wrap; gap:8px; align-items:center; margin:10px 0; padding:10px 12px; border:1px solid #f5c54266; border-radius:14px; background:#f5c54214; }
+.ownerBar .sub { flex-basis:100%; }

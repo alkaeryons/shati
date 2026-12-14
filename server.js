@@ -322,6 +322,7 @@ function defaultState() {
     analytics: { joins: 0, messages: 0, peakOnline: 0, days: {} },
     posts: [], stories: [], videos: {}, pendingRooms: [], market: [],
     ownerBubble: 'diamond', // فقاعة المالك الملبوسة (يجرّب الكل مجانًا)
+    ownerHandle: '', // نك نيم المالك @... (فريد، مثل التيك توك)
     avatars: {}, // key (usernameLower | guest:<id> | guest-xxxx) -> data URL صورة بروفايل مضغوطة
     community: defaultCommunity(),
     deletedSeedRooms: [], // أسماء غرف أساسية حذفها المالك نهائيًا
@@ -407,6 +408,7 @@ try {
         community: normalizeCommunity(parsed.community, parsed.users),
         avatars: normalizeAvatars(parsed.avatars),
         ownerBubble: BUBBLE_IDS.has(parsed.ownerBubble) || parsed.ownerBubble === 'none' ? parsed.ownerBubble : 'diamond',
+        ownerHandle: typeof parsed.ownerHandle === 'string' ? parsed.ownerHandle : '',
         deletedSeedRooms: cleanDeletedSeeds(parsed.deletedSeedRooms),
       };
       if (!state.categories.length) state.categories = DEFAULT_CATEGORIES;
@@ -488,6 +490,7 @@ async function loadRemoteState() {
   state.community = normalizeCommunity(parsed.community, parsed.users);
   state.avatars = normalizeAvatars(parsed.avatars);
   state.ownerBubble = BUBBLE_IDS.has(parsed.ownerBubble) || parsed.ownerBubble === 'none' ? parsed.ownerBubble : 'diamond';
+  state.ownerHandle = typeof parsed.ownerHandle === 'string' ? parsed.ownerHandle : '';
   state.reports = Array.isArray(parsed.reports) ? parsed.reports : [];
   state.moderationLog = Array.isArray(parsed.moderationLog) ? parsed.moderationLog : [];
   state.analytics = parsed.analytics || state.analytics;
@@ -711,11 +714,60 @@ function sessionCookie(req, token) {
 }
 
 /* ---------------- ملفات وأمان وتحليلات ---------------- */
+
+/* نك نيم فريد مثل التيك توك @gjkl509: كل شخص واحد بس، ما يتكرر أبدًا.
+ * ينحفظ عند المستخدم (user.handle) وعند المالك (state.ownerHandle)،
+ * واللي ما عنده نك نيم ينولّد له واحد تلقائيًا من اسمه. */
+const HANDLE_RE = /^[a-z0-9][a-z0-9_.]{2,23}$/;
+const RESERVED_HANDLES = new Set(['admin','administrator','owner','support','system','mujtamaai','shati','moderator','mod','official','help','root','null','undefined','guest']);
+function validHandle(h) {
+  return typeof h === 'string' && HANDLE_RE.test(h) && !h.endsWith('.') && !h.includes('..');
+}
+function handleTaken(handle, exceptKey) {
+  const h = lower(handle);
+  if (exceptKey !== lower(OWNER_USERNAME) && lower(state.ownerHandle || '') === h) return true;
+  if (exceptKey === lower(OWNER_USERNAME) && lower(state.ownerHandle || '') === h) return false;
+  for (const [k, u] of Object.entries(state.users || {})) {
+    if (k !== exceptKey && u && lower(u.handle || '') === h) return true;
+  }
+  return false;
+}
+function makeHandle(username, exceptKey) {
+  let base = lower(username).replace(/[^a-z0-9_.]/g, '').replace(/^[_.]+/, '').slice(0, 20);
+  if (base.length < 3) {
+    let hash = 0;
+    for (const ch of String(username || '')) hash = ((hash * 31) + ch.codePointAt(0)) >>> 0;
+    base = 'user' + (100 + (hash % 9900));
+  }
+  if (RESERVED_HANDLES.has(base)) base = base + '1';
+  let candidate = base;
+  for (let i = 1; handleTaken(candidate, exceptKey) || RESERVED_HANDLES.has(candidate); i += 1) {
+    candidate = (base.slice(0, 20) + i).slice(0, 24);
+  }
+  return candidate;
+}
+function handleOf(key) {
+  const k = lower(key);
+  if (!k || k.startsWith('guest:')) return '';
+  if (k === lower(OWNER_USERNAME)) {
+    if (!validHandle(state.ownerHandle) || handleTaken(state.ownerHandle, k)) {
+      state.ownerHandle = makeHandle(OWNER_USERNAME, k);
+    }
+    return state.ownerHandle;
+  }
+  const user = userRecord(k);
+  if (!user) return '';
+  if (!validHandle(user.handle) || RESERVED_HANDLES.has(user.handle) || handleTaken(user.handle, k)) {
+    user.handle = makeHandle(user.username || k, k);
+  }
+  return user.handle;
+}
 function ensureUserFields(user) {
   if (!user || typeof user !== 'object') return null;
   user.coins = Math.max(0, Math.floor(user.coins || 0));
   user.vipUntil = user.vipUntil || 0;
   user.bio = user.bio || '';
+  if (user.username && lower(user.username) !== lower(OWNER_USERNAME)) handleOf(lower(user.username));
   user.frame = FRAME_IDS.has(user.frame) ? user.frame : 'none';
   if (!Array.isArray(user.ownedFrames)) user.ownedFrames = [];
   user.ownedFrames = [...new Set(user.ownedFrames.filter((f) => FRAME_IDS.has(f)))];
@@ -763,7 +815,7 @@ function publicProfile(username) {
   const user = ensureUserFields(userRecord(username));
   if (!user) {
     if (lower(username) === lower(OWNER_USERNAME)) {
-      return { username: OWNER_USERNAME, avatar: avatarOf(lower(OWNER_USERNAME)),
+      return { username: OWNER_USERNAME, handle: handleOf(lower(OWNER_USERNAME)), avatar: avatarOf(lower(OWNER_USERNAME)),
         bio: '👑 مالك المنصة', frame: 'diamond', ownedFrames: FRAME_CATALOG.map((f) => f.id),
         bubble: bubbleOf(lower(OWNER_USERNAME)), ownedBubbles: BUBBLE_CATALOG.map((b) => b.id), vip: true, vipUntil: 0, level: 50, points: 9999,
         followers: 0, following: 0, friends: 0, followerNames: [], followingNames: [],
@@ -772,7 +824,7 @@ function publicProfile(username) {
     return null;
   }
   return {
-    username: user.username, avatar: avatarOf(lower(user.username)), bio: user.bio, frame: frameOf(lower(user.username)), ownedFrames: ownedFramesOf(lower(user.username)),
+    username: user.username, handle: handleOf(lower(user.username)), avatar: avatarOf(lower(user.username)), bio: user.bio, frame: frameOf(lower(user.username)), ownedFrames: ownedFramesOf(lower(user.username)),
     bubble: bubbleOf(lower(user.username)), ownedBubbles: ownedBubblesOf(lower(user.username)), vip: user.vipUntil > Date.now(),
     vipUntil: user.vipUntil, level: levelOf(user), points: user.points,
     followers: user.followers.length, following: user.following.length, friends: user.friends.length, followerNames: user.followers.slice(-30), followingNames: user.following.slice(-30),
@@ -1565,7 +1617,7 @@ function commStoriesPublic(meLower) {
   const comm = ensureCommunity();
   comm.stories = comm.stories.filter((x) => Date.now() - x.at < 864e5);
   return [...comm.stories].sort((a, b) => b.at - a.at).slice(0, 60).map((x) => ({
-    id: x.id, author: x.author, authorAvatar: avatarOf(x.authorKey), authorFrame: frameOf(x.authorKey),
+    id: x.id, author: x.author, authorHandle: handleOf(x.authorKey), authorAvatar: avatarOf(x.authorKey), authorFrame: frameOf(x.authorKey),
     text: x.text, icon: x.icon, image: x.image || '', at: x.at,
     likes: x.likes.length, likedByMe: meLower ? x.likes.includes(meLower) : false,
     mine: meLower === x.authorKey,
@@ -1891,7 +1943,7 @@ function commPublic(c, meLower) {
 function commPollPublic(p, meLower) {
   const total = p.options.reduce((n, o) => n + o.votes.length, 0);
   return {
-    id: p.id, commId: p.commId, author: p.author, authorAvatar: avatarOf(p.authorKey || lower(p.author)), authorFrame: frameOf(p.authorKey || lower(p.author)), question: p.question, at: p.at,
+    id: p.id, commId: p.commId, author: p.author, authorHandle: handleOf(p.authorKey || lower(p.author)), authorAvatar: avatarOf(p.authorKey || lower(p.author)), authorFrame: frameOf(p.authorKey || lower(p.author)), question: p.question, at: p.at,
     total, options: p.options.map((o) => ({
       text: o.text, votes: o.votes.length,
       pct: total ? Math.round((o.votes.length / total) * 100) : 0,
@@ -1910,7 +1962,7 @@ function commMemberPublic(c, memberLower) {
   const prof = (isOwner || isGuest) ? null : publicProfile(name);
   const rank = commRankInfo(c, null, memberLower);
   return {
-    username: name, avatar: avatarOf(memberLower), frame: frameOf(memberLower), isOwner, isGuest,
+    username: name, handle: handleOf(memberLower), avatar: avatarOf(memberLower), frame: frameOf(memberLower), isOwner, isGuest,
     isGlobalMod: commIsGlobalMod(memberLower),
     isLeader: commIsLeader(c, memberLower),
     isAnyLeader: commIsAnyLeader(c, memberLower),
@@ -1926,7 +1978,7 @@ function commPostPublic(p, meLower) {
     id: p.id, commId: p.commId, author: p.author, authorAvatar: avatarOf(p.authorKey || lower(p.author)), authorFrame: frameOf(p.authorKey || lower(p.author)), title: p.title, body: p.body,
     image: p.image || '', at: p.at, pinned: Boolean(p.pinned),
     likes: p.likes.length, likedByMe: meLower ? p.likes.includes(meLower) : false,
-    comments: p.comments.map((cm) => ({ id: cm.id, author: cm.author, authorAvatar: avatarOf(cm.authorKey || lower(cm.author)), authorFrame: frameOf(cm.authorKey || lower(cm.author)), text: cm.text, at: cm.at })),
+    comments: p.comments.map((cm) => ({ id: cm.id, author: cm.author, authorHandle: handleOf(cm.authorKey || lower(cm.author)), authorAvatar: avatarOf(cm.authorKey || lower(cm.author)), authorFrame: frameOf(cm.authorKey || lower(cm.author)), text: cm.text, at: cm.at })),
   };
 }
 function commProfile(username, meLower) {
@@ -1959,7 +2011,7 @@ function commProfile(username, meLower) {
   const name = isOwner ? OWNER_USERNAME : account.username;
   const chatProfile = isOwner ? null : publicProfile(name);
   return {
-    username: name, avatar: avatarOf(key), frame: frameOf(key), ownedFrames: ownedFramesOf(key),
+    username: name, handle: handleOf(key), avatar: avatarOf(key), frame: frameOf(key), ownedFrames: ownedFramesOf(key),
     bubble: bubbleOf(key), ownedBubbles: ownedBubblesOf(key), isOwner,
     isGlobalMod: commIsGlobalMod(key),
     bio: chatProfile ? chatProfile.bio : '👑 مالك مجتمعي وشاتي',
@@ -2021,7 +2073,7 @@ async function handleCommunityApi(req, res, url) {
     if (commId) posts = posts.filter((p) => p.commId === commId);
     return sendJson(res, 200, {
       ok: true, owner: OWNER_USERNAME, free: true,
-      me: me ? { username: me.username, avatar: avatarOf(meLower), frame: frameOf(meLower),
+      me: me ? { username: me.username, handle: handleOf(meLower), avatar: avatarOf(meLower), frame: frameOf(meLower),
         myFrames: ownedFramesOf(meLower), bubble: bubbleOf(meLower), myBubbles: ownedBubblesOf(meLower), role: me.role, isOwner, isGlobalMod: commIsGlobalMod(meLower), isGuest: Boolean(me.isGuest),
         xp: commXpPublic(meLower, me.username),
         followers: (comm.follows[meLower] || []).length,
@@ -2029,11 +2081,11 @@ async function handleCommunityApi(req, res, url) {
         nearbyEnabled: Boolean(comm.nearby[meLower]) } : null,
       leaderboard: Object.entries(comm.xp)
         .filter(([k]) => !k.startsWith('guest:'))
-        .map(([k, v]) => ({ username: v.name || k, avatar: avatarOf(k), frame: frameOf(k), points: v.points,
+        .map(([k, v]) => ({ username: v.name || k, handle: handleOf(k), avatar: avatarOf(k), frame: frameOf(k), points: v.points,
           level: commLevel(v.points), streak: v.streak || 0, isGuest: k.startsWith('guest:') }))
         .sort((a, b) => b.points - a.points).slice(0, 10),
       reports: (isOwner || commIsGlobalMod(meLower)) ? comm.reports.slice(-50).reverse() : [],
-      globalMods: isOwner ? (comm.globalMods || []).filter((m) => userRecord(m)).map((m) => ({ username: commNameOf(m), avatar: avatarOf(m), frame: frameOf(m) })) : [],
+      globalMods: isOwner ? (comm.globalMods || []).filter((m) => userRecord(m)).map((m) => ({ username: commNameOf(m), handle: handleOf(m), avatar: avatarOf(m), frame: frameOf(m) })) : [],
       gifts: state.commerce.settings.gifts, frames: FRAME_CATALOG, bubbles: BUBBLE_CATALOG,
       coinPlans: Object.values(state.commerce.settings.plans).filter((pl) => pl.type === 'coins'),
       currency: state.commerce.settings.currency || 'EUR',
@@ -2064,7 +2116,7 @@ async function handleCommunityApi(req, res, url) {
       return sendJson(res, 403, { error: 'أنت محظور من هالمجتمع/القروب 🚫' });
     }
     return sendJson(res, 200, { ok: true, messages: (comm.chats[room.roomId] || []).slice(-100)
-      .map((m) => ({ id: m.id, author: m.author, authorAvatar: avatarOf(m.authorKey || lower(m.author)), authorFrame: frameOf(m.authorKey || lower(m.author)), authorBubble: bubbleOf(m.authorKey || lower(m.author)), text: m.text, at: m.at,
+      .map((m) => ({ id: m.id, author: m.author, authorHandle: handleOf(m.authorKey || lower(m.author)), authorAvatar: avatarOf(m.authorKey || lower(m.author)), authorFrame: frameOf(m.authorKey || lower(m.author)), authorBubble: bubbleOf(m.authorKey || lower(m.author)), text: m.text, at: m.at,
         giftId: m.giftId || '', giftIcon: m.giftIcon || '', giftName: m.giftName || '',
         giftTo: m.giftTo || '', giftAnimated: m.giftAnimated || '',
         authorRef: commMemberRef(m.authorKey || lower(m.author)),
@@ -2116,9 +2168,10 @@ async function handleCommunityApi(req, res, url) {
     const people = [];
     const seen = new Set();
     const pushPerson = (key, name, isGuest) => {
-      if (!key || seen.has(key) || (q && !lower(name).includes(q))) return;
+      const handle = handleOf(key);
+      if (!key || seen.has(key) || (q && !lower(name).includes(q) && !handle.includes(q.replace(/^@+/, '')))) return;
       seen.add(key);
-      people.push({ username: name, avatar: avatarOf(key), frame: frameOf(key),
+      people.push({ username: name, handle, avatar: avatarOf(key), frame: frameOf(key),
         isOwner: key === lower(OWNER_USERNAME), isGuest: Boolean(isGuest),
         level: commXpPublic(key, name).level, points: commXpPublic(key, name).points,
         isFriend: commAreFriends(meLower, key), ref: commMemberRef(key) });
@@ -2679,10 +2732,13 @@ async function handleCommunityApi(req, res, url) {
     }
     const target = commResolveMember(c, body);
     if (!target) return sendJson(res, 400, { error: 'العضو غير موجود بالمجتمع.' });
-    if (target === lower(OWNER_USERNAME) || target === (c.ownerKey || lower(c.owner))) {
+    if (target === lower(OWNER_USERNAME)) {
+      return sendJson(res, 400, { error: 'ما تقدر تطرد مالك المنصة 👑' });
+    }
+    if (!isOwner && target === (c.ownerKey || lower(c.owner))) {
       return sendJson(res, 400, { error: 'ما تقدر تطرد القائد المالك 👑' });
     }
-    if (commRankInfo(c, grp, target).score >= myScore) {
+    if (!isOwner && commRankInfo(c, grp, target).score >= myScore) {
       return sendJson(res, 403, { error: 'ما تقدر تطرد رتبة أعلى منك أو بنفس رقمك.' });
     }
     if (iAmGroupOwner && !iAmCommunityStaff) {
@@ -2697,6 +2753,17 @@ async function handleCommunityApi(req, res, url) {
       }
       saveState();
       return sendJson(res, 200, { ok: true, scope: 'group', community: commPublic(c, meLower) });
+    }
+    // مالك المنصة ياخذ المجتمع/القروبات من المطرود أولًا، حتى ما ترجع
+    // ملكيته/عضويته لحالها بفحص ensureCommunity
+    if (target === (c.ownerKey || lower(c.owner))) {
+      c.ownerKey = lower(OWNER_USERNAME); c.owner = OWNER_USERNAME;
+      if (!c.members.includes(lower(OWNER_USERNAME))) c.members.push(lower(OWNER_USERNAME));
+    }
+    for (const g of comm.groups) {
+      if (g.commId === c.id && g.ownerKey === target) {
+        g.ownerKey = lower(OWNER_USERNAME); g.owner = OWNER_USERNAME;
+      }
     }
     c.members = c.members.filter((m) => m !== target);
     commStripRanks(c, target);
@@ -2875,10 +2942,11 @@ async function handleCommunityApi(req, res, url) {
     const g = comm.groups.find((x) => x.id === String(body.id || ''));
     if (!g) return sendJson(res, 404, { error: 'القروب غير موجود.' });
     const c = findComm(g.commId);
-    if ((c && commBanned(c, meLower)) || commGroupBanned(g, meLower)) {
+    if (!isOwner && !commIsGlobalMod(meLower) &&
+        ((c && commBanned(c, meLower)) || commGroupBanned(g, meLower))) {
       return sendJson(res, 403, { error: 'أنت محظور من هالمجتمع/القروب 🚫' });
     }
-    const allowed = isOwner || g.ownerKey === meLower ||
+    const allowed = isOwner || commIsGlobalMod(meLower) || g.ownerKey === meLower ||
       (c && commRankInfo(c, null, meLower).score >= 250);
     if (!allowed) return sendJson(res, 403, { error: 'حذف القروب للمضيف أو القادة والمنسقين بس.' });
     comm.groups = comm.groups.filter((x) => x.id !== g.id);
@@ -2887,6 +2955,26 @@ async function handleCommunityApi(req, res, url) {
     commVoiceRooms.delete(g.id);
     saveState();
     return sendJson(res, 200, { ok: true, community: c ? commPublic(c, meLower) : null });
+  }
+  if (url.pathname === '/api/community/handle') {
+    const wanted = lower(String(body.handle || '').trim().replace(/^@+/, ''));
+    if (!validHandle(wanted)) {
+      return sendJson(res, 400, { error: 'النك نيم من ٣ إلى ٢٤: حروف إنجليزية صغيرة وأرقام و _ و . بس، مثل @gjkl509' });
+    }
+    if (RESERVED_HANDLES.has(wanted) || (!isOwner && wanted === lower(OWNER_USERNAME))) {
+      return sendJson(res, 403, { error: 'هالنك نيم محجوز، اختر غيره.' });
+    }
+    if (handleTaken(wanted, meLower)) {
+      return sendJson(res, 409, { error: 'هالنك نيم مأخوذ من شخص ثاني، كل شخص نك نيم واحد فريد. اختر غيره.' });
+    }
+    if (isOwner) state.ownerHandle = wanted;
+    else {
+      const account = userRecord(meLower);
+      if (!account) return needLogin();
+      account.handle = wanted;
+    }
+    saveState();
+    return sendJson(res, 200, { ok: true, handle: wanted, message: 'صار نك نيمك @' + wanted + ' ✅' });
   }
   if (url.pathname === '/api/community/frame') {
     // 👑 المالك يقدر يعطي إطار لأي عضو مجانًا من ملفه، ويلبسه فورًا
