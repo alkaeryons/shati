@@ -54,9 +54,9 @@ Object.assign(I18N.tr, {'عيّنه مضيف':'Ev sahibi yap','إزالة مضي
 Object.assign(I18N.en, {'اكتب اسم أغنية أو أي شي':'Type a song name or anything','ابحث':'Search','عم نبحث':'Searching','ما لقينا شي، جرّب كلمات ثانية':'Nothing found, try other words','اكتب اسم الأغنية أو أي شي بدك ياه':'Type the song name or anything you want','جرّب أغنية ثانية':'Try another song','هداياك مجانًا كمالك':'Your gifts are free as owner','مجانًا':'free','تقدر تهدي أي شخص بالقروب مجانًا، حتى الزائر باسمه':'You can gift anyone in the group for free, even a guest by name'});
 Object.assign(I18N.de, {'اكتب اسم أغنية أو أي شي':'Songname oder irgendetwas eingeben','ابحث':'Suchen','عم نبحث':'Suche läuft','ما لقينا شي، جرّب كلمات ثانية':'Nichts gefunden, versuch andere Wörter','اكتب اسم الأغنية أو أي شي بدك ياه':'Gib den Songnamen oder irgendetwas ein','جرّب أغنية ثانية':'Anderen Song versuchen','هداياك مجانًا كمالك':'Deine Geschenke sind als Inhaber kostenlos','مجانًا':'kostenlos','تقدر تهدي أي شخص بالقروب مجانًا، حتى الزائر باسمه':'Du kannst jedem in der Gruppe kostenlos schenken, auch einem Gast'});
 Object.assign(I18N.tr, {'اكتب اسم أغنية أو أي شي':'Şarkı adı veya herhangi bir şey yaz','ابحث':'Ara','عم نبحث':'Aranıyor','ما لقينا شي، جرّب كلمات ثانية':'Bir şey bulunamadı, başka kelimeler dene','اكتب اسم الأغنية أو أي شي بدك ياه':'Şarkı adını veya istediğin herhangi bir şeyi yaz','جرّب أغنية ثانية':'Başka şarkı dene','هداياك مجانًا كمالك':'Sahip olarak hediyelerin ücretsiz','مجانًا':'ücretsiz','تقدر تهدي أي شخص بالقروب مجانًا، حتى الزائر باسمه':'Gruptaki herkese ücretsiz hediye verebilirsin, misafire bile'});
-Object.assign(I18N.en, {'رش فلوس ورقية':'Paper money shower','بوسة':'Kiss','كيس فلوس':'Money bag','سفينة':'Ship','يخت':'Yacht','طيارة':'Plane','أخطبوط':'Octopus','فراشة':'Butterfly','نسر':'Eagle','فهد':'Cheetah','نمر':'Tiger','طاووس':'Peacock','أقحوانة':'Daisy','زهرة وردية':'Pink blossom','وردة حمراء':'Red rose','كركديه':'Hibiscus','كرز':'Cherries','رضّاعة':'Baby bottle','كأس بيرة':'Beer mug','كأس ويسكي':'Whiskey glass','سكوتر':'Scooter','ظرف':'Envelope','رسالة حب':'Love letter','قلب ناري':'Heart on fire','قلب يتعافى':'Mending heart','قلب مكسور':'Broken heart','قلب هدية':'Gift heart','قلب باليدين':'Heart hands','عضّة شفة':'Lip bite','فم':'Mouth','بوسة وردية':'Pink kiss','حضن':'Hug','عروس':'Bride','عريس':'Groom','وجه تنين':'Dragon face','تنين':'Dragon','سيارة':'Car','حوت':'Whale','أسد':'Lion','متحركة ✨':'Animated ✨','هدية كبيرة متحركة على الشاشة':'Big animated gift across the screen'});
-Object.assign(I18N.de, {'رش فلوس ورقية':'Geldscheinregen','بوسة':'Kuss','كيس فلوس':'Geldsack','سفينة':'Schiff','يخت':'Yacht','طيارة':'Flugzeug','أخطبوط':'Oktopus','فراشة':'Schmetterling','نسر':'Adler','فهد':'Gepard','نمر':'Tiger','طاووس':'Pfau','أقحوانة':'Gänseblümchen','زهرة وردية':'Rosa Blüte','وردة حمراء':'Rote Rose','كركديه':'Hibiskus','كرز':'Kirschen','رضّاعة':'Babyflasche','كأس بيرة':'Bierkrug','كأس ويسكي':'Whiskyglas','سكوتر':'Roller','ظرف':'Briefumschlag','رسالة حب':'Liebesbrief','قلب ناري':'Brennendes Herz','قلب يتعافى':'Heilendes Herz','قلب مكسور':'Gebrochenes Herz','قلب هدية':'Geschenkherz','قلب باليدين':'Herzhände','عضّة شفة':'Lippenbiss','فم':'Mund','بوسة وردية':'Rosa Kuss','حضن':'Umarmung','عروس':'Braut','عريس':'Bräutigam','وجه تنين':'Drachengesicht','تنين':'Drache','سيارة':'Auto','حوت':'Wal','أسد':'Löwe','متحركة ✨':'Animiert ✨','هدية كبيرة متحركة على الشاشة':'Großes animiertes Geschenk über den Bildschirm'});
-Object.assign(I18N.tr, {'رش فلوس ورقية':'Kağıt para yağmuru','بوسة':'Öpücük','كيس فلوس':'Para kesesi','سفينة':'Gemi','يخت':'Yat','طيارة':'Uçak','أخطبوط':'Ahtapot','فراشة':'Kelebek','نسر':'Kartal','فهد':'Çita','نمر':'Kaplan','طاووس':'Tavus kuşu','أقحوانة':'Papatya','زهرة وردية':'Pembe çiçek','وردة حمراء':'Kırmızı gül','كركديه':'Hibiskus','كرز':'Kiraz','رضّاعة':'Biberon','كأس بيرة':'Bira kupası','كأس ويسكي':'Viski bardağı','سكوتر':'Scooter','ظرف':'Zarf','رسالة حب':'Aşk mektubu','قلب ناري':'Alevli kalp','قلب يتعافى':'İyileşen kalp','قلب مكسور':'Kırık kalp','قلب هدية':'Hediye kalp','قلب باليدين':'Kalp eller','عضّة شفة':'Dudak ısırma','فم':'Ağız','بوسة وردية':'Pembe öpücük','حضن':'Sarılma','عروس':'Gelin','عريس':'Damat','وجه تنين':'Ejderha yüzü','تنين':'Ejderha','سيارة':'Araba','حوت':'Balina','أسد':'Aslan','متحركة ✨':'Hareketli ✨','هدية كبيرة متحركة على الشاشة':'Ekranda büyük hareketli hediye'});
+Object.assign(I18N.en, {'رش فلوس ورقية':'Paper money shower','بوسة':'Kiss','كيس فلوس':'Money bag','سفينة':'Ship','يخت':'Yacht','طيارة':'Plane','أخطبوط':'Octopus','فراشة':'Butterfly','نسر':'Eagle','فهد':'Cheetah','نمر':'Tiger','طاووس':'Peacock','أقحوانة':'Daisy','زهرة وردية':'Pink blossom','وردة حمراء':'Red rose','كركديه':'Hibiscus','كرز':'Cherries','رضّاعة':'Baby bottle','كأس بيرة':'Beer mug','كأس ويسكي':'Whiskey glass','سكوتر':'Scooter','ظرف':'Envelope','رسالة حب':'Love letter','قلب ناري':'Heart on fire','قلب يتعافى':'Mending heart','قلب مكسور':'Broken heart','قلب هدية':'Gift heart','قلب باليدين':'Heart hands','عضّة شفة':'Lip bite','فم':'Mouth','بوسة وردية':'Pink kiss','حضن':'Hug','عروس':'Bride','عريس':'Groom','تنين':'Dragon','سيارة':'Car','حوت':'Whale','أسد':'Lion','متحركة ✨':'Animated ✨','هدية كبيرة متحركة على الشاشة':'Big animated gift across the screen'});
+Object.assign(I18N.de, {'رش فلوس ورقية':'Geldscheinregen','بوسة':'Kuss','كيس فلوس':'Geldsack','سفينة':'Schiff','يخت':'Yacht','طيارة':'Flugzeug','أخطبوط':'Oktopus','فراشة':'Schmetterling','نسر':'Adler','فهد':'Gepard','نمر':'Tiger','طاووس':'Pfau','أقحوانة':'Gänseblümchen','زهرة وردية':'Rosa Blüte','وردة حمراء':'Rote Rose','كركديه':'Hibiskus','كرز':'Kirschen','رضّاعة':'Babyflasche','كأس بيرة':'Bierkrug','كأس ويسكي':'Whiskyglas','سكوتر':'Roller','ظرف':'Briefumschlag','رسالة حب':'Liebesbrief','قلب ناري':'Brennendes Herz','قلب يتعافى':'Heilendes Herz','قلب مكسور':'Gebrochenes Herz','قلب هدية':'Geschenkherz','قلب باليدين':'Herzhände','عضّة شفة':'Lippenbiss','فم':'Mund','بوسة وردية':'Rosa Kuss','حضن':'Umarmung','عروس':'Braut','عريس':'Bräutigam','تنين':'Drache','سيارة':'Auto','حوت':'Wal','أسد':'Löwe','متحركة ✨':'Animiert ✨','هدية كبيرة متحركة على الشاشة':'Großes animiertes Geschenk über den Bildschirm'});
+Object.assign(I18N.tr, {'رش فلوس ورقية':'Kağıt para yağmuru','بوسة':'Öpücük','كيس فلوس':'Para kesesi','سفينة':'Gemi','يخت':'Yat','طيارة':'Uçak','أخطبوط':'Ahtapot','فراشة':'Kelebek','نسر':'Kartal','فهد':'Çita','نمر':'Kaplan','طاووس':'Tavus kuşu','أقحوانة':'Papatya','زهرة وردية':'Pembe çiçek','وردة حمراء':'Kırmızı gül','كركديه':'Hibiskus','كرز':'Kiraz','رضّاعة':'Biberon','كأس بيرة':'Bira kupası','كأس ويسكي':'Viski bardağı','سكوتر':'Scooter','ظرف':'Zarf','رسالة حب':'Aşk mektubu','قلب ناري':'Alevli kalp','قلب يتعافى':'İyileşen kalp','قلب مكسور':'Kırık kalp','قلب هدية':'Hediye kalp','قلب باليدين':'Kalp eller','عضّة شفة':'Dudak ısırma','فم':'Ağız','بوسة وردية':'Pembe öpücük','حضن':'Sarılma','عروس':'Gelin','عريس':'Damat','تنين':'Ejderha','سيارة':'Araba','حوت':'Balina','أسد':'Aslan','متحركة ✨':'Hareketli ✨','هدية كبيرة متحركة على الشاشة':'Ekranda büyük hareketli hediye'});
 const LANGS = ['ar', 'en', 'de', 'tr'];
 let lang = 'ar';
 try {
@@ -294,7 +294,7 @@ function toast(msg) {
   setTimeout(() => { t.hidden = true; }, 3200);
 }
 function inviteUrl(commId, groupId) {
-  return location.origin + '/videos.html?v=55&lang=' + lang + (commId ? '&comm=' + encodeURIComponent(commId) : '') +
+  return location.origin + '/videos.html?v=56&lang=' + lang + (commId ? '&comm=' + encodeURIComponent(commId) : '') +
     (groupId ? '&group=' + encodeURIComponent(groupId) : '');
 }
 async function shareInvite(commId, name, groupId) {
@@ -1137,7 +1137,7 @@ function paintComposer(c, prevText) {
  * (ما تروح يمين ولا يسار)، مع صوت كل هدية مولّد بالمتصفح بلا ملفات خارجية.
  * المرسل يشوفها ويسمعها فورًا، وكل اللي بالقروب بس توصل رسالة الهدية بالتحديث
  * (الصوت عندهم يحتاج يكونوا لمسوا الشاشة قبل، قاعدة المتصفحات). */
-const ANIMATED_GIFT_KINDS = ['daisy', 'blossom', 'envelope', 'hibiscus', 'redrose', 'cherry', 'loveletter', 'bottle', 'kiss', 'beer', 'heartbreak', 'whiskey', 'butterfly', 'heartmend', 'coins', 'heartfire', 'scooter', 'bag', 'heartgift', 'mouth', 'lipbite', 'pinkkiss', 'hearthands', 'hug', 'car', 'octopus', 'whale', 'peacock', 'cheetah', 'tiger', 'lion', 'eagle', 'bride', 'groom', 'ship', 'dragonface', 'yacht', 'dragon', 'plane'];
+const ANIMATED_GIFT_KINDS = ['daisy', 'blossom', 'envelope', 'hibiscus', 'redrose', 'cherry', 'loveletter', 'bottle', 'kiss', 'beer', 'heartbreak', 'whiskey', 'butterfly', 'heartmend', 'coins', 'heartfire', 'scooter', 'bag', 'heartgift', 'mouth', 'lipbite', 'pinkkiss', 'hearthands', 'hug', 'car', 'octopus', 'whale', 'peacock', 'cheetah', 'tiger', 'lion', 'eagle', 'bride', 'groom', 'ship', 'yacht', 'dragon', 'plane'];
 const seenGiftFx = new Set();
 const giftFxQueue = [];
 let giftFxPlaying = false;
@@ -1435,8 +1435,8 @@ function playGiftSound(kind) {
       }
       [523, 659, 784, 1046].forEach((f, i) => giftTone(ctx, master, 'triangle', kind === 'bride' ? f * 1.12 : f, kind === 'bride' ? f * 1.12 : f, t + 0.35 + i * 0.32, 0.48, 0.11));
 
-    } else if (kind === 'dragonface' || kind === 'dragon') {
-      // 🐲🐉 تنين: زئير عميق ونار تطلع
+    } else if (kind === 'dragon') {
+      // 🐉 تنين كامل: زئير عميق ونار تطلع
       const roar = giftTone(ctx, master, 'sawtooth', 58, 58, t + 0.08, 2.2, 0.4);
       const f = roar.frequency;
       f.setValueAtTime(58, t + 0.08);
@@ -2074,27 +2074,6 @@ function giftSvg(kind, uid) {
     </svg>`;
   }
 
-  if (kind === 'dragonface') {
-    return `<svg class="giftSvg giftSvg-dragonface" viewBox="0 0 640 560" role="img" aria-label="وجه تنين متحرك">
-      <defs><radialGradient id="dragonFace-${u}" cx=".5" cy=".35" r=".85"><stop offset="0" stop-color="#86efac"/><stop offset=".6" stop-color="#16a34a"/><stop offset="1" stop-color="#14532d"/></radialGradient></defs>
-      <g class="dragonWhole">
-        <path d="M190 150 C120 95 82 38 92 8 C150 42 205 92 232 142Z M450 150 C520 95 558 38 548 8 C490 42 435 92 408 142Z" fill="#facc15"/>
-        <path d="M150 235 C82 205 38 150 42 98 C105 128 155 172 182 218Z M490 235 C558 205 602 150 598 98 C535 128 485 172 458 218Z" fill="#15803d"/>
-        <ellipse cx="320" cy="285" rx="185" ry="205" fill="url(#dragonFace-${u})"/>
-        <path d="M245 105 L278 48 L305 102 L335 42 L362 102 L395 52 L398 118 Q320 82 245 105Z" fill="#f59e0b"/>
-        <path d="M205 205 q48-42 92-12 M435 205 q-48-42-92-12" fill="none" stroke="#14532d" stroke-width="17" stroke-linecap="round"/>
-        <circle cx="252" cy="238" r="27" fill="#fef08a"/><circle cx="388" cy="238" r="27" fill="#fef08a"/>
-        <ellipse cx="252" cy="238" rx="9" ry="22" fill="#111827"/><ellipse cx="388" cy="238" rx="9" ry="22" fill="#111827"/>
-        <ellipse cx="320" cy="365" rx="118" ry="88" fill="#bbf7d0"/>
-        <circle cx="282" cy="338" r="15" fill="#14532d"/><circle cx="358" cy="338" r="15" fill="#14532d"/>
-        <g class="dragonFire"><path d="M320 430 C285 475 250 490 205 485 C245 525 285 535 320 518 C355 535 395 525 435 485 C390 490 355 475 320 430Z" fill="#f97316"/><path d="M320 452 C300 482 278 492 252 490 C278 512 302 516 320 505 C338 516 362 512 388 490 C362 492 340 482 320 452Z" fill="#facc15"/></g>
-        <path d="M245 405 Q320 448 395 405 Q385 462 320 470 Q255 462 245 405Z" fill="#450a0a"/>
-        <path d="M262 408 l18 42 20-38 M378 408 l-18 42-20-38" fill="#fff"/>
-        <path d="M175 330 C105 345 62 385 48 438 M465 330 C535 345 578 385 592 438" fill="none" stroke="#facc15" stroke-width="11" stroke-linecap="round"/>
-        <g fill="#14532d" opacity=".45"><circle cx="225" cy="155" r="13"/><circle cx="320" cy="135" r="15"/><circle cx="415" cy="155" r="13"/><circle cx="190" cy="300" r="11"/><circle cx="450" cy="300" r="11"/></g>
-      </g>${sparkle(82,470,0.65,'#fdba74')}${sparkle(558,470,0.65,'#fdba74')}
-    </svg>`;
-  }
   if (kind === 'dragon') {
     return `<svg class="giftSvg giftSvg-dragon" viewBox="0 0 900 520" role="img" aria-label="تنين متحرك">
       <defs><linearGradient id="dragonBody-${u}" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#4ade80"/><stop offset=".6" stop-color="#16a34a"/><stop offset="1" stop-color="#14532d"/></linearGradient>

@@ -712,7 +712,7 @@ input,textarea,select{max-width:calc(100% - 28px)}
 .bouquet{transform-origin:50% 88%;animation:octoArm 1.05s ease-in-out infinite alternate}
 .bowtie{transform-origin:center;animation:heartPulse .9s ease-in-out infinite alternate}
 
-/* 🐲🐉 تنين يطير وينفخ نار */
+/* 🐉 تنين كامل يطير وينفخ نار */
 .dragonWhole{transform-origin:50% 62%;animation:dragonWhole 1.8s ease-in-out infinite alternate}
 @keyframes dragonWhole{from{transform:translateY(8px) rotate(-1.5deg)}to{transform:translateY(-14px) rotate(1.5deg)}}
 .dragonWing{transform-origin:92% 88%;animation:dragonWing .72s ease-in-out infinite alternate}
