@@ -54,9 +54,9 @@ Object.assign(I18N.tr, {'عيّنه مضيف':'Ev sahibi yap','إزالة مضي
 Object.assign(I18N.en, {'اكتب اسم أغنية أو أي شي':'Type a song name or anything','ابحث':'Search','عم نبحث':'Searching','ما لقينا شي، جرّب كلمات ثانية':'Nothing found, try other words','اكتب اسم الأغنية أو أي شي بدك ياه':'Type the song name or anything you want','جرّب أغنية ثانية':'Try another song','هداياك مجانًا كمالك':'Your gifts are free as owner','مجانًا':'free','تقدر تهدي أي شخص بالقروب مجانًا، حتى الزائر باسمه':'You can gift anyone in the group for free, even a guest by name'});
 Object.assign(I18N.de, {'اكتب اسم أغنية أو أي شي':'Songname oder irgendetwas eingeben','ابحث':'Suchen','عم نبحث':'Suche läuft','ما لقينا شي، جرّب كلمات ثانية':'Nichts gefunden, versuch andere Wörter','اكتب اسم الأغنية أو أي شي بدك ياه':'Gib den Songnamen oder irgendetwas ein','جرّب أغنية ثانية':'Anderen Song versuchen','هداياك مجانًا كمالك':'Deine Geschenke sind als Inhaber kostenlos','مجانًا':'kostenlos','تقدر تهدي أي شخص بالقروب مجانًا، حتى الزائر باسمه':'Du kannst jedem in der Gruppe kostenlos schenken, auch einem Gast'});
 Object.assign(I18N.tr, {'اكتب اسم أغنية أو أي شي':'Şarkı adı veya herhangi bir şey yaz','ابحث':'Ara','عم نبحث':'Aranıyor','ما لقينا شي، جرّب كلمات ثانية':'Bir şey bulunamadı, başka kelimeler dene','اكتب اسم الأغنية أو أي شي بدك ياه':'Şarkı adını veya istediğin herhangi bir şeyi yaz','جرّب أغنية ثانية':'Başka şarkı dene','هداياك مجانًا كمالك':'Sahip olarak hediyelerin ücretsiz','مجانًا':'ücretsiz','تقدر تهدي أي شخص بالقروب مجانًا، حتى الزائر باسمه':'Gruptaki herkese ücretsiz hediye verebilirsin, misafire bile'});
-Object.assign(I18N.en, {'رش فلوس ورقية':'Paper money shower','بوسة':'Kiss','كيس فلوس':'Money bag','سفينة':'Ship','يخت':'Yacht','طيارة':'Plane','أخطبوط':'Octopus','فراشة':'Butterfly','نسر':'Eagle','فهد':'Cheetah','نمر':'Tiger','طاووس':'Peacock','أقحوانة':'Daisy','زهرة وردية':'Pink blossom','وردة حمراء':'Red rose','كركديه':'Hibiscus','كرز':'Cherries','رضّاعة':'Baby bottle','كأس بيرة':'Beer mug','كأس ويسكي':'Whiskey glass','سكوتر':'Scooter','ظرف':'Envelope','رسالة حب':'Love letter','قلب ناري':'Heart on fire','قلب يتعافى':'Mending heart','قلب مكسور':'Broken heart','قلب هدية':'Gift heart','قلب باليدين':'Heart hands','عضّة شفة':'Lip bite','فم':'Mouth','بوسة وردية':'Pink kiss','حضن':'Hug','عروس':'Bride','عريس':'Groom','تنين':'Dragon','سيارة':'Car','حوت':'Whale','أسد':'Lion','متحركة ✨':'Animated ✨','هدية كبيرة متحركة على الشاشة':'Big animated gift across the screen'});
-Object.assign(I18N.de, {'رش فلوس ورقية':'Geldscheinregen','بوسة':'Kuss','كيس فلوس':'Geldsack','سفينة':'Schiff','يخت':'Yacht','طيارة':'Flugzeug','أخطبوط':'Oktopus','فراشة':'Schmetterling','نسر':'Adler','فهد':'Gepard','نمر':'Tiger','طاووس':'Pfau','أقحوانة':'Gänseblümchen','زهرة وردية':'Rosa Blüte','وردة حمراء':'Rote Rose','كركديه':'Hibiskus','كرز':'Kirschen','رضّاعة':'Babyflasche','كأس بيرة':'Bierkrug','كأس ويسكي':'Whiskyglas','سكوتر':'Roller','ظرف':'Briefumschlag','رسالة حب':'Liebesbrief','قلب ناري':'Brennendes Herz','قلب يتعافى':'Heilendes Herz','قلب مكسور':'Gebrochenes Herz','قلب هدية':'Geschenkherz','قلب باليدين':'Herzhände','عضّة شفة':'Lippenbiss','فم':'Mund','بوسة وردية':'Rosa Kuss','حضن':'Umarmung','عروس':'Braut','عريس':'Bräutigam','تنين':'Drache','سيارة':'Auto','حوت':'Wal','أسد':'Löwe','متحركة ✨':'Animiert ✨','هدية كبيرة متحركة على الشاشة':'Großes animiertes Geschenk über den Bildschirm'});
-Object.assign(I18N.tr, {'رش فلوس ورقية':'Kağıt para yağmuru','بوسة':'Öpücük','كيس فلوس':'Para kesesi','سفينة':'Gemi','يخت':'Yat','طيارة':'Uçak','أخطبوط':'Ahtapot','فراشة':'Kelebek','نسر':'Kartal','فهد':'Çita','نمر':'Kaplan','طاووس':'Tavus kuşu','أقحوانة':'Papatya','زهرة وردية':'Pembe çiçek','وردة حمراء':'Kırmızı gül','كركديه':'Hibiskus','كرز':'Kiraz','رضّاعة':'Biberon','كأس بيرة':'Bira kupası','كأس ويسكي':'Viski bardağı','سكوتر':'Scooter','ظرف':'Zarf','رسالة حب':'Aşk mektubu','قلب ناري':'Alevli kalp','قلب يتعافى':'İyileşen kalp','قلب مكسور':'Kırık kalp','قلب هدية':'Hediye kalp','قلب باليدين':'Kalp eller','عضّة شفة':'Dudak ısırma','فم':'Ağız','بوسة وردية':'Pembe öpücük','حضن':'Sarılma','عروس':'Gelin','عريس':'Damat','تنين':'Ejderha','سيارة':'Araba','حوت':'Balina','أسد':'Aslan','متحركة ✨':'Hareketli ✨','هدية كبيرة متحركة على الشاشة':'Ekranda büyük hareketli hediye'});
+Object.assign(I18N.en, {'رش فلوس ورقية':'Paper money shower','بوسة':'Kiss','كيس فلوس':'Money bag','سفينة':'Ship','يخت':'Yacht','طيارة':'Plane','أخطبوط':'Octopus','فراشة':'Butterfly','نسر':'Eagle','فهد':'Cheetah','نمر':'Tiger','طاووس':'Peacock','وردة حمراء':'Red rose','كركديه':'Hibiscus','كرز':'Cherries','كأس بيرة':'Beer mug','كأس ويسكي':'Whiskey glass','سكوتر':'Scooter','ظرف':'Envelope','رسالة حب':'Love letter','قلب ناري':'Heart on fire','قلب يتعافى':'Mending heart','قلب مكسور':'Broken heart','قلب هدية':'Gift heart','قلب باليدين':'Heart hands','عضّة شفة':'Lip bite','فم':'Mouth','بوسة وردية':'Pink kiss','حضن':'Hug','عروس':'Bride','عريس':'Groom','تنين':'Dragon','سيارة':'Car','حوت':'Whale','أسد':'Lion','متحركة ✨':'Animated ✨','هدية كبيرة متحركة على الشاشة':'Big animated gift across the screen'});
+Object.assign(I18N.de, {'رش فلوس ورقية':'Geldscheinregen','بوسة':'Kuss','كيس فلوس':'Geldsack','سفينة':'Schiff','يخت':'Yacht','طيارة':'Flugzeug','أخطبوط':'Oktopus','فراشة':'Schmetterling','نسر':'Adler','فهد':'Gepard','نمر':'Tiger','طاووس':'Pfau','وردة حمراء':'Rote Rose','كركديه':'Hibiskus','كرز':'Kirschen','كأس بيرة':'Bierkrug','كأس ويسكي':'Whiskyglas','سكوتر':'Roller','ظرف':'Briefumschlag','رسالة حب':'Liebesbrief','قلب ناري':'Brennendes Herz','قلب يتعافى':'Heilendes Herz','قلب مكسور':'Gebrochenes Herz','قلب هدية':'Geschenkherz','قلب باليدين':'Herzhände','عضّة شفة':'Lippenbiss','فم':'Mund','بوسة وردية':'Rosa Kuss','حضن':'Umarmung','عروس':'Braut','عريس':'Bräutigam','تنين':'Drache','سيارة':'Auto','حوت':'Wal','أسد':'Löwe','متحركة ✨':'Animiert ✨','هدية كبيرة متحركة على الشاشة':'Großes animiertes Geschenk über den Bildschirm'});
+Object.assign(I18N.tr, {'رش فلوس ورقية':'Kağıt para yağmuru','بوسة':'Öpücük','كيس فلوس':'Para kesesi','سفينة':'Gemi','يخت':'Yat','طيارة':'Uçak','أخطبوط':'Ahtapot','فراشة':'Kelebek','نسر':'Kartal','فهد':'Çita','نمر':'Kaplan','طاووس':'Tavus kuşu','وردة حمراء':'Kırmızı gül','كركديه':'Hibiskus','كرز':'Kiraz','كأس بيرة':'Bira kupası','كأس ويسكي':'Viski bardağı','سكوتر':'Scooter','ظرف':'Zarf','رسالة حب':'Aşk mektubu','قلب ناري':'Alevli kalp','قلب يتعافى':'İyileşen kalp','قلب مكسور':'Kırık kalp','قلب هدية':'Hediye kalp','قلب باليدين':'Kalp eller','عضّة شفة':'Dudak ısırma','فم':'Ağız','بوسة وردية':'Pembe öpücük','حضن':'Sarılma','عروس':'Gelin','عريس':'Damat','تنين':'Ejderha','سيارة':'Araba','حوت':'Balina','أسد':'Aslan','متحركة ✨':'Hareketli ✨','هدية كبيرة متحركة على الشاشة':'Ekranda büyük hareketli hediye'});
 const LANGS = ['ar', 'en', 'de', 'tr'];
 let lang = 'ar';
 try {
@@ -294,7 +294,7 @@ function toast(msg) {
   setTimeout(() => { t.hidden = true; }, 3200);
 }
 function inviteUrl(commId, groupId) {
-  return location.origin + '/videos.html?v=56&lang=' + lang + (commId ? '&comm=' + encodeURIComponent(commId) : '') +
+  return location.origin + '/videos.html?v=57&lang=' + lang + (commId ? '&comm=' + encodeURIComponent(commId) : '') +
     (groupId ? '&group=' + encodeURIComponent(groupId) : '');
 }
 async function shareInvite(commId, name, groupId) {
@@ -1137,7 +1137,7 @@ function paintComposer(c, prevText) {
  * (ما تروح يمين ولا يسار)، مع صوت كل هدية مولّد بالمتصفح بلا ملفات خارجية.
  * المرسل يشوفها ويسمعها فورًا، وكل اللي بالقروب بس توصل رسالة الهدية بالتحديث
  * (الصوت عندهم يحتاج يكونوا لمسوا الشاشة قبل، قاعدة المتصفحات). */
-const ANIMATED_GIFT_KINDS = ['daisy', 'blossom', 'envelope', 'hibiscus', 'redrose', 'cherry', 'loveletter', 'bottle', 'kiss', 'beer', 'heartbreak', 'whiskey', 'butterfly', 'heartmend', 'coins', 'heartfire', 'scooter', 'bag', 'heartgift', 'mouth', 'lipbite', 'pinkkiss', 'hearthands', 'hug', 'car', 'octopus', 'whale', 'peacock', 'cheetah', 'tiger', 'lion', 'eagle', 'bride', 'groom', 'ship', 'yacht', 'dragon', 'plane'];
+const ANIMATED_GIFT_KINDS = ['envelope', 'hibiscus', 'redrose', 'cherry', 'loveletter', 'kiss', 'beer', 'heartbreak', 'whiskey', 'butterfly', 'heartmend', 'coins', 'heartfire', 'scooter', 'bag', 'heartgift', 'mouth', 'lipbite', 'pinkkiss', 'hearthands', 'hug', 'car', 'octopus', 'whale', 'peacock', 'cheetah', 'tiger', 'lion', 'eagle', 'bride', 'groom', 'ship', 'yacht', 'dragon', 'plane'];
 const seenGiftFx = new Set();
 const giftFxQueue = [];
 let giftFxPlaying = false;
@@ -1350,9 +1350,9 @@ function playGiftSound(kind) {
       }
       for (let i = 0; i < 10; i++) giftNoise(ctx, master, t + 0.1 + i * 0.17, 0.13, 0.06, 'bandpass', 2600, 1700);
 
-    } else if (['daisy', 'blossom', 'hibiscus', 'redrose'].includes(kind)) {
-      // 🌼🌸🌺🌹 ورد: نغمات ناعمة ورفرفة بتلات، لكل وردة طبقة مختلفة
-      const base = kind === 'daisy' ? 1046 : kind === 'blossom' ? 1175 : kind === 'hibiscus' ? 880 : 784;
+    } else if (['hibiscus', 'redrose'].includes(kind)) {
+      // 🌺🌹 ورد: نغمات ناعمة ورفرفة بتلات، لكل وردة طبقة مختلفة
+      const base = kind === 'hibiscus' ? 880 : 784;
       [1, 1.25, 1.5, 2].forEach((m, i) => giftTone(ctx, master, 'sine', base * m, base * m, t + 0.14 + i * 0.24, 0.42, 0.11));
       for (let i = 0; i < 6; i++) giftNoise(ctx, master, t + 0.12 + i * 0.2, 0.12, 0.035, 'bandpass', 2800, 1800);
     } else if (kind === 'cherry') {
@@ -1361,10 +1361,6 @@ function playGiftSound(kind) {
         giftTone(ctx, master, 'sine', 760, 1420, at, 0.16, 0.18);
         giftNoise(ctx, master, at, 0.07, 0.1, 'bandpass', 2200, 1000);
       }
-    } else if (kind === 'bottle') {
-      // 🍼 رضّاعة: فقاعات وصفير لطيف
-      for (let i = 0; i < 8; i++) giftTone(ctx, master, 'sine', 520 + i * 45, 900 + i * 55, t + 0.12 + i * 0.18, 0.16, 0.12);
-      giftTone(ctx, master, 'triangle', 1318, 1760, t + 1.35, 0.4, 0.1);
     } else if (kind === 'beer') {
       // 🍺 بيرة: فوران ورغوة وطرقة كأس
       giftNoise(ctx, master, t + 0.1, 1.7, 0.16, 'highpass', 3200, 6200);
@@ -1835,21 +1831,19 @@ function giftSvg(kind, uid) {
     </svg>`;
   }
 
-  if (['daisy', 'blossom', 'hibiscus'].includes(kind)) {
+  if (kind === 'hibiscus') {
     const conf = {
-      daisy: { petal: '#ffffff', petal2: '#fef3c7', center: '#f59e0b', count: 12, label: 'أقحوانة متحركة' },
-      blossom: { petal: '#fbcfe8', petal2: '#f472b6', center: '#fde68a', count: 5, label: 'زهرة وردية متحركة' },
       hibiscus: { petal: '#fb7185', petal2: '#be123c', center: '#facc15', count: 5, label: 'كركديه متحرك' },
     }[kind];
-    const petals = Array.from({ length: conf.count }, (_, i) => `<ellipse cx="320" cy="${kind === 'daisy' ? 112 : 128}" rx="${kind === 'daisy' ? 42 : 78}" ry="${kind === 'daisy' ? 112 : 118}" fill="${i % 2 ? conf.petal : conf.petal2}" opacity=".96" transform="rotate(${i * 360 / conf.count} 320 245)"/>`).join('');
+    const petals = Array.from({ length: conf.count }, (_, i) => `<ellipse cx="320" cy="128" rx="78" ry="118" fill="${i % 2 ? conf.petal : conf.petal2}" opacity=".96" transform="rotate(${i * 360 / conf.count} 320 245)"/>`).join('');
     return `<svg class="giftSvg giftSvg-${kind}" viewBox="0 0 640 560" role="img" aria-label="${conf.label}">
       <ellipse cx="320" cy="528" rx="205" ry="22" fill="rgba(0,0,0,.38)"/>
       <g class="flowerWhole">
         <path d="M320 300 C310 390 330 465 318 525" fill="none" stroke="#15803d" stroke-width="20" stroke-linecap="round"/>
         <path class="flowerLeaf" d="M318 430 C245 395 185 410 158 470 C220 492 290 482 318 430Z" fill="#22c55e"/>
         <path class="flowerLeaf leafR" d="M322 465 C395 430 455 445 482 505 C420 527 350 517 322 465Z" fill="#16a34a"/>
-        <g class="flowerHead">${petals}<circle cx="320" cy="245" r="${kind === 'daisy' ? 68 : 54}" fill="${conf.center}"/>
-        ${kind === 'hibiscus' ? '<path d="M320 245 C350 190 395 160 445 158" fill="none" stroke="#facc15" stroke-width="13" stroke-linecap="round"/><g fill="#fef08a"><circle cx="448" cy="158" r="15"/><circle cx="425" cy="140" r="12"/><circle cx="430" cy="180" r="12"/></g>' : '<g fill="#92400e" opacity=".55"><circle cx="292" cy="228" r="7"/><circle cx="326" cy="218" r="7"/><circle cx="350" cy="248" r="7"/><circle cx="306" cy="264" r="7"/></g>'}
+        <g class="flowerHead">${petals}<circle cx="320" cy="245" r="54" fill="${conf.center}"/>
+        <path d="M320 245 C350 190 395 160 445 158" fill="none" stroke="#facc15" stroke-width="13" stroke-linecap="round"/><g fill="#fef08a"><circle cx="448" cy="158" r="15"/><circle cx="425" cy="140" r="12"/><circle cx="430" cy="180" r="12"/></g>
         <circle cx="300" cy="240" r="7" fill="#451a03"/><circle cx="340" cy="240" r="7" fill="#451a03"/><path d="M302 262 Q320 278 338 262" fill="none" stroke="#451a03" stroke-width="7" stroke-linecap="round"/></g>
       </g>${sparkle(92,120,0.8)}${sparkle(548,105,0.65)}${sparkle(525,390,0.55,'#fbcfe8')}
     </svg>`;
@@ -1883,22 +1877,6 @@ function giftSvg(kind, uid) {
         <g class="cherryFruit"><circle cx="205" cy="405" r="112" fill="#be123c"/><circle cx="205" cy="405" r="112" fill="none" stroke="#881337" stroke-width="8"/><ellipse cx="160" cy="355" rx="42" ry="25" fill="#fff" opacity=".42" transform="rotate(-25 160 355)"/><circle cx="172" cy="405" r="10" fill="#450a0a"/><circle cx="238" cy="405" r="10" fill="#450a0a"/><path d="M180 440 Q205 462 230 440" fill="none" stroke="#450a0a" stroke-width="9" stroke-linecap="round"/></g>
         <g class="cherryFruit fruitR"><circle cx="455" cy="405" r="112" fill="#e11d48"/><circle cx="455" cy="405" r="112" fill="none" stroke="#881337" stroke-width="8"/><ellipse cx="410" cy="355" rx="42" ry="25" fill="#fff" opacity=".42" transform="rotate(-25 410 355)"/><circle cx="422" cy="405" r="10" fill="#450a0a"/><circle cx="488" cy="405" r="10" fill="#450a0a"/><path d="M430 440 Q455 462 480 440" fill="none" stroke="#450a0a" stroke-width="9" stroke-linecap="round"/></g>
       </g>${sparkle(92,150,0.75)}${sparkle(552,245,0.6,'#fbcfe8')}
-    </svg>`;
-  }
-  if (kind === 'bottle') {
-    return `<svg class="giftSvg giftSvg-bottle" viewBox="0 0 640 560" role="img" aria-label="رضّاعة متحركة">
-      <ellipse cx="320" cy="528" rx="205" ry="22" fill="rgba(0,0,0,.38)"/>
-      <g class="bottleWhole">
-        <path d="M320 42 C285 82 278 118 292 150 L348 150 C362 118 355 82 320 42Z" fill="#fbcfe8"/>
-        <rect x="255" y="145" width="130" height="58" rx="24" fill="#38bdf8"/>
-        <path d="M238 203 h164 l24 285 q4 42-40 42 H254 q-44 0-40-42Z" fill="#e0f2fe" opacity=".92"/>
-        <path d="M232 292 h176 l16 196 q3 30-32 30 H248 q-35 0-32-30Z" fill="#fff7ed"/>
-        <path d="M238 203 h164 l24 285 q4 42-40 42 H254 q-44 0-40-42Z" fill="none" stroke="#7dd3fc" stroke-width="10"/>
-        <g stroke="#0284c7" stroke-width="8" stroke-linecap="round"><path d="M365 275 h38 M365 335 h38 M365 395 h38 M365 455 h38"/></g>
-        <g fill="#bae6fd"><circle class="whaleBubble" cx="285" cy="450" r="17"/><circle class="whaleBubble b2" cx="330" cy="405" r="13"/><circle class="whaleBubble b3" cx="292" cy="350" r="11"/></g>
-        <circle cx="292" cy="382" r="9" fill="#334155"/><circle cx="348" cy="382" r="9" fill="#334155"/><path d="M300 415 Q320 433 340 415" fill="none" stroke="#334155" stroke-width="8" stroke-linecap="round"/>
-        <ellipse cx="262" cy="408" rx="25" ry="14" fill="#f9a8d4"/><ellipse cx="378" cy="408" rx="25" ry="14" fill="#f9a8d4"/>
-      </g>${heartPath(112,170,0.3,'#f472b6','kissHeart')}${heartPath(528,155,0.25,'#38bdf8','kissHeart h3')}${sparkle(520,390,0.6)}
     </svg>`;
   }
   if (kind === 'beer') {
