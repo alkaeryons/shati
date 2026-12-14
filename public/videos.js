@@ -294,7 +294,7 @@ function toast(msg) {
   setTimeout(() => { t.hidden = true; }, 3200);
 }
 function inviteUrl(commId, groupId) {
-  return location.origin + '/videos.html?v=51&lang=' + lang + (commId ? '&comm=' + encodeURIComponent(commId) : '') +
+  return location.origin + '/videos.html?v=52&lang=' + lang + (commId ? '&comm=' + encodeURIComponent(commId) : '') +
     (groupId ? '&group=' + encodeURIComponent(groupId) : '');
 }
 async function shareInvite(commId, name, groupId) {
@@ -1292,6 +1292,45 @@ function nextGiftAnimation() {
       coin.style.setProperty('--s', (26 + Math.random() * 34).toFixed(0) + 'px');
       fx.appendChild(coin);
     }
+  }
+  // 🦁 الأسد يفتح فمه مع الزئير: فم يفتح ويسكّر فوق وجهه بنفس توقيت الصوت
+  if (item.gift.animated === 'lion') {
+    const mouth = document.createElement('div');
+    mouth.className = 'giftFxMouth';
+    mouth.innerHTML = '<span class="giftFxTeeth"></span><span class="giftFxTongue"></span>';
+    fx.appendChild(mouth);
+  }
+  // 🐋 الحوت يلعب بذيله ويرش مي حواليه
+  if (item.gift.animated === 'whale') {
+    for (let i = 0; i < 20; i++) {
+      const drop = document.createElement('span');
+      drop.className = 'giftFxSplash';
+      drop.textContent = i % 3 ? '💧' : '💦';
+      drop.style.setProperty('--x', ((Math.random() * 70 - 35)).toFixed(1) + 'vmin');
+      drop.style.setProperty('--y', (-(14 + Math.random() * 26)).toFixed(1) + 'vmin');
+      drop.style.setProperty('--d', (0.25 + Math.random() * 2.1).toFixed(2) + 's');
+      drop.style.setProperty('--s', (22 + Math.random() * 30).toFixed(0) + 'px');
+      fx.appendChild(drop);
+    }
+    const waves = document.createElement('div');
+    waves.className = 'giftFxWaves';
+    waves.textContent = '🌊🌊🌊';
+    fx.appendChild(waves);
+  }
+  // 🚗 السيارة تخمّس: دخان من وراها وخطوط كفرات على الأرض
+  if (item.gift.animated === 'car') {
+    for (let i = 0; i < 24; i++) {
+      const puff = document.createElement('span');
+      puff.className = 'giftFxSmoke';
+      puff.style.setProperty('--left', (8 + Math.random() * 30).toFixed(1) + 'vw');
+      puff.style.setProperty('--d', (0.35 + Math.random() * 2.2).toFixed(2) + 's');
+      puff.style.setProperty('--s', (34 + Math.random() * 70).toFixed(0) + 'px');
+      fx.appendChild(puff);
+    }
+    const skid = document.createElement('div');
+    skid.className = 'giftFxSkid';
+    skid.innerHTML = '<span></span><span></span>';
+    fx.appendChild(skid);
   }
   document.body.appendChild(fx);
   playGiftSound(item.gift.animated);

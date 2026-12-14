@@ -526,38 +526,89 @@ input,textarea,select{max-width:calc(100% - 28px)}
   64%{transform:scale(1.04) rotateY(10deg)}
   80%{transform:scale(.42);opacity:1}
   100%{transform:scale(.1);opacity:0}}
+/* 🚗 تخميس: السيارة تنزلق بزاوية يمين/يسار بالنص مع اهتزاز المحرك */
 @keyframes giftFxCar{
-  0%{transform:scale(.15);opacity:0}
-  9%{transform:scale(1.16) rotate(-2deg);opacity:1}
-  18%{transform:scale(1) rotate(0)}
-  30%{transform:scale(1.05) translateY(-1vh)}
-  42%{transform:scale(1) translateY(0)}
-  54%{transform:scale(1.05) translateY(-1vh)}
-  66%{transform:scale(1.02);opacity:1}
-  82%{transform:scale(.42);opacity:1}
-  100%{transform:scale(.1);opacity:0}}
+  0%{transform:scale(.15) rotate(0);opacity:0}
+  9%{transform:scale(1.16) rotate(-3deg);opacity:1}
+  17%{transform:scale(1) rotate(0)}
+  27%{transform:scale(1.04) rotate(-15deg) translate(-4vw,1vh)}
+  38%{transform:scale(1.04) rotate(-17deg) translate(-5vw,1vh)}
+  49%{transform:scale(1.04) rotate(12deg) translate(4vw,1vh)}
+  60%{transform:scale(1.04) rotate(14deg) translate(5vw,1vh)}
+  70%{transform:scale(1.02) rotate(-6deg) translate(0,0);opacity:1}
+  82%{transform:scale(.42) rotate(0);opacity:1}
+  100%{transform:scale(.1) rotate(0);opacity:0}}
+/* 🐋 لعب الذيل: الحوت يهز جسمه من راسه فذيله يلعب يمين/يسار ويرش مي */
+.giftFx-whale .giftFxIcon{transform-origin:76% 50%}
 @keyframes giftFxWhale{
   0%{transform:scale(.15) rotate(-4deg);opacity:0}
-  9%{transform:scale(1.16) rotate(2deg);opacity:1}
-  20%{transform:scale(1) translateY(-2vh) rotate(-2deg)}
-  36%{transform:scale(1.04) translateY(2vh) rotate(2deg)}
-  52%{transform:scale(1) translateY(-1vh) rotate(-1deg)}
-  66%{transform:scale(1.02) translateY(0);opacity:1}
-  82%{transform:scale(.42);opacity:1}
-  100%{transform:scale(.1);opacity:0}}
+  9%{transform:scale(1.16) rotate(3deg);opacity:1}
+  17%{transform:scale(1) rotate(-9deg) translateY(-2vh)}
+  27%{transform:scale(1.03) rotate(11deg) translateY(2vh)}
+  37%{transform:scale(1.03) rotate(-12deg) translateY(-2vh)}
+  47%{transform:scale(1.03) rotate(12deg) translateY(2vh)}
+  57%{transform:scale(1.02) rotate(-9deg) translateY(-1vh)}
+  67%{transform:scale(1.02) rotate(4deg) translateY(0);opacity:1}
+  82%{transform:scale(.42) rotate(0);opacity:1}
+  100%{transform:scale(.1) rotate(0);opacity:0}}
+/* 🦁 زئير: راس الأسد يندفع لقدام بنبضات مع الصوت */
 @keyframes giftFxLion{
   0%{transform:scale(.15);opacity:0}
   9%{transform:scale(1.2) rotate(-2deg);opacity:1}
-  18%{transform:scale(1) rotate(2deg)}
-  30%{transform:scale(1.08) rotate(-2deg)}
-  42%{transform:scale(1.02) rotate(1deg)}
-  54%{transform:scale(1.08) rotate(-1deg)}
-  66%{transform:scale(1.02);opacity:1}
+  16%{transform:scale(1.02) rotate(1deg)}
+  26%{transform:scale(1.14) rotate(-2deg)}
+  36%{transform:scale(1.03) rotate(1deg)}
+  46%{transform:scale(1.13) rotate(-1deg)}
+  58%{transform:scale(1.04) rotate(0)}
+  70%{transform:scale(1.02);opacity:1}
   82%{transform:scale(.42);opacity:1}
   100%{transform:scale(.1);opacity:0}}
+/* 🦁 فم الأسد: يفتح على وسعه مع الزئير ويسكّر ويفتح، فيه أنياب ولسان */
+.giftFxMouth{position:absolute;left:50%;top:58%;z-index:2;width:36vmin;height:30vmin;transform:translate(-50%,-50%) scaleY(.06);border-radius:50%;background:radial-gradient(ellipse at 50% 38%,#7f1d1d 0%,#450a0a 55%,#1c0505 100%);box-shadow:inset 0 0 0 1.6vmin rgba(69,10,10,.85),0 18px 34px rgba(0,0,0,.55);overflow:hidden;opacity:0;animation:giftFxMouth 4.6s ease-in-out both;will-change:transform,opacity}
+.giftFxTeeth{position:absolute;left:12%;right:12%;top:0;height:34%;background:linear-gradient(180deg,#fff 0%,#fde68a 100%);clip-path:polygon(0 0,14% 0,20% 100%,30% 18%,42% 82%,52% 18%,63% 82%,73% 18%,82% 100%,88% 0,100% 0,100% 8%,0 8%)}
+.giftFxTongue{position:absolute;left:24%;right:24%;bottom:-6%;height:42%;border-radius:50%;background:radial-gradient(ellipse at 50% 30%,#f9a8d4,#db2777 78%)}
+@keyframes giftFxMouth{
+  0%,8%{transform:translate(-50%,-50%) scaleY(.06);opacity:0}
+  14%{transform:translate(-50%,-50%) scale(1.12,1.05);opacity:1}
+  24%{transform:translate(-50%,-50%) scale(1,.88);opacity:1}
+  34%{transform:translate(-50%,-50%) scale(1.1,1.02);opacity:1}
+  44%{transform:translate(-50%,-50%) scale(1,.85);opacity:1}
+  54%{transform:translate(-50%,-50%) scale(1.06,.96);opacity:1}
+  66%{transform:translate(-50%,-50%) scale(.96,.55);opacity:1}
+  76%{transform:translate(-50%,-50%) scale(.7,.3);opacity:1}
+  88%,100%{transform:translate(-50%,-50%) scale(.18,.08);opacity:0}}
+/* 🐋 رش المي من ذيل الحوت وموج تحت */
+.giftFxSplash{position:absolute;left:20%;top:52%;z-index:2;font-size:var(--s,32px);line-height:1;opacity:0;animation:giftFxSplash 1.5s ease-out var(--d,0s) both;will-change:transform,opacity}
+@keyframes giftFxSplash{
+  0%{transform:translate(0,0) scale(.6);opacity:0}
+  16%{opacity:1}
+  55%{transform:translate(var(--x,0),var(--y,-20vmin)) scale(1.15);opacity:1}
+  100%{transform:translate(calc(var(--x,0) * 1.25),10vmin) scale(.8);opacity:0}}
+.giftFxWaves{position:absolute;left:0;right:0;bottom:9vh;z-index:1;text-align:center;font-size:13vmin;line-height:1;opacity:0;animation:giftFxWaves 4.6s ease-in-out both}
+@keyframes giftFxWaves{
+  0%,8%{transform:translateY(4vh);opacity:0}
+  18%{transform:translateY(0);opacity:.95}
+  34%{transform:translateY(-1.6vh);opacity:.95}
+  50%{transform:translateY(1vh);opacity:.95}
+  66%{transform:translateY(-1vh);opacity:.9}
+  82%,100%{transform:translateY(4vh);opacity:0}}
+/* 🚗 دخان التخميس وخطوط الكفرات */
+.giftFxSmoke{position:absolute;left:var(--left,16vw);bottom:20vh;z-index:2;width:var(--s,56px);height:var(--s,56px);border-radius:50%;background:radial-gradient(circle,rgba(226,232,240,.92) 0%,rgba(148,163,184,.55) 55%,rgba(100,116,139,0) 78%);filter:blur(3px);opacity:0;animation:giftFxSmoke 2.1s ease-out var(--d,0s) both;will-change:transform,opacity}
+@keyframes giftFxSmoke{
+  0%{transform:translate(0,0) scale(.35);opacity:0}
+  18%{opacity:.95}
+  60%{opacity:.75}
+  100%{transform:translate(-16vw,-24vh) scale(2.6);opacity:0}}
+.giftFxSkid{position:absolute;left:50%;bottom:15vh;z-index:1;width:78vw;transform:translateX(-50%);opacity:0;animation:giftFxSkid 4.6s ease-in-out both}
+.giftFxSkid span{display:block;height:2.2vh;margin:2.4vh 0;border-radius:999px;background:linear-gradient(90deg,transparent,#0f172a 18%,#0f172a 82%,transparent);transform:rotate(-4deg)}
+.giftFxSkid span:last-child{transform:rotate(3deg)}
+@keyframes giftFxSkid{
+  0%,20%{opacity:0}
+  34%,72%{opacity:.88}
+  88%,100%{opacity:0}}
 @media (prefers-reduced-motion:reduce){
   .giftFx-coins .giftFxIcon,.giftFx-car .giftFxIcon,.giftFx-whale .giftFxIcon,.giftFx-lion .giftFxIcon{animation:giftFxReduced 4.6s ease-out both}
-  .giftFxSparkles,.giftFxParticle,.giftFxRing,.giftFxCoinRain{animation:none}
+  .giftFxSparkles,.giftFxParticle,.giftFxRing,.giftFxCoinRain,.giftFxMouth,.giftFxSplash,.giftFxWaves,.giftFxSmoke,.giftFxSkid{animation:none}
 }
 @keyframes giftFxReduced{0%{transform:scale(.92);opacity:0}12%{transform:scale(1);opacity:1}72%{transform:scale(.72);opacity:1}100%{transform:scale(.45);opacity:0}}
 
