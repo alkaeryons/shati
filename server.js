@@ -1849,9 +1849,23 @@ function commPublic(c, meLower) {
     banned: meLower ? commBanned(c, meLower) : false,
     lastActivity: Math.max(c.createdAt || 0, last ? last.at : 0,
       ...comm.posts.filter((p) => p.commId === c.id).map((p) => p.at)),
-    activityScore: commVoicePeers(c.id).length * 20 +
-      comm.posts.filter((p) => p.commId === c.id && Date.now() - p.at < 864e5).length * 5 +
-      chatList.filter((m) => Date.now() - m.at < 864e5).length,
+    // 🔥 تفاعل المجتمع لترتيب اكتشف: صوت هسه + دردشة المجتمع وقروباته
+    // ومنشورات وإعجاب وتعليقات واستطلاعات آخر ٢٤ ساعة + وزن صغير للأعضاء
+    activityScore: (() => {
+      const day = 864e5; const now = Date.now();
+      const groupIds = comm.groups.filter((g) => g.commId === c.id).map((g) => g.id);
+      const recentChat = [c.id, ...groupIds].reduce((n, id) =>
+        n + (comm.chats[id] || []).filter((m) => now - m.at < day).length, 0);
+      const recentPosts = comm.posts.filter((p) => p.commId === c.id && now - p.at < day);
+      const postScore = recentPosts.reduce((n, p) => n + 5 +
+        (Array.isArray(p.likes) ? p.likes.length * 2 : 0) +
+        (Array.isArray(p.comments) ? p.comments.filter((cm) => now - cm.at < day).length * 3 : 0), 0);
+      const pollScore = comm.polls.filter((p) => p.commId === c.id && now - p.at < day)
+        .reduce((n, p) => n + 3 + (p.options || []).reduce((v, o) =>
+          v + (Array.isArray(o.votes) ? o.votes.length : 0), 0), 0);
+      return commVoicePeers(c.id).length * 20 + recentChat + postScore + pollScore +
+        Math.min(c.members.length, 50) / 10;
+    })(),
     joined: meLower ? c.members.includes(meLower) : false,
     isLeader: commIsLeader(c, meLower),
     isAnyLeader: commIsAnyLeader(c, meLower),

@@ -20,6 +20,9 @@ let dmTimer = null;
 let storyFormOpen = false;
 let storyImage = '';
 let notifsOpen = false;
+let discPage = 0;
+let discTimer = null;
+let discHoldUntil = 0;
 let pendingCommCover = '';
 let pendingGroupCover = ''; // null = الغرفة العامة للمجتمع، أو id قروب داخله
 /* 🔊 تشغيل بالخلفية وشاشة القفل: حالة واحدة للمايك ومشاهدة يوتيوب.
@@ -57,6 +60,9 @@ Object.assign(I18N.tr, {'اكتب اسم أغنية أو أي شي':'Şarkı ad�
 Object.assign(I18N.en, {'رش فلوس ورقية':'Paper money shower','بوسة':'Kiss','كيس فلوس':'Money bag','سفينة':'Ship','يخت':'Yacht','طيارة':'Plane','أخطبوط':'Octopus','فراشة':'Butterfly','نسر':'Eagle','نمر':'Tiger','طاووس':'Peacock','وردة حمراء':'Red rose','كركديه':'Hibiscus','كرز':'Cherries','كأس بيرة':'Beer mug','كأس ويسكي':'Whiskey glass','سكوتر':'Scooter','ظرف':'Envelope','رسالة حب':'Love letter','قلب ناري':'Heart on fire','قلب يتعافى':'Mending heart','قلب مكسور':'Broken heart','قلب هدية':'Gift heart','قلب باليدين':'Heart hands','عضّة شفة':'Lip bite','فم':'Mouth','بوسة وردية':'Pink kiss','حضن':'Hug','عروس':'Bride','عريس':'Groom','تنين':'Dragon','سيارة':'Car','حوت':'Whale','أسد':'Lion','متحركة ✨':'Animated ✨','هدية كبيرة متحركة على الشاشة':'Big animated gift across the screen'});
 Object.assign(I18N.de, {'رش فلوس ورقية':'Geldscheinregen','بوسة':'Kuss','كيس فلوس':'Geldsack','سفينة':'Schiff','يخت':'Yacht','طيارة':'Flugzeug','أخطبوط':'Oktopus','فراشة':'Schmetterling','نسر':'Adler','نمر':'Tiger','طاووس':'Pfau','وردة حمراء':'Rote Rose','كركديه':'Hibiskus','كرز':'Kirschen','كأس بيرة':'Bierkrug','كأس ويسكي':'Whiskyglas','سكوتر':'Roller','ظرف':'Briefumschlag','رسالة حب':'Liebesbrief','قلب ناري':'Brennendes Herz','قلب يتعافى':'Heilendes Herz','قلب مكسور':'Gebrochenes Herz','قلب هدية':'Geschenkherz','قلب باليدين':'Herzhände','عضّة شفة':'Lippenbiss','فم':'Mund','بوسة وردية':'Rosa Kuss','حضن':'Umarmung','عروس':'Braut','عريس':'Bräutigam','تنين':'Drache','سيارة':'Auto','حوت':'Wal','أسد':'Löwe','متحركة ✨':'Animiert ✨','هدية كبيرة متحركة على الشاشة':'Großes animiertes Geschenk über den Bildschirm'});
 Object.assign(I18N.tr, {'رش فلوس ورقية':'Kağıt para yağmuru','بوسة':'Öpücük','كيس فلوس':'Para kesesi','سفينة':'Gemi','يخت':'Yat','طيارة':'Uçak','أخطبوط':'Ahtapot','فراشة':'Kelebek','نسر':'Kartal','نمر':'Kaplan','طاووس':'Tavus kuşu','وردة حمراء':'Kırmızı gül','كركديه':'Hibiskus','كرز':'Kiraz','كأس بيرة':'Bira kupası','كأس ويسكي':'Viski bardağı','سكوتر':'Scooter','ظرف':'Zarf','رسالة حب':'Aşk mektubu','قلب ناري':'Alevli kalp','قلب يتعافى':'İyileşen kalp','قلب مكسور':'Kırık kalp','قلب هدية':'Hediye kalp','قلب باليدين':'Kalp eller','عضّة شفة':'Dudak ısırma','فم':'Ağız','بوسة وردية':'Pembe öpücük','حضن':'Sarılma','عروس':'Gelin','عريس':'Damat','تنين':'Ejderha','سيارة':'Araba','حوت':'Balina','أسد':'Aslan','متحركة ✨':'Hareketli ✨','هدية كبيرة متحركة على الشاشة':'Ekranda büyük hareketli hediye'});
+Object.assign(I18N.en, {'مجتمعك':'Your community','أربعة أربعة يتبدلوا لحالهم حسب تفاعل المجتمع':'Shown four at a time, rotating automatically by community activity','ومجتمعك واللي منضم إلهن يضلوا يبينولك':'and your communities always show for you'});
+Object.assign(I18N.de, {'مجتمعك':'Deine Community','أربعة أربعة يتبدلوا لحالهم حسب تفاعل المجتمع':'Vier auf einmal, wechseln automatisch nach Community-Aktivität','ومجتمعك واللي منضم إلهن يضلوا يبينولك':'und deine Communities werden dir immer gezeigt'});
+Object.assign(I18N.tr, {'مجتمعك':'Topluluğun','أربعة أربعة يتبدلوا لحالهم حسب تفاعل المجتمع':'Dörder dörder, topluluk etkileşimine göre otomatik değişir','ومجتمعك واللي منضم إلهن يضلوا يبينولك':'ve toplulukların sana hep görünür'});
 Object.assign(I18N.en, {'مشرف عام':'Global moderator','عيّنه مشرف عام':'Make global moderator','إزالة الإشراف العام':'Remove global moderator','المشرفون العامون':'Global moderators','صلاحياته بكل المجتمعات والقروبات':'Powers in all communities and groups','صار مشرف عام':'is now a global moderator','انشال الإشراف العام':'global moderator removed'});
 Object.assign(I18N.de, {'مشرف عام':'Globaler Moderator','عيّنه مشرف عام':'Zum globalen Moderator machen','إزالة الإشراف العام':'Globalen Moderator entfernen','المشرفون العامون':'Globale Moderatoren','صلاحياته بكل المجتمعات والقروبات':'Rechte in allen Communities und Gruppen','صار مشرف عام':'ist jetzt globaler Moderator','انشال الإشراف العام':'globaler Moderator entfernt'});
 Object.assign(I18N.tr, {'مشرف عام':'Genel moderatör','عيّنه مشرف عام':'Genel moderatör yap','إزالة الإشراف العام':'Genel moderatörlüğü kaldır','المشرفون العامون':'Genel moderatörler','صلاحياته بكل المجتمعات والقروبات':'Tüm topluluk ve gruplarda yetkili','صار مشرف عام':'artık genel moderatör','انشال الإشراف العام':'genel moderatörlük kaldırıldı'});
@@ -297,7 +303,7 @@ function toast(msg) {
   setTimeout(() => { t.hidden = true; }, 3200);
 }
 function inviteUrl(commId, groupId) {
-  return location.origin + '/videos.html?v=62&lang=' + lang + (commId ? '&comm=' + encodeURIComponent(commId) : '') +
+  return location.origin + '/videos.html?v=63&lang=' + lang + (commId ? '&comm=' + encodeURIComponent(commId) : '') +
     (groupId ? '&group=' + encodeURIComponent(groupId) : '');
 }
 async function shareInvite(commId, name, groupId) {
@@ -456,7 +462,7 @@ function commCard(c) {
     '<span class="meta">👥 ' + c.memberCount + ' عضو · 📝 ' + c.postsCount + ' منشور' +
     (c.voiceCount ? ' · 🎙️ ' + c.voiceCount + ' بالصوت هسه' : '') +
     (c.activityScore >= 10 ? ' · 🔥 نشط' : '') +
-    (c.joined ? ' · انضممت ✅' : '') + '</span><br>' +
+    (discIsOwn(c) ? ' · 👑 مجتمعك' : (c.joined ? ' · انضممت ✅' : '')) + '</span><br>' +
     '<span class="enter">ادخل المجتمع ⬅️</span></button>';
 }
 function commRow(c, sub) {
@@ -720,6 +726,82 @@ async function aiAsk(text) {
   aiBusy = false; aiSave();
   if (view === 'ai') renderAiRoom();
 }
+
+/* 🧭 اكتشف: مو كل المجتمعات تبين مرة وحدة — أربعة أربعة يتبدلوا تلقائيًا،
+ * الترتيب حسب تفاعل المجتمع (activityScore)، والظهور المضمون بس
+ * لصاحب المجتمع وللي منضم لمجتمعه بكل دفعة. مجتمعات الأساس بملكية مالك المنصة ما تنحجز إلو
+ * حتى يشوف مجتمعات الناس كمان؛ إذا انتقلت قيادتها لشخص تنحجز لصاحبها. */
+const DISC_PAGE_SIZE = 4;
+const DISC_ROTATE_MS = 6000;
+function discIsOwn(c) {
+  return Boolean(data.me && c && c.owner &&
+    String(c.owner).toLowerCase() === String(data.me.username).toLowerCase() &&
+    !(c.seed && data.me.isOwner));
+}
+function discSorted(list) {
+  return [...(list || data.communities)].sort((a, b) =>
+    (b.activityScore || 0) - (a.activityScore || 0) ||
+    (COMM_LANG_FIRST[lang] ? (b.id === COMM_LANG_FIRST[lang] ? 1 : 0) -
+      (a.id === COMM_LANG_FIRST[lang] ? 1 : 0) : 0) ||
+    (b.voiceCount || 0) - (a.voiceCount || 0) ||
+    (b.memberCount || 0) - (a.memberCount || 0) ||
+    (b.lastActivity || 0) - (a.lastActivity || 0));
+}
+function discBatches() {
+  const sorted = discSorted();
+  if (sorted.length <= DISC_PAGE_SIZE) return sorted.length ? [sorted] : [];
+  const own = sorted.filter(discIsOwn);
+  // الظهور المضمون بس لصاحب المجتمع وللي منضم لمجتمعه: مجتمعاته أولًا
+  // ثم اللي منضم إلهن، بحد أقصى مكانين ثابتين حتى يضل نص الدفعة يتبدل
+  // ويكتشف مجتمعات جديدة؛ والباقي من مجتمعاته/انضماماته بأولوية التبديل.
+  // غيرهم يشوف المجتمع بالتبديل العادي حسب التفاعل حتى يقدر ينضم إلو.
+  // مجتمعات الأساس ما تنحجز لمالك المنصة حتى يشوف مجتمعات الناس.
+  const joined = sorted.filter((c) => c.joined && !discIsOwn(c) &&
+    !(c.seed && data.me && data.me.isOwner));
+  const candidates = [...own, ...joined];
+  const pinned = candidates.slice(0, 2);
+  const pool = [...candidates.slice(2),
+    ...sorted.filter((c) => !candidates.includes(c))];
+  const batches = [];
+  const slots = DISC_PAGE_SIZE - pinned.length;
+  for (let i = 0; i < pool.length; i += slots) {
+    const batch = [...pinned, ...pool.slice(i, i + slots)];
+    for (let j = 0; batch.length < DISC_PAGE_SIZE && j < pool.length; j++) {
+      if (!batch.includes(pool[j])) batch.push(pool[j]);
+    }
+    batches.push(batch);
+  }
+  return batches;
+}
+function paintDiscGrid() {
+  const grid = document.getElementById('discGrid');
+  if (!grid) return;
+  const batches = discBatches();
+  if (!batches.length) { grid.innerHTML = '<p class="empty">لسا ما في مجتمعات.</p>'; return; }
+  if (discPage >= batches.length) discPage = 0;
+  grid.innerHTML = batches[discPage].map(commCard).join('');
+  grid.classList.remove('discSwap'); void grid.offsetWidth; grid.classList.add('discSwap');
+  const dots = document.getElementById('discDots');
+  if (dots) {
+    dots.innerHTML = batches.length > 1 ? batches.map((_, i) =>
+      '<button type="button" class="discDot' + (i === discPage ? ' on' : '') +
+      '" data-act="discPage" data-page="' + i + '" aria-label="' + (i + 1) + '"></button>').join('') : '';
+  }
+}
+function startDiscRotation() {
+  clearInterval(discTimer); discTimer = null;
+  if (discBatches().length <= 1) return;
+  discTimer = setInterval(() => {
+    const grid = document.getElementById('discGrid');
+    if (view !== 'discover' || !grid) { clearInterval(discTimer); discTimer = null; return; }
+    const search = document.getElementById('search');
+    if (document.hidden || (search && search.value.trim()) || Date.now() < discHoldUntil) return;
+    const count = discBatches().length;
+    if (count <= 1) return;
+    discPage = (discPage + 1) % count;
+    paintDiscGrid();
+  }, DISC_ROTATE_MS);
+}
 function renderDiscoverHome() {
   view = 'discover'; currentComm = null; setNav();
   const mine = data.communities.filter((c) => c.joined);
@@ -727,11 +809,11 @@ function renderDiscoverHome() {
     .sort((a, b) => (b.activityScore || 0) - (a.activityScore || 0)).slice(0, 4);
   const xp = data.me && data.me.xp;
   app.innerHTML = aiCardHtml() +
-    '<h2 class="section">🧭 اكتشف المجتمعات</h2><div class="grid" id="discGrid">' +
-    (COMM_LANG_FIRST[lang]
-      ? [...data.communities].sort((a, b) =>
-          (b.id === COMM_LANG_FIRST[lang] ? 1 : 0) - (a.id === COMM_LANG_FIRST[lang] ? 1 : 0))
-      : data.communities).map(commCard).join('') + '</div>' +
+    '<h2 class="section">🧭 اكتشف المجتمعات</h2>' +
+    (data.communities.length > DISC_PAGE_SIZE
+      ? '<p class="discHint">🔄 أربعة أربعة يتبدلوا لحالهم حسب تفاعل المجتمع 🔥' +
+        (data.communities.some((c) => discIsOwn(c) || c.joined) ? ' · ومجتمعك واللي منضم إلهن يضلوا يبينولك 👑' : '') + '</p>' : '') +
+    '<div class="grid" id="discGrid"></div><div class="discDots" id="discDots"></div>' +
     (trending.some((c) => c.activityScore > 0)
       ? '<h2 class="section">🔥 نشط الآن</h2><div class="strip">' +
         trending.filter((c) => c.activityScore > 0).map((c) =>
@@ -762,6 +844,11 @@ function renderDiscoverHome() {
     nearbyHtml() + leaderboardHtml() +
     '<h2 class="section">➕ سوّي مجتمعك مجانًا</h2>' + createCommHtml();
   paintChatBadge(); paintNotifBadge(); bindCreateComm();
+  paintDiscGrid(); startDiscRotation();
+  const discGridEl = document.getElementById('discGrid');
+  if (discGridEl) discGridEl.addEventListener('pointerdown', () => {
+    discHoldUntil = Date.now() + 15000; // ما تتبدل الدفعة تحت إصبعك
+  });
   document.querySelectorAll('.challengeFill').forEach((el) => {
     el.style.width = (el.dataset.pct || 0) + '%';
   });
@@ -803,9 +890,16 @@ function renderDiscoverHome() {
   const search = document.getElementById('search');
   if (search) search.addEventListener('input', () => {
     const q = search.value.trim();
-    const list = data.communities.filter((c) => !q || c.name.includes(q) || c.desc.includes(q));
-    document.getElementById('discGrid').innerHTML =
-      list.length ? list.map(commCard).join('') : '<p class="empty">ما لقينا مجتمع بهالاسم.</p>';
+    if (!q) { paintDiscGrid(); }
+    else {
+      const list = discSorted(data.communities.filter((c) =>
+        c.name.includes(q) || c.desc.includes(q)))
+        .sort((a, b) => (discIsOwn(b) ? 1 : 0) - (discIsOwn(a) ? 1 : 0));
+      document.getElementById('discGrid').innerHTML =
+        list.length ? list.map(commCard).join('') : '<p class="empty">ما لقينا مجتمع بهالاسم.</p>';
+      const dots = document.getElementById('discDots');
+      if (dots) dots.innerHTML = '';
+    }
     const postsEl = document.getElementById('discPosts');
     if (postsEl) {
       const found = q ? data.posts.filter((p) =>
@@ -4061,6 +4155,10 @@ document.addEventListener('click', async (e) => {
       aiMsgs = []; aiSave(); currentProfileUser = null;
       try { localStorage.removeItem('majtamaiSeen'); } catch (e) {}
       await load(); renderLoginGate();
+    } else if (act === 'discPage') {
+      discPage = Number(t.dataset.page) || 0;
+      discHoldUntil = Date.now() + DISC_ROTATE_MS;
+      paintDiscGrid(); startDiscRotation();
     } else if (act === 'openComm') {
       if ((voiceActive() || voice.joining) && (voice.commId || voice.joiningId) !== t.dataset.id) leaveVoice();
       currentRoom = null; watchBoxOpen = false;

@@ -751,3 +751,12 @@ input,textarea,select{max-width:calc(100% - 28px)}
 .mrow{flex-wrap:wrap}
 .mrow .grow{flex:1 1 150px}
 .giftPanel{max-height:min(54dvh,520px);overflow-y:auto;overflow-x:hidden;-webkit-overflow-scrolling:touch;overscroll-behavior:contain}
+
+/* 🧭 اكتشف: أربعة أربعة يتبدلوا تلقائيًا حسب التفاعل */
+.discHint{margin:0;padding:0 16px;color:#cbd5e1;font-size:15px}
+.discDots{display:flex;justify-content:center;gap:7px;padding:2px 0 8px;min-height:10px}
+.discDot{width:9px;height:9px;border-radius:999px;border:0;padding:0;background:#475569;cursor:pointer}
+.discDot.on{background:#f472b6;width:22px}
+@keyframes discSwapIn{from{opacity:.25;transform:translateY(8px)}to{opacity:1;transform:none}}
+.grid.discSwap .card{animation:discSwapIn .45s ease both}
+@media (prefers-reduced-motion: reduce){.grid.discSwap .card{animation:none}}
