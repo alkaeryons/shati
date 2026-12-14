@@ -274,3 +274,12 @@ body.inComm .view{padding-top:0}
 
 .composer .camBtn,.composer .micBtn{outline:2px solid rgba(255,255,255,.35);font-size:21px}
 .composer .camBtn.on{outline-color:#22c55e}
+
+/* صورة البروفايل */
+.avaImg{width:40px;height:40px;border-radius:50%;object-fit:cover;display:block}
+.inlineAva{display:inline-block;width:26px;height:26px;vertical-align:-7px;margin-inline-end:5px}
+.msgAvaImg{width:100%;height:100%;border-radius:50%;object-fit:cover;display:block}
+.profileAvaImg{width:96px;height:96px;border-radius:50%;object-fit:cover;display:block;margin:0 auto}
+.videoAvaImg{width:64px;height:64px;border-radius:50%;object-fit:cover;display:block}
+.avatarRow{justify-content:center;margin:8px 0}
+.avatarPick{cursor:pointer}

@@ -154,6 +154,22 @@ function normalizeCommerce(input) {
     payoutRequests: input.payoutRequests || {},
   };
 }
+const AVATAR_RE = /^data:image\/(jpeg|png|webp);base64,[A-Za-z0-9+/=]+$/;
+function validAvatar(v) { return typeof v === 'string' && v.length <= 140000 && AVATAR_RE.test(v); }
+function normalizeAvatars(input) {
+  const out = {};
+  if (input && typeof input === 'object') {
+    for (const [k, v] of Object.entries(input).slice(-10000)) {
+      const key = String(k || '').trim().toLowerCase();
+      if (/^[\p{L}\p{N}_.:-]{2,80}$/u.test(key) && validAvatar(v)) out[key] = v;
+    }
+  }
+  return out;
+}
+function avatarOf(key) {
+  if (!state.avatars || typeof state.avatars !== 'object') state.avatars = {};
+  return state.avatars[String(key || '').trim().toLowerCase()] || '';
+}
 function defaultState() {
   const rooms = {};
   for (const seed of SEED_ROOMS) {
@@ -170,6 +186,7 @@ function defaultState() {
     reports: [], moderationLog: [],
     analytics: { joins: 0, messages: 0, peakOnline: 0, days: {} },
     posts: [], stories: [], videos: {}, pendingRooms: [], market: [],
+    avatars: {}, // key (usernameLower | guest:<id> | guest-xxxx) -> data URL صورة بروفايل مضغوطة
     community: defaultCommunity(),
     rooms,
   };
@@ -230,6 +247,7 @@ try {
         pendingRooms: Array.isArray(parsed.pendingRooms) ? parsed.pendingRooms.slice(-100) : [],
         market: Array.isArray(parsed.market) ? parsed.market.slice(0, 100) : [],
         community: normalizeCommunity(parsed.community),
+        avatars: normalizeAvatars(parsed.avatars),
       };
       if (!state.categories.length) state.categories = DEFAULT_CATEGORIES;
       for (const room of Object.values(state.rooms)) normalizeRoom(room);
@@ -285,6 +303,7 @@ async function loadRemoteState() {
   state.pendingRooms = Array.isArray(parsed.pendingRooms) ? parsed.pendingRooms.slice(-100) : [];
   state.market = Array.isArray(parsed.market) ? parsed.market.slice(0, 100) : [];
   state.community = normalizeCommunity(parsed.community);
+  state.avatars = normalizeAvatars(parsed.avatars);
   state.reports = Array.isArray(parsed.reports) ? parsed.reports : [];
   state.moderationLog = Array.isArray(parsed.moderationLog) ? parsed.moderationLog : [];
   state.analytics = parsed.analytics || state.analytics;
@@ -515,9 +534,17 @@ function levelOf(user) {
 }
 function publicProfile(username) {
   const user = ensureUserFields(state.users[lower(username)]);
-  if (!user) return null;
+  if (!user) {
+    if (lower(username) === lower(OWNER_USERNAME)) {
+      return { username: OWNER_USERNAME, avatar: avatarOf(lower(OWNER_USERNAME)),
+        bio: '👑 مالك المنصة', frame: 'royal', vip: true, vipUntil: 0, level: 50, points: 9999,
+        followers: 0, following: 0, friends: 0, followerNames: [], followingNames: [],
+        achievements: ['👑 مالك المنصة'], stats: { messages: 0, giftsSent: 0, giftsReceived: 0, quizCorrect: 0, tipsReceived: 0 } };
+    }
+    return null;
+  }
   return {
-    username: user.username, bio: user.bio, frame: user.frame, vip: user.vipUntil > Date.now(),
+    username: user.username, avatar: avatarOf(lower(user.username)), bio: user.bio, frame: user.frame, vip: user.vipUntil > Date.now(),
     vipUntil: user.vipUntil, level: levelOf(user), points: user.points,
     followers: user.followers.length, following: user.following.length, friends: user.friends.length, followerNames: user.followers.slice(-30), followingNames: user.following.slice(-30),
     achievements: achievementsOf(user), stats: user.stats,
@@ -942,7 +969,7 @@ function commVoicePeers(commId) {
   return [...(commVoiceRooms.get(commId) || new Map()).values()];
 }
 function commVoicePublic(peer) {
-  return { id: peer.id, username: peer.username, role: peer.role,
+  return { id: peer.id, username: peer.username, avatar: avatarOf(peer.key), role: peer.role,
     isGuest: Boolean(peer.isGuest), isOwner: peer.role === 'owner',
     muted: Boolean(peer.muted), camera: Boolean(peer.camera), joinedAt: peer.joinedAt };
 }
@@ -1035,7 +1062,7 @@ function commPublic(c, meLower) {
 function commPollPublic(p, meLower) {
   const total = p.options.reduce((n, o) => n + o.votes.length, 0);
   return {
-    id: p.id, commId: p.commId, author: p.author, question: p.question, at: p.at,
+    id: p.id, commId: p.commId, author: p.author, authorAvatar: avatarOf(p.authorKey || lower(p.author)), question: p.question, at: p.at,
     total, options: p.options.map((o) => ({
       text: o.text, votes: o.votes.length,
       pct: total ? Math.round((o.votes.length / total) * 100) : 0,
@@ -1053,7 +1080,7 @@ function commMemberPublic(c, memberLower) {
     : (account ? account.username : memberLower);
   const prof = (isOwner || isGuest) ? null : publicProfile(name);
   return {
-    username: name, isOwner, isGuest,
+    username: name, avatar: avatarOf(memberLower), isOwner, isGuest,
     isLeader: commIsLeader(c, memberLower),
     isMod: (c.mods || []).includes(memberLower),
     level: isOwner ? 50 : Math.max(prof ? prof.level : 1, commXpPublic(memberLower, name).level),
@@ -1062,10 +1089,10 @@ function commMemberPublic(c, memberLower) {
 }
 function commPostPublic(p, meLower) {
   return {
-    id: p.id, commId: p.commId, author: p.author, title: p.title, body: p.body,
+    id: p.id, commId: p.commId, author: p.author, authorAvatar: avatarOf(p.authorKey || lower(p.author)), title: p.title, body: p.body,
     image: p.image || '', at: p.at, pinned: Boolean(p.pinned),
     likes: p.likes.length, likedByMe: meLower ? p.likes.includes(meLower) : false,
-    comments: p.comments.map((cm) => ({ id: cm.id, author: cm.author, text: cm.text, at: cm.at })),
+    comments: p.comments.map((cm) => ({ id: cm.id, author: cm.author, authorAvatar: avatarOf(cm.authorKey || lower(cm.author)), text: cm.text, at: cm.at })),
   };
 }
 function commProfile(username, meLower) {
@@ -1081,6 +1108,7 @@ function commProfile(username, meLower) {
     if (!known) return null;
     return {
       username: cleanText(username, 24), isOwner: false, isGuest: true,
+      avatar: avatarOf(Object.keys(comm0.guests).find((k) => lower(comm0.guests[k]) === key) || ''),
       bio: 'زائر في مجتمعي 🌟', level: 1,
       joined: comm0.communities.filter((cc) => cc.members.some((m) =>
         commMemberPublic(cc, m).username.toLowerCase() === key)).map((cc) => cc.id),
@@ -1093,7 +1121,7 @@ function commProfile(username, meLower) {
   const name = isOwner ? OWNER_USERNAME : account.username;
   const chatProfile = isOwner ? null : publicProfile(name);
   return {
-    username: name, isOwner,
+    username: name, avatar: avatarOf(key), isOwner,
     bio: chatProfile ? chatProfile.bio : '👑 مالك مجتمعي وشاتي',
     level: chatProfile ? chatProfile.level : 50,
     joined: comm.communities.filter((c) => c.members.includes(key)).map((c) => c.id),
@@ -1161,11 +1189,11 @@ async function handleCommunityApi(req, res, url) {
     if (commId) posts = posts.filter((p) => p.commId === commId);
     return sendJson(res, 200, {
       ok: true, owner: OWNER_USERNAME, free: true,
-      me: me ? { username: me.username, role: me.role, isOwner, isGuest: Boolean(me.isGuest),
+      me: me ? { username: me.username, avatar: avatarOf(meLower), role: me.role, isOwner, isGuest: Boolean(me.isGuest),
         xp: commXpPublic(meLower, me.username),
         nearbyEnabled: Boolean(comm.nearby[meLower]) } : null,
       leaderboard: Object.entries(comm.xp)
-        .map(([k, v]) => ({ username: v.name || k, points: v.points,
+        .map(([k, v]) => ({ username: v.name || k, avatar: avatarOf(k), points: v.points,
           level: commLevel(v.points), streak: v.streak || 0, isGuest: k.startsWith('guest:') }))
         .sort((a, b) => b.points - a.points).slice(0, 10),
       reports: isOwner ? comm.reports.slice(-50).reverse() : [],
@@ -1191,7 +1219,7 @@ async function handleCommunityApi(req, res, url) {
     const room = resolveRoom(url.searchParams.get('comm'));
     if (!room) return sendJson(res, 404, { error: 'المجتمع غير موجود.' });
     return sendJson(res, 200, { ok: true, messages: (comm.chats[room.roomId] || []).slice(-100)
-      .map((m) => ({ id: m.id, author: m.author, text: m.text, at: m.at,
+      .map((m) => ({ id: m.id, author: m.author, authorAvatar: avatarOf(m.authorKey || lower(m.author)), text: m.text, at: m.at,
         likes: Array.isArray(m.likes) ? m.likes.length : 0,
         likedByMe: meLower && Array.isArray(m.likes) ? m.likes.includes(meLower) : false })) });
   }
@@ -1751,7 +1779,7 @@ async function handleCommunityApi(req, res, url) {
       .filter((x) => x.km <= 50)
       .sort((a, b) => a.km - b.km).slice(0, 50)
       .map(({ k, v, km }) => ({
-        username: v.username || k, isGuest: Boolean(v.isGuest),
+        username: v.username || k, avatar: avatarOf(k), isGuest: Boolean(v.isGuest),
         isOwner: k === lower(OWNER_USERNAME), band: band(km),
         followedByMe: (comm.follows[k] || []).includes(meLower),
         canFollow: !me.isGuest && !v.isGuest,
@@ -1877,6 +1905,42 @@ const server = http.createServer(async (req, res) => {
       const buf = Buffer.from(video.data, 'base64');
       res.writeHead(200, { 'Content-Type': video.mime, 'Content-Length': buf.length, 'Cache-Control': 'private, max-age=86400' });
       return res.end(buf);
+    }
+    if (url.pathname === '/api/avatar' && req.method === 'POST') {
+      // صورة البروفايل: مسجل/مالك/زائر شات بالجلسة، أو زائر مجتمعي بهوية جهازه
+      const sess = sessionFromRequest(req);
+      let key = '';
+      if (sess && sess.role !== 'guest') key = lower(sess.username);
+      else if (sess && sess.role === 'guest') key = lower(sess.username);
+      else {
+        const gid = String(req.headers['x-guest-id'] || '').trim().toLowerCase();
+        if (/^[a-z0-9-]{8,64}$/.test(gid)) key = 'guest:' + gid;
+      }
+      if (!key) return sendJson(res, 401, { error: 'ادخل أولًا حتى تحط صورة بروفايل.' });
+      const body = await readJsonBody(req, 220 * 1024);
+      if (!state.avatars || typeof state.avatars !== 'object') state.avatars = {};
+      if (body.avatar === '' || body.avatar === null) {
+        delete state.avatars[key];
+      } else if (validAvatar(body.avatar)) {
+        state.avatars[key] = body.avatar;
+      } else {
+        return sendJson(res, 400, { error: 'الصورة كبيرة أو غير مدعومة، جرّب صورة ثانية.' });
+      }
+      saveState();
+      // حدّث الشات المفتوح فورًا: الحاضرون والمنشورات والملف
+      try {
+        for (const conn of connections) {
+          if (lower(conn.account.username) === key) {
+            conn.send({ type: 'avatar', avatar: avatarOf(key),
+              profile: publicProfile(conn.account.username) });
+          }
+          if (conn.roomId && state.rooms[conn.roomId]) {
+            conn.send({ type: 'room', room: roomSnapshot(conn, state.rooms[conn.roomId]) });
+          }
+        }
+        broadcastPosts(); broadcastStories();
+      } catch (e) { /* التحديث الفوري اختياري، الصورة محفوظة */ }
+      return sendJson(res, 200, { ok: true, avatar: avatarOf(key) });
     }
     if (url.pathname === '/api/guest' && req.method === 'POST') {
       if (!ALLOW_GUESTS) return sendJson(res, 403, { error: 'دخول الزوار مغلق حاليًا من صاحب الشات.' });
@@ -2333,8 +2397,8 @@ server.on('upgrade', (req, socket) => {
   state.analytics.peakOnline = Math.max(state.analytics.peakOnline || 0, connections.size);
   conn.send({
     type: 'hello',
-    self: { id: conn.id, username: conn.account.username, displayName: conn.account.displayName, role: conn.account.role },
-    rooms: roomSummaries(), categories: state.categories, posts: state.posts.slice(-50).reverse(), stories: (pruneStories(), state.stories.slice(-50).reverse()),
+    self: { id: conn.id, username: conn.account.username, displayName: conn.account.displayName, role: conn.account.role, avatar: avatarOf(lower(conn.account.username)) },
+    rooms: roomSummaries(), categories: state.categories, posts: publicPosts(), stories: publicStories(),
     commerce: commercePublic(conn.account.role === 'guest' ? null : conn.account.username),
     profile: publicProfile(conn.account.username),
     notifications: (ensureUserFields(userRecord(conn.account.username)) || { notifications: [] }).notifications.slice(-30),
@@ -2380,7 +2444,7 @@ function micQueueOf(roomId, voiceRoomId) {
 function publicMember(conn, room) {
   const queue = conn.handRaised ? micQueueOf(room.id, conn.voiceRoomId) : [];
   return {
-    id: conn.id, username: conn.account.username, displayName: displayNameOf(conn),
+    id: conn.id, username: conn.account.username, displayName: displayNameOf(conn), avatar: avatarOf(lower(conn.account.username)),
     role: roomRole(conn, room), modRank: room.modRanks[lower(conn.account.username)] || '', platformRole: conn.account.role, vip: isVip(conn.account.username),
     level: levelOf(userRecord(conn.account.username)),
     frame: (userRecord(conn.account.username) || {}).frame || 'none',
@@ -2426,7 +2490,7 @@ function roomSnapshot(conn, room) {
     vipOnly: Boolean(room.vipOnly),
     hasPassword: Boolean(room.passwordHash), capacity: room.capacity,
     selfRole: roomRole(conn, room),
-    channels: room.channels.map((c) => ({ id: c.id, name: c.name, messages: c.messages.slice(-100) })),
+    channels: room.channels.map((c) => ({ id: c.id, name: c.name, messages: c.messages.slice(-100).map((m) => ({ ...m, authorAvatar: avatarOf(lower(m.authorId || m.authorUsername)) })) })),
     voiceRooms: room.voiceRooms,
     pinned: room.pinned,
     users: roomMembers(room.id).map((c) => publicMember(c, room)),
@@ -2505,11 +2569,23 @@ function dashboardMessage() {
   };
 }
 function broadcastRooms() {
-  const msg = { type: 'rooms', rooms: roomSummaries(), categories: state.categories, topUsers: Object.values(state.users).sort((x,y)=>(y.points||0)-(x.points||0)).slice(0,10).map((u)=>({name:u.displayName||u.username, level:levelOf(u), points:u.points||0})) };
+  const msg = { type: 'rooms', rooms: roomSummaries(), categories: state.categories, topUsers: Object.values(state.users).sort((x,y)=>(y.points||0)-(x.points||0)).slice(0,10).map((u)=>({name:u.displayName||u.username, avatar:avatarOf(lower(u.username)), level:levelOf(u), points:u.points||0})) };
   for (const conn of connections) conn.send(msg);
 }
+function publicPosts() {
+  return state.posts.slice(-50).reverse().map((post) => ({
+    ...post, authorAvatar: avatarOf(lower(post.authorUsername)),
+    comments: (post.comments || []).map((cm) => ({
+      ...cm, authorAvatar: avatarOf(lower(cm.authorUsername || cm.authorDisplayName)) })),
+  }));
+}
+function publicStories() {
+  pruneStories();
+  return state.stories.slice(-50).reverse().map((story) => ({
+    ...story, authorAvatar: avatarOf(lower(story.authorUsername)) }));
+}
 function broadcastPosts() {
-  const msg = { type: 'posts', posts: state.posts.slice(-50).reverse() };
+  const msg = { type: 'posts', posts: publicPosts() };
   for (const conn of connections) conn.send(msg);
 }
 const STORY_TTL = 24 * 60 * 60 * 1000;
@@ -2520,8 +2596,7 @@ function pruneStories() {
   return state.stories.length !== before;
 }
 function broadcastStories() {
-  pruneStories();
-  const msg = { type: 'stories', stories: state.stories.slice(-50).reverse() };
+  const msg = { type: 'stories', stories: publicStories() };
   for (const conn of connections) conn.send(msg);
 }
 function broadcastPresence() {
@@ -2927,6 +3002,7 @@ function handleMessage(conn, msg) {
       const message = {
         id: newId(), channelId: channel.id, text, image: image || undefined, audio: audio || undefined,
         authorUsername: displayNameOf(conn), authorId: conn.account.username,
+        authorAvatar: avatarOf(lower(conn.account.username)),
         authorRole: roomRole(conn, room), at: now,
       };
       channel.messages.push(message);
@@ -3031,7 +3107,7 @@ function handleMessage(conn, msg) {
       const text = filterBlockedWords(cleanText(msg.text, 300));
       if (!post || !text) return fail(conn, 'اكتب تعليقًا على منشور موجود.');
       post.comments = Array.isArray(post.comments) ? post.comments : [];
-      post.comments.push({ id: newId(), authorDisplayName: displayNameOf(conn), text, at: Date.now() });
+      post.comments.push({ id: newId(), authorUsername: conn.account.username, authorDisplayName: displayNameOf(conn), text, at: Date.now() });
       post.comments = post.comments.slice(-100);
       saveState(); broadcastPosts();
       return;
@@ -3049,6 +3125,10 @@ function handleMessage(conn, msg) {
     case 'profile': {
       if (conn.account.role === 'guest') return fail(conn, 'الملف الشخصي يحتاج حسابًا مسجلًا.');
       const user = ensureUserFields(userRecord(conn.account.username));
+      if (!user) { // المالك: ملفه بلا سجل مستخدم، الصورة عبر /api/avatar
+        conn.send({ type: 'profile', profile: publicProfile(conn.account.username) });
+        return;
+      }
       if (msg.bio !== undefined) user.bio = cleanText(msg.bio, 240);
       if (msg.frame !== undefined) {
         const frame = String(msg.frame);

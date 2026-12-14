@@ -11,7 +11,7 @@
   <meta name="apple-mobile-web-app-capable" content="yes">
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
   <meta name="apple-mobile-web-app-title" content="شاتي">
-  <link rel="stylesheet" href="/styles.css?v=91">
+  <link rel="stylesheet" href="/styles.css?v=92">
 </head>
 <body>
   <main id="auth" class="landing">
@@ -194,6 +194,11 @@
 
       <section class="owner-panel">
         <h3>👤 ملفي وإشعاراتي</h3>
+        <div class="row wrap avatar-controls">
+          <span id="myAvatarBox"><span class="avatar-placeholder">👤</span></span>
+          <label id="avatarPickLabel" class="avatar-pick">📷 حط صورة بروفايل <input id="avatarFile" type="file" accept="image/*" hidden></label>
+          <button id="avatarDeleteBtn" type="button" class="danger" hidden>🗑️ احذف الصورة</button>
+        </div>
         <div id="profileBox" class="list small"></div>
         <div class="row wrap">
           <button id="editProfileBtn">تعديل الملف</button>
@@ -311,6 +316,6 @@
   </main>
 
   <!-- مكتبة LiveKit مضمّنة محليًا وتُحمّل عند الحاجة في وضع SFU فقط -->
-  <script src="/app.js?v=92"></script>
+  <script src="/app.js?v=93"></script>
 </body>
 </html>

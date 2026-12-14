@@ -75,6 +75,36 @@ const ROLE_LABEL = { owner: '👑 مالك المنصة', roomOwner: '⭐ صاح
 const MOD_RANKS = { green: '🟢 مشرف أخضر', blue: '🔵 مشرف أزرق', purple: '🟣 مشرف بنفسجي', gold: '🟡 مشرف ذهبي' };
 const CATEGORY_LABEL = { general: 'عام', countries: 'دول', regions: 'مناطق' };
 const displayName = (u) => (u && (u.displayName || u.username)) || '';
+function avatarImg(avatar, cls) {
+  return avatar ? `<img class="${cls || 'avatar-img'}" alt="" src="${avatar}">` : '';
+}
+async function compressAvatar(file) {
+  const img = await new Promise((resolve, reject) => {
+    const url = URL.createObjectURL(file);
+    const im = new Image();
+    im.onload = () => { URL.revokeObjectURL(url); resolve(im); };
+    im.onerror = () => { URL.revokeObjectURL(url); reject(new Error('تعذّر فتح الصورة، جرّب صورة ثانية.')); };
+    im.src = url;
+  });
+  const side = Math.min(img.naturalWidth, img.naturalHeight);
+  const canvas = document.createElement('canvas');
+  canvas.width = 256; canvas.height = 256;
+  canvas.getContext('2d').drawImage(img,
+    (img.naturalWidth - side) / 2, (img.naturalHeight - side) / 2, side, side, 0, 0, 256, 256);
+  let out = canvas.toDataURL('image/jpeg', 0.82);
+  for (const q of [0.7, 0.55, 0.4]) { if (out.length <= 120000) break; out = canvas.toDataURL('image/jpeg', q); }
+  return out;
+}
+async function setAvatar(avatar) {
+  const res = await fetch('/api/avatar', { method: 'POST',
+    headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ avatar }) });
+  const data = await res.json().catch(() => ({}));
+  if (!res.ok) throw new Error(data.error || 'تعذّر حفظ الصورة.');
+  if (self) self.avatar = data.avatar || '';
+  if (profile) profile.avatar = data.avatar || '';
+  renderProfile();
+  return data.avatar || '';
+}
 const selfMember = () => room && self ? room.users.find((u) => u.id === self.id) : null;
 
 function esc(s) {
@@ -287,6 +317,11 @@ function handleServerMessage(msg) {
       break;
     case 'profile':
       profile = msg.profile;
+      renderProfile();
+      break;
+    case 'avatar':
+      if (self) self.avatar = msg.avatar || '';
+      if (msg.profile) profile = msg.profile;
       renderProfile();
       break;
     case 'nearby':
@@ -639,7 +674,7 @@ function renderUsers() {
     const div = document.createElement('div');
     div.className = 'list-item' + (user.frame && user.frame !== 'none' ? ` frame-${user.frame}` : '');
     const icons = `${user.voiceRoomId ? (user.micGranted ? ' 🎙️' : ' 🎧') : ''}${user.handRaised ? ' ✋' : ''}${user.cam ? ' 📷' : ''}${user.mutedByAdmin ? ' 🔇' : ''}`;
-    div.innerHTML = `<span class="grow ${user.vip ? 'vip-name' : ''}">${user.vip ? '💎 ' : ''}${esc(displayName(user))}${icons}
+    div.innerHTML = `${avatarImg(user.avatar)}<span class="grow ${user.vip ? 'vip-name' : ''}">${user.vip ? '💎 ' : ''}${esc(displayName(user))}${icons}
       <span class="room-sub">${user.role === 'mod' && MOD_RANKS[user.modRank] ? MOD_RANKS[user.modRank] : (ROLE_LABEL[user.role] || user.role)} · مستوى ${user.level || 1} ${(user.achievements || []).join(' ')}</span></span>`;
     const actions = document.createElement('span');
     actions.className = 'user-actions';
@@ -722,7 +757,7 @@ function messageEl(message) {
   const div = document.createElement('div');
   div.className = 'msg' + (self && (message.authorId === self.username || message.authorUsername === displayName(self)) ? ' mine' : '');
   const time = new Date(message.at).toLocaleTimeString('ar', { hour: '2-digit', minute: '2-digit' });
-  div.innerHTML = `<div class="meta"><strong>${esc(message.authorUsername)}</strong>
+  div.innerHTML = `<div class="meta">${avatarImg(message.authorAvatar, 'avatar-img avatar-small')}<strong>${esc(message.authorUsername)}</strong>
     <span class="badge">${ROLE_LABEL[message.authorRole] || ''}</span><span>${esc(time)}</span></div>
     <div class="text"></div>`;
   div.querySelector('.text').textContent = message.text || '';
@@ -910,7 +945,7 @@ function renderStories(){
   for(const story of stories){
     const div=document.createElement('article'); div.className='story-card';
     const mins=Math.max(0,Math.round((24*60*60*1000-(now-story.at))/60000));
-    div.innerHTML=`<strong>${esc(story.authorDisplayName||story.authorUsername)}</strong><div class="room-sub">تختفي بعد ${mins>=60?Math.ceil(mins/60)+' ساعة':mins+' دقيقة'}</div><p></p>`;
+    div.innerHTML=`${avatarImg(story.authorAvatar, 'avatar-img avatar-small')}<strong>${esc(story.authorDisplayName||story.authorUsername)}</strong><div class="room-sub">تختفي بعد ${mins>=60?Math.ceil(mins/60)+' ساعة':mins+' دقيقة'}</div><p></p>`;
     div.querySelector('p').textContent=story.text||'';
     if(story.image){ const img=document.createElement('img'); img.src=story.image; img.alt='صورة القصة'; img.loading='lazy'; div.appendChild(img); }
     if(self&&(self.role==='owner'||lowerName(self.username)===lowerName(story.authorUsername))){
@@ -927,7 +962,7 @@ function renderPosts() {
     const div = document.createElement('article');
     div.className = 'post-card';
     const time = new Date(post.at).toLocaleString('ar', { dateStyle: 'medium', timeStyle: 'short' });
-    div.innerHTML = `<strong>${esc(post.authorDisplayName || post.authorUsername)}</strong>
+    div.innerHTML = `${avatarImg(post.authorAvatar, 'avatar-img avatar-small')}<strong>${esc(post.authorDisplayName || post.authorUsername)}</strong>
       <span class="room-sub">${esc(time)}</span>
       <p class="post-text"></p>`;
     div.querySelector('.post-text').textContent = post.text || '';
@@ -965,7 +1000,8 @@ function renderPosts() {
     for (const c of (post.comments || []).slice(-5)) {
       const p = document.createElement('p');
       p.className = 'private-msg';
-      p.textContent = `${c.authorDisplayName}: ${c.text}`;
+      p.innerHTML = `${avatarImg(c.authorAvatar, 'avatar-img avatar-tiny')}${esc(c.authorDisplayName)}: `;
+      p.appendChild(document.createTextNode(c.text));
       div.appendChild(p);
     }
     els.postList.appendChild(div);
@@ -973,11 +1009,23 @@ function renderPosts() {
 }
 const lowerName = (v) => String(v || '').toLowerCase();
 function renderProfile() {
+  const myAvatar = (profile && profile.avatar) || (self && self.avatar) || '';
+  const avatarBox = document.getElementById('myAvatarBox');
+  if (avatarBox) {
+    avatarBox.innerHTML = myAvatar
+      ? `<img class="avatar-img avatar-big" alt="صورة بروفايلي" src="${myAvatar}">`
+      : '<span class="avatar-placeholder">👤</span>';
+    const del = document.getElementById('avatarDeleteBtn');
+    if (del) del.hidden = !myAvatar;
+    const pick = document.getElementById('avatarPickLabel');
+    if (pick) pick.firstChild.textContent = myAvatar ? '📷 غيّر صورة البروفايل ' : '📷 حط صورة بروفايل ';
+  }
   if (!profile) {
-    els.profileBox.innerHTML = '<p class="muted small">سجّل حسابًا لملف غني ومتابعة وأصدقاء وإنجازات.</p>';
+    els.profileBox.innerHTML = '<p class="muted small">تقدر تحط صورة بروفايل فوق. سجّل حسابًا لملف غني ومتابعة وأصدقاء وإنجازات.</p>';
     return;
   }
   els.profileBox.innerHTML = `<div class="list-item frame-${esc(profile.frame || 'none')}">
+    ${avatarImg(profile.avatar, 'avatar-img avatar-big')}
     <span class="grow ${profile.vip ? 'vip-name' : ''}">${profile.vip ? '💎 ' : ''}${esc(profile.username)}
     <span class="room-sub">${esc(profile.bio || 'بدون نبذة')} · مستوى ${profile.level} · ${profile.points} نقطة</span>
     <span class="room-sub">متابِعون ${profile.followers} · يتابع ${profile.following} · أصدقاء ${profile.friends}</span>
@@ -1290,6 +1338,20 @@ els.sendForm.addEventListener('submit', (e) => {
 });
 els.menuBtn.addEventListener('click', () => { document.body.classList.remove('panel-hidden'); els.sidebar.style.display=''; els.sidebar.classList.toggle('open'); });
 els.closeSidebar.addEventListener('click', () => { els.sidebar.classList.remove('open'); els.sidebar.style.display='none'; document.body.classList.add('panel-hidden'); });
+const avatarFileEl = document.getElementById('avatarFile');
+if (avatarFileEl) avatarFileEl.addEventListener('change', async () => {
+  const file = avatarFileEl.files && avatarFileEl.files[0];
+  avatarFileEl.value = '';
+  if (!file) return;
+  try { await setAvatar(await compressAvatar(file)); alert('📷 انحطت صورة بروفايلك'); }
+  catch (err) { alert(err.message); }
+});
+const avatarDeleteEl = document.getElementById('avatarDeleteBtn');
+if (avatarDeleteEl) avatarDeleteEl.addEventListener('click', async () => {
+  if (!confirm('تحذف صورة بروفايلك؟')) return;
+  try { await setAvatar(''); alert('🗑️ انحذفت صورة البروفايل'); }
+  catch (err) { alert(err.message); }
+});
 els.editProfile.addEventListener('click', () => {
   const bio = prompt('نبذتك:', profile ? profile.bio || '' : '');
   if (bio === null) return;
@@ -2020,7 +2082,7 @@ function renderHomeMenu() {
   const top = window.__topUsers || [];
   if (top.length) {
     const th = document.createElement('h3'); th.textContent = '🏆 الأكثر نشاطًا'; box.appendChild(th);
-    top.forEach((u, i) => { const d = document.createElement('div'); d.className = 'room-sub'; d.style.fontSize = '17px'; d.textContent = `${i + 1}. ${u.name} · لفل ${u.level} · ${u.points} نقطة`; box.appendChild(d); });
+    top.forEach((u, i) => { const d = document.createElement('div'); d.className = 'room-sub'; d.style.fontSize = '17px'; d.innerHTML = `${i + 1}. ${avatarImg(u.avatar, 'avatar-img avatar-tiny')}${esc(u.name)} · لفل ${u.level} · ${u.points} نقطة`; box.appendChild(d); });
   }
   const t2 = document.createElement('h3'); t2.textContent = '⚡ دخول سريع'; box.appendChild(t2);
   for (const [label, fn] of actions) {

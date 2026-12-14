@@ -207,3 +207,12 @@ html,body{background:#0b1226!important}
 .send-form input#messageInput{min-height:88px!important;font-size:1.3rem!important}
 *{touch-action:manipulation}
 .welcome-hero{padding:10px!important}.welcome-hero h2{margin:4px}.welcome-hero p{margin:2px}
+
+/* صورة البروفايل */
+.avatar-img{width:40px;height:40px;border-radius:50%;object-fit:cover;flex:0 0 auto;vertical-align:middle}
+.avatar-small{width:30px;height:30px}
+.avatar-tiny{width:22px;height:22px;margin-inline-end:4px}
+.avatar-big{width:72px;height:72px}
+.avatar-placeholder{font-size:56px;line-height:1}
+.avatar-controls{align-items:center;gap:.6rem;margin:.4rem 0}
+.avatar-pick{cursor:pointer;border:1px solid var(--border);border-radius:10px;padding:.45rem .8rem;background:var(--panel2)}
