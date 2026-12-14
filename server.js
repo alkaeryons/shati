@@ -1840,7 +1840,8 @@ function commYoutubeId(input) {
 }
 /* 🔍 بحث يوتيوب بالاسم: الواحد يكتب اسم أغنية/أي شي وتطلعله نتائج يختار منها،
  * بلا ما يجيب رابط وبلا مفتاح API مدفوع. نستخدم واجهة بحث عميل الويب تبع
- * يوتيوب نفسه (المفتاح العام المضمّن بصفحات يوتيوب، مو حساب ولا دفع).
+ * يوتيوب نفسه. ما في أي مفتاح مضمّن بالكود: إذا مالك المنصة حط
+ * YOUTUBE_API_KEY بمتغيرات بيئة السيرفر يُستخدم، وإلا البحث يشتغل بدونه.
  * حدود صريحة: واجهة غير رسمية، يوتيوب يقدر يغيّرها أو يحجبها عن السيرفر
  * بأي وقت؛ وقتها البحث يفشل برسالة واضحة ولصق الرابط يضل يشتغل. */
 const commYtSearchCache = new Map(); // q -> {at, results}
@@ -1852,7 +1853,8 @@ async function commYoutubeSearch(q) {
   let data;
   try {
     const res = await fetch(
-      'https://www.youtube.com/youtubei/v1/search?key=AIzaSyAO_FJ2SlqU8Q4STEHLGCilw_Y9_11qcW8',
+      'https://www.youtube.com/youtubei/v1/search' +
+      (process.env.YOUTUBE_API_KEY ? '?key=' + encodeURIComponent(process.env.YOUTUBE_API_KEY) : ''),
       { method: 'POST', signal: ctrl.signal,
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ context: { client: {
