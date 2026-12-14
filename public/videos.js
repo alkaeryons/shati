@@ -11,7 +11,9 @@ let pendingImage = '';
 let nearbyState = { enabled: false, people: [], busy: false };
 let watchBoxOpen = false;
 let giftBoxOpen = false;
-let currentRoom = null; // null = الغرفة العامة للمجتمع، أو id قروب داخله
+let currentRoom = null;
+let currentDm = null;
+let dmTimer = null; // null = الغرفة العامة للمجتمع، أو id قروب داخله
 
 const esc = (s) => String(s == null ? '' : s)
   .replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;')
@@ -112,7 +114,7 @@ function unreadCount() {
   const m = lastSeenMap();
   return data.communities.filter((c) => c.joined && c.lastChat &&
     c.lastChat.at > (m[c.id] || 0) &&
-    (!data.me || c.lastChat.author !== data.me.username)).length;
+    (!data.me || c.lastChat.author !== data.me.username)).length + (data.dmUnread || 0);
 }
 function paintChatBadge() {
   const btn = document.querySelector('[data-nav="chats"] span');
@@ -258,8 +260,25 @@ function renderMine() {
     '<h2 class="section">➕ سوّي مجتمعك مجانًا</h2>' + createCommHtml();
   bindCreateComm();
 }
-function renderChats() {
-  view = 'chats'; currentComm = null; setNav();
+async function renderChats() {
+  view = 'chats'; currentComm = null; currentDm = null; setNav();
+  let dmRows = '';
+  if (data.me) {
+    try {
+      const r = await api('/api/community/dms');
+      data.dmUnread = r.dmUnread || 0; paintChatBadge();
+      dmRows = '<h2 class="section">💬 مراسلة خاصة</h2>' + (r.threads.length
+        ? r.threads.map((t) =>
+          '<button type="button" class="mrow" data-act="openDm" data-thread="' + t.id + '">' +
+          avaHtml(t.other.avatar, t.other.isOwner ? '👑' : '👤', t.other.frame) +
+          '<span class="grow"><b>' + esc(t.other.username) + '</b>' +
+          '<div class="sub">' + (t.unread ? '🔴 ' + t.unread + ' جديد · ' : '') +
+          (t.last ? esc(t.last.mine ? 'أنت: ' + t.last.text : t.last.text) + ' · ' + timeAgo(t.last.at) : '') +
+          '</div></span><span>⬅️</span></button>').join('')
+        : '<p class="empty">لسا ما في مراسلات خاصة. المراسلة الخاصة بس بين الأصدقاء 🤝 اطلب صداقة من ملف الشخص، وبس يقبل راسله خاص.</p>');
+    } catch (e) { dmRows = ''; }
+    if (view !== 'chats') return;
+  }
   const mine = data.communities.filter((c) => c.joined);
   const rows = [];
   for (const c of mine) {
@@ -281,7 +300,7 @@ function renderChats() {
     }
   }
   rows.sort((a, b) => b.at - a.at);
-  app.innerHTML = '<h2 class="section">💬 دردشاتي</h2>' +
+  app.innerHTML = dmRows + '<h2 class="section">💬 دردشاتي</h2>' +
     (data.me
       ? (rows.length ? rows.map((r) => r.html).join('')
         : '<p class="empty">انضم لمجتمع أولًا حتى تدردش فيه.</p>')
@@ -810,6 +829,14 @@ async function renderCommMembers(c) {
         (m.isMod ? '<span class="badge mod">🛡️ مشرف</span> ' : '') +
         '<span class="badge lvl">⭐ مستوى ' + m.level + ' · ' + (m.points || 0) + ' نقطة</span></span>' +
         '<button class="btn ghost small" data-act="profile" data-user="' + esc(m.username) + '">ملفه</button>' +
+        (data.me && data.me.username.toLowerCase() !== m.username.toLowerCase()
+          ? (m.isFriend
+            ? '<button class="btn green small" data-act="openDm" data-ref="' + esc(m.memberRef || '') +
+              '" data-user="' + esc(m.username) + '">💬 راسله خاص</button>'
+            : '<button class="btn ghost small" data-act="follow" data-ref="' + esc(m.memberRef || '') +
+              '" data-user="' + esc(m.username) + '">' +
+              (m.followsMe && !m.iFollow ? '✅ اقبل الصداقة' : m.iFollow ? '⏳ طلب صداقة مرسل' : '🤝 اطلب صداقة') + '</button>')
+          : '') +
         (canMod && !m.isOwner && !m.isLeader
           ? '<button class="btn small" data-act="toggleMod" data-id="' + c.id +
             '" data-ref="' + esc(m.memberRef || '') + '" data-user="' + esc(m.username) + '">' +
@@ -927,6 +954,9 @@ async function refreshChat(id) {
           '<div class="msgCol"><div class="msgName">' + (m.author === data.owner ? '👑 ' : '') + esc(m.author) + '</div>' +
           '<div class="bubble bub' + ci + '">' + esc(m.text) + '</div>' +
           '<div class="msgMeta"><span class="time">' + hh + ' · ' + timeAgo(m.at) + '</span>' +
+          (!mine && data.me && m.isFriend
+            ? ' <button class="reactBtn" data-act="openDm" data-ref="' + esc(m.authorRef || '') +
+              '" data-user="' + esc(m.author) + '">💬 خاص</button>' : '') +
           ' <button class="reactBtn" data-act="chatReact" data-id="' + id +
           '" data-msg="' + m.id + '">' + (m.likedByMe ? '❤️' : '🤍') +
           (m.likes ? ' ' + m.likes : '') + '</button></div></div></div>';
@@ -945,6 +975,69 @@ async function sendChat(id) {
     await api('/api/community/chat', { commId: id, text });
     await refreshChat(id);
   } catch (err) { toast(err.message); }
+}
+function dmBubble(m) {
+  const ci = authorColor(m.author);
+  const d = new Date(m.at);
+  const hh = String(d.getHours()).padStart(2, '0') + ':' + String(d.getMinutes()).padStart(2, '0');
+  return '<div class="msgRow' + (m.mine ? ' mine' : '') + '">' +
+    '<div class="msgAva ava' + ci + frameCls(m.authorFrame) + '">' +
+    (m.authorAvatar ? avatarImg(m.authorAvatar, 'msgAvaImg') : esc(String(m.author || '؟').trim().charAt(0) || '؟')) + '</div>' +
+    '<div class="msgCol"><div class="msgName">' + esc(m.author) + '</div>' +
+    '<div class="bubble bub' + ci + '">' + esc(m.text) + '</div>' +
+    '<div class="msgMeta"><span class="time">' + hh + ' · ' + timeAgo(m.at) + '</span></div></div></div>';
+}
+async function refreshDm() {
+  if (!currentDm) return;
+  try {
+    const r = await api('/api/community/dm?thread=' + encodeURIComponent(currentDm));
+    const box = document.getElementById('dmBox');
+    if (!box) return;
+    const nearBottom = !box.querySelector('.msgRow') ||
+      box.scrollHeight - box.scrollTop - box.clientHeight < 160;
+    box.innerHTML = r.messages.length ? r.messages.map(dmBubble).join('')
+      : '<p class="empty">ابدأ المراسلة الخاصة 💬</p>';
+    if (nearBottom) box.scrollTop = box.scrollHeight;
+    data.dmUnread = r.dmUnread || 0; paintChatBadge();
+  } catch (err) { /* تحديث صامت */ }
+}
+async function renderDm(ref, username, threadId) {
+  if (!data.me) { toast('حط اسمك وادخل كزائر من فوق أولًا 🌟'); window.scrollTo(0, 0); return; }
+  view = 'dm'; currentComm = null; setNav();
+  app.innerHTML = '<p class="loading">جاري فتح المراسلة الخاصة…</p>';
+  try {
+    const q = threadId ? '?thread=' + encodeURIComponent(threadId)
+      : '?ref=' + encodeURIComponent(ref || '') + '&u=' + encodeURIComponent(username || '');
+    const r = await api('/api/community/dm' + q);
+    currentDm = r.thread.id;
+    data.dmUnread = r.dmUnread || 0; paintChatBadge();
+    const o = r.thread.other;
+    app.innerHTML =
+      '<div class="mrow dmHead">' + avaHtml(o.avatar, o.isOwner ? '👑' : '👤', o.frame) +
+      '<span class="grow"><b>💬 ' + esc(o.username) + '</b>' +
+      '<div class="sub">مراسلة خاصة بين الأصدقاء 🤝</div></span>' +
+      '<button class="btn ghost small" data-act="backChats">رجوع</button>' +
+      '<button class="btn red small" data-act="dmBlock" data-thread="' + r.thread.id +
+      '" data-blocked="' + (r.thread.blockedByMe ? '1' : '') + '">' +
+      (r.thread.blockedByMe ? 'فك الحظر' : '🚫 حظر') + '</button></div>' +
+      '<div class="chatBox dmBox" id="dmBox"></div>' +
+      '<div class="row dmComposer"><input id="dmText" class="growInput" placeholder="اكتب رسالتك الخاصة">' +
+      '<button class="btn green" data-act="dmSend" data-thread="' + r.thread.id + '">ابعت</button></div>';
+    const box = document.getElementById('dmBox');
+    box.innerHTML = r.messages.length ? r.messages.map(dmBubble).join('')
+      : '<p class="empty">ابدأ المراسلة الخاصة 💬</p>';
+    box.scrollTop = box.scrollHeight;
+    clearInterval(dmTimer);
+    dmTimer = setInterval(() => {
+      if (view === 'dm' && currentDm === r.thread.id) refreshDm();
+      else clearInterval(dmTimer);
+    }, 4000);
+  } catch (err) {
+    toast(err.message);
+    if (err.message && err.message.includes('الأصدقاء')) {
+      await renderProfile(username || undefined);
+    } else renderChats();
+  }
 }
 function renderPublish() {
   pendingImage = '';
@@ -1057,8 +1150,19 @@ async function renderProfile(username) {
       '<div><b>' + p.following + '</b>يتابع</div>' +
       '<div><b>' + joined.length + '</b>مجتمع</div></div>' +
       (data.me && data.me.username.toLowerCase() !== p.username.toLowerCase()
-        ? '<button class="btn" data-act="follow" data-user="' + esc(p.username) + '">' +
-          (p.followedByMe ? 'إلغاء المتابعة' : '➕ متابعة') + '</button>' : '') +
+        ? '<div class="row">' +
+          (p.isFriend
+            ? '<button class="btn green" data-act="openDm" data-ref="' + esc(p.dmRef || '') +
+              '" data-user="' + esc(p.username) + '">💬 راسله خاص</button>'
+            : '') +
+          '<button class="btn" data-act="follow" data-ref="' + esc(p.dmRef || '') +
+          '" data-user="' + esc(p.username) + '">' +
+          (p.isFriend ? '🤝 أصدقاء — إلغاء الصداقة'
+            : p.followsMe && !p.iFollow ? '✅ اقبل الصداقة'
+            : p.iFollow ? '⏳ طلب صداقة مرسل — إلغاء الطلب'
+            : '🤝 اطلب صداقة') + '</button></div>' +
+          (p.isFriend ? '' : '<p class="sub">المراسلة الخاصة بس بين الأصدقاء 🤝 اطلب صداقته أولًا، وبس يقبل تقدرون تتراسلون خاص.</p>')
+        : '') +
       '</div>' +
       (joined.length ? '<h2 class="section">مجتمعاته</h2><div class="strip">' +
         joined.map((c) => '<button type="button" class="chip ' + colorClass(c) + '" data-act="openComm" data-id="' + c.id +
@@ -1530,6 +1634,10 @@ window.addEventListener('appinstalled', () => {
   deferredInstall = null;
   toast('✅ تثبّت مجتمعي مع تطبيقاتك');
   paintInstallBtn();
+setInterval(async () => {
+  if (!data.me || view === 'dm') return;
+  try { const r = await api('/api/community/dms'); data.dmUnread = r.dmUnread || 0; paintChatBadge(); } catch (e) {}
+}, 20000);
 });
 function isStandalone() {
   return window.matchMedia('(display-mode: standalone)').matches ||
@@ -1570,7 +1678,7 @@ if ('serviceWorker' in navigator) {
 document.addEventListener('click', async (e) => {
   const nav = e.target.closest('[data-nav]');
   if (nav) {
-    clearInterval(chatTimer);
+    clearInterval(chatTimer); clearInterval(dmTimer); currentDm = null;
     leaveVoice();
     try {
       await load();
@@ -1912,8 +2020,30 @@ document.addEventListener('click', async (e) => {
       await load();
       renderProfile();
     } else if (act === 'follow') {
-      await api('/api/community/follow', { username: t.dataset.user });
-      await renderProfile(t.dataset.user);
+      const r = await api('/api/community/follow', { username: t.dataset.user, ref: t.dataset.ref || '' });
+      if (r.message) toast(r.message);
+      if (view === 'comm' && currentComm) { commTab = 'members'; await renderComm(currentComm); }
+      else await renderProfile(t.dataset.user);
+    } else if (act === 'openDm') {
+      clearInterval(chatTimer); leaveVoice();
+      await renderDm(t.dataset.ref || '', t.dataset.user || '', t.dataset.thread || '');
+    } else if (act === 'backChats') {
+      clearInterval(dmTimer); currentDm = null;
+      await load(); renderChats();
+    } else if (act === 'dmSend') {
+      const input = document.getElementById('dmText');
+      const text = input ? input.value.trim() : '';
+      if (!text) return;
+      input.value = '';
+      await api('/api/community/dm', { threadId: t.dataset.thread, text });
+      await refreshDm();
+    } else if (act === 'dmBlock') {
+      const block = !t.dataset.blocked;
+      if (block && !confirm('تحظر هالشخص؟ ما عاد يقدر يراسلك خاص.')) return;
+      const r = await api('/api/community/dm-block', { threadId: t.dataset.thread, block });
+      toast(r.message);
+      if (block) { clearInterval(dmTimer); currentDm = null; await load(); renderChats(); }
+      else await renderDm('', '', t.dataset.thread);
     }
   } catch (err) { toast(err.message); }
 });
@@ -1929,6 +2059,10 @@ document.addEventListener('keydown', (e) => {
   }
   if (e.target && e.target.id === 'guestName') {
     const btn = document.querySelector('[data-act="guestEnter"]');
+    if (btn) btn.click();
+  }
+  if (e.target && e.target.id === 'dmText') {
+    const btn = document.querySelector('[data-act="dmSend"]');
     if (btn) btn.click();
   }
   if (e.target && e.target.id === 'guestNameEdit') {

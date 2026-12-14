@@ -975,7 +975,24 @@ function normalizeCommunity(input) {
       }
     }
   }
-  return { communities, posts, chats, follows, guests, nearby, xp, reports, watch, groups,
+  const dms = {};
+  if (input.dms && typeof input.dms === 'object') {
+    for (const [id, t] of Object.entries(input.dms).slice(-2000)) {
+      if (t && t.a && t.b && Array.isArray(t.messages)) dms[id] = {
+        id, a: lowerEarly(t.a), b: lowerEarly(t.b),
+        messages: t.messages.slice(-200).map((m) => ({ id: String(m.id || ''), fromKey: lowerEarly(m.fromKey),
+          author: cleanText(m.author, 24), text: cleanText(m.text, 500), at: Number(m.at) || 0 })),
+        read: (t.read && typeof t.read === 'object') ? t.read : {},
+        updatedAt: Number(t.updatedAt) || 0 };
+    }
+  }
+  const dmBlocks = {};
+  if (input.dmBlocks && typeof input.dmBlocks === 'object') {
+    for (const [k, v] of Object.entries(input.dmBlocks).slice(-5000)) {
+      if (Array.isArray(v)) dmBlocks[lowerEarly(k)] = [...new Set(v.map((m) => lowerEarly(m)).filter(Boolean))].slice(0, 500);
+    }
+  }
+  return { communities, posts, chats, follows, guests, nearby, xp, reports, watch, groups, dms, dmBlocks,
     polls: polls.filter((p) => p.question && p.options.length >= 2) };
 }
 function ensureCommunity() {
@@ -992,6 +1009,8 @@ function ensureCommunity() {
   if (!Array.isArray(comm.reports)) comm.reports = [];
   if (!comm.watch || typeof comm.watch !== 'object') comm.watch = {};
   if (!Array.isArray(comm.groups)) comm.groups = [];
+  if (!comm.dms || typeof comm.dms !== 'object') comm.dms = {};
+  if (!comm.dmBlocks || typeof comm.dmBlocks !== 'object') comm.dmBlocks = {};
   for (const c of comm.communities) {
     if (!Array.isArray(c.mods)) c.mods = [];
     if (typeof c.wiki !== 'string') c.wiki = '';
@@ -1041,6 +1060,68 @@ function commResolveMember(c, body) {
   return c.members.includes(target) ? target : '';
 }
 function commBanned(c, key) { return key !== lower(OWNER_USERNAME) && (c.bans || []).includes(key); }
+/* 💬 مراسلة خاصة: بس بين أصدقاء (متابعة متبادلة)، والحظر يمنع */
+function commNameOf(key) {
+  const comm = ensureCommunity();
+  if (key === lower(OWNER_USERNAME)) return OWNER_USERNAME;
+  if (String(key).startsWith('guest:')) return comm.guests[key] || 'زائر';
+  const acc = state.users[key];
+  return acc ? acc.username : key;
+}
+function commAreFriends(a, b) {
+  const comm = ensureCommunity();
+  return Boolean(a && b && a !== b &&
+    (comm.follows[a] || []).includes(b) && (comm.follows[b] || []).includes(a));
+}
+function commDmBlocked(a, b) {
+  const comm = ensureCommunity();
+  return (comm.dmBlocks[a] || []).includes(b) || (comm.dmBlocks[b] || []).includes(a);
+}
+function commDmThreadId(a, b) {
+  return crypto.createHash('sha256').update([a, b].sort().join('|')).digest('hex').slice(0, 24);
+}
+function commDmGet(a, b, create) {
+  const comm = ensureCommunity();
+  const id = commDmThreadId(a, b);
+  if (!comm.dms[id] && create) {
+    comm.dms[id] = { id, a, b, messages: [], read: {}, updatedAt: Date.now() };
+  }
+  return comm.dms[id] || null;
+}
+function commDmUnreadFor(key) {
+  const comm = ensureCommunity();
+  let n = 0;
+  for (const t of Object.values(comm.dms)) {
+    if (t.a !== key && t.b !== key) continue;
+    const since = (t.read && t.read[key]) || 0;
+    n += t.messages.filter((m) => m.fromKey !== key && m.at > since).length;
+  }
+  return n;
+}
+function commDmPublic(t, meLower) {
+  const comm = ensureCommunity();
+  const otherKey = t.a === meLower ? t.b : t.a;
+  const last = t.messages[t.messages.length - 1] || null;
+  const since = (t.read && t.read[meLower]) || 0;
+  return { id: t.id, updatedAt: t.updatedAt || (last ? last.at : 0),
+    other: { username: commNameOf(otherKey), avatar: avatarOf(otherKey), frame: frameOf(otherKey),
+      isOwner: otherKey === lower(OWNER_USERNAME), isGuest: String(otherKey).startsWith('guest:'),
+      dmRef: commMemberRef(otherKey) },
+    last: last ? { author: last.author, text: last.text, at: last.at, mine: last.fromKey === meLower } : null,
+    unread: t.messages.filter((m) => m.fromKey !== meLower && m.at > since).length,
+    isFriend: commAreFriends(meLower, otherKey),
+    blockedByMe: (comm.dmBlocks[meLower] || []).includes(otherKey) };
+}
+function commResolvePerson(ref, username) {
+  const comm = ensureCommunity();
+  const r = commMemberRefs.get(String(ref || ''));
+  if (r && r.expires > Date.now()) return r.key;
+  const key = lower(cleanText(username, 24));
+  if (!key) return '';
+  if (key === lower(OWNER_USERNAME) || state.users[key]) return key;
+  const gk = Object.keys(comm.guests).find((k) => lower(comm.guests[k]) === key);
+  return gk || '';
+}
 function commAutoJoin(c, me, meLower) {
   if (commBanned(c, meLower)) return false;
   if (!c.members.includes(meLower)) c.members.push(meLower);
@@ -1200,6 +1281,10 @@ function commProfile(username, meLower) {
       posts: comm0.posts.filter((pp) => lower(pp.author) === key)
         .sort((a, b) => b.at - a.at).slice(0, 50).map((pp) => commPostPublic(pp, meLower)),
       followers: 0, following: 0, followedByMe: false,
+      dmRef: commMemberRef(Object.keys(comm0.guests).find((k) => lower(comm0.guests[k]) === key) || ''),
+      isFriend: commAreFriends(meLower, Object.keys(comm0.guests).find((k) => lower(comm0.guests[k]) === key) || ''),
+      iFollow: Boolean(meLower && (comm0.follows[Object.keys(comm0.guests).find((k) => lower(comm0.guests[k]) === key)] || []).includes(meLower)),
+      followsMe: Boolean(meLower && (comm0.follows[meLower] || []).includes(Object.keys(comm0.guests).find((k) => lower(comm0.guests[k]) === key))),
       xp: { points: 0, level: 1, streak: 0, checkedInToday: false },
     };
   }
@@ -1215,6 +1300,10 @@ function commProfile(username, meLower) {
     followers: (comm.follows[key] || []).length,
     following: Object.entries(comm.follows).filter(([, v]) => v.includes(key)).length,
     followedByMe: meLower ? (comm.follows[key] || []).includes(meLower) : false,
+    dmRef: commMemberRef(key),
+    isFriend: commAreFriends(meLower, key),
+    iFollow: meLower ? (comm.follows[key] || []).includes(meLower) : false,
+    followsMe: meLower ? (comm.follows[meLower] || []).includes(key) : false,
     xp: commXpPublic(key, name),
   };
 }
@@ -1246,6 +1335,9 @@ async function handleCommunityApi(req, res, url) {
         }
         for (const poll of comm.polls || []) if (poll.authorKey === key) poll.author = gname;
         for (const g of comm.groups || []) if (g.ownerKey === key) g.owner = gname;
+        for (const t of Object.values(comm.dms || {})) {
+          for (const m of t.messages || []) if (m.fromKey === key) m.author = gname;
+        }
         if (comm.xp[key]) comm.xp[key].name = gname;
         saveState();
       }
@@ -1294,6 +1386,7 @@ async function handleCommunityApi(req, res, url) {
       ownerOrders: isOwner ? Object.values(state.commerce.orders)
         .sort((a, b) => (b.status.startsWith('pending') - a.status.startsWith('pending')) || (b.createdAt - a.createdAt))
         .slice(0, 30).map(publicOrder) : [],
+      dmUnread: meLower ? commDmUnreadFor(meLower) : 0,
       communities: comm.communities.map((c) => commPublic(c, meLower)),
       posts: posts.slice(0, commId ? 60 : 40).map((p) => commPostPublic(p, meLower)),
       polls: comm.polls.filter((p) => !commId || p.commId === commId)
@@ -1306,6 +1399,8 @@ async function handleCommunityApi(req, res, url) {
     if (!room) return sendJson(res, 404, { error: 'المجتمع غير موجود.' });
     return sendJson(res, 200, { ok: true, messages: (comm.chats[room.roomId] || []).slice(-100)
       .map((m) => ({ id: m.id, author: m.author, authorAvatar: avatarOf(m.authorKey || lower(m.author)), authorFrame: frameOf(m.authorKey || lower(m.author)), text: m.text, at: m.at,
+        authorRef: commMemberRef(m.authorKey || lower(m.author)),
+        isFriend: commAreFriends(meLower, m.authorKey || lower(m.author)),
         likes: Array.isArray(m.likes) ? m.likes.length : 0,
         likedByMe: meLower && Array.isArray(m.likes) ? m.likes.includes(meLower) : false })) });
   }
@@ -1321,7 +1416,10 @@ async function handleCommunityApi(req, res, url) {
   if (url.pathname === '/api/community/members' && req.method === 'GET') {
     const c = findComm(url.searchParams.get('comm'));
     if (!c) return sendJson(res, 404, { error: 'المجتمع غير موجود.' });
-    const members = c.members.slice(0, 200).map((m) => ({ ...commMemberPublic(c, m), memberRef: commMemberRef(m) }))
+    const members = c.members.slice(0, 200).map((m) => ({ ...commMemberPublic(c, m), memberRef: commMemberRef(m),
+      isFriend: commAreFriends(meLower, m),
+      iFollow: meLower ? (comm.follows[m] || []).includes(meLower) : false,
+      followsMe: meLower ? (comm.follows[meLower] || []).includes(m) : false }))
       .sort((a, b) => (Number(b.isOwner) - Number(a.isOwner)) ||
         (Number(b.isLeader) - Number(a.isLeader)) ||
         (Number(b.isMod) - Number(a.isMod)) || (b.level - a.level));
@@ -1333,6 +1431,42 @@ async function handleCommunityApi(req, res, url) {
     const profile = commProfile(target, meLower);
     if (!profile) return sendJson(res, 404, { error: 'الملف غير موجود.' });
     return sendJson(res, 200, { ok: true, profile });
+  }
+  if (url.pathname === '/api/community/dms' && req.method === 'GET') {
+    if (!me) return needLogin();
+    const threads = Object.values(comm.dms)
+      .filter((t) => (t.a === meLower || t.b === meLower) && t.messages.length)
+      .map((t) => commDmPublic(t, meLower))
+      .sort((x, y) => y.updatedAt - x.updatedAt).slice(0, 100);
+    return sendJson(res, 200, { ok: true, threads, dmUnread: commDmUnreadFor(meLower) });
+  }
+  if (url.pathname === '/api/community/dm' && req.method === 'GET') {
+    if (!me) return needLogin();
+    let thread = null;
+    const tid = String(url.searchParams.get('thread') || '');
+    if (tid && comm.dms[tid] && (comm.dms[tid].a === meLower || comm.dms[tid].b === meLower)) {
+      thread = comm.dms[tid];
+    } else {
+      const targetKey = commResolvePerson(url.searchParams.get('ref'), url.searchParams.get('u'));
+      if (!targetKey) return sendJson(res, 404, { error: 'الشخص غير موجود.' });
+      if (targetKey === meLower) return sendJson(res, 400, { error: 'ما تقدر تراسل نفسك.' });
+      if (!commAreFriends(meLower, targetKey)) {
+        return sendJson(res, 403, { error: 'المراسلة الخاصة بس بين الأصدقاء 🤝 اطلب صداقته أولًا، وبس يقبل تقدرون تتراسلون خاص.',
+          notFriend: true, username: commNameOf(targetKey) });
+      }
+      if (commDmBlocked(meLower, targetKey)) {
+        return sendJson(res, 403, { error: '🚫 المراسلة محظورة بينكم.' });
+      }
+      thread = commDmGet(meLower, targetKey, true);
+    }
+    thread.read = thread.read || {};
+    thread.read[meLower] = Date.now();
+    saveState();
+    return sendJson(res, 200, { ok: true, thread: commDmPublic(thread, meLower),
+      messages: thread.messages.slice(-100).map((m) => ({ id: m.id, author: m.author,
+        authorAvatar: avatarOf(m.fromKey), authorFrame: frameOf(m.fromKey),
+        text: m.text, at: m.at, mine: m.fromKey === meLower })),
+      dmUnread: commDmUnreadFor(meLower) });
   }
   if (req.method !== 'POST') return sendJson(res, 404, { error: 'غير موجود.' });
   if (!me) return needLogin();
@@ -1883,20 +2017,74 @@ async function handleCommunityApi(req, res, url) {
       }));
     return sendJson(res, 200, { ok: true, enabled: true, people });
   }
-  if (url.pathname === '/api/community/follow') {
-    if (me.isGuest) return sendJson(res, 403, { error: 'المتابعة تحتاج حسابًا. سوّي حساب مجانًا بنفس صفحة مجتمعي.' });
-    const target = cleanText(body.username, 24);
-    const key = lower(target);
-    if (!key || key === meLower) return sendJson(res, 400, { error: 'ما تقدر تتابع نفسك.' });
-    if (key !== lower(OWNER_USERNAME) && !state.users[key]) {
-      return sendJson(res, 404, { error: 'المستخدم غير موجود.' });
+  if (url.pathname === '/api/community/dm') {
+    const text = cleanText(body.text, 500);
+    if (!text) return sendJson(res, 400, { error: 'اكتب رسالتك.' });
+    let thread = null; let targetKey = '';
+    if (body.threadId && comm.dms[String(body.threadId)]) {
+      thread = comm.dms[String(body.threadId)];
+      if (thread.a !== meLower && thread.b !== meLower) {
+        return sendJson(res, 403, { error: 'هالمحادثة مو إلك.' });
+      }
+      targetKey = thread.a === meLower ? thread.b : thread.a;
+    } else {
+      targetKey = commResolvePerson(body.ref, body.username);
+      if (!targetKey) return sendJson(res, 404, { error: 'الشخص غير موجود.' });
+      if (targetKey === meLower) return sendJson(res, 400, { error: 'ما تقدر تراسل نفسك.' });
     }
+    if (!commAreFriends(meLower, targetKey)) {
+      return sendJson(res, 403, { error: 'المراسلة الخاصة بس بين الأصدقاء 🤝 اطلب صداقته أولًا، وبس يقبل تقدرون تتراسلون خاص.', notFriend: true });
+    }
+    if (commDmBlocked(meLower, targetKey)) {
+      return sendJson(res, 403, { error: '🚫 المراسلة محظورة بينكم.' });
+    }
+    if (commRateLimited(meLower, 'dm', 30, 60000)) {
+      return sendJson(res, 429, { error: 'رسائل كثيرة بسرعة، استنى شوي.' });
+    }
+    if (!thread) thread = commDmGet(meLower, targetKey, true);
+    const msg = { id: crypto.randomBytes(8).toString('hex'), fromKey: meLower,
+      author: me.username, text, at: Date.now() };
+    thread.messages.push(msg);
+    thread.messages = thread.messages.slice(-200);
+    thread.updatedAt = msg.at;
+    thread.read = thread.read || {}; thread.read[meLower] = msg.at;
+    saveState();
+    return sendJson(res, 200, { ok: true, thread: commDmPublic(thread, meLower),
+      message: { id: msg.id, author: msg.author, text: msg.text, at: msg.at, mine: true } });
+  }
+  if (url.pathname === '/api/community/dm-block') {
+    let targetKey = '';
+    if (body.threadId && comm.dms[String(body.threadId)]) {
+      const t = comm.dms[String(body.threadId)];
+      if (t.a !== meLower && t.b !== meLower) return sendJson(res, 403, { error: 'هالمحادثة مو إلك.' });
+      targetKey = t.a === meLower ? t.b : t.a;
+    } else targetKey = commResolvePerson(body.ref, body.username);
+    if (!targetKey || targetKey === meLower) return sendJson(res, 400, { error: 'الشخص غير موجود.' });
+    if (!Array.isArray(comm.dmBlocks[meLower])) comm.dmBlocks[meLower] = [];
+    if (body.block) {
+      if (!comm.dmBlocks[meLower].includes(targetKey)) comm.dmBlocks[meLower].push(targetKey);
+    } else comm.dmBlocks[meLower] = comm.dmBlocks[meLower].filter((k) => k !== targetKey);
+    saveState();
+    return sendJson(res, 200, { ok: true, blocked: Boolean(body.block),
+      message: body.block ? '🚫 انحظر، ما عاد يقدر يراسلك خاص.' : '✅ انفك الحظر.' });
+  }
+  if (url.pathname === '/api/community/follow') {
+    const key = commResolvePerson(body.ref, body.username);
+    const target = key ? commNameOf(key) : cleanText(body.username, 24);
+    if (!key || key === meLower) return sendJson(res, 400, { error: 'ما تقدر تطلب صداقة نفسك.' });
+    if (commDmBlocked(meLower, key)) return sendJson(res, 403, { error: '🚫 في حظر بينكم.' });
     if (!Array.isArray(comm.follows[key])) comm.follows[key] = [];
     if (comm.follows[key].includes(meLower)) {
       comm.follows[key] = comm.follows[key].filter((m) => m !== meLower);
     } else comm.follows[key].push(meLower);
     saveState();
-    return sendJson(res, 200, { ok: true, profile: commProfile(target, meLower) });
+    const nowFriends = commAreFriends(meLower, key);
+    return sendJson(res, 200, { ok: true, isFriend: nowFriends,
+      message: nowFriends ? '🤝 صرتوا أصدقاء، تقدرون تتراسلون خاص هسه 💬'
+        : (comm.follows[key] || []).includes(meLower)
+          ? '📩 انبعت طلب الصداقة، بس يقبل تقدرون تتراسلون خاص.'
+          : 'انلغت المتابعة.',
+      profile: commProfile(target, meLower) });
   }
   return sendJson(res, 404, { error: 'غير موجود.' });
 }

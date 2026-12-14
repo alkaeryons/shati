@@ -304,3 +304,7 @@ body.inComm .view{padding-top:0}
 @keyframes marqueeMove{from{transform:translateX(100vw)}to{transform:translateX(-100%)}}
 @media(max-width:420px){.top h1{font-size:40px}.top p.marqueeText{font-size:21px}}
 @media(prefers-reduced-motion:reduce){.top p.marqueeText{animation:none;position:static}}
+
+.dmBox{max-height:55vh}
+.dmComposer{margin-top:8px}
+.dmHead{margin-bottom:8px}
