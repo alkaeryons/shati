@@ -11,7 +11,7 @@
   <meta name="apple-mobile-web-app-capable" content="yes">
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
   <meta name="apple-mobile-web-app-title" content="شاتي">
-  <link rel="stylesheet" href="/styles.css?v=95">
+  <link rel="stylesheet" href="/styles.css?v=98">
 </head>
 <body>
   <main id="auth" class="landing">
@@ -128,10 +128,13 @@
         <h3>الحاضرون في الغرفة</h3>
         <div id="userList" class="list"></div>
 
+        <div class="row wrap">
+          <button id="inviteBtn">📣 دعوة الأصدقاء</button>
+          <button id="leaveRoomBtn">مغادرة الغرفة</button>
+        </div>
         <section class="owner-panel" data-mod-only hidden>
           <h3>إدارة الغرفة</h3>
           <div class="row wrap">
-            <button id="inviteBtn">📣 دعوة الأصدقاء</button>
             <button id="announceBtn" data-mod-only hidden>📌 إعلان مثبت</button>
             <button id="unpinBtn" data-mod-only hidden>إلغاء التثبيت</button>
             <button id="roomSettingsBtn" data-admin-only hidden>إعدادات الغرفة</button>
@@ -141,7 +144,6 @@
             <button id="lockBtn" data-admin-only hidden>قفل الغرفة</button>
             <button id="privateToggleBtn" data-mod-only hidden>فتح الرسائل الخاصة</button>
             <button id="deleteRoomBtn" class="danger" data-admin-only hidden>حذف الغرفة</button>
-            <button id="leaveRoomBtn">مغادرة الغرفة</button>
           </div>
           <h4>المحظورون من الغرفة</h4>
           <div id="banList" class="list small"></div>
@@ -316,6 +318,6 @@
   </main>
 
   <!-- مكتبة LiveKit مضمّنة محليًا وتُحمّل عند الحاجة في وضع SFU فقط -->
-  <script src="/app.js?v=97"></script>
+  <script src="/app.js?v=98"></script>
 </body>
 </html>

@@ -52,6 +52,9 @@ let dashboard = null;     // لوحة مالك المنصة
 let activeChannelId = null;
 let micOn = false;
 let camOn = false;
+let micTogglePromise = null;
+let camTogglePromise = null;
+let liveBusy = false;
 let activeVoiceId = null;
 let mediaMode = 'mesh'; // 'sfu' عند ضبط LiveKit على السيرفر، وإلا mesh (Render)
 let iceServers = [];
@@ -112,6 +115,12 @@ const selfMember = () => room && self ? room.users.find((u) => u.id === self.id)
 function esc(s) {
   return String(s ?? '').replace(/[&<>"']/g, (c) => (
     { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+}
+function safeHttpsUrl(value) {
+  try {
+    const url = new URL(String(value || '').trim());
+    return url.protocol === 'https:' ? url.href : '';
+  } catch { return ''; }
 }
 function showError(el, msg) { el.textContent = msg || ''; }
 function send(obj) {
@@ -517,7 +526,7 @@ function renderDashboard() {
   for (const u of dashboard.online) {
     const div = document.createElement('div');
     div.className = 'list-item';
-    div.innerHTML = `<span class="grow">${u.platformRole === 'owner' ? '👑 ' : ''}${esc(displayName(u))} <span class="badge">${ROLE_LABEL[u.platformRole] || u.platformRole}</span>
+    div.innerHTML = `<span class="grow">${u.platformRole === 'owner' ? '👑 ' : ''}${esc(displayName(u))} <span class="badge">${esc(ROLE_LABEL[u.platformRole] || u.platformRole || '')}</span>
       <span class="room-sub">${u.roomName ? 'في: ' + esc(u.roomName) : 'خارج الغرف'}</span></span>`;
     if (u.platformRole !== 'owner') {
       const ban = document.createElement('button');
@@ -642,7 +651,7 @@ function stageRow(user, kind) {
   div.className = 'list-item' + (kind === 'speaker' ? ' stage-seat' : kind === 'queue' ? ' queue-seat' : '');
   const icon = kind === 'speaker' ? '🎙️' : kind === 'queue' ? `✋ ${user.queuePosition || ''}` : '🎧';
   div.innerHTML = `<span class="grow">${icon} ${esc(displayName(user))}
-    <span class="room-sub">${ROLE_LABEL[user.role] || user.role}${user.mutedByAdmin ? ' · مكتوم' : ''}</span></span>`;
+    <span class="room-sub">${esc(ROLE_LABEL[user.role] || user.role || '')}${user.mutedByAdmin ? ' · مكتوم' : ''}</span></span>`;
   if (canMod() && user.role !== 'owner') {
     if (kind === 'queue') {
       div.appendChild(actionBtn('منح المايك', () =>
@@ -699,7 +708,7 @@ function renderUsers() {
     div.className = 'list-item' + (user.frame && user.frame !== 'none' ? ` frame-${user.frame}` : '');
     const icons = `${user.voiceRoomId ? (user.micGranted ? ' 🎙️' : ' 🎧') : ''}${user.handRaised ? ' ✋' : ''}${user.cam ? ' 📷' : ''}${user.mutedByAdmin ? ' 🔇' : ''}`;
     div.innerHTML = `${avatarImg(user.avatar, 'avatar-img', user.frame)}<span class="grow ${user.vip ? 'vip-name' : ''}">${user.vip ? '💎 ' : ''}${esc(displayName(user))}${icons}
-      <span class="room-sub">${user.role === 'mod' && MOD_RANKS[user.modRank] ? MOD_RANKS[user.modRank] : (ROLE_LABEL[user.role] || user.role)} · مستوى ${user.level || 1} ${(user.achievements || []).join(' ')}</span></span>`;
+      <span class="room-sub">${user.role === 'mod' && MOD_RANKS[user.modRank] ? MOD_RANKS[user.modRank] : esc(ROLE_LABEL[user.role] || user.role || '')} · مستوى ${user.level || 1} ${(user.achievements || []).map((a) => esc(a)).join(' ')}</span></span>`;
     const actions = document.createElement('span');
     actions.className = 'user-actions';
     const isSelf = self && user.id === self.id;
@@ -839,7 +848,7 @@ function appendMessage(message) {
 }
 
 /* ---------- الربح والملف والفعاليات ---------- */
-const money = (cents, currency) => `${(cents / 100).toFixed(2)} ${currency || ''}`;
+const money = (cents, currency) => `${(cents / 100).toFixed(2)} ${esc(currency || '')}`;
 const dateText = (ts) => ts ? new Date(ts).toLocaleDateString('ar') : '—';
 async function createOrder(plan) {
   if (!self || self.role === 'guest') return alert('الشراء يحتاج حسابًا مسجلًا.');
@@ -859,7 +868,9 @@ async function createOrder(plan) {
       body: JSON.stringify(body) });
     const data = await res.json();
     if (!res.ok) throw new Error(data.error || 'تعذّر إنشاء الطلب.');
-    if (data.checkoutUrl) location.href = data.checkoutUrl;
+    const checkoutUrl = safeHttpsUrl(data.checkoutUrl);
+    if (checkoutUrl) location.href = checkoutUrl;
+    else if (data.checkoutUrl) alert('رابط الدفع الراجع غير آمن (لازم https)، فما فتحته. تواصل مع المالك.');
     else alert(data.message || 'وصل طلبك للمالك.');
     const c = await (await fetch('/api/commerce')).json();
     commerce = c; renderCommerce();
@@ -893,7 +904,7 @@ function renderCommerce() {
       const wearing = commerce.myFrame === fr.id;
       const row = document.createElement('div');
       row.className = 'list-item';
-      row.innerHTML = `<span class="avatar-placeholder ava-frame frame-${fr.id}" >${fr.icon}</span><span class="grow">إطار ${esc(fr.name)}<span class="room-sub">${owned ? 'عندك ✅' : fr.cost + ' عملة'}</span></span>`;
+      row.innerHTML = `<span class="avatar-placeholder ava-frame frame-${esc(fr.id)}" >${esc(fr.icon)}</span><span class="grow">إطار ${esc(fr.name)}<span class="room-sub">${owned ? 'عندك ✅' : fr.cost + ' عملة'}</span></span>`;
       row.appendChild(actionBtn(wearing ? 'لابسه ✅' : owned ? 'البس' : `اشتري ${fr.cost} 🪙`, () => {
         if (wearing) return;
         if (!owned && !confirm(`تشتري إطار ${fr.icon} ${fr.name} بـ${fr.cost} عملة؟ رصيدك ${commerce.balance || 0}.`)) return;
@@ -920,9 +931,10 @@ function renderCommerce() {
     const div = document.createElement('div');
     div.className = 'ad-card';
     div.innerHTML = `<strong>📣 ${esc(ad.title)}</strong><div>${esc(ad.text)}</div>`;
-    if (ad.url) {
+    const adUrl = safeHttpsUrl(ad.url);
+    if (adUrl) {
       const a = document.createElement('a');
-      a.href = ad.url; a.target = '_blank'; a.rel = 'noopener noreferrer'; a.textContent = 'افتح الإعلان';
+      a.href = adUrl; a.target = '_blank'; a.rel = 'noopener noreferrer'; a.textContent = 'افتح الإعلان';
       div.appendChild(a);
     }
     els.adsBox.appendChild(div);
@@ -1025,7 +1037,7 @@ function renderPosts() {
     div.querySelector('.post-text').textContent = post.text || '';
     if (post.videoId) {
       const video = document.createElement('video');
-      video.className = 'chat-image'; video.src = `/api/video/${post.videoId}`;
+      video.className = 'chat-image'; video.src = `/api/video/${encodeURIComponent(post.videoId)}`;
       video.controls = true; video.playsInline = true; video.preload = 'metadata';
       div.appendChild(video);
     }
@@ -1071,7 +1083,7 @@ function renderProfile() {
   if (avatarBox) {
     const myFrame = (profile && profile.frame) || (self && self.frame) || (commerce && commerce.myFrame) || 'none';
     avatarBox.innerHTML = myAvatar
-      ? `<img class="avatar-img avatar-big${frameCls(myFrame)}" alt="صورة بروفايلي" src="${myAvatar}">`
+      ? `<img class="avatar-img avatar-big${frameCls(myFrame)}" alt="صورة بروفايلي" src="${esc(myAvatar)}">`
       : `<span class="avatar-placeholder${frameCls(myFrame)}">👤</span>`;
     const del = document.getElementById('avatarDeleteBtn');
     if (del) del.hidden = !myAvatar;
@@ -1087,7 +1099,7 @@ function renderProfile() {
     <span class="grow ${profile.vip ? 'vip-name' : ''}">${profile.vip ? '💎 ' : ''}${esc(profile.username)}
     <span class="room-sub">${esc(profile.bio || 'بدون نبذة')} · مستوى ${profile.level} · ${profile.points} نقطة</span>
     <span class="room-sub">متابِعون ${profile.followers} · يتابع ${profile.following} · أصدقاء ${profile.friends}</span>
-    <span class="room-sub">${(profile.achievements || []).join(' · ')}</span></span></div>
+    <span class="room-sub">${(profile.achievements || []).map((a) => esc(a)).join(' · ')}</span></span></div>
     <h4>متابِعوني</h4>${(profile.followerNames || []).map((n) => `<div class="list-item"><span class="grow">${esc(n)}</span>${(profile.followingNames || []).includes(n) ? '<span class="room-sub">تتابعه</span>' : `<button data-followback="${esc(n)}">رد المتابعة</button>`}</div>`).join('') || '<p class="muted small">لا متابِعين بعد.</p>'}
     <h4>أتابعهم</h4>${(profile.followingNames || []).map((n) => `<div class="list-item"><span class="grow">${esc(n)}</span><button data-unfollow="${esc(n)}">إلغاء المتابعة</button></div>`).join('') || '<p class="muted small">لا تتابع أحدًا بعد.</p>'}`;
   els.profileBox.querySelectorAll('[data-followback]').forEach((b) => b.addEventListener('click', () => send({ type: 'follow', targetUsername: b.dataset.followback })));
@@ -1143,14 +1155,15 @@ function renderStageBox() {
     const div = document.createElement('div');
     div.className = 'private-msg';
     div.innerHTML = `🎵 <strong>${esc(room.nowPlaying.title)}</strong> <span class="room-sub">بدأها ${esc(room.nowPlaying.startedBy)}</span>`;
-    if (room.nowPlaying.url) {
+    const musicUrl = safeHttpsUrl(room.nowPlaying.url);
+    if (musicUrl) {
       const a = document.createElement('a');
-      a.href = room.nowPlaying.url; a.target = '_blank'; a.rel = 'noopener noreferrer';
+      a.href = musicUrl; a.target = '_blank'; a.rel = 'noopener noreferrer';
       a.textContent = 'افتح الموسيقى/الكاريوكي';
       div.appendChild(document.createElement('br')); div.appendChild(a);
-      if (/\.(mp3|ogg|wav)(\?|$)/i.test(room.nowPlaying.url)) {
+      if (/\.(mp3|ogg|wav)(\?|$)/i.test(musicUrl)) {
         const audio = document.createElement('audio');
-        audio.controls = true; audio.src = room.nowPlaying.url; audio.style.width = '100%';
+        audio.controls = true; audio.src = musicUrl; audio.style.width = '100%';
         div.appendChild(audio);
       }
     }
@@ -1286,9 +1299,15 @@ els.roomSettings.addEventListener('click', () => {
   admin('updateRoom', { topic: topic.trim(), category: category.trim(),
     capacity: Number(capacity), password });
 });
-els.requestMic.addEventListener('click', () => {
+els.requestMic.addEventListener('click', async () => {
+  if (!room) return alert('ادخل غرفة أولًا.');
+  if (!activeVoiceId && !(await ensureVoiceJoined())) return;
   const me = selfMember();
-  send({ type: me && me.handRaised ? 'cancelMicRequest' : 'requestMic' });
+  const cancelling = Boolean(me && me.handRaised);
+  if (!send({ type: cancelling ? 'cancelMicRequest' : 'requestMic' })) return alert(offlineMsg);
+  els.micStatus.textContent = cancelling
+    ? 'أُلغي طلب المايك.'
+    : '✋ انبعت طلب المايك، انتظر منح المشرف.';
 });
 els.unpin.addEventListener('click', () => send({ type: 'unpin', roomId: room.id }));
 els.announce.addEventListener('click', () => {
@@ -1338,15 +1357,16 @@ document.getElementById('postVideoInput').addEventListener('change', async (e) =
   const file = e.target.files && e.target.files[0];
   e.target.value = '';
   if (!file) return;
-  if (file.size > 8 * 1024 * 1024) return alert('الفيديو كبير. الحد ٨ ميغا، اختر فيديو أقصر.');
+  pendingPostVideoId = '';
+  if (file.size > 8 * 1024 * 1024) { els.postImageName.textContent = ''; return alert('الفيديو كبير. الحد ٨ ميغا، اختر فيديو أقصر.'); }
   els.postImageName.textContent = 'جارٍ رفع الفيديو…';
   try {
     const res = await fetch('/api/post-video', { method: 'POST', headers: { 'Content-Type': file.type || 'video/mp4' }, body: file });
     const data = await res.json();
-    if (!res.ok) throw new Error(data.error || 'تعذّر رفع الفيديو.');
+    if (!res.ok || !data.videoId) throw new Error(data.error || 'تعذّر رفع الفيديو.');
     pendingPostVideoId = data.videoId;
     els.postImageName.textContent = 'تم تجهيز الفيديو، اضغط نشر.';
-  } catch (err) { els.postImageName.textContent = ''; alert(err.message); }
+  } catch (err) { pendingPostVideoId = ''; els.postImageName.textContent = ''; alert(err.message); }
 });
 els.postPublishBtn.addEventListener('click', () => {
   const text = els.postText.value.trim();
@@ -1579,7 +1599,7 @@ async function joinVoice(voiceRoomId, voiceName) {
   activeVoiceId = voiceRoomId;
   meshJoinedAck = false;
   els.videoSection.hidden = false;
-  els.sidebar.classList.remove('open'); els.sidebar.style.display='none';
+  els.sidebar.classList.remove('open'); els.sidebar.style.display='none'; document.body.classList.add('panel-hidden');
   els.activeVoiceName.textContent = `🔊 ${voiceName}`;
   showError(els.mediaError, '');
   if (mediaMode === 'mesh') {
@@ -1870,8 +1890,30 @@ function leaveVoice(notifyServer = true) {
 }
 els.leaveVoice.addEventListener('click', () => leaveVoice(true));
 
-async function setMic(on) {
-  if (!activeVoiceId) { showError(els.mediaError, 'ادخل غرفة صوتية أولًا.'); return; }
+async function ensureVoiceJoined() {
+  if (activeVoiceId) return true;
+  if (!room || !room.voiceRooms || !room.voiceRooms[0]) {
+    showError(els.mediaError, 'ادخل غرفة أولًا.');
+    alert('ادخل غرفة أولًا.');
+    return false;
+  }
+  await joinVoice(room.voiceRooms[0].id, room.voiceRooms[0].name);
+  return Boolean(activeVoiceId);
+}
+function setMic(on) {
+  if (micTogglePromise) return micTogglePromise;
+  micTogglePromise = setMicInner(on).finally(() => {
+    micTogglePromise = null;
+    updateMediaButtons();
+  });
+  updateMediaButtons();
+  return micTogglePromise;
+}
+async function setMicInner(on) {
+  if (!activeVoiceId) {
+    if (!on) { micOn = false; updateMediaButtons(); return; }
+    if (!(await ensureVoiceJoined())) return;
+  }
   const me = selfMember();
   if (on && me && !me.micGranted) {
     showError(els.mediaError, 'أنت مستمع. اضغط «طلب المايك» وانتظر منح المشرف.');
@@ -1910,11 +1952,19 @@ async function setMic(on) {
   updateMediaButtons();
   send({ type: 'mediaState', mic: micOn, cam: camOn });
 }
-async function setCam(on) {
+function setCam(on) {
+  if (camTogglePromise) return camTogglePromise;
+  camTogglePromise = setCamInner(on).finally(() => {
+    camTogglePromise = null;
+    updateMediaButtons();
+  });
+  updateMediaButtons();
+  return camTogglePromise;
+}
+async function setCamInner(on) {
   if (!activeVoiceId) {
-    if (room && room.voiceRooms && room.voiceRooms[0]) {
-      await joinVoice(room.voiceRooms[0].id, room.voiceRooms[0].name);
-    } else { showError(els.mediaError, 'ادخل غرفة أولًا.'); return; }
+    if (!on) { camOn = false; updateMediaButtons(); return; }
+    if (!(await ensureVoiceJoined())) return;
   }
   if (mediaMode === 'mesh') {
     try {
@@ -1958,8 +2008,8 @@ function updateMediaButtons() {
   const granted = !activeVoiceId || !me || me.micGranted;
   els.micBtn.textContent = micOn ? '🎙️ المايك يعمل' : granted ? '🔇 المايك صامت' : '🔇 بلا مايك';
   els.camBtn.textContent = camOn ? '📷 الكاميرا تعمل' : '📷 الكاميرا مطفأة';
-  els.micBtn.disabled = Boolean(activeVoiceId && me && !me.micGranted && !micOn);
-  els.camBtn.disabled = false;
+  els.micBtn.disabled = Boolean(micTogglePromise) || Boolean(activeVoiceId && me && !me.micGranted && !micOn);
+  els.camBtn.disabled = Boolean(camTogglePromise);
   els.micBtn2.textContent = els.micBtn.textContent;
   els.camBtn2.textContent = els.camBtn.textContent;
   els.micBtn2.disabled = els.micBtn.disabled;
@@ -1980,7 +2030,7 @@ els.requestMic3.addEventListener('click', () => els.requestMic.click());
 updateMediaButtons();
 
 if ('serviceWorker' in navigator) {
-  navigator.serviceWorker.register('/sw.js?v=38').catch(() => { /* اختياري */ });
+  navigator.serviceWorker.register('/sw.js?v=39').catch(() => { /* اختياري */ });
 }
 boot();
 
@@ -2040,21 +2090,41 @@ document.querySelectorAll('#emojiBar button').forEach((btn) => {
 });
 
 document.getElementById('liveBtn').addEventListener('click', async () => {
-  const btn = document.getElementById('liveBtn');
-  const live = room && room.live;
-  const mine = live && self && ((live.hostUsername && self.username &&
-    live.hostUsername.toLowerCase() === self.username.toLowerCase()) ||
-    (live.hostId && (live.hostId === self.connId || live.hostId === self.id)));
-  if (live && !mine) { send({ type: 'liveHeart' }); return; }
-  if (live && mine) {
-    send({ type: 'liveStop' }); await setCam(false); btn.textContent = 'لايف'; return;
+  if (liveBusy) return;
+  liveBusy = true;
+  try {
+    const btn = document.getElementById('liveBtn');
+    const live = room && room.live;
+    const mine = live && self && ((live.hostUsername && self.username &&
+      live.hostUsername.toLowerCase() === self.username.toLowerCase()) ||
+      (live.hostId && (live.hostId === self.connId || live.hostId === self.id)));
+    if (live && !mine) { send({ type: 'liveHeart' }); return; }
+    if (live && mine) {
+      send({ type: 'liveStop' });
+      await setMic(false);
+      await setCam(false);
+      btn.textContent = 'لايف';
+      return;
+    }
+    if (!room) return alert('ادخل غرفة أولًا.');
+    if (!activeVoiceId && room.voiceRooms && room.voiceRooms[0]) await joinVoice(room.voiceRooms[0].id, room.voiceRooms[0].name);
+    await setCam(true);
+    if (!camOn) {
+      showError(els.mediaError, 'ما بدأ اللايف لأن الكاميرا ما اشتغلت. اسمح للكاميرا وجرّب مجددًا.');
+      btn.textContent = 'لايف';
+      return;
+    }
+    if (!send({ type: 'liveStart' })) {
+      await setMic(false);
+      await setCam(false);
+      alert(offlineMsg);
+      return;
+    }
+    send({ type: 'chat', channelId: activeChannelId, text: 'بدأت بثًا مباشرًا! ادخلوا الغرفة الصوتية للمشاهدة وابعثوا ❤️' });
+    btn.textContent = '⏹️ إنهاء اللايف';
+  } finally {
+    liveBusy = false;
   }
-  if (!room) return alert('ادخل غرفة أولًا.');
-  if (!activeVoiceId && room.voiceRooms && room.voiceRooms[0]) await joinVoice(room.voiceRooms[0].id, room.voiceRooms[0].name);
-  await setCam(true);
-  if (!send({ type: 'liveStart' })) { alert(offlineMsg); return; }
-  send({ type: 'chat', channelId: activeChannelId, text: 'بدأت بثًا مباشرًا! ادخلوا الغرفة الصوتية للمشاهدة وابعثوا ❤️' });
-  btn.textContent = '⏹️ إنهاء اللايف';
 });
 setInterval(() => {
   const btn = document.getElementById('liveBtn');
@@ -2299,7 +2369,7 @@ document.getElementById('recordBtn').addEventListener('click', async (e) => {
   setInterval(() => {
     const t = window.__welcomeText;
     if (t && inner.textContent !== t) inner.textContent = t;
-    if (self && self.isPlatformOwner && !document.getElementById('welcomeEditBtn')) {
+    if (isOwner() && !document.getElementById('welcomeEditBtn')) {
       const b = document.createElement('button'); b.id = 'welcomeEditBtn'; b.type = 'button';
       b.textContent = '✏️ رسالة الترحيب';
       b.style.cssText = 'position:fixed;left:96px;top:208px;z-index:8;min-height:40px;border-radius:14px;background:#1b2447;color:#fff';
@@ -2325,7 +2395,7 @@ document.getElementById('recordBtn').addEventListener('click', async (e) => {
       const sec = document.createElement('div');
       sec.style.cssText = 'height:100dvh;scroll-snap-align:start;position:relative;display:flex;align-items:center;justify-content:center';
       const v = document.createElement('video');
-      v.src = '/api/video/' + p.videoId; v.controls = true; v.loop = true; v.playsInline = true;
+      v.src = '/api/video/' + encodeURIComponent(p.videoId); v.controls = true; v.loop = true; v.playsInline = true;
       v.style.cssText = 'width:100%;height:100%;object-fit:contain;background:#000';
       const cap = document.createElement('div');
       cap.textContent = (p.authorDisplayName || p.authorUsername || p.authorName || '') + ' — ' + (p.text || '');

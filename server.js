@@ -20,6 +20,10 @@ const OWNER_PASSWORD = process.env.OWNER_PASSWORD || '';
 const DATA_FILE = process.env.DATA_FILE || path.join(__dirname, 'data', 'state.json');
 const PUBLIC_DIR = path.join(__dirname, 'public');
 const TRUST_PROXY = process.env.TRUST_PROXY === '1';
+/* بصمة كلمة سر المالك الحالية: تُختم بها جلسة المالك، فإذا تغيّرت كلمة
+ * السر (إعادة نشر بقيمة جديدة) تُبطَل كل جلسات المالك القديمة فورًا. */
+const OWNER_PW_FINGERPRINT = OWNER_PASSWORD
+  ? crypto.createHash('sha256').update('owner-session:' + OWNER_PASSWORD).digest('hex') : '';
 const ALLOW_REGISTRATION = process.env.ALLOW_REGISTRATION !== '0';
 const ALLOW_GUESTS = process.env.ALLOW_GUESTS !== '0';
 /* دفع حقيقي اختياري: مفاتيح Stripe من البيئة فقط، لا أسرار في الحزمة.
@@ -297,6 +301,10 @@ function bubbleOf(key) {
   ensureUserFields(user);
   return BUBBLE_IDS.has(user.bubble) && user.ownedBubbles.includes(user.bubble) ? user.bubble : 'none';
 }
+/* سجل محذوفات الأساسيات: غرفة/مجتمع أساسي حذفه المالك ما يرجع بعد
+ * إعادة التشغيل. الغرف تُعرَّف بالاسم (كما في منطق البذور)، والمجتمعات بالمعرّف. */
+const cleanDeletedSeeds = (v) => (Array.isArray(v)
+  ? [...new Set(v.map((x) => lowerEarly(x)).filter(Boolean))].slice(0, 100) : []);
 function defaultState() {
   const rooms = {};
   for (const seed of SEED_ROOMS) {
@@ -316,6 +324,7 @@ function defaultState() {
     ownerBubble: 'diamond', // فقاعة المالك الملبوسة (يجرّب الكل مجانًا)
     avatars: {}, // key (usernameLower | guest:<id> | guest-xxxx) -> data URL صورة بروفايل مضغوطة
     community: defaultCommunity(),
+    deletedSeedRooms: [], // أسماء غرف أساسية حذفها المالك نهائيًا
     rooms,
   };
 }
@@ -352,6 +361,26 @@ function normalizeRoom(room) {
   if (!Array.isArray(room.voiceRooms) || !room.voiceRooms.length) {
     room.voiceRooms = [{ id: newId(), name: 'المجلس الصوتي' }];
   }
+  // غرفة مكالمة خاصة (عشوائية/قريبين): مخفية ولا يدخلها ثالث.
+  // الغرف القديمة قبل العلم تُكشف باسمها ومالكها وانتهائها القريب.
+  room.callParticipants = Array.isArray(room.callParticipants)
+    ? [...new Set(room.callParticipants.map((x) => lowerEarly(x)).filter(Boolean))].slice(0, 4) : [];
+  if (!room.callRoom && lowerEarly(room.ownerUsername) === lowerEarly(OWNER_USERNAME) &&
+      room.expiresAt && ['📹 مكالمة عشوائية', '🎙️ مكالمة صوت عشوائية', '📹 مكالمة قريبين'].includes(room.name)) {
+    room.callRoom = true;
+    if (!room.callParticipants.length) room.callParticipants = Object.keys(room.mods || {});
+  }
+  room.callRoom = Boolean(room.callRoom);
+  // تقليم الرسائل الصوتية الكبيرة من الحالة مثل الصور: آخر ١٠ بكل قناة
+  for (const ch of room.channels) {
+    if (!Array.isArray(ch.messages)) { ch.messages = []; continue; }
+    let keptAudio = 0;
+    for (let i = ch.messages.length - 1; i >= 0; i -= 1) {
+      if (!ch.messages[i] || !ch.messages[i].audio) continue;
+      keptAudio += 1;
+      if (keptAudio > 10) { delete ch.messages[i].audio; ch.messages[i].text ||= '🎤 رسالة صوتية قديمة'; }
+    }
+  }
   return room;
 }
 let state = defaultState();
@@ -378,13 +407,16 @@ try {
         community: normalizeCommunity(parsed.community, parsed.users),
         avatars: normalizeAvatars(parsed.avatars),
         ownerBubble: BUBBLE_IDS.has(parsed.ownerBubble) || parsed.ownerBubble === 'none' ? parsed.ownerBubble : 'diamond',
+        deletedSeedRooms: cleanDeletedSeeds(parsed.deletedSeedRooms),
       };
       if (!state.categories.length) state.categories = DEFAULT_CATEGORIES;
       for (const room of Object.values(state.rooms)) normalizeRoom(room);
       // غرف عربية أولية إن غابت (ترقية من نسخة أقدم)، بلا تكرار بالاسم
+      // ولا إحياء لغرفة أساسية حذفها المالك قصدًا
       const names = new Set(Object.values(state.rooms).map((r) => lowerEarly(r.name)));
       for (const seed of SEED_ROOMS) {
-        if (!names.has(lowerEarly(seed.name))) {
+        if (!names.has(lowerEarly(seed.name)) &&
+            !state.deletedSeedRooms.includes(lowerEarly(seed.name))) {
           const room = makeRoom({ ...seed, ownerUsername: OWNER_USERNAME, permanent: true });
           state.rooms[room.id] = room;
         }
@@ -416,14 +448,24 @@ async function neonQuery(query, params = []) {
   } finally { clearTimeout(timer); }
 }
 let remoteSaveTimer = null;
+/* طابور وعود: كل حفظ Neon ينتظر اللي قبله، حتى ما يوصل حفظ قديم متأخر
+ * ويكتب فوق حالة أحدث (سباق كان ممكنًا مع طلبات متوازية). */
+let remoteSaveChain = Promise.resolve();
+function queueRemoteSave() {
+  if (!DATABASE_URL || dbLoadFailed) return remoteSaveChain;
+  const snapshot = JSON.stringify(state);
+  remoteSaveChain = remoteSaveChain.then(() => {
+    if (dbLoadFailed) return null;
+    return neonQuery('INSERT INTO shati_state (id, data) VALUES (1, $1::jsonb) ON CONFLICT (id) DO UPDATE SET data = EXCLUDED.data',
+      [snapshot]);
+  }).then(() => { if (!dbLoadFailed) dbStatus = 'saved'; })
+    .catch((err) => { dbStatus = 'save-error: ' + err.message; console.error('تعذّر الحفظ بقاعدة البيانات:', err.message); });
+  return remoteSaveChain;
+}
 function saveRemoteState() {
   if (!DATABASE_URL || dbLoadFailed) return;
   clearTimeout(remoteSaveTimer);
-  remoteSaveTimer = setTimeout(() => {
-    if (dbLoadFailed) return;
-    neonQuery('INSERT INTO shati_state (id, data) VALUES (1, $1::jsonb) ON CONFLICT (id) DO UPDATE SET data = EXCLUDED.data',
-      [JSON.stringify(state)]).then(() => { dbStatus = 'saved'; }).catch((err) => { dbStatus = 'save-error: ' + err.message; console.error('تعذّر الحفظ بقاعدة البيانات:', err.message); });
-  }, 1000);
+  remoteSaveTimer = setTimeout(() => { queueRemoteSave(); }, 1000);
 }
 async function loadRemoteState() {
   if (!DATABASE_URL) return;
@@ -453,10 +495,12 @@ async function loadRemoteState() {
   state.categories = Array.isArray(parsed.categories) && parsed.categories.length
     ? parsed.categories.filter((c) => c && CATEGORY_IDS.has(c.id)) : DEFAULT_CATEGORIES;
   if (!state.categories.length) state.categories = DEFAULT_CATEGORIES;
+  state.deletedSeedRooms = cleanDeletedSeeds(parsed.deletedSeedRooms);
   for (const room of Object.values(state.rooms)) normalizeRoom(room);
   const names = new Set(Object.values(state.rooms).map((r) => lowerEarly(r.name)));
   for (const seed of SEED_ROOMS) {
-    if (!names.has(lowerEarly(seed.name))) {
+    if (!names.has(lowerEarly(seed.name)) &&
+        !state.deletedSeedRooms.includes(lowerEarly(seed.name))) {
       const room = makeRoom({ ...seed, ownerUsername: OWNER_USERNAME, permanent: true });
       state.rooms[room.id] = room;
     }
@@ -480,10 +524,9 @@ async function flushStateAndExit() {
     fs.renameSync(tmp, DATA_FILE);
   } catch (err) { console.error('تعذّر الحفظ المحلي عند الإيقاف:', err.message); }
   if (DATABASE_URL && !dbLoadFailed) {
-    try {
-      await neonQuery('INSERT INTO shati_state (id, data) VALUES (1, $1::jsonb) ON CONFLICT (id) DO UPDATE SET data = EXCLUDED.data',
-        [JSON.stringify(state)]);
-    } catch (err) { console.error('تعذّر الحفظ بقاعدة البيانات عند الإيقاف:', err.message); }
+    // آخر لقطة تنضم لآخر الطابور وتنتظر أي حفظ جارٍ قبلها
+    try { await queueRemoteSave(); }
+    catch (err) { console.error('تعذّر الحفظ بقاعدة البيانات عند الإيقاف:', err.message); }
   }
   process.exit(0);
 }
@@ -636,6 +679,7 @@ function createSession(username, role, displayName) {
   const ttl = role === 'guest' ? 24 * 60 * 60 * 1000 : SESSION_MS;
   state.sessions[sha256(token)] = {
     username, displayName: displayName || username, role, expires: Date.now() + ttl,
+    ...(role === 'owner' ? { ownerPw: OWNER_PW_FINGERPRINT } : {}),
   };
   saveState();
   return token;
@@ -650,6 +694,11 @@ function sessionFromRequest(req) {
     return null;
   }
   if (sess.role !== 'owner' && state.globalBans[lower(sess.username)]) return null;
+  // جلسة مالك من قبل تغيير كلمة السر (أو بلا بصمة) ما عادت صالحة
+  if (sess.role === 'owner' && sess.ownerPw !== OWNER_PW_FINGERPRINT) {
+    delete state.sessions[sha256(match[1])]; saveState();
+    return null;
+  }
   return sess;
 }
 function isSecureRequest(req) {
@@ -1103,6 +1152,7 @@ function defaultCommunity() {
     stories: [], // قصص اليوم ٢٤ ساعة {id, author, authorKey, text, icon, image, likes:[], at}
     notifs: {},  // key -> [{id, icon, text, at, read}]
     challenges: {}, // key -> {day, count, done} تحدي اليوم
+    deletedSeeds: [], // معرّفات مجتمعات أساسية حذفها المالك نهائيًا
   };
 }
 function normalizeCommunity(input, users) {
@@ -1138,9 +1188,12 @@ function normalizeCommunity(input, users) {
     c.bans = Array.isArray(c.bans) ? [...new Set(c.bans.map((m) => lowerEarly(m)).filter(Boolean))].slice(0, 1000) : [];
     c.createdAt = Number(c.createdAt) || Date.now();
   }
+  const deletedSeeds = cleanDeletedSeeds(input.deletedSeeds);
   const ids = new Set(communities.map((c) => c.id));
-  for (const seed of base.communities) if (!ids.has(seed.id)) communities.push(seed);
-  for (const seed of base.communities) ids.add(seed.id);
+  for (const seed of base.communities) {
+    if (!ids.has(seed.id) && !deletedSeeds.includes(lowerEarly(seed.id))) communities.push(seed);
+  }
+  for (const c of communities) ids.add(c.id);
   const groups = Array.isArray(input.groups)
     ? input.groups.filter((g) => g && g.id && ids.has(g.commId) && g.name).slice(-1000) : [];
   for (const g of groups) {
@@ -1160,6 +1213,9 @@ function normalizeCommunity(input, users) {
     ? input.posts.filter((p) => p && p.id && ids.has(p.commId)).slice(-300) : [];
   for (const p of posts) {
     p.likes = Array.isArray(p.likes) ? [...new Set(p.likes.map((m) => lowerEarly(m)).filter(Boolean))] : [];
+    // مين أخذت إعجابته نقطة خلاص: منشورات قديمة نعتبر معجبيها الحاليين محسوبين
+    p.likeAwarded = Array.isArray(p.likeAwarded)
+      ? [...new Set(p.likeAwarded.map((m) => lowerEarly(m)).filter(Boolean))] : [...p.likes];
     p.comments = Array.isArray(p.comments) ? p.comments.slice(-200) : [];
     p.pinned = Boolean(p.pinned);
   }
@@ -1271,7 +1327,7 @@ function normalizeCommunity(input, users) {
     }
   }
   return { communities, posts, chats, follows, guests, nearby, xp, reports, watch, groups, dms, dmBlocks,
-    stories, notifs, challenges,
+    stories, notifs, challenges, deletedSeeds,
     polls: polls.filter((p) => p.question && p.options.length >= 2) };
 }
 function ensureCommunity() {
@@ -1293,6 +1349,7 @@ function ensureCommunity() {
   if (!Array.isArray(comm.stories)) comm.stories = [];
   if (!comm.notifs || typeof comm.notifs !== 'object') comm.notifs = {};
   if (!comm.challenges || typeof comm.challenges !== 'object') comm.challenges = {};
+  if (!Array.isArray(comm.deletedSeeds)) comm.deletedSeeds = [];
   const OLD_SEED_DESC = {
     'global-en': ['Chat, voice and meet people from everywhere — free, join as guest',
       'Chat, voice and meet people from everywhere — free, create your free account'],
@@ -1612,7 +1669,10 @@ const commWatchViewers = new Map(); // commId -> Map(key -> lastSeen)
 function commWatchPosition(w) {
   if (!w) return 0;
   const pos = Number(w.position) || 0;
-  return Math.max(0, pos + (w.playing ? (Date.now() - (w.updatedAt || Date.now())) / 1000 : 0));
+  const now = Math.max(0, pos + (w.playing ? (Date.now() - (w.updatedAt || Date.now())) / 1000 : 0));
+  // الموضع ما يتجاوز مدة الفيديو إذا معروفة
+  const dur = Number(w.durationSec) || 0;
+  return dur > 0 ? Math.min(now, dur) : now;
 }
 function commCanWatch(c, group, key) {
   // التحكم بالمشاهدة والمايك: قائد مالك/قائد/منسق/مضيف القروب بس، الأعضاء يشاهدون
@@ -1957,6 +2017,9 @@ async function handleCommunityApi(req, res, url) {
   if (url.pathname === '/api/community/chat' && req.method === 'GET') {
     const room = resolveRoom(url.searchParams.get('comm'));
     if (!room) return sendJson(res, 404, { error: 'المجتمع غير موجود.' });
+    if (commBanned(room.c, meLower) || commGroupBanned(room.group, meLower)) {
+      return sendJson(res, 403, { error: 'أنت محظور من هالمجتمع/القروب 🚫' });
+    }
     return sendJson(res, 200, { ok: true, messages: (comm.chats[room.roomId] || []).slice(-100)
       .map((m) => ({ id: m.id, author: m.author, authorAvatar: avatarOf(m.authorKey || lower(m.author)), authorFrame: frameOf(m.authorKey || lower(m.author)), authorBubble: bubbleOf(m.authorKey || lower(m.author)), text: m.text, at: m.at,
         giftId: m.giftId || '', giftIcon: m.giftIcon || '', giftName: m.giftName || '',
@@ -1970,6 +2033,9 @@ async function handleCommunityApi(req, res, url) {
   if (url.pathname === '/api/community/watch' && req.method === 'GET') {
     const room = resolveRoom(url.searchParams.get('comm'));
     if (!room) return sendJson(res, 404, { error: 'المجتمع غير موجود.' });
+    if (commBanned(room.c, meLower) || commGroupBanned(room.group, meLower)) {
+      return sendJson(res, 403, { error: 'أنت محظور من هالمجتمع/القروب 🚫' });
+    }
     if (meLower) {
       if (!commWatchViewers.has(room.roomId)) commWatchViewers.set(room.roomId, new Map());
       commWatchViewers.get(room.roomId).set(meLower, Date.now());
@@ -1981,6 +2047,9 @@ async function handleCommunityApi(req, res, url) {
     if (!c) return sendJson(res, 404, { error: 'المجتمع غير موجود.' });
     const grp = comm.groups.find((g) => g.id === String(url.searchParams.get('group') || '') &&
       g.commId === c.id) || null;
+    if (commBanned(c, meLower) || commGroupBanned(grp, meLower)) {
+      return sendJson(res, 403, { error: 'أنت محظور من هالمجتمع/القروب 🚫' });
+    }
     const members = c.members.slice(0, 200).map((m) => ({ ...commMemberPublic(c, m), isMe: m === meLower, memberRef: commMemberRef(m),
       isFriend: commAreFriends(meLower, m),
       iFollow: meLower ? (comm.follows[m] || []).includes(meLower) : false,
@@ -2029,6 +2098,11 @@ async function handleCommunityApi(req, res, url) {
     let thread = null;
     const tid = String(url.searchParams.get('thread') || '');
     if (tid && comm.dms[tid] && (comm.dms[tid].a === meLower || comm.dms[tid].b === meLower)) {
+      // الحظر يمنع قراءة المحادثة بمعرفها أيضًا، مو بس الإرسال
+      const otherKey = comm.dms[tid].a === meLower ? comm.dms[tid].b : comm.dms[tid].a;
+      if (commDmBlocked(meLower, otherKey)) {
+        return sendJson(res, 403, { error: '🚫 المراسلة محظورة بينكم.' });
+      }
       thread = comm.dms[tid];
     } else {
       const targetKey = commResolvePerson(url.searchParams.get('ref'), url.searchParams.get('u'));
@@ -2120,7 +2194,8 @@ async function handleCommunityApi(req, res, url) {
       const delta = Math.max(-3600, Math.min(3600, Number(body.delta) || 0));
       const target = Number.isFinite(Number(body.position)) && body.position !== undefined
         ? Number(body.position) : curPos + delta;
-      w.position = Math.max(0, Math.min(86400, target));
+      w.position = Math.max(0, Math.min(
+        Number(w.durationSec) > 0 ? Number(w.durationSec) : 86400, target));
     } else return sendJson(res, 400, { error: 'أمر غير معروف.' });
     w.updatedAt = Date.now();
     saveState();
@@ -2223,6 +2298,7 @@ async function handleCommunityApi(req, res, url) {
     }
     comm.groups = comm.groups.filter((x) => x.commId !== c.id);
     delete comm.watch[c.id];
+    if (c.seed && !comm.deletedSeeds.includes(lower(c.id))) comm.deletedSeeds.push(lower(c.id));
     comm.communities = comm.communities.filter((x) => x.id !== c.id);
     comm.posts = comm.posts.filter((p) => p.commId !== c.id);
     comm.polls = comm.polls.filter((p) => p.commId !== c.id);
@@ -2253,7 +2329,7 @@ async function handleCommunityApi(req, res, url) {
     const post = {
       id: newId(), commId: c.id, author: me.username, authorKey: meLower,
       title: title || 'منشور جديد', body: text, image,
-      likes: [], comments: [], pinned: false, at: Date.now(),
+      likes: [], likeAwarded: [], comments: [], pinned: false, at: Date.now(),
     };
     comm.posts.push(post); commAward(meLower, me.username, 5); commChallengeBump(meLower, me.username, 'post');
     if (comm.posts.length > 300) comm.posts = comm.posts.slice(-300);
@@ -2265,9 +2341,12 @@ async function handleCommunityApi(req, res, url) {
     if (!post) return sendJson(res, 404, { error: 'المنشور غير موجود.' });
     const pc = findComm(post.commId);
     if (pc && commBanned(pc, meLower)) return sendJson(res, 403, { error: 'أنت محظور من هالمجتمع.' });
+    if (!Array.isArray(post.likeAwarded)) post.likeAwarded = [...post.likes];
     if (post.likes.includes(meLower)) post.likes = post.likes.filter((m) => m !== meLower);
     else { post.likes.push(meLower);
-      if (post.authorKey && post.authorKey !== meLower) {
+      // النقطة مرة واحدة لكل مستخدم+منشور: التبديل رايح جاي ما يزرع نقاط
+      if (post.authorKey && post.authorKey !== meLower && !post.likeAwarded.includes(meLower)) {
+        post.likeAwarded.push(meLower);
         commAward(post.authorKey, post.author, 1);
         commNotify(post.authorKey, '❤️', me.username + ' عجبه منشورك «' + post.title + '»');
       } }
@@ -2756,6 +2835,18 @@ async function handleCommunityApi(req, res, url) {
         return sendJson(res, 404, { error: 'هالشخص ما عنده حساب مسجل، الهدايا للحسابات المسجلة بس.' });
       }
     }
+    // الهدية ما توصل محظورًا عامًا ولا غير عضو بهالمجتمع (مالك المنصة مستثنى)
+    if (recipientKey && recipientKey !== lower(OWNER_USERNAME)) {
+      if (state.globalBans[recipientKey]) {
+        return sendJson(res, 403, { error: 'هالشخص محظور من المنصة، ما توصله هدايا.' });
+      }
+      if (!room.c.members.includes(recipientKey)) {
+        return sendJson(res, 403, { error: 'الهدية لأعضاء هالمجتمع بس 🎁 اختر عضوًا منه.' });
+      }
+      if (commBanned(room.c, recipientKey) || commGroupBanned(room.group, recipientKey)) {
+        return sendJson(res, 403, { error: 'هالشخص محظور من هالمجتمع/القروب، ما توصله هدايا هنا.' });
+      }
+    }
     const sender = userRecord(me.username);
     const cost = isOwner ? 0 : Math.max(0, Math.floor(gift.cost || 0));
     if ((!sender && cost > 0) || (sender && Math.floor(sender.coins || 0) < cost)) {
@@ -3072,12 +3163,17 @@ function readJsonBody(req, limit = 16 * 1024) {
     req.on('error', reject);
   });
 }
-/* آخر قيمة X-Forwarded-For هي التي يضيفها بروكسي Render نفسه،
- * والأولى يقدر العميل يزوّرها لتجاوز حد المحاولات. */
+/* X-Forwarded-For يُصدَّق فقط إذا TRUST_PROXY مفعّل (render.yaml يضبطه ١
+ * لأن Render خلف بروكسي، وبلاه يصير كل الزوار بعنوان واحد وينكسر حد
+ * الدخول). آخر قيمة هي التي يضيفها البروكسي نفسه، والأولى يقدر العميل
+ * يزوّرها لتجاوز حد المحاولات. بلا TRUST_PROXY نأخذ عنوان المقبس فقط. */
 function clientIp(req) {
-  const parts = String(req.headers['x-forwarded-for'] || '')
-    .split(',').map((x) => x.trim()).filter(Boolean);
-  return parts.length ? parts[parts.length - 1] : (req.socket.remoteAddress || 'unknown');
+  if (TRUST_PROXY) {
+    const parts = String(req.headers['x-forwarded-for'] || '')
+      .split(',').map((x) => x.trim()).filter(Boolean);
+    if (parts.length) return parts[parts.length - 1];
+  }
+  return req.socket.remoteAddress || 'unknown';
 }
 const authAttempts = new Map();
 function authRateLimited(ip) {
@@ -3316,6 +3412,14 @@ const server = http.createServer(async (req, res) => {
           audit('stripe-webhook', 'order.payment_mismatch', { orderId: order.id });
           saveState();
           return sendJson(res, 400, { error: 'بيانات الدفع لا تطابق الطلب.' });
+        }
+        // طلب مرفوض (أو غير قابل للتفعيل) ما يرجع يشتغل بالwebhook:
+        // نأكد الاستلام حتى ما يعيد Stripe الإرسال، بلا تفعيل
+        if (order.status === 'rejected' ||
+            !['pending_payment', 'pending_manual', 'paid', 'activated'].includes(order.status)) {
+          audit('stripe-webhook', 'order.webhook_ignored', { orderId: order.id, status: order.status });
+          saveState();
+          return sendJson(res, 200, { received: true, ignored: true });
         }
         if (order.status !== 'activated') {
           order.status = 'paid';
@@ -3666,7 +3770,8 @@ server.on('upgrade', (req, socket) => {
     const c = comm.communities.find((x) => x.id === (grp ? grp.commId : grant.commId));
     if (!c) { socket.write('HTTP/1.1 404 Not Found\r\n\r\n'); socket.destroy(); return; }
     const voiceRoomId = grp ? grp.id : c.id;
-    if (commBanned(c, grant.key) || commGroupBanned(grp, grant.key)) {
+    if (commBanned(c, grant.key) || commGroupBanned(grp, grant.key) ||
+        (grant.key !== lower(OWNER_USERNAME) && state.globalBans[grant.key])) {
       socket.write('HTTP/1.1 403 Forbidden\r\n\r\n'); socket.destroy(); return;
     }
     if (commVoicePeers(voiceRoomId).length >= COMM_VOICE_LIMIT) {
@@ -3799,7 +3904,7 @@ function roomSummary(room) {
 }
 function roomSummaries() {
   refreshExpiries(); // قبل التجميع حتى لا تظهر غرفة منتهية حُذفت أثناء الـ map
-  return Object.values(state.rooms)
+  return Object.values(state.rooms).filter((r) => !r.callRoom) // مكالمات خاصة مخفية من القائمة
     .sort((a, b) => Number(b.promotedUntil > Date.now()) - Number(a.promotedUntil > Date.now()) ||
       Number(b.featured) - Number(a.featured) ||
       roomMembers(b.id).length - roomMembers(a.id).length || a.createdAt - b.createdAt)
@@ -3877,7 +3982,7 @@ function dashboardMessage() {
       peakOnline: state.analytics.peakOnline,
       days: Object.entries(state.analytics.days || {}).slice(-14)
         .map(([day, d]) => ({ day, joins: d.joins, messages: d.messages, users: Object.keys(d.users || {}).length })),
-      topRooms: Object.values(state.rooms).map((r) => ({
+      topRooms: Object.values(state.rooms).filter((r) => !r.callRoom).map((r) => ({
         id: r.id, name: r.name, ownerUsername: r.ownerUsername, joins: r.stats.joins,
         messages: r.stats.messages, peak: r.stats.peak, gifts: r.stats.gifts, tipsCoins: r.stats.tipsCoins,
       })).sort((a, b) => b.joins - a.joins).slice(0, 10),
@@ -3989,6 +4094,18 @@ function handleAdmin(conn, msg) {
       }
       saveState();
       sfuBestEffort('global-ban remove', sfuRemoveEverywhere(targetName));
+      // ويفصل صوت مجتمعي أيضًا، مو بس اتصالات الشات
+      for (const peers of commVoiceRooms.values()) {
+        for (const peer of [...peers.values()]) {
+          if (peer.key === lower(targetName)) {
+            try { peer.conn.send({ type: 'voiceBanned', commId: peer.commId, scope: 'global' }); } catch (e) {}
+            try { peer.conn.close(1000, 'global-ban'); } catch (e) {}
+          }
+        }
+      }
+      for (const [t, v] of commVoiceTokens) {
+        if (v.key === lower(targetName)) commVoiceTokens.delete(t);
+      }
       for (const target of connsOfUsername(targetName)) {
         target.send({ type: 'kicked', global: true, reason: 'حظرك صاحب الشات من المنصة كلها.' });
         target.close(1000, 'global-ban');
@@ -4043,6 +4160,13 @@ function handleAdmin(conn, msg) {
         member.send({ type: 'roomClosed', roomId: room.id, reason: 'أغلق صاحب الشات هذه الغرفة.' });
         member.roomId = null; member.voiceRoomId = null; member.mic = false; member.cam = false;
         member.handRaised = false; member.micGranted = false;
+      }
+      // غرفة أساسية محذوفة قصدًا ما ترجع بعد إعادة التشغيل
+      if (SEED_ROOMS.some((seed) => lower(seed.name) === lower(room.name))) {
+        if (!Array.isArray(state.deletedSeedRooms)) state.deletedSeedRooms = [];
+        if (!state.deletedSeedRooms.includes(lower(room.name))) {
+          state.deletedSeedRooms.push(lower(room.name));
+        }
       }
       delete state.rooms[room.id];
       saveState();
@@ -4169,26 +4293,42 @@ function handleAdmin(conn, msg) {
     case 'feature': room.featured = true; break;
     case 'unfeature': room.featured = false; break;
     case 'updateRoom': {
-      if (typeof msg.name === 'string' && cleanText(msg.name, 48)) room.name = cleanText(msg.name, 48);
-      if (msg.category !== undefined) room.category = cleanCategory(msg.category);
-      if (msg.topic !== undefined) room.topic = cleanText(msg.topic, 160);
+      // تحقق كل الحقول أولًا، وبعدها طبّق دفعة واحدة: طلب مرفوض ما يترك
+      // نص تعديلات مطبقة وراه
+      const patch = {};
+      if (msg.name !== undefined) {
+        patch.name = cleanText(msg.name, 48);
+        if (!patch.name) return fail(conn, 'اكتب اسم الغرفة.');
+      }
+      if (msg.category !== undefined) {
+        if (!CATEGORY_IDS.has(String(msg.category))) return fail(conn, 'تصنيف غير معروف.');
+        patch.category = String(msg.category);
+      }
+      if (msg.topic !== undefined) {
+        if (typeof msg.topic !== 'string') return fail(conn, 'موضوع الغرفة نص بس.');
+        patch.topic = cleanText(msg.topic, 160);
+      }
       if (msg.capacity !== undefined) {
+        if (!Number.isFinite(Number(msg.capacity))) return fail(conn, 'سعة الغرفة رقم بس.');
         const capLimit = isPlatformOwner(conn) || room.premiumUntil > Date.now() ? 1000
           : isVip(conn.account.username) ? 500 : 200;
-        room.capacity = Math.min(cleanCapacity(msg.capacity, room.capacity), capLimit);
+        patch.capacity = Math.min(cleanCapacity(msg.capacity, room.capacity), capLimit);
       }
       if (msg.vipOnly !== undefined) {
         if (msg.vipOnly && !isPlatformOwner(conn) && !isVip(conn.account.username) &&
             !(room.premiumUntil > Date.now())) {
           return fail(conn, 'الغرفة الخاصة بـ VIP ميزة VIP أو غرفة مميزة.');
         }
-        room.vipOnly = Boolean(msg.vipOnly);
+        patch.vipOnly = Boolean(msg.vipOnly);
       }
       if (msg.password !== undefined) {
-        const pw = typeof msg.password === 'string' ? msg.password : '';
-        if (pw && pw.length < 4) return fail(conn, 'كلمة سر الغرفة ٤ أحرف على الأقل، أو اتركها فارغة للإلغاء.');
-        room.passwordHash = pw ? hashPassword(pw) : null;
+        if (typeof msg.password !== 'string') return fail(conn, 'كلمة سر الغرفة نص بس.');
+        if (msg.password && msg.password.length < 4) {
+          return fail(conn, 'كلمة سر الغرفة ٤ أحرف على الأقل، أو اتركها فارغة للإلغاء.');
+        }
+        patch.passwordHash = msg.password ? hashPassword(msg.password) : null;
       }
+      Object.assign(room, patch);
       break;
     }
     case 'announce': {
@@ -4204,6 +4344,9 @@ function handleAdmin(conn, msg) {
   broadcastRoom(room);
 }
 
+/* حد محاولات كلمة سر الغرفة: لكل مستخدم+غرفة، قفل مؤقت بعد ٥ غلطات.
+ * الزائر يُحسب باسمه المعروض (معرّفه يتجدد كل دخول). بالذاكرة فقط. */
+const roomPwAttempts = new Map(); // userLower|roomId -> {fails, lockedUntil}
 function handleMessage(conn, msg) {
   if (!msg || typeof msg.type !== 'string') return;
   if (state.globalBans[lower(conn.account.username)] && !isPlatformOwner(conn)) {
@@ -4259,6 +4402,11 @@ function handleMessage(conn, msg) {
       const room = state.rooms[msg.roomId];
       if (!room) return fail(conn, 'الغرفة غير موجودة.');
       const role = roomRole(conn, room);
+      // غرفة مكالمة خاصة: الطرفان بس (ومالك المنصة فوق الكل كالعادة)
+      if (room.callRoom && role !== 'owner' &&
+          !(room.callParticipants || []).includes(lower(conn.account.username))) {
+        return fail(conn, 'هذه مكالمة خاصة بين شخصين، ما تقدر تدخلها.');
+      }
       if (room.bans[lower(conn.account.username)] && role !== 'owner') {
         return fail(conn, 'أنت محظور من هذه الغرفة.');
       }
@@ -4267,11 +4415,26 @@ function handleMessage(conn, msg) {
         return fail(conn, 'هذه غرفة خاصة بأعضاء VIP والمشرفين.');
       }
       if (room.passwordHash && !canModerate(conn, room)) {
+        const pwKey = (conn.account.role === 'guest'
+          ? lower(displayNameOf(conn)) : lower(conn.account.username)) + '|' + room.id;
+        const att = roomPwAttempts.get(pwKey);
+        if (att && att.lockedUntil > Date.now()) {
+          return fail(conn, 'محاولات كثيرة على كلمة سر الغرفة. انتظر ' +
+            Math.ceil((att.lockedUntil - Date.now()) / 60000) + ' دقيقة وحاول مجددًا.');
+        }
         const pw = typeof msg.password === 'string' ? msg.password : '';
         if (!pw || !verifyPassword(pw, room.passwordHash)) {
+          if (pw) { // الغلطة الفعلية بس تنحسب، طلب الكلمة بلا إدخال لا
+            const rec = att && att.lockedUntil <= Date.now() && att.fails < 5 ? att : { fails: 0, lockedUntil: 0 };
+            rec.fails += 1;
+            if (rec.fails >= 5) { rec.lockedUntil = Date.now() + 5 * 60 * 1000; rec.fails = 0; }
+            roomPwAttempts.set(pwKey, rec);
+            if (roomPwAttempts.size > 5000) roomPwAttempts.clear();
+          }
           conn.send({ type: 'roomPasswordRequired', roomId: room.id, roomName: room.name });
           return fail(conn, 'هذه الغرفة محمية بكلمة سر.');
         }
+        roomPwAttempts.delete(pwKey);
       }
       if (conn.roomId !== room.id && role !== 'owner' &&
           roomMembers(room.id).length >= room.capacity) {
@@ -4298,6 +4461,8 @@ function handleMessage(conn, msg) {
       room.privateEnabled = true;
       room.mods[lower(partner.account.username)] = partner.account.username;
       room.mods[lower(conn.account.username)] = conn.account.username;
+      room.callRoom = true; room.capacity = 2;
+      room.callParticipants = [lower(partner.account.username), lower(conn.account.username)];
       state.rooms[room.id] = room;
       saveState(); broadcastPresence();
       for (const c of [partner, conn]) {
@@ -4364,6 +4529,13 @@ function handleMessage(conn, msg) {
         if (!channel.messages[i].image) continue;
         keptImages += 1;
         if (keptImages > 30) { delete channel.messages[i].image; channel.messages[i].text ||= '🖼️ صورة قديمة'; }
+      }
+      // والصوتيات الكبيرة مثلها: آخر ١٠ رسائل صوتية بالقناة بس تبقى بالحالة
+      let keptAudio = 0;
+      for (let i = channel.messages.length - 1; i >= 0; i -= 1) {
+        if (!channel.messages[i].audio) continue;
+        keptAudio += 1;
+        if (keptAudio > 10) { delete channel.messages[i].audio; channel.messages[i].text ||= '🎤 رسالة صوتية قديمة'; }
       }
       saveState();
       for (const member of roomMembers(room.id)) member.send({ type: 'message', roomId: room.id, message });
@@ -4501,11 +4673,16 @@ function handleMessage(conn, msg) {
       if (!me) return fail(conn, 'هذه الميزة تحتاج حسابًا مسجلًا، ومالك المنصة بلا سجل متابعة.');
       const target = ensureUserFields(userRecord(targetName));
       if (!target || lower(target.username) === lower(me.username)) return fail(conn, 'اختر مستخدمًا مسجلًا صحيحًا.');
-      const addUnique = (arr, v) => { if (!arr.map(lower).includes(lower(v))) arr.push(v); };
+      const addUnique = (arr, v) => {
+        if (arr.map(lower).includes(lower(v))) return false;
+        arr.push(v); return true;
+      };
       const removeValue = (arr, v) => arr.filter((x) => lower(x) !== lower(v));
       if (msg.type === 'follow') {
-        addUnique(me.following, target.username); addUnique(target.followers, me.username);
-        notifyUser(target.username, `${displayNameOf(conn)} بدأ متابعتك.`, 'follow');
+        const newlyFollowing = addUnique(me.following, target.username);
+        addUnique(target.followers, me.username);
+        // الإشعار عند متابعة جديدة فعلًا بس، مو كل تكرار للطلب
+        if (newlyFollowing) notifyUser(target.username, `${displayNameOf(conn)} بدأ متابعتك.`, 'follow');
       } else if (msg.type === 'unfollow') {
         me.following = removeValue(me.following, target.username);
         target.followers = removeValue(target.followers, me.username);
@@ -4578,6 +4755,8 @@ function handleMessage(conn, msg) {
       room.privateEnabled = true;
       room.mods[lower(callerConn.account.username)] = callerConn.account.username;
       room.mods[lower(conn.account.username)] = conn.account.username;
+      room.callRoom = true;
+      room.callParticipants = [lower(callerConn.account.username), lower(conn.account.username)];
       state.rooms[room.id] = room;
       saveState(); broadcastPresence();
       for (const c of [callerConn, conn]) {
@@ -4726,7 +4905,8 @@ function handleMessage(conn, msg) {
     }
     case 'caption': {
       const room = state.rooms[conn.roomId];
-      if (!room || !conn.voiceRoomId) return;
+      // الترجمة الصوتية للي معه مايك ممنوح بس، مو أي حاضر يبث نصًا باسم صوت
+      if (!room || !conn.voiceRoomId || !conn.micGranted || conn.mutedByAdmin) return;
       const text = filterBlockedWords(cleanText(msg.text, 300));
       if (!text) return;
       for (const member of roomMembers(room.id)) {
@@ -4803,6 +4983,13 @@ function handleMessage(conn, msg) {
         return fail(conn, 'اختر كمية عملات صحيحة داخل غرفة.');
       }
       const hostName = cleanText(msg.targetUsername, 64) || room.ownerUsername;
+      // الدعم لمضيف الغرفة (صاحبها) الحاضر فيها بس، مو أي حساب من برا
+      if (lower(hostName) !== lower(room.ownerUsername)) {
+        return fail(conn, 'دعم المضيف لصاحب الغرفة بس 🎁');
+      }
+      if (!roomMembers(room.id).some((c) => lower(c.account.username) === lower(room.ownerUsername))) {
+        return fail(conn, 'مضيف الغرفة مو حاضر هسه، جرّب بس يرجع.');
+      }
       const sender = ensureUserFields(userRecord(conn.account.username));
       if (!sender) return fail(conn, 'دعم المضيف يحتاج حسابًا مسجلًا بعملات، ومالك المنصة بلا سجل عملات.');
       const host = ensureUserFields(userRecord(hostName));
@@ -4850,7 +5037,12 @@ function handleMessage(conn, msg) {
       const target = msg.toId
         ? [...connections].find((c) => c.id === String(msg.toId))
         : connsOfUsername(cleanText(msg.targetUsername, 64))[0];
-      if (!target || target.id === conn.id) return fail(conn, 'اختر مستخدمًا متصلًا غيرك.');
+      // منع هدية النفس بالاسم أيضًا: اتصال ثانٍ لنفس الحساب مو شخص ثانٍ
+      if (!target || target.id === conn.id ||
+          lower(target.account.username) === lower(conn.account.username)) {
+        return fail(conn, 'اختر مستخدمًا متصلًا غيرك.');
+      }
+      if (state.globalBans[lower(target.account.username)]) return fail(conn, 'المستخدم غير متاح.');
       const sender = userRecord(conn.account.username);
       const cost = isPlatformOwner(conn) ? 0 : Math.max(0, Math.floor(gift.cost || 0));
       if ((!sender && cost > 0) || (sender && Math.floor(sender.coins || 0) < cost)) {
@@ -5140,7 +5332,8 @@ function handleMessage(conn, msg) {
     }
     case 'liveStop': {
       const room = state.rooms[conn.roomId];
-      if (room && room.live && (room.live.hostId === conn.id || conn.isOwner || isPlatformOwner(conn))) { room.live = null; broadcastRoom(room); saveState(); }
+      if (room && room.live && (room.live.hostId === conn.id || conn.isOwner ||
+          isPlatformOwner(conn) || canModerate(conn, room))) { room.live = null; broadcastRoom(room); saveState(); }
       return;
     }
     case 'liveInviteGuest': {
@@ -5171,7 +5364,7 @@ function handleMessage(conn, msg) {
     case 'liveBattle': {
       const room = state.rooms[conn.roomId];
       if (!room || !room.live || room.live.hostId !== conn.id) return fail(conn, 'ابدأ اللايف أولًا.');
-      const other = Object.values(state.rooms).find((r) => r.id !== room.id && r.live);
+      const other = Object.values(state.rooms).find((r) => r.id !== room.id && r.live && !r.callRoom);
       if (!other) return fail(conn, 'ما في لايف ثاني هسه للتحدي. خلي شخص ثاني يفتح لايف بغرفة ثانية.');
       const endsAt = Date.now() + 5 * 60 * 1000;
       room.live.battle = { opponentName: other.live.hostName, opponentRoom: other.name, endsAt, myHearts: 0, theirHearts: 0 };

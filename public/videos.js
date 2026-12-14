@@ -873,7 +873,13 @@ async function enableNearby() {
   }, { enableHighAccuracy: false, timeout: 12000, maximumAge: 300000 });
 }
 async function disableNearby() {
-  try { await api('/api/community/nearby', { enabled: false }); } catch (e) {}
+  try {
+    await api('/api/community/nearby', { enabled: false });
+  } catch (e) {
+    // ما ندّعي الحذف إذا الطلب فشل: الميزة تضل مفعّلة حتى ينجح فعلًا
+    toast('ما قدرنا نحذف موقعك هسه، جرّب مرة ثانية 📍');
+    return;
+  }
   nearbyState = { enabled: false, people: [], busy: false };
   toast('انوقفت الميزة وانحذف موقعك التقريبي.');
   if (view === 'discover') renderDiscover();
@@ -2106,6 +2112,8 @@ let giftFxCounter = 0;
 function playGiftAnimation(gift, fromName, toName) {
   if (!gift || !ANIMATED_GIFT_KINDS.includes(gift.animated)) return;
   giftFxQueue.push({ gift, fromName: fromName || '', toName: toName || '' });
+  // سقف الطابور: عند إغراق الهدايا نتخطى الأقدم حتى ما تتراكم دقائق أنيميشن
+  while (giftFxQueue.length > 3) giftFxQueue.shift();
   if (!giftFxPlaying) nextGiftAnimation();
 }
 function nextGiftAnimation() {
@@ -2140,9 +2148,12 @@ function nextGiftAnimation() {
   playGiftSound(item.gift.animated);
   setTimeout(() => { fx.remove(); nextGiftAnimation(); }, 4700);
 }
+let giftToSel = ''; // اختيار المُهدى إليه يضل محفوظ عبر إعادة الرسم
 function paintGiftBox(c) {
   const slot = document.getElementById('giftSlot');
   if (!slot) return;
+  const prevSel = document.getElementById('giftTo');
+  if (prevSel && prevSel.value) giftToSel = prevSel.value;
   if (!giftBoxOpen) { slot.innerHTML = ''; return; }
   const rid = roomIdOf(c);
   const others = (c.members || []).filter((m) => !data.me || m.toLowerCase() !== data.me.username.toLowerCase());
@@ -2150,7 +2161,8 @@ function paintGiftBox(c) {
   slot.innerHTML = '<div class="giftPanel"><div class="giftHead"><span>' +
     (ownerFree ? '👑 هداياك مجانًا كمالك' : '🎁 رصيدك ' + (data.balance || 0) + ' عملة') + '</span>' +
     '<button class="iconBtn" data-act="giftBox" data-id="' + rid + '" aria-label="إخفاء">✕</button></div>' +
-    '<select id="giftTo" class="giftTo">' + others.map((m) => '<option value="' + esc(m) + '">' + esc(m) + '</option>').join('') + '</select>' +
+    '<select id="giftTo" class="giftTo">' + others.map((m) => '<option value="' + esc(m) + '"' +
+      (m === giftToSel ? ' selected' : '') + '>' + esc(m) + '</option>').join('') + '</select>' +
     '<div class="giftGrid">' +
     (data.gifts || []).map((g) => '<button class="giftBtn' + (g.animated ? ' giftBtnBig' : '') +
       '" data-act="sendGift" data-id="' + rid +
@@ -2163,6 +2175,8 @@ function paintGiftBox(c) {
     '<div class="sub giftNote">' + (ownerFree
       ? 'تقدر تهدي أي شخص بالقروب مجانًا 👑'
       : 'الهدايا بعملات مدفوعة، وكل شي ثاني مجاني. اشتري عملات من ملفك 👤') + '</div></div>';
+  const sel = document.getElementById('giftTo');
+  if (sel) sel.addEventListener('change', () => { giftToSel = sel.value; });
 }
 
 /* -------- 🎬 مشاهدة معًا: يوتيوب فوق الدردشة، المضيف يتحكم والكل يتزامن -------- */
@@ -2332,6 +2346,16 @@ function paintWatch(c) {
           JSON.stringify({ event: 'listening', id: 1, channel: 'widget' }),
           'https://www.youtube-nocookie.com');
       } catch (e) {}
+      // فيديو جديد/دخول متأخر: autoplay وحده ما يكفي — أمر صريح حسب حالة السيرفر،
+      // مع إعادتين قصيرتين لأن المشغّل ممكن ما يكون جاهز لحظة التحميل
+      const syncState = () => {
+        if (!watch.active || frame.dataset.vid !== watch.videoId ||
+            document.getElementById('watchFrame') !== frame) return;
+        watchCmd(watch.playing ? 'playVideo' : 'pauseVideo');
+      };
+      syncState();
+      setTimeout(syncState, 700);
+      setTimeout(syncState, 1800);
     };
     frame.addEventListener('load', hello);
     hello();
@@ -3300,6 +3324,7 @@ const voice = {
   commId: null, ws: null, selfId: null, stream: null, muted: false,
   camStream: null, camOn: false, camBusy: false,
   peers: [], pcs: {}, audios: {}, analysers: {}, status: '', joining: false,
+  joinSeq: 0, joiningId: null, // إلغاء الدخول عند التنقل/الخروج أثناء الانتظار
   canMic: false, approver: false, micRequested: false, modMuted: false,
   videoSenders: {}, remoteStreams: {},
 };
@@ -3348,7 +3373,8 @@ function paintVoicePeers() {
       const cam = self ? voice.camOn : Boolean(p.camera);
       return '<div class="videoTile voiceRow" data-peer="' + esc(p.id) + '">' +
         '<video class="peerVideo' + (self ? ' selfVideo' : '') + '" data-video="' + esc(p.id) +
-          '" autoplay playsinline' + (self ? ' muted' : '') + (cam ? '' : ' hidden') + '></video>' +
+          // muted دائمًا: الصوت يوصل بعنصر audio منفصل، حتى ما يتضاعف أو يفلت من كتم المشرف
+          '" autoplay playsinline muted' + (cam ? '' : ' hidden') + '></video>' +
         (cam ? '' : '<div class="videoAvatar">' + (p.avatar ? avatarImg(p.avatar, 'videoAvaImg', p.frame) : (p.isOwner ? '👑' : '🎙️')) + '</div>') +
         '<div class="videoName"><b>' + esc(p.username) + '</b>' +
         (self ? ' (أنت)' : '') +
@@ -3382,6 +3408,7 @@ function paintVoicePeers() {
     const el = box.querySelector('video[data-video="' + p.id + '"]');
     if (!el) continue;
     const stream = p.id === voice.selfId ? voice.camStream : voice.remoteStreams[p.id];
+    el.muted = true; // الصوت بعنصر منفصل دائمًا
     if (stream && el.srcObject !== stream) el.srcObject = stream;
     if (stream) { const pr = el.play(); if (pr && pr.catch) pr.catch(() => {}); }
   }
@@ -3559,6 +3586,11 @@ async function joinVoice(commId, withCam) {
     return;
   }
   voice.joining = true;
+  voice.joiningId = commId;
+  const seq = ++voice.joinSeq;
+  const cancelled = () => seq !== voice.joinSeq;
+  let joinWs = null;
+  let helloTimer = null;
   bgPlayback.desiredVoiceId = commId;
   bgPlayback.desiredCam = Boolean(withCam);
   bgPlayback.userPaused = false;
@@ -3581,6 +3613,10 @@ async function joinVoice(commId, withCam) {
       media = await navigator.mediaDevices.getUserMedia({ audio: audioConstraints, video: false });
       toast('📷 الكاميرا ما اشتغلت، دخلت صوت بس');
     }
+    if (cancelled()) { // تنقّل/طلع أثناء إذن المايك: ما ندخل شبح
+      for (const track of media.getTracks()) track.stop();
+      return false;
+    }
     voice.stream = new MediaStream(media.getAudioTracks());
     if (withCam && media.getVideoTracks().length) {
       voice.camStream = new MediaStream(media.getVideoTracks());
@@ -3589,6 +3625,7 @@ async function joinVoice(commId, withCam) {
       vt.onended = () => { if (voice.camOn) toggleVoiceCamera(); };
     }
     const grant = await api('/api/community/voice-token', { commId });
+    if (cancelled() || !voice.stream) return false; // طلع أثناء جلب التوكن
     // العضو مايكه مقفل حتى يقبل المضيف/المنسق/القائد، وهم مايكهم مباشر
     voice.canMic = Boolean(grant.micDirect);
     voice.approver = Boolean(grant.micDirect);
@@ -3599,13 +3636,15 @@ async function joinVoice(commId, withCam) {
     const proto = location.protocol === 'https:' ? 'wss:' : 'ws:';
     const ws = new WebSocket(proto + '//' + location.host +
       '/ws-community?token=' + encodeURIComponent(grant.token));
+    joinWs = ws;
     voice.ws = ws;
     voice.commId = commId;
     voice.status = 'جاري الاتصال…';
     let helloResolve; let helloReject;
     const helloPromise = new Promise((res, rej) => { helloResolve = res; helloReject = rej; });
-    const helloTimer = setTimeout(() => helloReject(new Error('voice-timeout')), 12000);
+    helloTimer = setTimeout(() => helloReject(new Error('voice-timeout')), 12000);
     ws.onmessage = (e) => {
+      if (voice.ws !== ws) return; // جلسة ملغية/قديمة ما تلمس الحالة الحالية
       let msg;
       try { msg = JSON.parse(e.data); } catch (err) { return; }
       if (msg.type === 'voiceHello') {
@@ -3704,10 +3743,10 @@ async function joinVoice(commId, withCam) {
       }
     };
     ws.onclose = () => {
+      clearTimeout(helloTimer);
+      helloReject(new Error('voice-closed')); // حتى لو الخروج صفّر voice.ws قبلها، ما نعلّق ١٢ ثانية
       if (voice.ws === ws) {
         const wasIn = Boolean(voice.selfId);
-        clearTimeout(helloTimer);
-        if (!wasIn) helloReject(new Error('voice-closed'));
         const willRejoin = Boolean(wasIn && bgPlayback.desiredVoiceId && document.hidden);
         cleanupVoice();
         if (!willRejoin) {
@@ -3718,12 +3757,21 @@ async function joinVoice(commId, withCam) {
         updateBackgroundPlayback();
       }
     };
-    ws.onerror = () => { voice.status = 'صار خطأ بالاتصال الصوتي.'; refreshVoiceUi(); };
+    ws.onerror = () => {
+      if (voice.ws !== ws) return;
+      voice.status = 'صار خطأ بالاتصال الصوتي.';
+      try { ws.close(); } catch (e) {} // الفشل يغلق الـws فورًا، بلا نظير شبح
+      refreshVoiceUi();
+    };
     await helloPromise;
+    if (cancelled()) { try { ws.close(); } catch (e) {} return false; }
     try { await load(parentCommOf(commId) ? parentCommOf(commId).id : commId); } catch (e) {}
     refreshVoiceUi();
     return true;
   } catch (err) {
+    clearTimeout(helloTimer);
+    if (joinWs) { try { joinWs.close(); } catch (e) {} } // كل فشل يغلق الـws: لا نظير شبح
+    if (cancelled()) return false; // خروج مقصود أثناء الدخول: صامت، وما نلمس جلسة أحدث
     cleanupVoice();
     bgPlayback.desiredVoiceId = null;
     bgPlayback.desiredCam = false;
@@ -3739,7 +3787,7 @@ async function joinVoice(commId, withCam) {
     refreshVoiceUi();
     return false;
   } finally {
-    voice.joining = false;
+    if (!cancelled()) { voice.joining = false; voice.joiningId = null; }
     refreshVoiceUi();
   }
 }
@@ -3763,6 +3811,9 @@ function cleanupVoice() {
   updateBackgroundPlayback();
 }
 function leaveVoice() {
+  voice.joinSeq++; // إلغاء أي دخول لساته بالطريق (إذن مايك/توكن/اتصال)
+  voice.joining = false;
+  voice.joiningId = null;
   bgPlayback.desiredVoiceId = null;
   bgPlayback.desiredCam = false;
   bgPlayback.userPaused = false;
@@ -3947,9 +3998,14 @@ document.addEventListener('click', async (e) => {
   if (!t) return;
   const act = t.dataset.act;
   const GUARDED_ACTS = ['buyCoins', 'buyFrame', 'buyBubble', 'sendGift', 'createComm', 'createGroup',
-    'publishHere', 'publishPick', 'storyPublish', 'createPoll'];
+    'publishHere', 'publishPick', 'storyPublish', 'createPoll',
+    'login', 'register', 'logout', 'deleteComm', 'deleteGroup', 'deletePost',
+    'kickMember', 'banMember', 'nearbyOff', 'nearbyOn', 'orderApprove', 'orderReject',
+    'transferGroup', 'toggleMod', 'toggleGroupHost', 'join', 'leave', 'checkin',
+    'follow', 'pollVote', 'avatarDelete', 'coverDelete', 'storyDelete', 'saveEdit'];
   const guardKey = GUARDED_ACTS.includes(act)
-    ? act + ':' + (t.dataset.id || t.dataset.plan || t.dataset.frame || t.dataset.bubble || t.dataset.gift || '')
+    ? act + ':' + (t.dataset.id || t.dataset.plan || t.dataset.frame || t.dataset.bubble ||
+        t.dataset.gift || t.dataset.user || t.dataset.ref || '')
     : null;
   if (guardKey) {
     if (inFlightActs.has(guardKey) || t.disabled) return;
@@ -3981,17 +4037,17 @@ document.addEventListener('click', async (e) => {
       try { localStorage.removeItem('majtamaiSeen'); } catch (e) {}
       await load(); renderLoginGate();
     } else if (act === 'openComm') {
-      if (voiceActive() && voice.commId !== t.dataset.id) leaveVoice();
+      if ((voiceActive() || voice.joining) && (voice.commId || voice.joiningId) !== t.dataset.id) leaveVoice();
       currentRoom = null; watchBoxOpen = false;
       commTab = 'room';
       await renderComm(t.dataset.id);
     } else if (act === 'openChat') {
-      if (voiceActive() && voice.commId !== (t.dataset.group || t.dataset.id)) leaveVoice();
+      if ((voiceActive() || voice.joining) && (voice.commId || voice.joiningId) !== (t.dataset.group || t.dataset.id)) leaveVoice();
       currentRoom = t.dataset.group || null; watchBoxOpen = false;
       commTab = 'room';
       await renderComm(t.dataset.id);
     } else if (act === 'openGroup') {
-      if (voiceActive() && voice.commId !== (t.dataset.id || currentComm)) leaveVoice();
+      if ((voiceActive() || voice.joining) && (voice.commId || voice.joiningId) !== (t.dataset.id || currentComm)) leaveVoice();
       currentRoom = t.dataset.id || null; watchBoxOpen = false;
       commTab = 'room';
       await renderComm(currentComm);
@@ -4023,7 +4079,7 @@ document.addEventListener('click', async (e) => {
     } else if (act === 'deleteGroup') {
       if (!confirm(trText('متأكد تحذف قروب «' + (t.dataset.name || '') + '» ودردشته؟'))) return;
       await api('/api/community/group-delete', { id: t.dataset.id });
-      if (voiceActive() && voice.commId === t.dataset.id) leaveVoice();
+      if ((voice.commId || voice.joiningId) === t.dataset.id) leaveVoice();
       if (currentRoom === t.dataset.id) { currentRoom = null; }
       toast('انحذف القروب.');
       commTab = 'groups';
@@ -4168,8 +4224,8 @@ document.addEventListener('click', async (e) => {
       toast('✅ انضممت للمجتمع');
       await renderComm(t.dataset.id);
     } else if (act === 'leave') {
-      if (voiceActive() && parentCommOf(voice.commId) &&
-          parentCommOf(voice.commId).id === t.dataset.id) leaveVoice();
+      if (parentCommOf(voice.commId || voice.joiningId) &&
+          parentCommOf(voice.commId || voice.joiningId).id === t.dataset.id) leaveVoice();
       await api('/api/community/leave', { id: t.dataset.id });
       toast('تركت المجتمع.');
       await renderComm(t.dataset.id);
@@ -4188,8 +4244,8 @@ document.addEventListener('click', async (e) => {
       await renderComm(r.community.id);
     } else if (act === 'deleteComm') {
       if (!confirm(trText('متأكد تحذف هالمجتمع وكل منشوراته؟'))) return;
-      if (voiceActive() && parentCommOf(voice.commId) &&
-          parentCommOf(voice.commId).id === t.dataset.id) leaveVoice();
+      if (parentCommOf(voice.commId || voice.joiningId) &&
+          parentCommOf(voice.commId || voice.joiningId).id === t.dataset.id) leaveVoice();
       await api('/api/community/delete', { id: t.dataset.id });
       toast('انحذف المجتمع.');
       await load(); renderDiscover();
@@ -4471,10 +4527,6 @@ document.addEventListener('keydown', (e) => {
   }
   if (e.target && e.target.id === 'watchSearch') {
     const btn = document.querySelector('[data-act="watchSearch"]');
-    if (btn) btn.click();
-  }
-  if (e.target && (e.target.id === 'authUser' || e.target.id === 'authPass')) {
-    const btn = document.querySelector('[data-act="login"]');
     if (btn) btn.click();
   }
   if (e.target && e.target.id === 'aiText') {

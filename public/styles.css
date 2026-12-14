@@ -78,7 +78,7 @@ hr { border: none; border-top: 1px solid var(--border); margin: 1.2rem 0; }
 }
 .chat-head strong { flex: 1; }
 .menu-btn { display: inline-block; }
-body.panel-hidden .app { grid-template-columns: 1fr; }
+body.panel-hidden .app { grid-template-columns: minmax(0, 1fr); }
 body.panel-hidden .sidebar { display: none; }
 .pinned {
   margin: .6rem 1rem 0; padding: .6rem .8rem; border-radius: 12px;
