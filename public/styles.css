@@ -143,9 +143,12 @@ summary { cursor: pointer; font-weight: 700; }
 .chat-head .grow { flex: 1; min-width: 0; }
 .caption-box { margin-top:.6rem; background:rgba(5,9,20,.85); border:1px solid var(--border); border-radius:12px; padding:.6rem .8rem; line-height:1.6; }
 .vip-name { color:#fde68a; font-weight:800; }
-.frame-gold { box-shadow: inset 0 0 0 2px #f59e0b; }
-.frame-neon { box-shadow: inset 0 0 0 2px #22d3ee; }
-.frame-royal { box-shadow: inset 0 0 0 2px #e879f9; }
+.list-item.frame-gold { box-shadow: inset 0 0 0 2px #f59e0b; }
+.list-item.frame-neon { box-shadow: inset 0 0 0 2px #22d3ee; }
+.list-item.frame-royal { box-shadow: inset 0 0 0 2px #e879f9; }
+.list-item.frame-diamond { box-shadow: inset 0 0 0 2px #a5f3fc; }
+.list-item.frame-pink { box-shadow: inset 0 0 0 2px #f472b6; }
+.list-item.frame-blue { box-shadow: inset 0 0 0 2px #38bdf8; }
 .ad-card { border:1px solid #92400e; background:rgba(245,158,11,.08); border-radius:12px; padding:.6rem; }
 
 .chat-image { display:block; max-width:min(340px,100%); max-height:420px; object-fit:contain; border-radius:12px; margin-top:.5rem; cursor:pointer; }
@@ -216,3 +219,13 @@ html,body{background:#0b1226!important}
 .avatar-placeholder{font-size:56px;line-height:1}
 .avatar-controls{align-items:center;gap:.6rem;margin:.4rem 0}
 .avatar-pick{cursor:pointer;border:1px solid var(--border);border-radius:10px;padding:.45rem .8rem;background:var(--panel2)}
+/* 🖼️ إطارات بروفايل للشراء بالعملات */
+.ava-frame{box-sizing:border-box}
+.frame-pink{border:3px solid #f472b6!important;box-shadow:0 0 0 2px #831843,0 0 10px #f472b6}
+.frame-blue{border:3px solid #38bdf8!important;box-shadow:0 0 0 2px #0c4a6e,0 0 10px #38bdf8}
+.frame-neon{border:3px solid #22d3ee!important;box-shadow:0 0 0 2px #164e63,0 0 14px #22d3ee,0 0 22px #a855f7}
+.frame-gold{border:3px solid #f59e0b!important;box-shadow:0 0 0 2px #78350f,0 0 12px #fbbf24}
+.frame-royal{border:3px solid #e879f9!important;box-shadow:0 0 0 2px #581c87,0 0 14px #c084fc}
+.frame-diamond{border:3px solid #a5f3fc!important;box-shadow:0 0 0 2px #155e75,0 0 16px #67e8f9,0 0 26px #f0abfc}
+.avatar-placeholder.ava-frame{display:inline-flex;align-items:center;justify-content:center;width:72px;height:72px;border-radius:50%}
+

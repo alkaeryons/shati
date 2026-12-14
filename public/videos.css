@@ -283,3 +283,14 @@ body.inComm .view{padding-top:0}
 .videoAvaImg{width:64px;height:64px;border-radius:50%;object-fit:cover;display:block}
 .avatarRow{justify-content:center;margin:8px 0}
 .avatarPick{cursor:pointer}
+/* 🖼️ إطارات بروفايل للشراء بالعملات */
+.ava-frame{box-sizing:border-box}
+.frame-pink{border:3px solid #f472b6!important;box-shadow:0 0 0 2px #831843,0 0 10px #f472b6}
+.frame-blue{border:3px solid #38bdf8!important;box-shadow:0 0 0 2px #0c4a6e,0 0 10px #38bdf8}
+.frame-neon{border:3px solid #22d3ee!important;box-shadow:0 0 0 2px #164e63,0 0 14px #22d3ee,0 0 22px #a855f7}
+.frame-gold{border:3px solid #f59e0b!important;box-shadow:0 0 0 2px #78350f,0 0 12px #fbbf24}
+.frame-royal{border:3px solid #e879f9!important;box-shadow:0 0 0 2px #581c87,0 0 14px #c084fc}
+.frame-diamond{border:3px solid #a5f3fc!important;box-shadow:0 0 0 2px #155e75,0 0 16px #67e8f9,0 0 26px #f0abfc}
+.ava.ava-frame,.msgAva.ava-frame{border-radius:50%}
+.framePreview{display:inline-flex;align-items:center;justify-content:center;width:38px;height:38px;border-radius:50%;background:#1e293b;font-size:19px;flex:0 0 auto}
+

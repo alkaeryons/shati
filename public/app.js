@@ -75,8 +75,10 @@ const ROLE_LABEL = { owner: '👑 مالك المنصة', roomOwner: '⭐ صاح
 const MOD_RANKS = { green: '🟢 مشرف أخضر', blue: '🔵 مشرف أزرق', purple: '🟣 مشرف بنفسجي', gold: '🟡 مشرف ذهبي' };
 const CATEGORY_LABEL = { general: 'عام', countries: 'دول', regions: 'مناطق' };
 const displayName = (u) => (u && (u.displayName || u.username)) || '';
-function avatarImg(avatar, cls) {
-  return avatar ? `<img class="${cls || 'avatar-img'}" alt="" src="${avatar}">` : '';
+const FRAME_IDS = ['pink', 'blue', 'neon', 'gold', 'royal', 'diamond'];
+const frameCls = (frame) => FRAME_IDS.includes(frame) ? ` ava-frame frame-${frame}` : '';
+function avatarImg(avatar, cls, frame) {
+  return avatar ? `<img class="${cls || 'avatar-img'}${frameCls(frame)}" alt="" src="${avatar}">` : '';
 }
 async function compressAvatar(file) {
   const img = await new Promise((resolve, reject) => {
@@ -674,7 +676,7 @@ function renderUsers() {
     const div = document.createElement('div');
     div.className = 'list-item' + (user.frame && user.frame !== 'none' ? ` frame-${user.frame}` : '');
     const icons = `${user.voiceRoomId ? (user.micGranted ? ' 🎙️' : ' 🎧') : ''}${user.handRaised ? ' ✋' : ''}${user.cam ? ' 📷' : ''}${user.mutedByAdmin ? ' 🔇' : ''}`;
-    div.innerHTML = `${avatarImg(user.avatar)}<span class="grow ${user.vip ? 'vip-name' : ''}">${user.vip ? '💎 ' : ''}${esc(displayName(user))}${icons}
+    div.innerHTML = `${avatarImg(user.avatar, 'avatar-img', user.frame)}<span class="grow ${user.vip ? 'vip-name' : ''}">${user.vip ? '💎 ' : ''}${esc(displayName(user))}${icons}
       <span class="room-sub">${user.role === 'mod' && MOD_RANKS[user.modRank] ? MOD_RANKS[user.modRank] : (ROLE_LABEL[user.role] || user.role)} · مستوى ${user.level || 1} ${(user.achievements || []).join(' ')}</span></span>`;
     const actions = document.createElement('span');
     actions.className = 'user-actions';
@@ -757,7 +759,7 @@ function messageEl(message) {
   const div = document.createElement('div');
   div.className = 'msg' + (self && (message.authorId === self.username || message.authorUsername === displayName(self)) ? ' mine' : '');
   const time = new Date(message.at).toLocaleTimeString('ar', { hour: '2-digit', minute: '2-digit' });
-  div.innerHTML = `<div class="meta">${avatarImg(message.authorAvatar, 'avatar-img avatar-small')}<strong>${esc(message.authorUsername)}</strong>
+  div.innerHTML = `<div class="meta">${avatarImg(message.authorAvatar, 'avatar-img avatar-small', message.authorFrame)}<strong>${esc(message.authorUsername)}</strong>
     <span class="badge">${ROLE_LABEL[message.authorRole] || ''}</span><span>${esc(time)}</span></div>
     <div class="text"></div>`;
   div.querySelector('.text').textContent = message.text || '';
@@ -850,7 +852,7 @@ function renderCommerce() {
     ? 'الزائر يقدر يستمع ويطلب المايك. الشراء والهدايا للحسابات المسجلة.'
     : `🪙 رصيدك: <strong>${commerce.balance || 0}</strong> عملة · أرباح مضيف: <strong>${commerce.earningsCoins || 0}</strong>
        ${commerce.vip ? `· 💎 VIP حتى ${dateText(commerce.vipUntil)}` : ''}
-       <span class="room-sub">كل شيء مجاني 🎉 الهدايا بس بعملات: اختر باقة، ادفع PayPal للمالك، وهو يفعّلها يدويًا.</span>`;
+       <span class="room-sub">كل شيء مجاني 🎉 الهدايا وإطارات البروفايل بس بعملات: اختر باقة، ادفع PayPal للمالك، وهو يفعّلها يدويًا.</span>`;
   els.commerceBox.appendChild(head);
   for (const plan of Object.values(settings.plans || {}).filter((pl) => pl.type === 'coins')) {
     const row = document.createElement('div');
@@ -859,6 +861,31 @@ function renderCommerce() {
       <span class="room-sub">${money(plan.priceCents, settings.currency)}${plan.days ? ` · ${plan.days} يوم` : ''}${plan.coins ? ` · ${plan.coins} عملة` : ''}${plan.capacity ? ` · سعة ${plan.capacity}` : ''}</span></span>`;
     row.appendChild(actionBtn('اشتري 🎁', () => createOrder(plan)));
     els.commerceBox.appendChild(row);
+  }
+  if (self && self.role !== 'guest' && (commerce.frames || []).length) {
+    const fh = document.createElement('div');
+    fh.innerHTML = '<strong>🖼️ إطارات البروفايل</strong><span class="room-sub">تنشرى بالعملات وتضل عندك على طول، وبتبين حول صورتك بكل مكان.</span>';
+    els.commerceBox.appendChild(fh);
+    for (const fr of commerce.frames) {
+      const owned = (commerce.myFrames || []).includes(fr.id);
+      const wearing = commerce.myFrame === fr.id;
+      const row = document.createElement('div');
+      row.className = 'list-item';
+      row.innerHTML = `<span class="avatar-placeholder ava-frame frame-${fr.id}" style="width:40px;height:40px;font-size:20px;display:inline-flex;align-items:center;justify-content:center;border-radius:50%">${fr.icon}</span><span class="grow">إطار ${esc(fr.name)}<span class="room-sub">${owned ? 'عندك ✅' : fr.cost + ' عملة'}</span></span>`;
+      row.appendChild(actionBtn(wearing ? 'لابسه ✅' : owned ? 'البس' : `اشتري ${fr.cost} 🪙`, () => {
+        if (wearing) return;
+        if (!owned && !confirm(`تشتري إطار ${fr.icon} ${fr.name} بـ${fr.cost} عملة؟ رصيدك ${commerce.balance || 0}.`)) return;
+        send({ type: owned ? 'equipFrame' : 'buyFrame', frame: fr.id });
+      }));
+      els.commerceBox.appendChild(row);
+    }
+    if (commerce.myFrame && commerce.myFrame !== 'none') {
+      const off = document.createElement('div');
+      off.className = 'list-item';
+      off.innerHTML = '<span class="grow">بلا إطار</span>';
+      off.appendChild(actionBtn('شيل الإطار', () => send({ type: 'equipFrame', frame: 'none' })));
+      els.commerceBox.appendChild(off);
+    }
   }
   if (commerce.orders && commerce.orders.length) {
     const orders = document.createElement('div');
@@ -945,7 +972,7 @@ function renderStories(){
   for(const story of stories){
     const div=document.createElement('article'); div.className='story-card';
     const mins=Math.max(0,Math.round((24*60*60*1000-(now-story.at))/60000));
-    div.innerHTML=`${avatarImg(story.authorAvatar, 'avatar-img avatar-small')}<strong>${esc(story.authorDisplayName||story.authorUsername)}</strong><div class="room-sub">تختفي بعد ${mins>=60?Math.ceil(mins/60)+' ساعة':mins+' دقيقة'}</div><p></p>`;
+    div.innerHTML=`${avatarImg(story.authorAvatar, 'avatar-img avatar-small', story.authorFrame)}<strong>${esc(story.authorDisplayName||story.authorUsername)}</strong><div class="room-sub">تختفي بعد ${mins>=60?Math.ceil(mins/60)+' ساعة':mins+' دقيقة'}</div><p></p>`;
     div.querySelector('p').textContent=story.text||'';
     if(story.image){ const img=document.createElement('img'); img.src=story.image; img.alt='صورة القصة'; img.loading='lazy'; div.appendChild(img); }
     if(self&&(self.role==='owner'||lowerName(self.username)===lowerName(story.authorUsername))){
@@ -962,7 +989,7 @@ function renderPosts() {
     const div = document.createElement('article');
     div.className = 'post-card';
     const time = new Date(post.at).toLocaleString('ar', { dateStyle: 'medium', timeStyle: 'short' });
-    div.innerHTML = `${avatarImg(post.authorAvatar, 'avatar-img avatar-small')}<strong>${esc(post.authorDisplayName || post.authorUsername)}</strong>
+    div.innerHTML = `${avatarImg(post.authorAvatar, 'avatar-img avatar-small', post.authorFrame)}<strong>${esc(post.authorDisplayName || post.authorUsername)}</strong>
       <span class="room-sub">${esc(time)}</span>
       <p class="post-text"></p>`;
     div.querySelector('.post-text').textContent = post.text || '';
@@ -1000,7 +1027,7 @@ function renderPosts() {
     for (const c of (post.comments || []).slice(-5)) {
       const p = document.createElement('p');
       p.className = 'private-msg';
-      p.innerHTML = `${avatarImg(c.authorAvatar, 'avatar-img avatar-tiny')}${esc(c.authorDisplayName)}: `;
+      p.innerHTML = `${avatarImg(c.authorAvatar, 'avatar-img avatar-tiny', c.authorFrame)}${esc(c.authorDisplayName)}: `;
       p.appendChild(document.createTextNode(c.text));
       div.appendChild(p);
     }
@@ -1012,9 +1039,10 @@ function renderProfile() {
   const myAvatar = (profile && profile.avatar) || (self && self.avatar) || '';
   const avatarBox = document.getElementById('myAvatarBox');
   if (avatarBox) {
+    const myFrame = (profile && profile.frame) || (self && self.frame) || (commerce && commerce.myFrame) || 'none';
     avatarBox.innerHTML = myAvatar
-      ? `<img class="avatar-img avatar-big" alt="صورة بروفايلي" src="${myAvatar}">`
-      : '<span class="avatar-placeholder">👤</span>';
+      ? `<img class="avatar-img avatar-big${frameCls(myFrame)}" alt="صورة بروفايلي" src="${myAvatar}">`
+      : `<span class="avatar-placeholder${frameCls(myFrame)}">👤</span>`;
     const del = document.getElementById('avatarDeleteBtn');
     if (del) del.hidden = !myAvatar;
     const pick = document.getElementById('avatarPickLabel');
@@ -1025,7 +1053,7 @@ function renderProfile() {
     return;
   }
   els.profileBox.innerHTML = `<div class="list-item frame-${esc(profile.frame || 'none')}">
-    ${avatarImg(profile.avatar, 'avatar-img avatar-big')}
+    ${avatarImg(profile.avatar, 'avatar-img avatar-big', profile.frame)}
     <span class="grow ${profile.vip ? 'vip-name' : ''}">${profile.vip ? '💎 ' : ''}${esc(profile.username)}
     <span class="room-sub">${esc(profile.bio || 'بدون نبذة')} · مستوى ${profile.level} · ${profile.points} نقطة</span>
     <span class="room-sub">متابِعون ${profile.followers} · يتابع ${profile.following} · أصدقاء ${profile.friends}</span>
@@ -1355,9 +1383,7 @@ if (avatarDeleteEl) avatarDeleteEl.addEventListener('click', async () => {
 els.editProfile.addEventListener('click', () => {
   const bio = prompt('نبذتك:', profile ? profile.bio || '' : '');
   if (bio === null) return;
-  const frame = prompt('الإطار: none أو gold أو neon أو royal (المميز لـ VIP):', profile ? profile.frame : 'none');
-  if (frame === null) return;
-  send({ type: 'profile', bio: bio.trim(), frame: frame.trim() });
+  send({ type: 'profile', bio: bio.trim() });
 });
 els.nearbyBtn.addEventListener('click', () => {
   if (nearbyEnabled) { send({ type: 'nearby', enabled: false }); return; }
@@ -1954,9 +1980,18 @@ document.getElementById('roomBoostBtn').addEventListener('click', () => {
   if (confirm('رفع غرفتك لأعلى القائمة ساعة مجانًا؟')) send({ type: 'roomBoost' });
 });
 document.getElementById('buyFrameBtn').addEventListener('click', () => {
-  const choice = prompt('اختر الإطار برقمه:\n1. ذهبي\n2. نيون\n3. ملكي');
-  const frame = ['gold', 'neon', 'royal'][Number(choice) - 1] || 'gold';
-  if (confirm('إطار ملف مميز مجانًا؟')) send({ type: 'buyFrame', frame });
+  const frames = (commerce && commerce.frames) || [
+    { id: 'pink', name: 'وردي', icon: '🌸', cost: 50 }, { id: 'blue', name: 'أزرق', icon: '💙', cost: 50 },
+    { id: 'neon', name: 'نيون', icon: '⚡', cost: 100 }, { id: 'gold', name: 'ذهبي', icon: '👑', cost: 200 },
+    { id: 'royal', name: 'ملكي', icon: '💜', cost: 300 }, { id: 'diamond', name: 'ماسي', icon: '💎', cost: 500 }];
+  const owned = (commerce && commerce.myFrames) || [];
+  const choice = prompt('🖼️ إطارات البروفايل بالعملات، اختر برقمه:\n' +
+    frames.map((f, i) => `${i + 1}. ${f.icon} ${f.name} — ${owned.includes(f.id) ? 'عندك ✅' : f.cost + ' عملة'}`).join('\n') +
+    `\nرصيدك ${commerce ? commerce.balance || 0 : 0} عملة`);
+  const fr = frames[Number(choice) - 1];
+  if (!fr) return;
+  if (owned.includes(fr.id)) { send({ type: 'equipFrame', frame: fr.id }); return; }
+  if (confirm(`تشتري إطار ${fr.icon} ${fr.name} بـ${fr.cost} عملة؟`)) send({ type: 'buyFrame', frame: fr.id });
 });
 const paidBtn = document.createElement('button');
 paidBtn.textContent = '🌟';
@@ -2082,7 +2117,7 @@ function renderHomeMenu() {
   const top = window.__topUsers || [];
   if (top.length) {
     const th = document.createElement('h3'); th.textContent = '🏆 الأكثر نشاطًا'; box.appendChild(th);
-    top.forEach((u, i) => { const d = document.createElement('div'); d.className = 'room-sub'; d.style.fontSize = '17px'; d.innerHTML = `${i + 1}. ${avatarImg(u.avatar, 'avatar-img avatar-tiny')}${esc(u.name)} · لفل ${u.level} · ${u.points} نقطة`; box.appendChild(d); });
+    top.forEach((u, i) => { const d = document.createElement('div'); d.className = 'room-sub'; d.style.fontSize = '17px'; d.innerHTML = `${i + 1}. ${avatarImg(u.avatar, 'avatar-img avatar-tiny', u.frame)}${esc(u.name)} · لفل ${u.level} · ${u.points} نقطة`; box.appendChild(d); });
   }
   const t2 = document.createElement('h3'); t2.textContent = '⚡ دخول سريع'; box.appendChild(t2);
   for (const [label, fn] of actions) {

@@ -34,11 +34,13 @@ function authorColor(name) {
   for (let k = 0; k < str.length; k++) h = (h * 31 + str.charCodeAt(k)) % 6;
   return h;
 }
-function avatarImg(avatar, cls) {
-  return avatar ? '<img class="' + (cls || 'avaImg') + '" alt="" src="' + avatar + '">' : '';
+const FRAME_IDS = ['pink', 'blue', 'neon', 'gold', 'royal', 'diamond'];
+const frameCls = (frame) => FRAME_IDS.includes(frame) ? ' ava-frame frame-' + frame : '';
+function avatarImg(avatar, cls, frame) {
+  return avatar ? '<img class="' + (cls || 'avaImg') + frameCls(frame) + '" alt="" src="' + avatar + '">' : '';
 }
-function avaHtml(avatar, fallback) {
-  return '<span class="ava">' + (avatar ? avatarImg(avatar) : fallback) + '</span>';
+function avaHtml(avatar, fallback, frame) {
+  return '<span class="ava' + frameCls(frame) + '">' + (avatar ? avatarImg(avatar) : fallback) + '</span>';
 }
 async function compressAvatar(file) {
   const img = await new Promise((resolve, reject) => {
@@ -71,7 +73,7 @@ function toast(msg) {
   setTimeout(() => { t.hidden = true; }, 3200);
 }
 function inviteUrl(commId, groupId) {
-  return location.origin + '/videos.html?v=19' + (commId ? '&comm=' + encodeURIComponent(commId) : '') +
+  return location.origin + '/videos.html?v=20' + (commId ? '&comm=' + encodeURIComponent(commId) : '') +
     (groupId ? '&group=' + encodeURIComponent(groupId) : '');
 }
 async function shareInvite(commId, name, groupId) {
@@ -154,7 +156,7 @@ async function api(path, body) {
 async function load(commId) {
   data = await api('/api/community' + (commId ? '?comm=' + encodeURIComponent(commId) : ''));
   document.getElementById('ownerLine').textContent =
-    '👑 المالك: ' + data.owner + ' — كل شي مجاني إلا الهدايا 🎁';
+    '👑 المالك: ' + data.owner + ' — كل شي مجاني إلا الهدايا والإطارات 🎁🖼️';
   renderAuth();
 }
 function accountBoxHtml() {
@@ -166,13 +168,13 @@ function accountBoxHtml() {
 }
 function renderAuth() {
   if (data.me && !data.me.isGuest) {
-    authBar.innerHTML = '<div class="auth"><p>' + avatarImg(data.me.avatar, 'avaImg inlineAva') +
+    authBar.innerHTML = '<div class="auth"><p>' + avatarImg(data.me.avatar, 'avaImg inlineAva', data.me.frame) +
       (data.me.isOwner ? '👑 أهلًا بالمالك ' : '👋 أهلًا ') + '<b>' + esc(data.me.username) + '</b>' +
       (data.me.xp ? ' · ⭐ مستوى ' + data.me.xp.level + ' · ' + data.me.xp.points + ' نقطة' +
         (data.me.xp.streak ? ' · 🔥 ' + data.me.xp.streak + ' يوم' : '') : '') + '</p>' +
       '<div class="row"><button class="btn ghost small" data-act="logout">تسجيل الخروج</button></div></div>';
   } else if (data.me && data.me.isGuest) {
-    authBar.innerHTML = '<div class="auth"><p>' + avatarImg(data.me.avatar, 'avaImg inlineAva') + '🌟 أهلًا <b>' + esc(data.me.username) +
+    authBar.innerHTML = '<div class="auth"><p>' + avatarImg(data.me.avatar, 'avaImg inlineAva', data.me.frame) + '🌟 أهلًا <b>' + esc(data.me.username) +
       '</b> — أنت داخل كزائر، كل شي مجاني وبلا كلمة سر.' +
       (data.me.xp ? ' ⭐ مستوى ' + data.me.xp.level + ' · ' + data.me.xp.points + ' نقطة' : '') + '</p>' +
       '<div class="row"><input id="guestNameEdit" class="growInput" placeholder="اسمك" value="' + esc(data.me.username === 'زائر' ? '' : data.me.username) + '">' +
@@ -201,7 +203,7 @@ function postHtml(p) {
   const comments = openComments[p.id]
     ? '<div class="comments">' +
       (p.comments.length ? p.comments.map((cm) =>
-        '<div class="comment">' + avatarImg(cm.authorAvatar, 'avaImg inlineAva') + '<b>' + esc(cm.author) + '</b> ' + esc(cm.text) +
+        '<div class="comment">' + avatarImg(cm.authorAvatar, 'avaImg inlineAva', cm.authorFrame) + '<b>' + esc(cm.author) + '</b> ' + esc(cm.text) +
         ' <span class="time">' + timeAgo(cm.at) + '</span></div>').join('')
         : '<p>لسا ما في تعليقات، كن أول واحد 💬</p>') +
       (data.me
@@ -212,7 +214,7 @@ function postHtml(p) {
     : '';
   return '<article class="post">' +
     '<div class="who"><button data-act="profile" data-user="' + esc(p.author) + '">' +
-    (p.authorAvatar ? avatarImg(p.authorAvatar, 'avaImg inlineAva') : (p.author === data.owner ? '👑 ' : '👤 ')) + esc(p.author) + '</button> · ' +
+    (p.authorAvatar ? avatarImg(p.authorAvatar, 'avaImg inlineAva', p.authorFrame) : (p.author === data.owner ? '👑 ' : '👤 ')) + esc(p.author) + '</button> · ' +
     (c ? esc(c.icon) + ' ' + esc(c.name) + ' · ' : '') + timeAgo(p.at) +
     (p.pinned ? ' · 📌 مثبّت' : '') + '</div>' +
     '<h3>' + esc(p.title) + '</h3>' +
@@ -352,7 +354,7 @@ function leaderboardHtml() {
   if (!data.leaderboard || !data.leaderboard.length) return '';
   return '<h2 class="section">🏆 الأكثر نشاطًا</h2><div class="nearbyBox">' +
     data.leaderboard.map((u, i) =>
-      '<div class="mrow nearbyRow">' + avaHtml(u.avatar, i === 0 ? '🥇' : i === 1 ? '🥈' : i === 2 ? '🥉' : '⭐') +
+      '<div class="mrow nearbyRow">' + avaHtml(u.avatar, i === 0 ? '🥇' : i === 1 ? '🥈' : i === 2 ? '🥉' : '⭐', u.frame) +
       '<span class="grow"><b>' + esc(u.username) + '</b>' +
       '<div class="sub">مستوى ' + u.level + (u.streak ? ' · 🔥 ' + u.streak + ' يوم' : '') + '</div></span>' +
       '<b>' + u.points + ' نقطة</b></div>').join('') + '</div>';
@@ -360,7 +362,7 @@ function leaderboardHtml() {
 function nearbyHtml() {
   const people = nearbyState.people.length
     ? nearbyState.people.map((p) =>
-      '<div class="mrow nearbyRow">' + avaHtml(p.avatar, p.isOwner ? '👑' : '👤') +
+      '<div class="mrow nearbyRow">' + avaHtml(p.avatar, p.isOwner ? '👑' : '👤', p.frame) +
       '<span class="grow"><b>' + esc(p.username) + '</b>' +
       (p.isGuest ? ' <span class="badge mod">زائر</span>' : '') +
       '<div class="sub">📍 ' + esc(p.band) + '</div></span>' +
@@ -801,7 +803,7 @@ async function renderCommMembers(c) {
     const canMod = data.me && (data.me.isOwner || c.isLeader);
     body.innerHTML = '<h2 class="section">👥 أعضاء ' + esc(c.name) + '</h2>' +
       r.members.map((m) =>
-        '<div class="mrow">' + avaHtml(m.avatar, m.isOwner ? '👑' : m.isLeader ? '⭐' : '👤') +
+        '<div class="mrow">' + avaHtml(m.avatar, m.isOwner ? '👑' : m.isLeader ? '⭐' : '👤', m.frame) +
         '<span class="grow"><b>' + esc(m.username) + '</b> ' +
         (m.isOwner ? '<span class="badge">مالك المنصة</span> ' : '') +
         (m.isLeader ? '<span class="badge">قائد المجتمع</span> ' : '') +
@@ -825,7 +827,7 @@ async function renderCommMembers(c) {
 }
 function pollHtml(p) {
   return '<div class="poll"><h3>📊 ' + esc(p.question) + '</h3>' +
-    '<div class="who">' + (p.authorAvatar ? avatarImg(p.authorAvatar, 'avaImg inlineAva') : '👤 ') + esc(p.author) + ' · ' + timeAgo(p.at) + ' · ' + p.total + ' صوت</div>' +
+    '<div class="who">' + (p.authorAvatar ? avatarImg(p.authorAvatar, 'avaImg inlineAva', p.authorFrame) : '👤 ') + esc(p.author) + ' · ' + timeAgo(p.at) + ' · ' + p.total + ' صوت</div>' +
     p.options.map((o, i) =>
       '<button type="button" class="opt' + (o.votedByMe ? ' mine' : '') +
       '" data-act="pollVote" data-id="' + p.id + '" data-opt="' + i + '">' +
@@ -921,7 +923,7 @@ async function refreshChat(id) {
         const d = new Date(m.at);
         const hh = String(d.getHours()).padStart(2, '0') + ':' + String(d.getMinutes()).padStart(2, '0');
         return '<div class="msgRow' + (mine ? ' mine' : '') + '">' +
-          '<div class="msgAva ava' + ci + '">' + (m.authorAvatar ? avatarImg(m.authorAvatar, 'msgAvaImg') : (m.author === data.owner ? '👑' : esc(String(m.author || '؟').trim().charAt(0) || '؟'))) + '</div>' +
+          '<div class="msgAva ava' + ci + frameCls(m.authorFrame) + '">' + (m.authorAvatar ? avatarImg(m.authorAvatar, 'msgAvaImg') : (m.author === data.owner ? '👑' : esc(String(m.author || '؟').trim().charAt(0) || '؟'))) + '</div>' +
           '<div class="msgCol"><div class="msgName">' + (m.author === data.owner ? '👑 ' : '') + esc(m.author) + '</div>' +
           '<div class="bubble bub' + ci + '">' + esc(m.text) + '</div>' +
           '<div class="msgMeta"><span class="time">' + hh + ' · ' + timeAgo(m.at) + '</span>' +
@@ -976,13 +978,30 @@ function coinsBoxHtml(p) {
     data.me.username.toLowerCase() === p.username.toLowerCase();
   if (!mine && !(data.me && data.me.isOwner && p.isOwner)) return '';
   let html = '<div class="reports"><h3>🎁 عملات الهدايا</h3>' +
-    '<p>رصيدك: <b>' + (data.balance || 0) + ' عملة</b> · كل شي مجاني إلا الهدايا.</p>';
+    '<p>رصيدك: <b>' + (data.balance || 0) + ' عملة</b> · كل شي مجاني إلا الهدايا وإطارات البروفايل.</p>';
   if (mine) {
     html += (data.coinPlans || []).map((pl) =>
       '<div class="row"><span class="growInput">' + esc(pl.label) + ' — ' + moneyText(pl.priceCents) + '</span>' +
       '<button class="btn small" data-act="buyCoins" data-plan="' + pl.id + '">اشتري</button></div>').join('') +
       '<p class="sub">ادفع عبر PayPal إلى <b dir="ltr">' + esc(data.paypalEmail || '') +
       '</b> واكتب رقم الطلب بملاحظة الدفع، والمالك يفعّل عملاتك يدويًا بعد وصول الدفع.</p>';
+    if ((data.frames || []).length) {
+      const owned = (data.me && data.me.myFrames) || p.ownedFrames || [];
+      const wearing = (data.me && data.me.frame) || p.frame || 'none';
+      html += '<h4>🖼️ إطارات البروفايل</h4>' +
+        '<p class="sub">تنشرى بالعملات وتضل عندك على طول، وبتبين حول صورتك بكل مكان.</p>' +
+        data.frames.map((fr) => {
+          const has = owned.includes(fr.id) || (data.me && data.me.isOwner);
+          const on = wearing === fr.id;
+          return '<div class="row"><span class="framePreview ava-frame frame-' + fr.id + '">' + fr.icon + '</span>' +
+            '<span class="growInput">إطار ' + esc(fr.name) + (has ? ' · عندك ✅' : ' · ' + fr.cost + ' عملة') + '</span>' +
+            '<button class="btn small" data-act="' + (has ? 'equipFrame' : 'buyFrame') + '" data-frame="' + fr.id + '">' +
+            (on ? 'لابسه ✅' : has ? 'البس' : 'اشتري ' + fr.cost + ' 🪙') + '</button></div>';
+        }).join('') +
+        (wearing !== 'none'
+          ? '<div class="row"><span class="growInput">بلا إطار</span>' +
+            '<button class="btn ghost small" data-act="equipFrame" data-frame="none">شيل الإطار</button></div>' : '');
+    }
     if (data.myOrders && data.myOrders.length) {
       html += '<h4>طلباتي</h4>' + data.myOrders.map((o) =>
         '<p>' + esc(o.planSnapshot.label) + ' — ' + moneyText(o.amountCents) + ' — ' +
@@ -1014,7 +1033,7 @@ async function renderProfile(username) {
     const joined = data.communities.filter((c) => p.joined.includes(c.id));
     app.innerHTML =
       '<div class="profileCard"><div class="avatar">' +
-      (p.avatar ? avatarImg(p.avatar, 'profileAvaImg') : (p.isOwner ? '👑' : '👤')) + '</div>' +
+      (p.avatar ? avatarImg(p.avatar, 'profileAvaImg', p.frame) : '<span class="framePreview' + frameCls(p.frame) + '">' + (p.isOwner ? '👑' : '👤') + '</span>') + '</div>' +
       (data.me && data.me.username.toLowerCase() === p.username.toLowerCase()
         ? '<div class="row avatarRow"><label class="btn small avatarPick">📷 ' +
           (p.avatar ? 'غيّر صورة البروفايل' : 'حط صورة بروفايل') +
@@ -1026,6 +1045,8 @@ async function renderProfile(username) {
       '<p>' + esc(p.bio || '') + '</p><p>⭐ المستوى ' + p.level +
       (p.xp ? ' · ' + p.xp.points + ' نقطة' + (p.xp.streak ? ' · 🔥 ' + p.xp.streak + ' يوم متتالي' : '') : '') + '</p>' +
       coinsBoxHtml(p) +
+      (data.me && data.me.isGuest && data.me.username.toLowerCase() === p.username.toLowerCase()
+        ? '<div class="reports"><h3>🖼️ إطارات البروفايل</h3><p>الإطارات الملونة والذهبية والماسية تنشرى بالعملات وتحتاج حسابًا مسجلًا. سوّي حساب مجانًا من فوق 👆</p></div>' : '') +
       (p.isOwner && data.reports && data.reports.length
         ? '<div class="reports"><h3>🚩 بلاغات (' + data.reports.length + ')</h3>' +
           data.reports.slice(0, 10).map((r) => '<p>من ' + esc(r.by) + ' · ' +
@@ -1128,7 +1149,7 @@ function paintVoicePeers() {
       return '<div class="videoTile voiceRow" data-peer="' + esc(p.id) + '">' +
         '<video class="peerVideo' + (self ? ' selfVideo' : '') + '" data-video="' + esc(p.id) +
           '" autoplay playsinline' + (self ? ' muted' : '') + (cam ? '' : ' hidden') + '></video>' +
-        (cam ? '' : '<div class="videoAvatar">' + (p.avatar ? avatarImg(p.avatar, 'videoAvaImg') : (p.isOwner ? '👑' : '🎙️')) + '</div>') +
+        (cam ? '' : '<div class="videoAvatar">' + (p.avatar ? avatarImg(p.avatar, 'videoAvaImg', p.frame) : (p.isOwner ? '👑' : '🎙️')) + '</div>') +
         '<div class="videoName"><b>' + esc(p.username) + '</b>' +
         (self ? ' (أنت)' : '') +
         (p.isOwner ? ' <span class="badge">مالك</span>' : '') +
@@ -1866,6 +1887,15 @@ document.addEventListener('click', async (e) => {
       toast(r.message);
       const cg2 = parentCommOf(t.dataset.id);
       if (cg2) { paintComposer(cg2); await refreshChat(t.dataset.id); }
+    } else if (act === 'buyFrame' || act === 'equipFrame') {
+      const fr = (data.frames || []).find((f) => f.id === t.dataset.frame);
+      if (act === 'buyFrame' && fr &&
+          !confirm('تشتري إطار ' + fr.icon + ' ' + fr.name + ' بـ' + fr.cost + ' عملة؟ رصيدك ' + (data.balance || 0) + '.')) return;
+      const r = await api('/api/community/frame',
+        { frameId: t.dataset.frame, action: act === 'equipFrame' ? 'equip' : 'buy' });
+      data.balance = r.balance;
+      toast(r.message);
+      await load(); await renderProfile();
     } else if (act === 'buyCoins') {
       const r = await api('/api/orders', { planId: t.dataset.plan });
       toast(r.message || 'وصل طلبك للمالك ✅');
