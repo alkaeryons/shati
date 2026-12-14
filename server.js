@@ -146,6 +146,9 @@ function defaultCommerce() {
         { id: 'star', name: 'نجمة', icon: '⭐', cost: 50 },
         { id: 'crown', name: 'تاج', icon: '👑', cost: 100 },
         { id: 'rocket', name: 'صاروخ', icon: '🚀', cost: 200 },
+        { id: 'car', name: 'سيارة', icon: '🚗', cost: 500, animated: 'car' },
+        { id: 'whale', name: 'حوت', icon: '🐋', cost: 1000, animated: 'whale' },
+        { id: 'lion', name: 'أسد', icon: '🦁', cost: 2000, animated: 'lion' },
       ],
       ads: [], creatorSharePercent: 70,
       paypalEmail: 'alkaeryons@gmail.com',
@@ -168,6 +171,12 @@ function normalizeCommerce(input) {
     else plan.priceCents = 0;
   }
   for (const g of settings.gifts) { if (!(g.cost > 0)) g.cost = (base.settings.gifts.find((x) => x.id === g.id) || {}).cost || 10; }
+  // هدايا كبيرة متحركة جديدة (سيارة/حوت/أسد): تنضاف للبيانات القديمة المحفوظة كمان
+  for (const bg of base.settings.gifts) {
+    const existing = settings.gifts.find((g) => g.id === bg.id);
+    if (!existing) settings.gifts.push({ ...bg });
+    else if (bg.animated && !existing.animated) existing.animated = bg.animated;
+  }
   settings.frames = FRAME_CATALOG.map((f) => ({ ...f })); // أسعار الإطارات ثابتة بالعملات
   settings.bubbles = BUBBLE_CATALOG.map((b) => ({ ...b })); // أسعار الفقاعات ثابتة بالعملات
   if (typeof settings.terms === 'string' && settings.terms.includes('الهدايا وإطارات البروفايل بس')) {
@@ -1340,7 +1349,7 @@ function commAiReply(rawText, me) {
     return R('frames', 'إطارات البروفايل 🖼️ حلقة ملونة حول صورتك تبين بكل مكان. تلاقيها بـ«👤 ملفي» تحت «إطارات البروفايل»: تشتري الإطار مرة وحدة بالعملات ويضل إلك على طول، وتبديله أو شيله مجاني. العملات تنشرى من ملفك عبر PayPal والمالك يفعّل الطلب، بحسابك المسجل.');
   }
   if (has('هديه', 'هدية', 'هدايا', 'عملات', 'عمله', 'عملة', 'اشتري', 'شراء', 'ادفع', 'باي بال', 'paypal', 'فلوس', 'سعر', 'مجاني')) {
-    return R('gifts', 'كل شي بمجتمعي مجاني إلا الهدايا والإطارات والفقاعات 🎁: الهدايا تنشرى بعملات (وردة 🌹 ١٠، قهوة ☕ ٢٠، نجمة ⭐ ٥٠، تاج 👑 ١٠٠، صاروخ 🚀 ٢٠٠). لتشتري عملات: روح «👤 ملفي» واختار باقة عملات، ادفع PayPal وحط رقم الطلب بملاحظة الدفع، والمالك يفعّل طلبك فتوصل عملاتك. بعدين بالقروب كبس 🎁 جنب الكتابة، اختر الشخص والهدية وابعتها. شراء العملات والهدايا بحسابك المسجل.');
+    return R('gifts', 'كل شي بمجتمعي مجاني إلا الهدايا والإطارات والفقاعات 🎁: الهدايا تنشرى بعملات (وردة 🌹 ١٠، قهوة ☕ ٢٠، نجمة ⭐ ٥٠، تاج 👑 ١٠٠، صاروخ 🚀 ٢٠٠، وهدايا كبيرة متحركة على الشاشة: سيارة 🚗 ٥٠٠، حوت 🐋 ١٠٠٠، أسد 🦁 ٢٠٠٠). لتشتري عملات: روح «👤 ملفي» واختار باقة عملات، ادفع PayPal وحط رقم الطلب بملاحظة الدفع، والمالك يفعّل طلبك فتوصل عملاتك. بعدين بالقروب كبس 🎁 جنب الكتابة، اختر الشخص والهدية وابعتها. شراء العملات والهدايا بحسابك المسجل.');
   }
   if (has('صديق', 'صداقه', 'صداقة', 'اصدقاء', 'أصدقاء', 'خاص', 'مراسله', 'مراسلة', 'راسل')) {
     return R('friends', 'الصداقة والمراسلة الخاصة 🤝: ادخل ملف الشخص (كبس اسمه أو دوّر عليه ببحث الأشخاص باكتشف) وكبس «🤝 اطلب صداقة». بس يقبل طلبك وتصيرون أصدقاء، بيطلع زر «💬 راسله خاص» وتقدرون تتراسلون خاص، والمحادثة تبين بقسم «💬 دردشات». المراسلة الخاصة بس بين الأصدقاء، حتى ما حدا يزعجك. وتقدر تحظر أي شخص من داخل المحادثة 🚫');
@@ -1964,6 +1973,8 @@ async function handleCommunityApi(req, res, url) {
     if (!room) return sendJson(res, 404, { error: 'المجتمع غير موجود.' });
     return sendJson(res, 200, { ok: true, messages: (comm.chats[room.roomId] || []).slice(-100)
       .map((m) => ({ id: m.id, author: m.author, authorAvatar: avatarOf(m.authorKey || lower(m.author)), authorFrame: frameOf(m.authorKey || lower(m.author)), authorBubble: bubbleOf(m.authorKey || lower(m.author)), text: m.text, at: m.at,
+        giftId: m.giftId || '', giftIcon: m.giftIcon || '', giftName: m.giftName || '',
+        giftTo: m.giftTo || '', giftAnimated: m.giftAnimated || '',
         authorRef: commMemberRef(m.authorKey || lower(m.author)),
         authorRankLabel: commRankInfo(room.c, room.group, m.authorKey || lower(m.author)).label,
         isFriend: commAreFriends(meLower, m.authorKey || lower(m.author)),
@@ -2771,8 +2782,11 @@ async function handleCommunityApi(req, res, url) {
       recipient.coins = Math.max(0, Math.floor(recipient.coins || 0)) + recipientCoins;
     }
     if (!comm.chats[room.roomId]) comm.chats[room.roomId] = [];
-    comm.chats[room.roomId].push({ id: newId(), author: me.username, authorKey: meLower,
-      text: `🎁 ${me.username} أهدى ${gift.icon} ${gift.name} إلى ${toName}`, at: Date.now(), likes: [] });
+    const giftMsg = { id: newId(), author: me.username, authorKey: meLower,
+      text: `🎁 ${me.username} أهدى ${gift.icon} ${gift.name} إلى ${toName}`, at: Date.now(), likes: [],
+      giftId: gift.id, giftIcon: gift.icon, giftName: gift.name, giftTo: toName,
+      giftAnimated: gift.animated || '' };
+    comm.chats[room.roomId].push(giftMsg);
     if (comm.chats[room.roomId].length > 300) comm.chats[room.roomId] = comm.chats[room.roomId].slice(-300);
     addTransaction({ type: 'gift_sent', username: me.username, toUsername: toName,
       giftId: gift.id, coins: -cost, balance: sender ? sender.coins : 0, where: 'community' });
@@ -2782,6 +2796,8 @@ async function handleCommunityApi(req, res, url) {
     audit(me.username, 'gift.sent', { giftId: gift.id, to: toName, cost, where: 'community' });
     saveState();
     return sendJson(res, 200, { ok: true, balance: sender ? sender.coins : 0,
+      messageId: giftMsg.id, toUsername: toName,
+      gift: { id: gift.id, name: gift.name, icon: gift.icon, animated: gift.animated || '' },
       message: `🎁 وصلت ${gift.icon} ${gift.name} إلى ${toName}` });
   }
   if (url.pathname === '/api/community/order-action') {
@@ -4856,7 +4872,7 @@ function handleMessage(conn, msg) {
         recipient.coins = Math.max(0, Math.floor(recipient.coins || 0)) + recipientCoins;
       }
       const giftEvent = {
-        id: newId(), gift: { id: gift.id, name: gift.name, icon: gift.icon, cost },
+        id: newId(), gift: { id: gift.id, name: gift.name, icon: gift.icon, cost, animated: gift.animated || '' },
         fromId: conn.id, fromUsername: conn.account.username, fromDisplayName: displayNameOf(conn),
         toId: target.id, toUsername: target.account.username, toDisplayName: displayNameOf(target),
         roomId: conn.roomId && conn.roomId === target.roomId ? conn.roomId : null, at: Date.now(),

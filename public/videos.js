@@ -54,6 +54,9 @@ Object.assign(I18N.tr, {'عيّنه مضيف':'Ev sahibi yap','إزالة مضي
 Object.assign(I18N.en, {'اكتب اسم أغنية أو أي شي':'Type a song name or anything','ابحث':'Search','عم نبحث':'Searching','ما لقينا شي، جرّب كلمات ثانية':'Nothing found, try other words','اكتب اسم الأغنية أو أي شي بدك ياه':'Type the song name or anything you want','جرّب أغنية ثانية':'Try another song','هداياك مجانًا كمالك':'Your gifts are free as owner','مجانًا':'free','تقدر تهدي أي شخص بالقروب مجانًا، حتى الزائر باسمه':'You can gift anyone in the group for free, even a guest by name'});
 Object.assign(I18N.de, {'اكتب اسم أغنية أو أي شي':'Songname oder irgendetwas eingeben','ابحث':'Suchen','عم نبحث':'Suche läuft','ما لقينا شي، جرّب كلمات ثانية':'Nichts gefunden, versuch andere Wörter','اكتب اسم الأغنية أو أي شي بدك ياه':'Gib den Songnamen oder irgendetwas ein','جرّب أغنية ثانية':'Anderen Song versuchen','هداياك مجانًا كمالك':'Deine Geschenke sind als Inhaber kostenlos','مجانًا':'kostenlos','تقدر تهدي أي شخص بالقروب مجانًا، حتى الزائر باسمه':'Du kannst jedem in der Gruppe kostenlos schenken, auch einem Gast'});
 Object.assign(I18N.tr, {'اكتب اسم أغنية أو أي شي':'Şarkı adı veya herhangi bir şey yaz','ابحث':'Ara','عم نبحث':'Aranıyor','ما لقينا شي، جرّب كلمات ثانية':'Bir şey bulunamadı, başka kelimeler dene','اكتب اسم الأغنية أو أي شي بدك ياه':'Şarkı adını veya istediğin herhangi bir şeyi yaz','جرّب أغنية ثانية':'Başka şarkı dene','هداياك مجانًا كمالك':'Sahip olarak hediyelerin ücretsiz','مجانًا':'ücretsiz','تقدر تهدي أي شخص بالقروب مجانًا، حتى الزائر باسمه':'Gruptaki herkese ücretsiz hediye verebilirsin, misafire bile'});
+Object.assign(I18N.en, {'سيارة':'Car','حوت':'Whale','أسد':'Lion','متحركة ✨':'Animated ✨','هدية كبيرة متحركة على الشاشة':'Big animated gift across the screen'});
+Object.assign(I18N.de, {'سيارة':'Auto','حوت':'Wal','أسد':'Löwe','متحركة ✨':'Animiert ✨','هدية كبيرة متحركة على الشاشة':'Großes animiertes Geschenk über den Bildschirm'});
+Object.assign(I18N.tr, {'سيارة':'Araba','حوت':'Balina','أسد':'Aslan','متحركة ✨':'Hareketli ✨','هدية كبيرة متحركة على الشاشة':'Ekranda büyük hareketli hediye'});
 const LANGS = ['ar', 'en', 'de', 'tr'];
 let lang = 'ar';
 try {
@@ -291,7 +294,7 @@ function toast(msg) {
   setTimeout(() => { t.hidden = true; }, 3200);
 }
 function inviteUrl(commId, groupId) {
-  return location.origin + '/videos.html?v=47&lang=' + lang + (commId ? '&comm=' + encodeURIComponent(commId) : '') +
+  return location.origin + '/videos.html?v=48&lang=' + lang + (commId ? '&comm=' + encodeURIComponent(commId) : '') +
     (groupId ? '&group=' + encodeURIComponent(groupId) : '');
 }
 async function shareInvite(commId, name, groupId) {
@@ -1130,6 +1133,31 @@ function paintComposer(c, prevText) {
   }
   paintGiftBox(c);
 }
+/* 🎁 هدايا كبيرة متحركة مثل تيك توك: سيارة/حوت/أسد يتحركن على الشاشة عند الإرسال.
+ * المرسل يشوفها فورًا، وكل اللي بالقروب يشوفونها بس توصل رسالة الهدية بالتحديث. */
+const ANIMATED_GIFT_KINDS = ['car', 'whale', 'lion'];
+const seenGiftFx = new Set();
+const giftFxQueue = [];
+let giftFxPlaying = false;
+function playGiftAnimation(gift, fromName, toName) {
+  if (!gift || !ANIMATED_GIFT_KINDS.includes(gift.animated)) return;
+  giftFxQueue.push({ gift, fromName: fromName || '', toName: toName || '' });
+  if (!giftFxPlaying) nextGiftAnimation();
+}
+function nextGiftAnimation() {
+  const item = giftFxQueue.shift();
+  if (!item) { giftFxPlaying = false; return; }
+  giftFxPlaying = true;
+  const fx = document.createElement('div');
+  fx.className = 'giftFx giftFx-' + item.gift.animated;
+  fx.setAttribute('aria-hidden', 'true');
+  fx.innerHTML = '<div class="giftFxSparkles">✨⭐✨</div>' +
+    '<div class="giftFxIcon">' + esc(item.gift.icon) + '</div>' +
+    '<div class="giftFxCaption">🎁 ' + esc(item.fromName) + ' أهدى ' + esc(item.gift.icon) + ' ' +
+    esc(item.gift.name) + (item.toName ? ' إلى ' + esc(item.toName) : '') + '</div>';
+  document.body.appendChild(fx);
+  setTimeout(() => { fx.remove(); nextGiftAnimation(); }, 4200);
+}
 function paintGiftBox(c) {
   const slot = document.getElementById('giftSlot');
   if (!slot) return;
@@ -1142,9 +1170,12 @@ function paintGiftBox(c) {
     '<button class="iconBtn" data-act="giftBox" data-id="' + rid + '" aria-label="إخفاء">✕</button></div>' +
     '<select id="giftTo" class="giftTo">' + others.map((m) => '<option value="' + esc(m) + '">' + esc(m) + '</option>').join('') + '</select>' +
     '<div class="giftGrid">' +
-    (data.gifts || []).map((g) => '<button class="giftBtn" data-act="sendGift" data-id="' + rid +
-      '" data-gift="' + g.id + '"><span class="giftIcon">' + g.icon + '</span>' +
+    (data.gifts || []).map((g) => '<button class="giftBtn' + (g.animated ? ' giftBtnBig' : '') +
+      '" data-act="sendGift" data-id="' + rid +
+      '" data-gift="' + g.id + '"' + (g.animated ? ' title="هدية كبيرة متحركة على الشاشة"' : '') +
+      '><span class="giftIcon">' + g.icon + '</span>' +
       '<span class="giftName">' + esc(g.name) + '</span>' +
+      (g.animated ? '<span class="giftAnimated">متحركة ✨</span>' : '') +
       '<span class="giftCost">' + (ownerFree ? 'مجانًا' : g.cost + ' عملة') + '</span></button>').join('') +
     '</div>' +
     '<div class="sub giftNote">' + (ownerFree
@@ -1594,6 +1625,14 @@ async function refreshChat(id) {
       }).join('')
       : '<p class="empty">لسا ما في رسائل، ابدأ الدردشة 💬</p>';
     if (nearBottom) box.scrollTop = box.scrollHeight;
+    for (const m of r.messages) {
+      if (m.giftAnimated && m.id && !seenGiftFx.has(m.id)) {
+        seenGiftFx.add(m.id);
+        if (Date.now() - m.at < 20000) {
+          playGiftAnimation({ id: m.giftId, name: m.giftName, icon: m.giftIcon, animated: m.giftAnimated }, m.author, m.giftTo);
+        }
+      }
+    }
     markSeen(id);
   } catch (err) { /* تحديث صامت */ }
 }
@@ -3344,6 +3383,10 @@ document.addEventListener('click', async (e) => {
         { commId: t.dataset.id, giftId: t.dataset.gift, toUsername });
       data.balance = r.balance;
       toast(r.message);
+      if (r.messageId) seenGiftFx.add(r.messageId);
+      if (r.gift && r.gift.animated) {
+        playGiftAnimation(r.gift, data.me ? data.me.username : '', r.toUsername || toUsername);
+      }
       const cg2 = parentCommOf(t.dataset.id);
       if (cg2) { paintComposer(cg2); await refreshChat(t.dataset.id); }
     } else if (act === 'buyFrame' || act === 'equipFrame') {

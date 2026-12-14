@@ -480,3 +480,46 @@ input,textarea,select{max-width:calc(100% - 28px)}
 .giftName{font-weight:bold;max-width:100%;overflow-wrap:anywhere}
 .giftCost{color:#facc15;font-size:14px;max-width:100%;overflow-wrap:anywhere}
 .giftNote{margin-top:8px;text-align:center}
+
+/* 🎁 هدايا كبيرة متحركة مثل تيك توك: سيارة/حوت/أسد على الشاشة كلها */
+.giftBtnBig{border-color:#f59e0b;background:linear-gradient(160deg,#3b2f12,#1d2939)}
+.giftBtnBig .giftIcon{font-size:38px}
+.giftAnimated{color:#fde68a;font-size:13px;font-weight:bold}
+.giftFx{position:fixed;inset:0;z-index:9999;pointer-events:none;overflow:hidden;display:flex;flex-direction:column;align-items:center;justify-content:center}
+.giftFxIcon{font-size:min(46vw,240px);line-height:1.1;filter:drop-shadow(0 18px 28px rgba(0,0,0,.55));will-change:transform,opacity}
+.giftFxSparkles{font-size:34px;letter-spacing:14px;animation:giftFxSparkle 1s ease-in-out infinite alternate}
+.giftFxCaption{margin-top:14px;max-width:88vw;padding:10px 20px;border-radius:999px;background:rgba(10,15,30,.82);border:1px solid #f59e0b;color:#fff;font-size:19px;font-weight:bold;text-align:center;animation:giftFxCaptionIn .5s ease-out both}
+.giftFx-car .giftFxIcon{animation:giftFxCar 4s ease-in-out both}
+.giftFx-whale .giftFxIcon{animation:giftFxWhale 4s ease-in-out both}
+.giftFx-lion .giftFxIcon{animation:giftFxLion 4s ease-in-out both}
+@keyframes giftFxSparkle{from{opacity:.35;transform:scale(.92)}to{opacity:1;transform:scale(1.12)}}
+@keyframes giftFxCaptionIn{from{opacity:0;transform:translateY(24px)}to{opacity:1;transform:none}}
+@keyframes giftFxCar{
+  0%{transform:translateX(115vw) translateY(10vh) scale(.7);opacity:0}
+  12%{opacity:1}
+  38%{transform:translateX(18vw) translateY(4vh) scale(1)}
+  50%{transform:translateX(0) translateY(0) scale(1.08) rotate(-2deg)}
+  62%{transform:translateX(-16vw) translateY(4vh) scale(1)}
+  88%{opacity:1}
+  100%{transform:translateX(-115vw) translateY(10vh) scale(.7);opacity:0}}
+@keyframes giftFxWhale{
+  0%{transform:translateX(-115vw) translateY(6vh) rotate(-6deg) scale(.75);opacity:0}
+  14%{opacity:1}
+  34%{transform:translateX(-22vw) translateY(-5vh) rotate(5deg) scale(1)}
+  52%{transform:translateX(0) translateY(2vh) rotate(-3deg) scale(1.1)}
+  70%{transform:translateX(24vw) translateY(-5vh) rotate(5deg) scale(1)}
+  88%{opacity:1}
+  100%{transform:translateX(115vw) translateY(6vh) rotate(-6deg) scale(.75);opacity:0}}
+@keyframes giftFxLion{
+  0%{transform:scale(.2) translateY(30vh);opacity:0}
+  18%{transform:scale(1.18) translateY(0);opacity:1}
+  30%{transform:scale(1) rotate(-4deg)}
+  42%{transform:scale(1.12) rotate(4deg)}
+  54%{transform:scale(1) rotate(-3deg)}
+  66%{transform:scale(1.1) rotate(3deg)}
+  82%{transform:scale(1.04);opacity:1}
+  100%{transform:scale(.4) translateY(18vh);opacity:0}}
+@media (prefers-reduced-motion:reduce){
+  .giftFx-car .giftFxIcon,.giftFx-whale .giftFxIcon,.giftFx-lion .giftFxIcon{animation:giftFxCaptionIn .5s ease-out both}
+  .giftFxSparkles{animation:none}
+}
