@@ -294,7 +294,7 @@ function toast(msg) {
   setTimeout(() => { t.hidden = true; }, 3200);
 }
 function inviteUrl(commId, groupId) {
-  return location.origin + '/videos.html?v=48&lang=' + lang + (commId ? '&comm=' + encodeURIComponent(commId) : '') +
+  return location.origin + '/videos.html?v=49&lang=' + lang + (commId ? '&comm=' + encodeURIComponent(commId) : '') +
     (groupId ? '&group=' + encodeURIComponent(groupId) : '');
 }
 async function shareInvite(commId, name, groupId) {
@@ -1133,7 +1133,7 @@ function paintComposer(c, prevText) {
   }
   paintGiftBox(c);
 }
-/* 🎁 هدايا كبيرة متحركة مثل تيك توك: سيارة/حوت/أسد يتحركن على الشاشة عند الإرسال.
+/* 🎁 هدايا كبيرة متحركة مثل تيك توك: سيارة/حوت/أسد تسكّر الشاشة كلها أول ما تنبعث، وبعدين تصغر وتروح.
  * المرسل يشوفها فورًا، وكل اللي بالقروب يشوفونها بس توصل رسالة الهدية بالتحديث. */
 const ANIMATED_GIFT_KINDS = ['car', 'whale', 'lion'];
 const seenGiftFx = new Set();
@@ -1156,7 +1156,7 @@ function nextGiftAnimation() {
     '<div class="giftFxCaption">🎁 ' + esc(item.fromName) + ' أهدى ' + esc(item.gift.icon) + ' ' +
     esc(item.gift.name) + (item.toName ? ' إلى ' + esc(item.toName) : '') + '</div>';
   document.body.appendChild(fx);
-  setTimeout(() => { fx.remove(); nextGiftAnimation(); }, 4200);
+  setTimeout(() => { fx.remove(); nextGiftAnimation(); }, 4700);
 }
 function paintGiftBox(c) {
   const slot = document.getElementById('giftSlot');
