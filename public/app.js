@@ -898,7 +898,7 @@ function renderCommerce() {
     ? 'الزائر يقدر يستمع ويطلب المايك. الشراء والهدايا للحسابات المسجلة.'
     : `🪙 رصيدك: <strong>${commerce.balance || 0}</strong> عملة · أرباح مضيف: <strong>${commerce.earningsCoins || 0}</strong>
        ${commerce.vip ? `· 💎 VIP حتى ${dateText(commerce.vipUntil)}` : ''}
-       <span class="room-sub">كل شيء مجاني 🎉 الهدايا وإطارات البروفايل بس بعملات: اختر باقة، ادفع PayPal للمالك، وهو يفعّلها يدويًا.</span>`;
+       <span class="room-sub">كل شيء مجاني 🎉 الهدايا وإطارات البروفايل بس بعملات: اختر باقة فينشأ طلب برقم، وبعدين كلّم ليان بـ«مجتمعي» خاص وهي تعطيك حساب الدفع بينك وبينها بس.</span>`;
   els.commerceBox.appendChild(head);
   for (const plan of Object.values(settings.plans || {}).filter((pl) => pl.type === 'coins')) {
     const row = document.createElement('div');
@@ -952,7 +952,7 @@ function renderCommerce() {
     }
     els.adsBox.appendChild(div);
   }
-  els.pricingBox.innerHTML = `${settings.paypalEmail ? `<p><strong>💳 الدفع عبر PayPal:</strong> ${esc(settings.paypalEmail)}<br>اختر باقة فوق، ادفع قيمتها على هالإيميل واكتب رقم الطلب بملاحظة الدفع، والمالك يفعّل عملاتك يدويًا بعد وصول الدفع. الغرف وكل شيء ثاني مجاني.</p>` : ''}<p><strong>الشروط:</strong> ${esc(settings.terms || '')}</p>
+  els.pricingBox.innerHTML = `<p><strong>💳 الشراء عبر ليان:</strong> اختر باقة فوق فينشأ طلب برقم، وبعدين كلّم ليان بـ«مجتمعي» خاص وهي تعطيك حساب الدفع بينك وبينها بس مع رقم الطلب. ⚠️ الدفع بس للحساب يلي تعطيه ليان داخل البرنامج، ولا حدا يطلب كلمة سرك أو أي كود. الغرف وكل شيء ثاني مجاني.</p><p><strong>الشروط:</strong> ${esc(settings.terms || '')}</p>
     <p><strong>الاسترداد:</strong> ${esc(settings.refund || '')}</p>
     <p>مزايا VIP: شارة ولون اسم وإطار وأولوية طابور مايك وغرف VIP وحدود غرف أعلى.</p>`;
 }
@@ -1517,7 +1517,7 @@ els.commerceSettings.addEventListener('click', () => {
       plan.days = Number(days);
     }
   }
-  settings.paypalEmail = prompt('إيميل PayPal للدفع:', settings.paypalEmail || '') ?? settings.paypalEmail;
+  settings.paypalEmail = prompt('حساب الدفع (ما بينعرض عامًا، ليان تعطيه خاصًا بس):', settings.paypalEmail || '') ?? settings.paypalEmail;
   settings.terms = prompt('نص الشروط:', settings.terms) ?? settings.terms;
   settings.refund = prompt('نص الاسترداد:', settings.refund) ?? settings.refund;
   send({ type: 'commerceAdmin', action: 'updateSettings', settings });

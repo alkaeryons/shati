@@ -208,8 +208,8 @@ function defaultCommerce() {
         { id: 'plane', name: 'طيارة', icon: '✈️', cost: 8000, animated: 'plane' },
       ],
       ads: [], creatorSharePercent: 70,
-      paypalEmail: 'alkaeryons@gmail.com',
-      terms: 'كل شيء مجاني: الغرف والمجتمعات والقروبات. الهدايا وإطارات البروفايل وفقاعات الدردشة بس بعملات مدفوعة: اشتري باقة عملات، ادفع عبر PayPal للمالك، وهو يفعّل طلبك يدويًا بعد وصول الدفع.',
+      paypalEmail: process.env.PAYPAL_EMAIL || '', // حساب الدفع خاص بالمالك، ما ينعرض عامًا أبدًا
+      terms: 'كل شيء مجاني: الغرف والمجتمعات والقروبات. الهدايا وإطارات البروفايل وفقاعات الدردشة والملصقات بس بعملات مدفوعة: اختر باقة عملات فينشأ طلب برقم، وبعدين كلّم ليان خاص وهي تعطيك حساب الدفع بينك وبينها بس. الدفع بس للحساب يلي تعطيه ليان داخل البرنامج، ولا حدا يطلب كلمة سرك أو أي كود. صاحب المنصة يفعّل طلبك بعد ما يتأكد إن الفلوس وصلت حسابه فعلًا.',
       refund: 'العملات والهدايا والإطارات وفقاعات الدردشة المستعملة لا تُسترد. أي مشكلة بالدفع راجع المالك.',
     },
     orders: {}, transactions: [], audit: [], payoutRequests: {},
@@ -246,7 +246,10 @@ function normalizeCommerce(input) {
   if (typeof settings.refund === 'string' && settings.refund.includes('الهدايا والإطارات المستعملة')) {
     settings.refund = settings.refund.replace('الهدايا والإطارات المستعملة', 'الهدايا والإطارات وفقاعات الدردشة المستعملة');
   }
-  if (!settings.paypalEmail) settings.paypalEmail = base.settings.paypalEmail;
+  if (typeof settings.paypalEmail !== 'string') settings.paypalEmail = base.settings.paypalEmail;
+  if (typeof settings.terms === 'string' && settings.terms.includes('ادفع عبر PayPal للمالك')) {
+    settings.terms = base.settings.terms; // شروط قديمة فيها حساب دفع عام، تتبدل بصيغة الشراء عبر ليان
+  }
   // شروط/استرداد/نسبة المبدع المضبوطة من المالك تبقى كما هي، لا تُصفَّر عند التحميل
   if (typeof settings.terms !== 'string' || !settings.terms) settings.terms = base.settings.terms;
   if (typeof settings.refund !== 'string' || !settings.refund) settings.refund = base.settings.refund;
@@ -1038,11 +1041,17 @@ function publicOrder(order) {
   const { roomPasswordHash, ...rest } = order;
   return rest;
 }
+function publicSettings(username) {
+  // حساب الدفع ما يبين إلا لصاحب المنصة نفسه، ولا بأي واجهة عامة
+  const s = { ...state.commerce.settings };
+  if (!username || lower(username) !== lower(OWNER_USERNAME)) delete s.paypalEmail;
+  return s;
+}
 function commercePublic(username) {
   refreshExpiries();
   const user = username ? userRecord(username) : null;
   return {
-    settings: state.commerce.settings, market: state.market || [],
+    settings: publicSettings(username), market: state.market || [],
     paymentConfigured: paymentConfigured(),
     paymentProvider: paymentConfigured() ? 'stripe' : null,
     balance: user ? Math.max(0, Math.floor(user.coins || 0)) : 0,
@@ -2016,7 +2025,7 @@ function liyanGiftClaim(username) {
     .sort((a, b) => (a.activatedAt || a.createdAt || 0) - (b.activatedAt || b.createdAt || 0));
   if (!activated.length) {
     return { ok: false, status: 403,
-      reply: 'والله ودي أهديك 🎁 بس ما بقدر إلا إذا شفت عندك طلب شراء مفعّل، ودورت وما لقيت عندك طلب مفعّل لسا. اشتري باقة عملات من «👤 ملفي»، ادفع PayPal وحط رقم الطلب بالملاحظة، وبس صاحب المنصة يفعّل طلبك تعال اطلب هديتك مني على طول.' };
+      reply: 'والله ودي أهديك 🎁 بس ما بقدر إلا إذا تأكدت إنك دفعت فعلًا وطلبك مفعّل، ودورت وما لقيت عندك طلب مفعّل لسا. اختر باقة عملات من «👤 ملفي» فينشأ طلب برقم، وبعدين تعال كلّمني هون وأنا بعطيك حساب الدفع بيني وبينك بس. بس صاحب المنصة يتأكد إن الفلوس وصلت ويفعّل طلبك، تعال اطلب هديتك مني على طول.' };
   }
   const used = new Set((comm.liyanGifts || []).map((x) => x.orderId));
   const order = activated.find((o) => !used.has(o.id));
@@ -2054,6 +2063,71 @@ function liyanComplaintCreate(username, text) {
     'شكوى جديدة من ' + username + ': ' + complaint.text.slice(0, 120));
   saveState();
   return complaint;
+}
+/* 💳 الشراء عبر ليان: حساب الدفع ما ينعرض عامًا أبدًا. العضو يختار
+ * باقة فينشأ طلب برقم، وبعدين يكلم ليان خاص/غرفة المساعدة فتعطيه
+ * الحساب بينها وبينه بس مع رقم الطلب. ليان ما تقدر تشوف PayPal
+ * مباشرة، فالتفعيل بيد صاحب المنصة بعد ما يشوف الفلوس وصلت حسابه
+ * فعلًا؛ بس بعد التفعيل تتأكد ليان من السجل وتعطي الهدية مرة وحدة. */
+function liyanNormText(text) {
+  return String(text || '').toLowerCase()
+    .replace(/[إأآٱ]/g, 'ا').replace(/ة/g, 'ه').replace(/ى/g, 'ي').replace(/ء/g, '');
+}
+function isLiyanPaymentText(text) {
+  const norm = liyanNormText(text);
+  return ['حساب الدفع', 'وين ادفع', 'كيف ادفع', 'شلون ادفع', 'بدي اشتري', 'اشتري عملات',
+    'شراء عملات', 'باي بال', 'paypal', 'حساب الباي', 'اعطيني الحساب', 'عطيني الحساب',
+    'دفعت', 'حولت', 'اشتريت وما وصلني', 'عملات ما وصلت', 'ما وصلتني العملات']
+    .some((w) => norm.includes(w));
+}
+function liyanPaymentReply(username, text) {
+  if (!isLiyanPaymentText(text)) return null;
+  const norm = liyanNormText(text);
+  const key = lower(username);
+  if (key === lower(OWNER_USERNAME)) {
+    return { reply: 'إنت صاحب المنصة 👑 حساب الدفع تبعك محفوظ عندي وما بينعرض عامًا، وتقدر تغيّره من ملفك بقسم «💳 حساب الدفع». الأعضاء بياخذونه مني خاص بس بعد ما ينشأ طلبهم.' };
+  }
+  const orders = Object.values(state.commerce.orders || {})
+    .filter((o) => o && lower(o.username) === key)
+    .sort((a, b) => (b.createdAt || 0) - (a.createdAt || 0));
+  const pending = orders.find((o) => String(o.status || '').startsWith('pending'));
+  const activated = orders.find((o) => o.status === 'activated');
+  const paidClaim = ['دفعت', 'حولت', 'اشتريت وما وصلني', 'عملات ما وصلت', 'ما وصلتني العملات', 'paid']
+    .some((w) => norm.includes(w));
+  const antiScam = '\n⚠️ انتبه من النصب: الدفع بس للحساب يلي بعطيك ياه أنا هون داخل البرنامج، ولا أنا ولا صاحب المنصة منطلب كلمة سرك أو أي كود أبدًا.';
+  if (paidClaim) {
+    if (!pending && activated) {
+      const claim = liyanGiftClaim(username);
+      return { reply: 'شفت طلبك مفعّل، يعني صاحب المنصة تأكد إن فلوسك وصلت ✅ ' + claim.reply };
+    }
+    if (pending) {
+      const comm = ensureCommunity();
+      const already = (comm.complaints || []).some((x) => x.byKey === key &&
+        x.status !== 'resolved' && String(x.text || '').includes(pending.id));
+      if (!already) {
+        liyanComplaintCreate(username, 'تنبيه دفع: ' + username + ' قال إنه دفع طلب رقم ' +
+          pending.id + ' (' + (pending.amountCents / 100).toFixed(2) + ' ' + pending.currency +
+          ')، بانتظار تأكيدك إن الفلوس وصلت حسابك حتى تفعّل الطلب.');
+      }
+      return { reply: 'تمام، سجلتها عندي ورفعت تنبيه لصاحب المنصة برقم طلبك ' + pending.id +
+        ' 📨 أنا ما بقدر شوف حساب الدفع مباشرة، فالتفعيل بيصير بس بعد ما صاحب المنصة يشوف الفلوس وصلت حسابه فعلًا ويفعّل طلبك. لا تدفع مرة تانية لنفس الطلب أبدًا، وبس يتفعّل تعال اطلب هديتك مني وبعطيك ياها على طول 🎁' + antiScam };
+    }
+    return { reply: 'دورت على طلباتك وما لقيت عندك طلب شراء أصلًا 🪙 أول شي اختر باقة عملات من «👤 ملفي» حتى ينشأ طلب برقم، وبعدين تعال كلّمني هون وأنا بعطيك حساب الدفع بيني وبينك بس. لا تبعت فلوس لأي حدا قبل ما ينشأ طلبك.' + antiScam };
+  }
+  if (pending) {
+    const email = String(state.commerce.settings.paypalEmail || '').trim();
+    if (!email) {
+      return { reply: 'طلبك رقم ' + pending.id + ' موجود عندي ✅ بس حساب الدفع لسا مو مضبوط عند صاحب المنصة، رفعتله تنبيه وبرجعلك أول ما يجهز. لا تدفع لأي حساب تاني.' + antiScam };
+    }
+    return { reply: 'تمام، طلبك جاهز وأنا معك خطوة بخطوة 🌟\n١) ادفع ' +
+      (pending.amountCents / 100).toFixed(2) + ' ' + pending.currency +
+      ' عبر PayPal إلى هالحساب، بيني وبينك بس: ' + email +
+      '\n٢) اكتب رقم طلبك ' + pending.id + ' بملاحظة الدفع، هيك صاحب المنصة بيعرف الدفعة إلك.\n٣) بس تخلص تعال قلّي «دفعت»، وأنا برفع تنبيه لصاحب المنصة حتى يفحص حسابه، وبس يتأكد إن الفلوس وصلت ويفعّل طلبك بعطيك هدية شكر مني 🎁' + antiScam };
+  }
+  if (activated) {
+    return { reply: 'طلبك الأخير مفعّل أصلًا ✅ إذا بدك تشتري من جديد، اختر باقة تانية من «👤 ملفي» فينشأ طلب جديد برقم، وبعدين تعال كلّمني وبعطيك حساب الدفع خاصًا مثل قبل. وإذا لسا ما أخذت هدية الشكر عن طلبك المفعّل، كبس زر «🎁 اطلب هدية من ليان».' + antiScam };
+  }
+  return { reply: 'أهلًا بيك، أنا بساعدك بالشراء بنفسي 🌟 أول شي روح «👤 ملفي» واختر باقة العملات يلي بدك ياها، فينشأ طلب برقم. بعدين تعال كلّمني هون خاص، وأنا بعطيك حساب الدفع بيني وبينك بس مع رقم طلبك، وبضل معك لين يتفعّل. حساب الدفع ما بينعرض عامًا حماية إلك من النصب.' + antiScam };
 }
 /* ليان بتروح للقروب أو المجتمع بنفسها إذا حدا طلب منها مشكلة هناك:
  * حالتها تبين «راحت تشوف المشكلة بقروب X»، بتكتب بالقروب وبتعالج
@@ -3094,7 +3168,7 @@ async function handleCommunityApi(req, res, url) {
       customStickerLimit: CUSTOM_STICKER_LIMIT,
       coinPlans: Object.values(state.commerce.settings.plans).filter((pl) => pl.type === 'coins'),
       currency: state.commerce.settings.currency || 'EUR',
-      paypalEmail: state.commerce.settings.paypalEmail,
+      paypalEmail: isOwner ? state.commerce.settings.paypalEmail : '',
       balance: me && !me.isGuest && userRecord(me.username) ? Math.floor(userRecord(me.username).coins || 0) : 0,
       myOrders: me && !me.isGuest ? Object.values(state.commerce.orders)
         .filter((o) => lower(o.username) === lower(me.username))
@@ -4435,6 +4509,11 @@ async function handleCommunityApi(req, res, url) {
         visit: null, liyanStatus: liyanStatusPublic(), suggestions: COMM_AI_SUGGESTIONS });
     }
     const history = Array.isArray(body.history) ? body.history.slice(-24) : [];
+    const payCall = liyanPaymentReply(me.username, text);
+    if (payCall) {
+      return sendJson(res, 200, { ok: true, reply: payCall.reply, topic: 'liyan-payment',
+        suggestions: COMM_AI_SUGGESTIONS });
+    }
     if (!isLiyanGiftRequest(text)) {
       const visitCall = liyanMaybeVisit(me.username, isOwner, text, 'help', body.contextRoomId);
       if (visitCall && visitCall.handled) {
@@ -4515,6 +4594,19 @@ async function handleCommunityApi(req, res, url) {
       liyanGiftsEnabled: perms.gifts, liyanStatus: liyanStatusPublic(),
       message: !perms.enabled ? '⏸️ وقّفت صلاحيات ليان'
         : '▶️ صلاحيات ليان شغالة' });
+  }
+  if (url.pathname === '/api/community/paypal-email') {
+    // 💳 حساب الدفع يغيّره صاحب المنصة بس من ملفه، وما ينعرض عامًا
+    if (!isOwner) return sendJson(res, 403, { error: 'حساب الدفع يغيّره صاحب المنصة بس 👑' });
+    const email = cleanText(body.email, 200);
+    if (email && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) {
+      return sendJson(res, 400, { error: 'اكتب إيميل حساب الدفع صح.' });
+    }
+    state.commerce.settings.paypalEmail = email;
+    audit(me.username, 'commerce.paypal_email_updated', {});
+    saveState();
+    return sendJson(res, 200, { ok: true, paypalEmail: email,
+      message: email ? '💳 انحفظ حساب الدفع، ليان تعطيه للأعضاء خاصًا بس' : '💳 انشال حساب الدفع' });
   }
   if (url.pathname === '/api/community/chat-react') {
     const room = resolveRoom(body.commId);
@@ -4642,10 +4734,13 @@ async function handleCommunityApi(req, res, url) {
     } else if (toLiyan) {
       // ✨ ليان ترد فورًا أونلاين، وطلب الهدية/الشكوى يشتغل من الخاص كمان
       let replyText;
-      const dmVisitCall = !sticker && !isLiyanGiftRequest(text) &&
+      const dmPayCall = !sticker ? liyanPaymentReply(me.username, text) : null;
+      const dmVisitCall = !sticker && !dmPayCall && !isLiyanGiftRequest(text) &&
         !/ارفع شكواي|ارفع شكوى|شكوى للمالك/.test(text)
         ? liyanMaybeVisit(me.username, isOwner, text, 'dm', body.contextRoomId) : null;
-      if (dmVisitCall && dmVisitCall.handled) {
+      if (dmPayCall) {
+        replyText = dmPayCall.reply;
+      } else if (dmVisitCall && dmVisitCall.handled) {
         replyText = dmVisitCall.reply;
       } else if (!sticker && isLiyanGiftRequest(text)) {
         replyText = liyanGiftClaim(me.username).reply;
@@ -5193,7 +5288,7 @@ const server = http.createServer(async (req, res) => {
         ok: true, order: publicOrder(order), checkoutUrl,
         manual: !paymentConfigured(),
         message: paymentConfigured() ? 'أكمل الدفع عند المزود، ويُفعَّل الطلب بعد تأكيد Webhook.'
-          : `طلبك وصل للمالك ✅ ادفع ${(order.amountCents / 100).toFixed(2)} ${order.currency} عبر PayPal إلى ${state.commerce.settings.paypalEmail} واكتب برقم الطلب ${order.id} بملاحظة الدفع، والمالك يفعّل عملاتك يدويًا بعد وصول الدفع.`, 
+          : `طلبك انعمل ✅ رقمه ${order.id} وقيمته ${(order.amountCents / 100).toFixed(2)} ${order.currency}. هسه كلّم ليان خاص أو بغرفة المساعدة، وهي تعطيك حساب الدفع بينك وبينها بس وتشرحلك خطوة بخطوة. ⚠️ الدفع بس للحساب يلي تعطيه ليان داخل البرنامج، ولا حدا يطلب كلمة سرك أو أي كود.`, 
       });
     }
     if (url.pathname === '/api/payments/stripe/webhook' && req.method === 'POST') {
@@ -5911,7 +6006,7 @@ function dashboardMessage() {
   };
 }
 function broadcastRooms() {
-  const msg = { type: 'rooms', rooms: roomSummaries(), categories: state.categories, settings: state.commerce.settings, market: state.market || [], topUsers: Object.values(state.users).sort((x,y)=>(y.points||0)-(x.points||0)).slice(0,10).map((u)=>({name:u.displayName||u.username, avatar:avatarOf(lower(u.username)), frame:frameOf(lower(u.username)), level:levelOf(u), points:u.points||0})) };
+  const msg = { type: 'rooms', rooms: roomSummaries(), categories: state.categories, settings: publicSettings(null), market: state.market || [], topUsers: Object.values(state.users).sort((x,y)=>(y.points||0)-(x.points||0)).slice(0,10).map((u)=>({name:u.displayName||u.username, avatar:avatarOf(lower(u.username)), frame:frameOf(lower(u.username)), level:levelOf(u), points:u.points||0})) };
   for (const conn of connections) conn.send(msg);
 }
 function publicPosts() {

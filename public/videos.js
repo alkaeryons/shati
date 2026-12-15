@@ -412,12 +412,12 @@ function toast(msg) {
   toastTimer = setTimeout(() => { t.hidden = true; }, 3200);
 }
 function inviteUrl(commId, groupId) {
-  return location.origin + '/videos.html?v=92&lang=' + lang + (commId ? '&comm=' + encodeURIComponent(commId) : '') +
+  return location.origin + '/videos.html?v=93&lang=' + lang + (commId ? '&comm=' + encodeURIComponent(commId) : '') +
     (groupId ? '&group=' + encodeURIComponent(groupId) : '') +
     (data.me && data.me.handle ? '&ref=@' + encodeURIComponent(data.me.handle) : '');
 }
 function referralUrl(handle) {
-  return location.origin + '/videos.html?v=92&ref=@' + encodeURIComponent(handle || '');
+  return location.origin + '/videos.html?v=93&ref=@' + encodeURIComponent(handle || '');
 }
 function startsInText(startsAt) {
   const ms = startsAt - Date.now();
@@ -3790,8 +3790,8 @@ function coinsBoxHtml(p) {
     html += (data.coinPlans || []).map((pl) =>
       '<div class="row"><span class="growInput">' + esc(pl.label) + ' — ' + moneyText(pl.priceCents) + '</span>' +
       '<button class="btn small" data-act="buyCoins" data-plan="' + pl.id + '">اشتري</button></div>').join('') +
-      '<p class="sub">ادفع عبر PayPal إلى <b dir="ltr">' + esc(data.paypalEmail || '') +
-      '</b> واكتب رقم الطلب بملاحظة الدفع، والمالك يفعّل عملاتك يدويًا بعد وصول الدفع.</p>';
+      '<p class="sub">اختر باقة فينشأ طلب برقم، وبعدين كلّم ليان خاص وهي تعطيك حساب الدفع بينك وبينها بس. ⚠️ الدفع بس للحساب يلي تعطيه ليان داخل البرنامج، ولا حدا يطلب كلمة سرك أو أي كود.</p>' +
+      '<div class="row"><button class="btn small" data-act="openLiyanDm">💬 كلم ليان للدفع</button></div>';
     if ((data.frames || []).length) {
       const owned = (data.me && data.me.myFrames) || p.ownedFrames || [];
       const wearing = (data.me && data.me.frame) || p.frame || 'none';
@@ -3969,6 +3969,11 @@ async function renderProfile(username) {
               '<div class="row">' + permBtn('gifts', '🎁 الهدايا') + permBtn('visits', '🧭 الذهاب للقروبات') +
               permBtn('replies', '💬 الرد بالمساعدة/الخاص') + '</div></div>';
           })() +
+        '<div class="reports"><h3>💳 حساب الدفع</h3>' +
+        '<p class="sub">هالحساب ما بينعرض عامًا أبدًا، ليان تعطيه للعضو خاصًا بس بعد ما ينشأ طلبه. إنت تفعّل الطلب بس بعد ما تشوف الفلوس وصلت حسابك فعلًا.</p>' +
+        '<div class="row"><input id="paypalEmailInput" class="growInput" dir="ltr" value="' +
+        esc(data.paypalEmail || '') + '" placeholder="حساب الدفع">' +
+        '<button class="btn small" data-act="savePaypalEmail">💾 احفظ</button></div></div>' +
         '<div class="reports"><h3>🛟 الشكاوي (' +
           ((data.complaints || []).filter((x) => x.status !== 'resolved').length) + ' مفتوحة)</h3>' +
           '<p class="sub">الشكاوي اللي وصلتها ليان إلك · ' + esc(liyanStatusText()) + '.</p>' +
@@ -5949,6 +5954,11 @@ document.addEventListener('click', async (e) => {
       data.liyanGiftsEnabled = r.liyanGiftsEnabled;
       toast(r.message);
       await load(); await renderProfile();
+    } else if (act === 'savePaypalEmail') {
+      const inp = document.getElementById('paypalEmailInput');
+      const r = await api('/api/community/paypal-email', { email: inp ? inp.value.trim() : '' });
+      data.paypalEmail = r.paypalEmail;
+      toast(r.message);
     } else if (act === 'liyanGiftsToggle') {
       const r = await api('/api/community/liyan-gifts-toggle',
         { enabled: data.liyanGiftsEnabled === false });
