@@ -21,6 +21,8 @@ let currentProfileUser = null;
 let dmRenderSeq = 0;
 const inFlightActs = new Set();
 let dmTimer = null;
+let chatHistory = { roomId: null, older: [], hasMore: false, loading: false, oldestId: '' };
+let dmHistory = { thread: null, older: [], hasMore: false, loading: false, oldestId: '' };
 let storyFormOpen = false;
 let storyImage = '';
 let notifsOpen = false;
@@ -3127,6 +3129,10 @@ async function renderCommChat(c, prevChatText) {
   const body = document.getElementById('chatSlot') || document.getElementById('commBody');
   if (!body) return;
   body.innerHTML = '<div class="chatBox" id="chatBox"><p class="loading">جاري تحميل الدردشة…</p></div>';
+  const cb = document.getElementById('chatBox');
+  if (cb) cb.addEventListener('scroll', () => {
+    if (cb.scrollTop < 80) loadOlderChat(roomIdOf(c));
+  }, { passive: true });
   paintComposer(c, prevChatText || '');
   await refreshChat(roomIdOf(c));
   clearInterval(chatTimer);
@@ -3135,18 +3141,13 @@ async function renderCommChat(c, prevChatText) {
     else clearInterval(chatTimer);
   }, 4000);
 }
-async function refreshChat(id) {
-  try {
-    const r = await api('/api/community/chat?comm=' + encodeURIComponent(id));
-    // حارس سباق: إذا غادر المستخدم الغرفة أثناء الطلب، لا ترسم فوق شاشته الجديدة
-    const curComm = commById(currentComm);
-    if (view !== 'comm' || commTab !== 'room' || !curComm || roomIdOf(curComm) !== id) return;
-    const box = document.getElementById('chatBox');
-    if (!box) return;
-    const nearBottom = !box.querySelector('.msgRow') ||
-      box.scrollHeight - box.scrollTop - box.clientHeight < 160;
-    box.innerHTML = r.messages.length
-      ? r.messages.map((m) => {
+
+function olderBtnHtml(hasMore, act, id) {
+  if (!hasMore) return '<div class="olderWrap"><p class="empty olderEnd">— بداية المحادثة —</p></div>';
+  return '<div class="olderWrap"><button type="button" class="btn ghost small olderBtn" data-act="' +
+    act + '" data-id="' + esc(id || '') + '">⬆️ رسائل أقدم</button></div>';
+}
+function chatMsgHtml(m, id) {
         const ci = authorColor(m.author);
         const mine = data.me && m.author === data.me.username;
         const d = new Date(m.at);
@@ -3170,9 +3171,91 @@ async function refreshChat(id) {
           ' <button class="reactBtn" data-act="chatReact" data-id="' + id +
           '" data-msg="' + m.id + '">' + (m.likedByMe ? '❤️' : '🤍') +
           (m.likes ? ' ' + m.likes : '') + '</button></div></div></div>';
-      }).join('')
+}
+async function loadOlderChat(id) {
+  const h = chatHistory;
+  if (h.loading || !h.hasMore || h.roomId !== id || !h.oldestId) return;
+  h.loading = true;
+  const box0 = document.getElementById('chatBox');
+  const btn0 = box0 ? box0.querySelector('.olderBtn') : null;
+  if (btn0) { btn0.disabled = true; btn0.textContent = '⏳ عم نحمّل الأقدم…'; }
+  try {
+    const r = await api('/api/community/chat?comm=' + encodeURIComponent(id) +
+      '&before=' + encodeURIComponent(h.oldestId) + '&limit=50');
+    if (chatHistory.roomId !== id) return;
+    const fresh = (r.messages || []).filter((mm) => !h.older.some((x) => x.id === mm.id));
+    h.older = fresh.concat(h.older);
+    h.hasMore = Boolean(r.hasMore);
+    if (fresh.length) h.oldestId = fresh[0].id;
+    const box = document.getElementById('chatBox');
+    if (!box || view !== 'comm' || commTab !== 'room') return;
+    const oldH = box.scrollHeight; const oldTop = box.scrollTop;
+    const wrap = box.querySelector('.olderWrap');
+    const html = fresh.map((mm) => chatMsgHtml(mm, id)).join('');
+    if (wrap) {
+      wrap.outerHTML = olderBtnHtml(h.hasMore, 'loadOlderChat', id);
+      if (html) box.querySelector('.olderWrap').insertAdjacentHTML('afterend', html);
+    } else if (html) box.insertAdjacentHTML('afterbegin', html);
+    box.scrollTop = oldTop + (box.scrollHeight - oldH);
+  } catch (err) { /* صامت، الزر يضل للمحاولة */ }
+  finally { h.loading = false; }
+}
+async function loadOlderDm() {
+  const h = dmHistory;
+  if (h.loading || !h.hasMore || !currentDm || h.thread !== currentDm || !h.oldestId) return;
+  h.loading = true;
+  const box0 = document.getElementById('dmBox');
+  const btn0 = box0 ? box0.querySelector('.olderBtn') : null;
+  if (btn0) { btn0.disabled = true; btn0.textContent = '⏳ عم نحمّل الأقدم…'; }
+  try {
+    const r = await api('/api/community/dm?thread=' + encodeURIComponent(currentDm) +
+      '&before=' + encodeURIComponent(h.oldestId) + '&limit=50');
+    if (dmHistory.thread !== currentDm || view !== 'dm') return;
+    const fresh = (r.messages || []).filter((mm) => !h.older.some((x) => x.id === mm.id));
+    h.older = fresh.concat(h.older);
+    h.hasMore = Boolean(r.hasMore);
+    if (fresh.length) h.oldestId = fresh[0].id;
+    const box = document.getElementById('dmBox');
+    if (!box) return;
+    const oldH = box.scrollHeight; const oldTop = box.scrollTop;
+    const wrap = box.querySelector('.olderWrap');
+    const html = fresh.map(dmBubble).join('');
+    if (wrap) {
+      wrap.outerHTML = olderBtnHtml(h.hasMore, 'loadOlderDm', '');
+      if (html) box.querySelector('.olderWrap').insertAdjacentHTML('afterend', html);
+    } else if (html) box.insertAdjacentHTML('afterbegin', html);
+    box.scrollTop = oldTop + (box.scrollHeight - oldH);
+  } catch (err) { /* صامت */ }
+  finally { h.loading = false; }
+}
+async function refreshChat(id) {
+  try {
+    const r = await api('/api/community/chat?comm=' + encodeURIComponent(id) + '&limit=50');
+    // حارس سباق: إذا غادر المستخدم الغرفة أثناء الطلب، لا ترسم فوق شاشته الجديدة
+    const curComm = commById(currentComm);
+    if (view !== 'comm' || commTab !== 'room' || !curComm || roomIdOf(curComm) !== id) return;
+    const box = document.getElementById('chatBox');
+    if (!box) return;
+    if (chatHistory.roomId !== id) {
+      chatHistory = { roomId: id, older: [], hasMore: Boolean(r.hasMore),
+        loading: false, oldestId: r.messages.length ? r.messages[0].id : '' };
+    } else if (!chatHistory.older.length) {
+      chatHistory.hasMore = Boolean(r.hasMore);
+      chatHistory.oldestId = r.messages.length ? r.messages[0].id : '';
+    }
+    const savedTop = box.scrollTop;
+    const nearBottom = !box.querySelector('.msgRow') ||
+      box.scrollHeight - box.scrollTop - box.clientHeight < 160;
+    const seenIds = new Set();
+    const allMsgs = chatHistory.older.concat(r.messages).filter((mm) => {
+      if (!mm.id || seenIds.has(mm.id)) return false;
+      seenIds.add(mm.id); return true;
+    });
+    box.innerHTML = allMsgs.length
+      ? olderBtnHtml(chatHistory.hasMore, 'loadOlderChat', id) +
+        allMsgs.map((mm) => chatMsgHtml(mm, id)).join('')
       : '<p class="empty">لسا ما في رسائل، ابدأ الدردشة 💬</p>';
-    if (nearBottom) box.scrollTop = box.scrollHeight;
+    box.scrollTop = nearBottom ? box.scrollHeight : savedTop;
     for (const m of r.messages) {
       if (m.giftAnimated && m.id && !seenGiftFx.has(m.id)) {
         seenGiftFx.add(m.id);
@@ -3227,15 +3310,29 @@ async function refreshDm() {
   if (!currentDm) return;
   const thread = currentDm;
   try {
-    const r = await api('/api/community/dm?thread=' + encodeURIComponent(thread));
+    const r = await api('/api/community/dm?thread=' + encodeURIComponent(thread) + '&limit=50');
     if (view !== 'dm' || currentDm !== thread) return;
     const box = document.getElementById('dmBox');
     if (!box) return;
+    if (dmHistory.thread !== thread) {
+      dmHistory = { thread, older: [], hasMore: Boolean(r.hasMore),
+        loading: false, oldestId: r.messages.length ? r.messages[0].id : '' };
+    } else if (!dmHistory.older.length) {
+      dmHistory.hasMore = Boolean(r.hasMore);
+      dmHistory.oldestId = r.messages.length ? r.messages[0].id : '';
+    }
+    const savedTop = box.scrollTop;
     const nearBottom = !box.querySelector('.msgRow') ||
       box.scrollHeight - box.scrollTop - box.clientHeight < 160;
-    box.innerHTML = r.messages.length ? r.messages.map(dmBubble).join('')
+    const seenDm = new Set();
+    const allDm = dmHistory.older.concat(r.messages).filter((mm) => {
+      if (!mm.id || seenDm.has(mm.id)) return false;
+      seenDm.add(mm.id); return true;
+    });
+    box.innerHTML = allDm.length
+      ? olderBtnHtml(dmHistory.hasMore, 'loadOlderDm', '') + allDm.map(dmBubble).join('')
       : '<p class="empty">ابدأ المراسلة الخاصة 💬</p>';
-    if (nearBottom) box.scrollTop = box.scrollHeight;
+    box.scrollTop = nearBottom ? box.scrollHeight : savedTop;
     data.dmUnread = r.dmUnread || 0; paintChatBadge();
   } catch (err) { /* تحديث صامت */ }
 }
@@ -3245,8 +3342,8 @@ async function renderDm(ref, username, threadId) {
   const dmSeq = ++dmRenderSeq;
   app.innerHTML = '<p class="loading">جاري فتح المراسلة الخاصة…</p>';
   try {
-    const q = threadId ? '?thread=' + encodeURIComponent(threadId)
-      : '?ref=' + encodeURIComponent(ref || '') + '&u=' + encodeURIComponent(username || '');
+    const q = (threadId ? '?thread=' + encodeURIComponent(threadId)
+      : '?ref=' + encodeURIComponent(ref || '') + '&u=' + encodeURIComponent(username || '')) + '&limit=50';
     const r = await api('/api/community/dm' + q);
     if (dmSeq !== dmRenderSeq || view !== 'dm') return;
     currentDm = r.thread.id;
@@ -3268,9 +3365,15 @@ async function renderDm(ref, username, threadId) {
       '<input id="dmText" class="growInput" placeholder="اكتب رسالتك الخاصة">' +
       '<button class="btn green" data-act="dmSend" data-thread="' + r.thread.id + '">ابعت</button></div>';
     paintDmStickerBox();
+    dmHistory = { thread: r.thread.id, older: [], hasMore: Boolean(r.hasMore),
+      loading: false, oldestId: r.messages.length ? r.messages[0].id : '' };
     const box = document.getElementById('dmBox');
-    box.innerHTML = r.messages.length ? r.messages.map(dmBubble).join('')
+    box.innerHTML = r.messages.length
+      ? olderBtnHtml(dmHistory.hasMore, 'loadOlderDm', '') + r.messages.map(dmBubble).join('')
       : '<p class="empty">ابدأ المراسلة الخاصة 💬</p>';
+    box.addEventListener('scroll', () => {
+      if (box.scrollTop < 80) loadOlderDm();
+    }, { passive: true });
     box.scrollTop = box.scrollHeight;
     clearInterval(dmTimer);
     dmTimer = setInterval(() => {
@@ -4895,6 +4998,10 @@ document.addEventListener('click', async (e) => {
       await api('/api/community/report', { commId: t.dataset.comm, kind: 'post',
         targetId: t.dataset.id, text: 'بلاغ عن منشور' });
       toast('🚩 وصل بلاغك للمالك، شكرًا');
+    } else if (act === 'loadOlderChat') {
+      await loadOlderChat(t.dataset.id);
+    } else if (act === 'loadOlderDm') {
+      await loadOlderDm();
     } else if (act === 'chatReact') {
       if (!data.me) { requireLoginUi(); return; }
       await api('/api/community/chat-react', { commId: t.dataset.id, messageId: t.dataset.msg });

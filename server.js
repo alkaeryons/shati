@@ -2414,6 +2414,18 @@ function commProfile(username, meLower) {
     badges: commBadges(key, name),
   };
 }
+// صفحة رسائل: آخر limit رسالة، أو الأقدم من before=<id أقدم رسالة معروضة>
+function commPageMessages(list, before, limitRaw) {
+  const limit = Math.max(1, Math.min(100, parseInt(limitRaw, 10) || 50));
+  let end = list.length;
+  if (before) {
+    const idx = list.findIndex((m) => m.id === String(before));
+    if (idx < 0) return { page: [], hasMore: false };
+    end = idx;
+  }
+  const start = Math.max(0, end - limit);
+  return { page: list.slice(start, end), hasMore: start > 0 };
+}
 async function handleCommunityApi(req, res, url) {
   const comm = ensureCommunity();
   const sess = sessionFromRequest(req);
@@ -2519,7 +2531,9 @@ async function handleCommunityApi(req, res, url) {
     if (commBanned(room.c, meLower) || commGroupBanned(room.group, meLower)) {
       return sendJson(res, 403, { error: 'أنت محظور من هالمجتمع/القروب 🚫' });
     }
-    return sendJson(res, 200, { ok: true, messages: (comm.chats[room.roomId] || []).slice(-100)
+    const chatPg = commPageMessages(comm.chats[room.roomId] || [],
+      url.searchParams.get('before'), url.searchParams.get('limit'));
+    return sendJson(res, 200, { ok: true, hasMore: chatPg.hasMore, messages: chatPg.page
       .map((m) => ({ id: m.id, author: m.author, authorHandle: handleOf(m.authorKey || lower(m.author)), authorAvatar: avatarOf(m.authorKey || lower(m.author)), authorFrame: frameOf(m.authorKey || lower(m.author)), authorBubble: bubbleOf(m.authorKey || lower(m.author)), text: m.text, at: m.at,
         giftId: m.giftId || '', giftIcon: m.giftIcon || '', giftName: m.giftName || '',
         giftTo: m.giftTo || '', giftAnimated: m.giftAnimated || '',
@@ -2624,8 +2638,10 @@ async function handleCommunityApi(req, res, url) {
     thread.read = thread.read || {};
     thread.read[meLower] = Date.now();
     saveState();
-    return sendJson(res, 200, { ok: true, thread: commDmPublic(thread, meLower),
-      messages: thread.messages.slice(-100).map((m) => ({ id: m.id, author: m.author,
+    const dmPg = commPageMessages(thread.messages,
+      url.searchParams.get('before'), url.searchParams.get('limit'));
+    return sendJson(res, 200, { ok: true, hasMore: dmPg.hasMore, thread: commDmPublic(thread, meLower),
+      messages: dmPg.page.map((m) => ({ id: m.id, author: m.author,
         authorAvatar: avatarOf(m.fromKey), authorFrame: frameOf(m.fromKey), authorBubble: bubbleOf(m.fromKey),
         text: m.text, at: m.at, mine: m.fromKey === meLower, sticker: m.sticker || null,
         authorHandle: handleOf(m.fromKey) })),
@@ -2930,7 +2946,7 @@ async function handleCommunityApi(req, res, url) {
     const msg = { id: newId(), author: me.username, authorKey: meLower, text, at: Date.now(), likes: [], sticker };
     commAward(meLower, me.username, 1); commChallengeBump(meLower, me.username, 'chat');
     comm.chats[room.roomId].push(msg);
-    if (comm.chats[room.roomId].length > 200) comm.chats[room.roomId] = comm.chats[room.roomId].slice(-200);
+    if (comm.chats[room.roomId].length > 300) comm.chats[room.roomId] = comm.chats[room.roomId].slice(-300);
     saveState();
     return sendJson(res, 201, { ok: true, message: msg });
   }

@@ -864,3 +864,7 @@ button.msgAva.profileTap{border:0;padding:0;cursor:pointer;touch-action:manipula
 .stickerAnim-fly{animation:stickerFly 1.6s ease-in-out infinite}
 .stickerAnim-clap{animation:stickerClap .7s ease-in-out infinite}
 @media (prefers-reduced-motion:reduce){.stickerIcon,.stickerImg{animation:none!important}}
+
+.olderWrap{text-align:center;padding:4px 0 10px}
+.olderBtn{min-height:38px}
+.olderEnd{margin:0;font-size:13px;opacity:.75}
