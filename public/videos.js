@@ -536,8 +536,8 @@ async function load(commId) {
 }
 function accountBoxHtml() {
   return '<div id="accountBox" class="accountBox">' +
-    '<input id="authUser" placeholder="اسم المستخدم" autocomplete="username">' +
-    '<input id="authPass" type="password" placeholder="كلمة السر" autocomplete="current-password">' +
+    '<input id="authUser" placeholder="اسم المستخدم" autocomplete="username" autocapitalize="none" autocorrect="off" spellcheck="false">' +
+    '<input id="authPass" type="password" placeholder="كلمة السر" autocomplete="current-password" autocapitalize="none" autocorrect="off" spellcheck="false">' +
     '<div class="row"><button class="btn" data-act="login">دخول بحسابي</button>' +
     '<button class="btn green" data-act="register">حساب جديد مجانًا</button></div></div>';
 }

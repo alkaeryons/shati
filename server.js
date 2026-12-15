@@ -4207,7 +4207,8 @@ const server = http.createServer(async (req, res) => {
       // تسجيل الدخول: المالك أولًا، ثم المستخدمون
       if (key === lower(OWNER_USERNAME)) {
         if (!OWNER_PASSWORD) return sendJson(res, 503, { error: 'دخول مالك المنصة غير مضبوط على السيرفر بعد (OWNER_PASSWORD).' });
-        if (!timingSafeEqualStr(password, OWNER_PASSWORD)) {
+        const cleanPw = (v) => String(v || '').normalize('NFC').replace(/[\u200B-\u200F\u202A-\u202E\u2060\uFEFF]/g, '').trim();
+        if (!timingSafeEqualStr(cleanPw(password), cleanPw(OWNER_PASSWORD))) {
           noteAuthFailure(ip);
           return sendJson(res, 401, { error: 'اسم المستخدم أو كلمة السر غير صحيحة.' });
         }
