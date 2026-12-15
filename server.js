@@ -1746,7 +1746,7 @@ async function commTranslate(text, target) {
   const providers = [
     () => commTranslateFetch(
       'https://clients5.google.com/translate_a/t?client=dict-chrome-ex&sl=auto&tl=' + target + '&q=' + q,
-      (d) => Array.isArray(d) ? d[0] : ''),
+      (d) => Array.isArray(d) && d[0] ? String(d[0]).replace(/,[a-z]{2,3}$/, '') : ''),
     () => commTranslateFetch(
       'https://translate.google.com/translate_a/single?client=at&dt=t&sl=auto&tl=' + target + '&q=' + q,
       (d) => Array.isArray(d) && Array.isArray(d[0]) ? d[0].map((seg) => seg && seg[0] || '').join('') : ''),
