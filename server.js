@@ -1455,6 +1455,7 @@ function defaultCommunity() {
     guests: {},  // هويات زوار قدامى بس (الدخول كزائر انلغى): أسماؤهم وملكياتهم محفوظة للعرض والنقل
     xp: {},      // key -> {name, points, streak, lastDay, checkins}
     reports: [], // بلاغات للمالك
+    complaints: [], // 🛟 شكاوي غرفة المساعدة (ليان) للمالك {id, by, byKey, text, at, status}
     watch: {},   // roomId (مجتمع أو قروب داخله) -> {videoId, hostKey, hostName, playing, position, updatedAt}
     groups: [],  // قروبات داخل المجتمعات {id, commId, name, icon, owner, ownerKey, createdAt}
     stories: [], // قصص اليوم ٢٤ ساعة {id, author, authorKey, text, icon, image, likes:[], at}
@@ -1609,6 +1610,12 @@ function normalizeCommunity(input, users) {
   }
   const reports = Array.isArray(input.reports)
     ? input.reports.filter((r) => r && r.id).slice(-200) : [];
+  const complaints = Array.isArray(input.complaints)
+    ? input.complaints.filter((x) => x && x.id).slice(-200).map((x) => ({
+        id: String(x.id), by: cleanText(x.by, 24), byKey: lowerEarly(x.byKey || x.by),
+        text: cleanText(x.text, 500), at: Number(x.at) || 0,
+        status: x.status === 'resolved' ? 'resolved' : 'open',
+        resolvedAt: Number(x.resolvedAt) || 0 })) : [];
   const watch = {};
   if (input.watch && typeof input.watch === 'object') {
     for (const [id, w] of Object.entries(input.watch)) {
@@ -1705,7 +1712,7 @@ function normalizeCommunity(input, users) {
       if (clean && clean.id === id) stickerArchive[id] = clean;
     }
   }
-  return { communities, posts, chats, follows, guests, nearby, xp, reports, watch, groups, dms, dmBlocks,
+  return { communities, posts, chats, follows, guests, nearby, xp, reports, complaints, watch, groups, dms, dmBlocks,
     stories, notifs, challenges, deletedSeeds, globalMods, closed, referrals, events, stickerArchive,
     polls: polls.filter((p) => p.question && p.options.length >= 2) };
 }
@@ -1721,6 +1728,7 @@ function ensureCommunity() {
   if (!comm.nearby || typeof comm.nearby !== 'object') comm.nearby = {};
   if (!comm.xp || typeof comm.xp !== 'object') comm.xp = {};
   if (!Array.isArray(comm.reports)) comm.reports = [];
+  if (!Array.isArray(comm.complaints)) comm.complaints = [];
   if (!comm.watch || typeof comm.watch !== 'object') comm.watch = {};
   if (!Array.isArray(comm.groups)) comm.groups = [];
   if (!comm.dms || typeof comm.dms !== 'object') comm.dms = {};
@@ -1792,7 +1800,7 @@ function commRateLimited(username, kind, max, windowMs) {
   list.push(now); commRate.set(key, list);
   return false;
 }
-/* ✨ مساعد مجتمعي: يناقش مثل شخص عن كل شي ويتابع الحوار (assistant.js).
+/* 🛟 ليان ✨ مساعدة مجتمعي الذكية: غرفة مساعدة جدية (assistant.js)، تحت صاحب المنصة مباشرة.
  * بلا مفتاح خارجي يعمل بعقله المحلي بلا إنترنت. إذا حط المالك AI_API_KEY
  * (خدمة متوافقة مع OpenAI) يستخدمها السيرفر، ويرجع للمحلي عند أي عطل. */
 const { commAiReply, COMM_AI_SUGGESTIONS, COMM_AI_SYSTEM } = require('./assistant');
@@ -2579,7 +2587,7 @@ async function handleCommunityApi(req, res, url) {
         ok: true, owner: OWNER_USERNAME, free: true, me: null,
         leaderboard: [], reports: [], gifts: [], frames: [], bubbles: [], stickers: [],
         coinPlans: [], currency: 'EUR', paypalEmail: '', balance: 0,
-        myOrders: [], ownerOrders: [], dmUnread: 0, stories: [],
+        myOrders: [], ownerOrders: [], complaints: [], dmUnread: 0, stories: [],
         challenge: null, notifs: [], notifUnread: 0,
         communities: [], posts: [], polls: [], closedItems: [], events: [], weeklyContest: [],
       });
@@ -2621,6 +2629,7 @@ async function handleCommunityApi(req, res, url) {
       myOrders: me && !me.isGuest ? Object.values(state.commerce.orders)
         .filter((o) => lower(o.username) === lower(me.username))
         .sort((a, b) => b.createdAt - a.createdAt).slice(0, 10).map(publicOrder) : [],
+      complaints: isOwner ? (comm.complaints || []).slice(-50).reverse() : [],
       ownerOrders: isOwner ? Object.values(state.commerce.orders)
         .sort((a, b) => (b.status.startsWith('pending') - a.status.startsWith('pending')) || (b.createdAt - a.createdAt))
         .slice(0, 30).map(publicOrder) : [],
@@ -3899,11 +3908,11 @@ async function handleCommunityApi(req, res, url) {
     return sendJson(res, 200, { ok: true, order: publicOrder(order) });
   }
   if (url.pathname === '/api/community/ai') {
-    // ✨ مساعد مجتمعي: يناقش عن كل شي ويتابع سياق الحوار من التاريخ
+    // 🛟 ليان مساعدة مجتمعي الذكية: تحل المشاكل خطوة خطوة
     const text = cleanText(body.text, 500);
-    if (!text) return sendJson(res, 400, { error: 'اكتب شي للمساعد ✨' });
+    if (!text) return sendJson(res, 400, { error: 'اكتب مشكلتك لليان 🛟' });
     if (commRateLimited(meLower, 'ai', 30, 60 * 1000)) {
-      return sendJson(res, 429, { error: 'رسائل كثيرة بسرعة، انتظر شوي ✨' });
+      return sendJson(res, 429, { error: 'رسائل كثيرة بسرعة، انتظر شوي 🛟' });
     }
     const history = Array.isArray(body.history) ? body.history.slice(-24) : [];
     let r;
@@ -3915,6 +3924,34 @@ async function handleCommunityApi(req, res, url) {
     }
     return sendJson(res, 200, { ok: true, reply: r.reply, topic: r.topic,
       suggestions: r.suggestions || COMM_AI_SUGGESTIONS });
+  }
+  if (url.pathname === '/api/community/complaint') {
+    // 🛟 شكوى من غرفة المساعدة (ليان) توصل صاحب المنصة
+    const text = cleanText(body.text, 500);
+    if (!text || text.length < 3) return sendJson(res, 400, { error: 'اكتب مشكلتك بجملة واضحة أولًا 🛟' });
+    if (commRateLimited(meLower, 'complaint', 3, 60 * 60 * 1000)) {
+      return sendJson(res, 429, { error: 'شكاوي كثيرة بسرعة، انتظر شوي 🛟' });
+    }
+    const complaint = { id: newId(), by: me.username, byKey: meLower, text,
+      at: Date.now(), status: 'open', resolvedAt: 0 };
+    comm.complaints.push(complaint);
+    if (comm.complaints.length > 200) comm.complaints = comm.complaints.slice(-200);
+    commNotify(lower(OWNER_USERNAME), '🛟',
+      'شكوى جديدة من ' + me.username + ': ' + text.slice(0, 120));
+    saveState();
+    return sendJson(res, 201, { ok: true, complaint,
+      message: 'وصلت شكواك لصاحب المنصة 📨 بيوصلك إشعار بس تنحل ✅' });
+  }
+  if (url.pathname === '/api/community/complaint-resolve') {
+    if (!isOwner) return sendJson(res, 403, { error: 'حل الشكاوي لصاحب المنصة بس 👑' });
+    const complaint = (comm.complaints || []).find((x) => x.id === String(body.id || ''));
+    if (!complaint) return sendJson(res, 404, { error: 'الشكوى غير موجودة.' });
+    if (complaint.status !== 'resolved') {
+      complaint.status = 'resolved'; complaint.resolvedAt = Date.now();
+      commNotify(complaint.byKey, '✅', 'انحلت شكواك 🛟 شكرًا إنك بلّغتنا');
+      saveState();
+    }
+    return sendJson(res, 200, { ok: true, complaint });
   }
   if (url.pathname === '/api/community/chat-react') {
     const room = resolveRoom(body.commId);

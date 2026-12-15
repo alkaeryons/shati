@@ -73,6 +73,9 @@ Object.assign(I18N.en, {'رش فلوس ورقية':'Paper money shower','بوس�
 Object.assign(I18N.de, {'رش فلوس ورقية':'Geldscheinregen','بوسة':'Kuss','كيس فلوس':'Geldsack','سفينة':'Schiff','يخت':'Yacht','طيارة':'Flugzeug','أخطبوط':'Oktopus','فراشة':'Schmetterling','نسر':'Adler','نمر':'Tiger','طاووس':'Pfau','وردة حمراء':'Rote Rose','كركديه':'Hibiskus','كرز':'Kirschen','كأس بيرة':'Bierkrug','كأس ويسكي':'Whiskyglas','سكوتر':'Roller','ظرف':'Briefumschlag','رسالة حب':'Liebesbrief','قلب ناري':'Brennendes Herz','قلب يتعافى':'Heilendes Herz','قلب مكسور':'Gebrochenes Herz','قلب هدية':'Geschenkherz','قلب باليدين':'Herzhände','عضّة شفة':'Lippenbiss','فم':'Mund','بوسة وردية':'Rosa Kuss','حضن':'Umarmung','عروس':'Braut','عريس':'Bräutigam','تنين':'Drache','سيارة':'Auto','حوت':'Wal','أسد':'Löwe','متحركة ✨':'Animiert ✨','هدية كبيرة متحركة على الشاشة':'Großes animiertes Geschenk über den Bildschirm','وردة':'Rosenstrauß','قهوة':'Kaffee','نجمة':'Stern','تاج':'Krone','صاروخ':'Rakete','ابعت الهدية لـ':'Geschenk senden an','عملة':'Münzen','مجانًا':'Kostenlos'});
 Object.assign(I18N.tr, {'رش فلوس ورقية':'Kağıt para yağmuru','بوسة':'Öpücük','كيس فلوس':'Para kesesi','سفينة':'Gemi','يخت':'Yat','طيارة':'Uçak','أخطبوط':'Ahtapot','فراشة':'Kelebek','نسر':'Kartal','نمر':'Kaplan','طاووس':'Tavus kuşu','وردة حمراء':'Kırmızı gül','كركديه':'Hibiskus','كرز':'Kiraz','كأس بيرة':'Bira kupası','كأس ويسكي':'Viski bardağı','سكوتر':'Scooter','ظرف':'Zarf','رسالة حب':'Aşk mektubu','قلب ناري':'Alevli kalp','قلب يتعافى':'İyileşen kalp','قلب مكسور':'Kırık kalp','قلب هدية':'Hediye kalp','قلب باليدين':'Kalp eller','عضّة شفة':'Dudak ısırma','فم':'Ağız','بوسة وردية':'Pembe öpücük','حضن':'Sarılma','عروس':'Gelin','عريس':'Damat','تنين':'Ejderha','سيارة':'Araba','حوت':'Balina','أسد':'Aslan','متحركة ✨':'Hareketli ✨','هدية كبيرة متحركة على الشاشة':'Ekranda büyük hareketli hediye','وردة':'Gül buketi','قهوة':'Kahve','نجمة':'Yıldız','تاج':'Taç','صاروخ':'Roket','ابعت الهدية لـ':'Hediyeyi gönder','عملة':'jeton','مجانًا':'Ücretsiz'});
 Object.assign(I18N.en, {'مجتمعك':'Your community','أربعة أربعة يتبدلوا لحالهم حسب تفاعل المجتمع':'Shown four at a time, rotating automatically by community activity','ومجتمعك واللي منضم إلهن يضلوا يبينولك':'and your communities always show for you'});
+Object.assign(I18N.en, {'🛟 غرفة المساعدة':'🛟 Help room','ليان ✨ مساعدة مجتمعي الذكية':'Layan ✨ Mujtamaai smart assistant','🟢 أونلاين الآن':'🟢 Online now','✨ مساعدة مجتمعي':'✨ Mujtamaai assistant','🛟 الشكاوي':'🛟 Complaints','✅ انحلت':'✅ Resolved','📨 ارفع شكواي للمالك':'📨 Send my complaint to the owner','عندي مشكلة بالدخول':'I have a login problem','الصوت ما يشتغل':'Voice is not working','اشتريت وما وصلني':'I paid and received nothing','انحظرت':'I was banned','اكتب مشكلتك لليان…':'Write your problem to Layan…'});
+Object.assign(I18N.de, {'🛟 غرفة المساعدة':'🛟 Hilferaum','ليان ✨ مساعدة مجتمعي الذكية':'Layan ✨ Smarte Mujtamaai-Assistentin','🟢 أونلاين الآن':'🟢 Jetzt online','✨ مساعدة مجتمعي':'✨ Mujtamaai-Assistentin','🛟 الشكاوي':'🛟 Beschwerden','✅ انحلت':'✅ Gelöst','📨 ارفع شكواي للمالك':'📨 Beschwerde an den Inhaber','عندي مشكلة بالدخول':'Ich habe ein Login-Problem','الصوت ما يشتغل':'Der Ton funktioniert nicht','اشتريت وما وصلني':'Bezahlt, nichts erhalten','انحظرت':'Ich wurde gesperrt','اكتب مشكلتك لليان…':'Schreib Layan dein Problem…'});
+Object.assign(I18N.tr, {'🛟 غرفة المساعدة':'🛟 Yardım odası','ليان ✨ مساعدة مجتمعي الذكية':'Layan ✨ Mujtamaai akıllı asistanı','🟢 أونلاين الآن':'🟢 Şu an çevrimiçi','✨ مساعدة مجتمعي':'✨ Mujtamaai asistanı','🛟 الشكاوي':'🛟 Şikayetler','✅ انحلت':'✅ Çözüldü','📨 ارفع شكواي للمالك':'📨 Şikayetimi sahibe gönder','عندي مشكلة بالدخول':'Giriş sorunum var','الصوت ما يشتغل':'Ses çalışmıyor','اشتريت وما وصلني':'Ödedim, gelmedi','انحظرت':'Yasaklandım','اكتب مشكلتك لليان…':'Sorununu Layan’a yaz…'});
 Object.assign(I18N.de, {'مجتمعك':'Deine Community','أربعة أربعة يتبدلوا لحالهم حسب تفاعل المجتمع':'Vier auf einmal, wechseln automatisch nach Community-Aktivität','ومجتمعك واللي منضم إلهن يضلوا يبينولك':'und deine Communities werden dir immer gezeigt'});
 Object.assign(I18N.tr, {'مجتمعك':'Topluluğun','أربعة أربعة يتبدلوا لحالهم حسب تفاعل المجتمع':'Dörder dörder, topluluk etkileşimine göre otomatik değişir','ومجتمعك واللي منضم إلهن يضلوا يبينولك':'ve toplulukların sana hep görünür'});
 Object.assign(I18N.en, {'مشرف عام':'Global moderator','عيّنه مشرف عام':'Make global moderator','إزالة الإشراف العام':'Remove global moderator','المشرفون العامون':'Global moderators','صلاحياته بكل المجتمعات والقروبات':'Powers in all communities and groups','صار مشرف عام':'is now a global moderator','انشال الإشراف العام':'global moderator removed'});
@@ -403,12 +406,12 @@ function toast(msg) {
   toastTimer = setTimeout(() => { t.hidden = true; }, 3200);
 }
 function inviteUrl(commId, groupId) {
-  return location.origin + '/videos.html?v=87&lang=' + lang + (commId ? '&comm=' + encodeURIComponent(commId) : '') +
+  return location.origin + '/videos.html?v=88&lang=' + lang + (commId ? '&comm=' + encodeURIComponent(commId) : '') +
     (groupId ? '&group=' + encodeURIComponent(groupId) : '') +
     (data.me && data.me.handle ? '&ref=@' + encodeURIComponent(data.me.handle) : '');
 }
 function referralUrl(handle) {
-  return location.origin + '/videos.html?v=87&ref=@' + encodeURIComponent(handle || '');
+  return location.origin + '/videos.html?v=88&ref=@' + encodeURIComponent(handle || '');
 }
 function startsInText(startsAt) {
   const ms = startsAt - Date.now();
@@ -801,18 +804,15 @@ function paintNotifBadge() {
   const n = data.notifUnread || 0;
   btn.textContent = trText('ملفي') + (n ? ' 🔴' + n : '');
 }
-/* ✨ غرفة مساعد مجتمعي: يناقش مثل شخص عن كل شي ويتابع الحوار،
- * ويشرح البرنامج إذا احتاج الشخص. بصراحة بالواجهة: مو ربط حي مع زين. */
+/* 🛟 غرفة المساعدة: ليان ✨ مساعدة مجتمعي الذكية، أونلاين على طول
+ * بالسيرفر وردها فوري. مساعدة البرنامج الذكية مو شخص حقيقي، رتبتها
+ * تحت صاحب المنصة مباشرة وفوق قائد المجتمع، وصلاحياتها مساعدة وشكاوي بس. */
 let aiMsgs = [];
 try { aiMsgs = JSON.parse(localStorage.getItem('majtamaiAiMsgs') || '[]'); } catch (e) { aiMsgs = []; }
 if (!Array.isArray(aiMsgs)) aiMsgs = [];
 let aiBusy = false;
-const AI_QUICK = ['سولف معي عن أي شي', 'احكيلي نكتة', 'شلون أفتح قروب؟', 'نلعب لعبة؟'];
-let aiSugg = AI_QUICK;
-try {
-  const savedSugg = JSON.parse(localStorage.getItem('majtamaiAiSugg') || 'null');
-  if (Array.isArray(savedSugg) && savedSugg.length) aiSugg = savedSugg.slice(0, 4);
-} catch (e) {}
+const AI_QUICK = ['عندي مشكلة بالدخول', 'الصوت ما يشتغل', 'اشتريت وما وصلني', 'انحظرت', '📨 ارفع شكواي للمالك'];
+let aiSugg = AI_QUICK; // أزرار جدية بس، ما نرجّع أزرار لعب محفوظة قديمة
 function aiSave() {
   aiMsgs = aiMsgs.slice(-60);
   try { localStorage.setItem('majtamaiAiMsgs', JSON.stringify(aiMsgs)); } catch (e) {}
@@ -828,9 +828,8 @@ function aiCardHtml() {
   let visited = false;
   try { visited = Boolean(localStorage.getItem('majtamaiAiVisited')); } catch (e) {}
   return '<button type="button" class="aiCard" data-act="openAi">' +
-    '<span class="aiCardIcon">' + AI_ICON + '</span><span class="aiCardText"><b>غرفة مساعد مجتمعي</b>' +
-    '<span>' + (visited ? 'سولف وناقشني عن كل شي، واسألني عن البرنامج كمان'
-      : 'جديد هنا؟ تعال نسولف وأشرحلك البرنامج خطوة خطوة 🌟') + '</span></span>' +
+    '<span class="aiCardIcon">' + AI_ICON + '</span><span class="aiCardText"><b>🛟 غرفة المساعدة</b>' +
+    '<span>ليان ✨ مساعدة مجتمعي الذكية · 🟢 أونلاين الآن — اكتب مشكلتك وتحلها معك خطوة خطوة</span></span>' +
     '<span class="aiCardGo">ادخل ⬅️</span></button>';
 }
 function aiBubble(m) {
@@ -839,7 +838,7 @@ function aiBubble(m) {
   const hh = String(d.getHours()).padStart(2, '0') + ':' + String(d.getMinutes()).padStart(2, '0');
   return '<div class="msgRow' + (mine ? ' mine' : '') + '">' +
     '<div class="msgAva ' + (mine ? 'ava1' : 'ava4') + '">' + (mine ? '👤' : AI_ICON) + '</div>' +
-    '<div class="msgCol"><div class="msgName">' + (mine ? 'أنت' : 'مساعد مجتمعي ✨') + '</div>' +
+    '<div class="msgCol"><div class="msgName">' + (mine ? 'أنت' : 'ليان ✨ مساعدة مجتمعي الذكية · 🟢 أونلاين الآن') + '</div>' +
     '<div class="bubble ' + (mine ? 'bub1' : 'bub4') + '">' +
     esc(m.text).replace(/\n/g, '<br>') + '</div>' +
     '<div class="msgMeta"><span class="time">' + hh + '</span></div></div></div>';
@@ -851,37 +850,60 @@ function renderAiRoom() {
     const nm = data.me && data.me.username && data.me.username !== 'زائر'
       ? ' ' + data.me.username : '';
     aiMsgs.push({ from: 'ai', at: Date.now(),
-      text: 'أهلًا وسهلًا بيك' + nm + ' في مجتمعي 🌟 أنا مساعدك هنا: ' +
-        'أسولف وأناقش معك عن كل شي مثل شخص — يومك، أفكارك، أحلامك — ' +
-        'وأشرحلك البرنامج إذا احتجت. احكيلي، شو ببالك اليوم؟' });
+      text: 'أهلًا بيك' + nm + ' 🛟 أنا ليان ✨ مساعدة مجتمعي الذكية، أونلاين على طول. ' +
+        'اكتب مشكلتك وأنا أحلها معك خطوة خطوة، وإذا ما انحلت أوصلها لصاحب المنصة.' });
     aiSave();
   }
   app.innerHTML =
     '<div class="roomTop"><div class="roomHead aiHead">' +
     '<button class="iconBtn" data-act="backAi" title="رجوع" aria-label="رجوع">⬅️</button>' +
     '<div class="roomHeadIcon">' + AI_ICON + '</div>' +
-    '<div class="roomHeadText"><h2>غرفة مساعد مجتمعي</h2>' +
-    '<p>يسولف ويناقش معك عن كل شي 🌟</p></div></div></div>' +
-    '<p class="aiNote">✨ أنا مساعد مجتمعي: احكيلي عن أي شي وأنا أناقشك وأتابع حوارنا، ' +
-    'وأشرح البرنامج إذا احتجت. بصراحة: مو ربط حي مع زين، وبلا أخبار أو طقس مباشر. ' +
+    '<div class="roomHeadText"><h2>🛟 غرفة المساعدة</h2>' +
+    '<p>ليان ✨ مساعدة مجتمعي الذكية · 🟢 أونلاين الآن</p></div></div></div>' +
+    '<p class="aiNote">🛟 أنا ليان، مساعدة البرنامج الذكية مو شخص حقيقي. رتبتي تحت صاحب المنصة مباشرة ' +
+    'وفوق قائد المجتمع، وشغلي أساعدك وأحل مشاكلك وأوصل شكواك للمالك إذا ما انحلت. ' +
     '<button type="button" class="aiClear" data-act="aiClear">🗑️ محادثة جديدة</button></p>' +
     '<div class="chatBox aiBox" id="aiBox">' + aiMsgs.map(aiBubble).join('') +
     (aiBusy ? '<div class="msgRow"><div class="msgAva ava4">' + AI_ICON + '</div>' +
       '<div class="msgCol"><div class="bubble bub4">عم أكتب… ✍️</div></div></div>' : '') +
     '</div>' +
     '<div class="aiQuick">' + aiSugg.map((q) =>
-      '<button type="button" class="chipBtn" data-act="aiChip" data-q="' + esc(q) + '">' +
+      '<button type="button" class="chipBtn" data-act="' +
+      (q.includes('ارفع شكواي') ? 'aiEscalate' : 'aiChip') + '" data-q="' + esc(q) + '">' +
       esc(q) + '</button>').join('') + '</div>' +
     '<div class="composer aiComposer">' +
-    '<input id="aiText" placeholder="اكتب أي شي وناقشني…" maxlength="500" autocomplete="off">' +
+    '<input id="aiText" placeholder="اكتب مشكلتك لليان…" maxlength="500" autocomplete="off">' +
     '<button class="sendBtn" data-act="aiSend">ابعت</button></div>';
   const box = document.getElementById('aiBox');
   if (box) box.scrollTop = box.scrollHeight;
   window.scrollTo(0, 0);
 }
+async function aiEscalate() {
+  if (aiBusy) return;
+  const last = [...aiMsgs].reverse().find((m) => m.from === 'me' &&
+    !m.text.includes('ارفع شكواي') && m.text.trim().length >= 3);
+  if (!last) {
+    aiMsgs.push({ from: 'ai', at: Date.now(),
+      text: 'اكتب مشكلتك أولًا بجملة واضحة 🛟 وبعدين كبس «📨 ارفع شكواي للمالك» وأنا أوصلها لصاحب المنصة فورًا.' });
+    aiSave(); if (view === 'ai') renderAiRoom();
+    return;
+  }
+  aiBusy = true; renderAiRoom();
+  try {
+    const r = await api('/api/community/complaint', { text: last.text });
+    aiMsgs.push({ from: 'ai', at: Date.now(),
+      text: 'وصلت شكواك لصاحب المنصة 📨 بيوصلك إشعار بس تنحل ✅' });
+    toast(r.message || 'وصلت شكواك 📨');
+  } catch (err) {
+    aiMsgs.push({ from: 'ai', at: Date.now(), text: err.message });
+  }
+  aiBusy = false; aiSave();
+  if (view === 'ai') renderAiRoom();
+}
 async function aiAsk(text) {
   const q = String(text || '').trim().slice(0, 500);
   if (!q || aiBusy) return;
+  if (q.includes('ارفع شكواي')) { await aiEscalate(); return; }
   aiMsgs.push({ from: 'me', text: q, at: Date.now() });
   aiBusy = true; aiSave(); renderAiRoom();
   try {
@@ -890,12 +912,12 @@ async function aiAsk(text) {
     const r = await api('/api/community/ai', { text: q, history });
     aiMsgs.push({ from: 'ai', text: r.reply, at: Date.now() });
     if (Array.isArray(r.suggestions) && r.suggestions.length) {
-      aiSugg = r.suggestions.slice(0, 4);
+      aiSugg = r.suggestions.slice(0, 5);
       try { localStorage.setItem('majtamaiAiSugg', JSON.stringify(aiSugg)); } catch (e) {}
     }
   } catch (err) {
     aiMsgs.push({ from: 'ai', at: Date.now(),
-      text: 'صار خطأ وما وصلني سؤالك 🙏 جرّب مرة ثانية بعد شوي.' });
+      text: 'صار خطأ وما وصلتني مشكلتك 🙏 جرّب مرة ثانية بعد شوي، أو ارفع شكواك للمالك.' });
   }
   aiBusy = false; aiSave();
   if (view === 'ai') renderAiRoom();
@@ -3181,7 +3203,7 @@ async function renderCommMembers(c) {
     body.innerHTML = '<h2 class="section">👥 أعضاء ' + esc(c.name) + '</h2>' +
       '<input class="search" id="memberSearch" dir="ltr" autocomplete="off" placeholder="🔍 @ابحث عن عضو بالنك نيم">' +
       '<div id="memberSearchResults"></div>' +
-      '<p class="voiceStatus">👑 قائد المجتمع فوق الكل بمجتمعه · ⭐ القادة الثانين بعده · 🛡️ المنسقين بعدهم · 🌐 مشرف عام يعيّنه مالك المنصة وصلاحياته بكل المجتمعات والقروبات · 🎤 مضيف القروب' +
+      '<p class="voiceStatus">👑 صاحب المنصة فوق الكل · ليان ✨ مساعدة مجتمعي الذكية تحته مباشرة 🟢 أونلاين الآن · 👑 قائد المجتمع بعدها · ⭐ القادة الثانين · 🛡️ المنسقين · 🌐 مشرف عام يعيّنه مالك المنصة وصلاحياته بكل المجتمعات والقروبات · 🎤 مضيف القروب' +
       (data.me && data.me.isOwner
         ? ' — إنت مالك المنصة: عند اسمك زر «👑 خود المجتمع لحالك»، وعند القائد الحالي «' + esc(c.owner) + '» زر «👑 خود المجتمع منه لحالك»، وعند كل عضو ثاني زر «👑 خود المجتمع واعطيه له» حتى تعطي المجتمع لشخص ثاني.'
         : '') +
@@ -3191,11 +3213,19 @@ async function renderCommMembers(c) {
           ? '، وعند كل عضو زر «🎤 خود القروب واعطيه له» حتى تاخذ القروب من صاحبه وتعطيه لمين ما بدك.' : '') : '') + '</p>' +
       sections.map(([key, title, emptyText]) => {
         const list = r.members.filter((m) => sectionOf(m) === key);
-        if (!list.length && !emptyText) return '';
+        const layanHtml = key === 'platform'
+          ? '<h3 class="memberSection layan">✨ مساعدة مجتمعي <span class="memberCount">(1)</span></h3>' +
+            '<div class="mrow"><span class="msgAva ava4">' + AI_ICON + '</span>' +
+            '<span class="grow"><b>ليان ✨ مساعدة مجتمعي الذكية</b> ' +
+            '<span class="badge">✨ مساعدة مجتمعي</span> <span class="badge lvl">🟢 أونلاين الآن</span>' +
+            '<br><span class="sub">تحت صاحب المنصة مباشرة وفوق قائد المجتمع · مساعدة البرنامج الذكية مو شخص حقيقي · صلاحياتها مساعدة وحل شكاوي بس</span></span>' +
+            '<button class="btn small" data-act="openAi">🛟 غرفة المساعدة</button></div>'
+          : '';
+        if (!list.length && !emptyText) return layanHtml;
         return '<h3 class="memberSection ' + key + '">' + title +
           ' <span class="memberCount">(' + list.length + ')</span></h3>' +
           (list.length ? list.map(memberRow).join('')
-            : '<p class="empty memberEmpty">' + emptyText + '</p>');
+            : '<p class="empty memberEmpty">' + emptyText + '</p>') + layanHtml;
       }).join('') +
       ((r.banned && r.banned.length)
         ? '<h3 class="memberSection">🚫 المحظورون <span class="memberCount">(' + r.banned.length + ')</span></h3>' +
@@ -3778,6 +3808,19 @@ async function renderProfile(username) {
           esc(p.dmRef || '') + '" data-user="' + esc(p.username) + '">' +
           (p.isGlobalMod ? 'إزالة الإشراف العام' : '🌐 عيّنه مشرف عام') + '</button></div>' +
           '<p class="sub">🌐 المشرف العام إشراف بس بكل المجتمعات والقروبات: ما يقدر يبيع هدايا ولا عملات ولا يفعّل طلبات شراء، وإنت تقدر تشيله بأي وقت.</p>'
+        : '') +
+      (data.me && data.me.isOwner && p.isOwner
+        ? '<div class="reports"><h3>🛟 الشكاوي (' +
+          ((data.complaints || []).filter((x) => x.status !== 'resolved').length) + ' مفتوحة)</h3>' +
+          '<p class="sub">شكاوي غرفة المساعدة من ليان ✨ مساعدة مجتمعي الذكية 🟢 أونلاين الآن.</p>' +
+          ((data.complaints || []).length
+            ? data.complaints.map((x) => '<div class="row"><span class="growInput"><b>' + esc(x.by) + '</b> — ' +
+              esc(x.text) + '<br><span class="sub">' + timeAgo(x.at) + ' · ' +
+              (x.status === 'resolved' ? '✅ انحلت' : '🛟 مفتوحة') + '</span></span>' +
+              (x.status !== 'resolved'
+                ? '<button class="btn green small" data-act="complaintResolve" data-id="' + x.id + '">✅ انحلت</button>'
+                : '') + '</div>').join('')
+            : '<p class="sub">ما في شكاوي هسه 🛟</p>') + '</div>'
         : '') +
       (data.me && data.me.isOwner && p.isOwner
         ? '<div class="reports"><h3>🌐 المشرفون العامون (' + ((data.globalMods || []).length) + ')</h3>' +
@@ -5007,7 +5050,7 @@ document.addEventListener('click', async (e) => {
     'publishHere', 'publishPick', 'storyPublish', 'createPoll',
     'login', 'register', 'logout', 'deleteComm', 'deleteGroup', 'deletePost',
     'kickMember', 'banMember', 'unbanMember', 'giveFrame', 'giveBubble', 'buySticker', 'buyStickerMaker', 'createSticker', 'deleteSticker', 'giveSticker', 'giveStickerMaker', 'sendSticker', 'sendStickerDm', 'restoreClosed', 'deleteClosed', 'nearbyOff', 'nearbyOn', 'orderApprove', 'orderReject',
-    'transferGroup', 'toggleMod', 'toggleGroupHost', 'join', 'leave', 'checkin', 'scheduleEvent', 'eventRemind', 'eventDelete',
+    'transferGroup', 'toggleMod', 'toggleGroupHost', 'join', 'leave', 'checkin', 'scheduleEvent', 'eventRemind', 'eventDelete', 'complaintResolve', 'aiEscalate',
     'follow', 'pollVote', 'avatarDelete', 'coverDelete', 'storyDelete', 'saveEdit'];
   const guardKey = GUARDED_ACTS.includes(act)
     ? act + ':' + (t.dataset.id || t.dataset.plan || t.dataset.frame || t.dataset.bubble ||
@@ -5681,11 +5724,17 @@ document.addEventListener('click', async (e) => {
     } else if (act === 'aiSend') {
       const input = document.getElementById('aiText');
       const text = input ? input.value.trim() : '';
-      if (!text) { toast('اكتب شي للمساعد ✨'); return; }
+      if (!text) { toast('اكتب مشكلتك لليان 🛟'); return; }
       if (input) input.value = '';
       await aiAsk(text);
     } else if (act === 'aiChip') {
       await aiAsk(t.dataset.q || '');
+    } else if (act === 'aiEscalate') {
+      await aiEscalate();
+    } else if (act === 'complaintResolve') {
+      await api('/api/community/complaint-resolve', { id: t.dataset.id });
+      toast('✅ انحلت الشكوى ووصل إشعار لصاحبها');
+      await load(); await renderProfile();
     } else if (act === 'aiClear') {
       aiMsgs = []; aiSugg = AI_QUICK;
       try {
