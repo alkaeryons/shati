@@ -1,6 +1,6 @@
 'use strict';
 // كاش بسيط لهيكل التطبيق فقط. الشات والصوت والفيديو دائمًا مباشرة من السيرفر.
-const CACHE = 'own-chat-v39';
+const CACHE = 'own-chat-v40';
 const SHELL = ['/', '/index.html', '/styles.css?v=98', '/app.js?v=98', '/manifest.webmanifest', '/icon.svg', '/icon-192.png', '/icon-512.png'];
 self.addEventListener('install', (event) => {
   event.waitUntil(caches.open(CACHE).then((cache) => cache.addAll(SHELL)).then(() => self.skipWaiting()));
@@ -18,7 +18,7 @@ self.addEventListener('fetch', (event) => {
   event.respondWith(
     fetch(event.request)
       .then((res) => {
-        if (res.ok) {
+        if (res.ok && SHELL.some((p) => url.pathname === p.split('?')[0])) {
           const copy = res.clone();
           caches.open(CACHE).then((cache) => cache.put(event.request, copy)).catch(() => {});
         }

@@ -2030,7 +2030,7 @@ els.requestMic3.addEventListener('click', () => els.requestMic.click());
 updateMediaButtons();
 
 if ('serviceWorker' in navigator) {
-  navigator.serviceWorker.register('/sw.js?v=39').catch(() => { /* اختياري */ });
+  navigator.serviceWorker.register('/sw.js?v=40').catch(() => { /* اختياري */ });
 }
 boot();
 
@@ -2052,9 +2052,6 @@ document.getElementById('randomRoomBtn').addEventListener('click', () => {
 });
 document.getElementById('randomCallBtn').addEventListener('click', () => send({ type: 'randomCall', mode: 'video' }));
 document.getElementById('randomVoiceBtn').addEventListener('click', () => send({ type: 'randomCall', mode: 'voice' }));
-document.getElementById('randomPriorityBtn')?.addEventListener('click', () => {
-  if (confirm('أولوية مكالمة فيديو عشوائية مجانًا؟')) send({ type: 'randomCall', mode: 'video', priority: true });
-});
 document.getElementById('dailyRewardBtn').addEventListener('click', () => send({ type: 'dailyReward' }));
 document.getElementById('roomBoostBtn').addEventListener('click', () => {
   if (confirm('رفع غرفتك لأعلى القائمة ساعة مجانًا؟')) send({ type: 'roomBoost' });

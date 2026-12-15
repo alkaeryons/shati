@@ -58,6 +58,9 @@ Object.assign(I18N.en, {'تطرد':'Kick','تحظر':'Ban'});
 Object.assign(I18N.de, {'تطرد':'Rauswerfen','تحظر':'Sperren'});
 Object.assign(I18N.tr, {'تطرد':'At','تحظر':'Yasakla'});
 Object.assign(I18N.en, {'اختر صورة أو GIF متحركة':'Choose a photo or animated GIF','صورة واجهة أو GIF':'Cover photo or GIF','حط صورة واجهة أو GIF':'Add a cover photo or GIF','شيل صورة الواجهة':'Remove cover photo','الصورة المتحركة كبيرة، اختر GIF أصغر من 600 كيلوبايت تقريبًا حتى تضل خفيفة.':'That animated image is too big — choose a GIF under about 600 KB so it stays light.'});
+Object.assign(I18N.en, {"كل شي مجاني إلا الهدايا والإطارات والفقاعات والملصقات المتحركة 🎁🖼️💬🎨": "Everything is free except gifts, frames, bubbles and animated stickers 🎁🖼️💬🎨", "🎨 ملصقات متحركة": "🎨 Animated stickers", "ملصقات جاهزة تنشرى بالعملات وتضل عندك للأبد، وتبعثها كبيرة ومتحركة بالمحادثات من زر 🎨 جنب خانة الكتابة.": "Ready stickers you buy with coins and keep forever, sent big and animated in chats from the 🎨 button by the writing box.", "🎨 اصنع ملصقك الخاص": "🎨 Make your own sticker", "🎨 ملصقاتي الخاصة — كبسة وحدة وتنبعث": "🎨 My own stickers — one tap to send", "✨ ملصقات جاهزة متحركة": "✨ Ready animated stickers", "ملصقي ✅": "Mine ✅", "عندك ✅ ابعثه": "You have it ✅ send it", "عندك ✅": "You have it ✅", "🎨 ميزة الصناعة عندك: اصنع ملصقاتك الخاصة من «👤 ملفي» بلا دفع كل مرة.": "🎨 You have the maker feature: make your own stickers from My profile, no paying each time.", "🎨 بدك تصنع ملصقاتك الخاصة من صورك؟ اشتري ميزة صناعة الملصقات مرة وحدة وبعدها الصناعة مجانية.": "🎨 Want to make your own stickers from your photos? Buy the sticker-maker feature once, then making is free.", "اسم الملصق": "Sticker name", "الحركة": "Animation", "🎨 اصنع ملصقي": "🎨 Make my sticker", "📷 اختر صورة أو GIF": "📷 Choose a photo or GIF", "✅ الصورة جاهزة": "✅ Photo ready", "🗑️ احذف": "🗑️ Delete", "🚫 المحظورون": "🚫 Banned members", "محظور من القروب": "Banned from the group", "محظور من المجتمع": "Banned from the community", "🔓 فك الحظر": "🔓 Unban", "انفك الحظر عن": "Unbanned"});
+Object.assign(I18N.de, {"كل شي مجاني إلا الهدايا والإطارات والفقاعات والملصقات المتحركة 🎁🖼️💬🎨": "Alles kostenlos außer Geschenken, Rahmen, Blasen und animierten Stickern 🎁🖼️💬🎨", "🎨 ملصقات متحركة": "🎨 Animierte Sticker", "ملصقات جاهزة تنشرى بالعملات وتضل عندك للأبد، وتبعثها كبيرة ومتحركة بالمحادثات من زر 🎨 جنب خانة الكتابة.": "Fertige Sticker, die du mit Münzen kaufst und für immer behältst, groß und animiert in Chats über den 🎨-Knopf neben dem Schreibfeld.", "🎨 اصنع ملصقك الخاص": "🎨 Erstelle deinen eigenen Sticker", "🎨 ملصقاتي الخاصة — كبسة وحدة وتنبعث": "🎨 Meine eigenen Sticker — ein Tipp zum Senden", "✨ ملصقات جاهزة متحركة": "✨ Fertige animierte Sticker", "ملصقي ✅": "Meiner ✅", "عندك ✅ ابعثه": "Du hast ihn ✅ sende ihn", "عندك ✅": "Du hast ihn ✅", "🎨 ميزة الصناعة عندك: اصنع ملصقاتك الخاصة من «👤 ملفي» بلا دفع كل مرة.": "🎨 Du hast die Maker-Funktion: Erstelle deine eigenen Sticker in deinem Profil, ohne jedes Mal zu zahlen.", "🎨 بدك تصنع ملصقاتك الخاصة من صورك؟ اشتري ميزة صناعة الملصقات مرة وحدة وبعدها الصناعة مجانية.": "🎨 Willst du eigene Sticker aus deinen Fotos machen? Kaufe die Sticker-Maker-Funktion einmal, danach ist Erstellen kostenlos.", "اسم الملصق": "Stickername", "الحركة": "Animation", "🎨 اصنع ملصقي": "🎨 Meinen Sticker erstellen", "📷 اختر صورة أو GIF": "📷 Foto oder GIF wählen", "✅ الصورة جاهزة": "✅ Foto bereit", "🗑️ احذف": "🗑️ Löschen", "🚫 المحظورون": "🚫 Gesperrte Mitglieder", "محظور من القروب": "Aus der Gruppe gesperrt", "محظور من المجتمع": "Aus der Community gesperrt", "🔓 فك الحظر": "🔓 Entsperren", "انفك الحظر عن": "Entsperrt:"});
+Object.assign(I18N.tr, {"كل شي مجاني إلا الهدايا والإطارات والفقاعات والملصقات المتحركة 🎁🖼️💬🎨": "Hediyeler, çerçeveler, baloncuklar ve hareketli çıkartmalar dışında her şey ücretsiz 🎁🖼️💬🎨", "🎨 ملصقات متحركة": "🎨 Hareketli çıkartmalar", "ملصقات جاهزة تنشرى بالعملات وتضل عندك للأبد، وتبعثها كبيرة ومتحركة بالمحادثات من زر 🎨 جنب خانة الكتابة.": "Jetonla alıp sonsuza dek sende kalan hazır çıkartmalar; yazı kutusunun yanındaki 🎨 düğmesiyle sohbetlerde büyük ve hareketli gönderilir.", "🎨 اصنع ملصقك الخاص": "🎨 Kendi çıkartmanı yap", "🎨 ملصقاتي الخاصة — كبسة وحدة وتنبعث": "🎨 Kendi çıkartmalarım — tek dokunuşla gönder", "✨ ملصقات جاهزة متحركة": "✨ Hazır hareketli çıkartmalar", "ملصقي ✅": "Benim ✅", "عندك ✅ ابعثه": "Sende var ✅ gönder", "عندك ✅": "Sende var ✅", "🎨 ميزة الصناعة عندك: اصنع ملصقاتك الخاصة من «👤 ملفي» بلا دفع كل مرة.": "🎨 Yapım özelliği sende: Kendi çıkartmalarını profilinden her seferinde ödemeden yap.", "🎨 بدك تصنع ملصقاتك الخاصة من صورك؟ اشتري ميزة صناعة الملصقات مرة وحدة وبعدها الصناعة مجانية.": "🎨 Fotoğraflarından kendi çıkartmalarını yapmak ister misin? Çıkartma yapım özelliğini bir kez al, sonra yapmak ücretsiz.", "اسم الملصق": "Çıkartma adı", "الحركة": "Hareket", "🎨 اصنع ملصقي": "🎨 Çıkartmamı yap", "📷 اختر صورة أو GIF": "📷 Fotoğraf veya GIF seç", "✅ الصورة جاهزة": "✅ Fotoğraf hazır", "🗑️ احذف": "🗑️ Sil", "🚫 المحظورون": "🚫 Yasaklı üyeler", "محظور من القروب": "Gruptan yasaklı", "محظور من المجتمع": "Topluluktan yasaklı", "🔓 فك الحظر": "🔓 Yasağı kaldır", "انفك الحظر عن": "Yasağı kaldırıldı:"});
 Object.assign(I18N.de, {'اختر صورة أو GIF متحركة':'Foto oder animiertes GIF wählen','صورة واجهة أو GIF':'Titelbild oder GIF','حط صورة واجهة أو GIF':'Titelbild oder GIF hinzufügen','شيل صورة الواجهة':'Titelbild entfernen','الصورة المتحركة كبيرة، اختر GIF أصغر من 600 كيلوبايت تقريبًا حتى تضل خفيفة.':'Das animierte Bild ist zu groß — wähle ein GIF unter ca. 600 KB, damit es leicht bleibt.'});
 Object.assign(I18N.tr, {'اختر صورة أو GIF متحركة':'Fotoğraf veya hareketli GIF seç','صورة واجهة أو GIF':'Kapak fotoğrafı veya GIF','حط صورة واجهة أو GIF':'Kapak fotoğrafı veya GIF ekle','شيل صورة الواجهة':'Kapak fotoğrafını kaldır','الصورة المتحركة كبيرة، اختر GIF أصغر من 600 كيلوبايت تقريبًا حتى تضل خفيفة.':'Hareketli görsel çok büyük — hafif kalması için yaklaşık 600 KB altı bir GIF seç.'});
 Object.assign(I18N.en, {'عيّنه مضيف':'Make host','إزالة مضيف':'Remove host','المضيفون':'Hosts','صار مضيف القروب':'is now a group host','انشالت مضيفيته':'host removed'});
@@ -197,7 +200,7 @@ function applyLang() {
   const ib = document.getElementById('installBtn');
   if (ib) ib.textContent = trText('📲 تثبيت البرنامج مع التطبيقات');
   const line = document.getElementById('ownerLine');
-  if (line) line.textContent = trText('كل شي مجاني إلا الهدايا والإطارات والفقاعات 🎁🖼️💬');
+  if (line) line.textContent = trText('كل شي مجاني إلا الهدايا والإطارات والفقاعات والملصقات المتحركة 🎁🖼️💬🎨');
   document.title = lang === 'ar' ? 'مجتمعي 🌟' : 'Mujtamaai 🌟 مجتمعي';
   scheduleTranslate();
 }
@@ -389,12 +392,12 @@ function toast(msg) {
   setTimeout(() => { t.hidden = true; }, 3200);
 }
 function inviteUrl(commId, groupId) {
-  return location.origin + '/videos.html?v=78&lang=' + lang + (commId ? '&comm=' + encodeURIComponent(commId) : '') +
+  return location.origin + '/videos.html?v=86&lang=' + lang + (commId ? '&comm=' + encodeURIComponent(commId) : '') +
     (groupId ? '&group=' + encodeURIComponent(groupId) : '') +
     (data.me && data.me.handle ? '&ref=@' + encodeURIComponent(data.me.handle) : '');
 }
 function referralUrl(handle) {
-  return location.origin + '/videos.html?v=78&ref=@' + encodeURIComponent(handle || '');
+  return location.origin + '/videos.html?v=86&ref=@' + encodeURIComponent(handle || '');
 }
 function startsInText(startsAt) {
   const ms = startsAt - Date.now();
@@ -468,8 +471,8 @@ function referralHtml(p) {
 async function shareInvite(commId, name, groupId) {
   const url = inviteUrl(commId, groupId);
   const text = trText(commId
-    ? 'تعال انضم لمجتمع «' + name + '» في مجتمعي 🌟 دردشة وصوت وكاميرا، كل شي مجاني، سوّي حساب مجاني وادخل:'
-    : 'تعال جرّب مجتمعي 🌟 مجتمعات ودردشة وصوت وكاميرا، كل شي مجاني، سوّي حساب مجاني وادخل:');
+    ? 'تعال انضم لمجتمع «' + name + '» في مجتمعي 🌟 دردشة وصوت وكاميرا، كل شي مجاني إلا الهدايا والإطارات والفقاعات والملصقات، سوّي حساب مجاني وادخل:'
+    : 'تعال جرّب مجتمعي 🌟 مجتمعات ودردشة وصوت وكاميرا، كل شي مجاني إلا الهدايا والإطارات والفقاعات والملصقات، سوّي حساب مجاني وادخل:');
   try {
     if (navigator.share) { await navigator.share({ title: 'مجتمعي 🌟', text, url }); }
     else {
@@ -531,7 +534,7 @@ async function api(path, body) {
 async function load(commId) {
   data = await api('/api/community' + (commId ? '?comm=' + encodeURIComponent(commId) : ''));
   document.getElementById('ownerLine').textContent =
-    trText('كل شي مجاني إلا الهدايا والإطارات والفقاعات 🎁🖼️💬');
+    trText('كل شي مجاني إلا الهدايا والإطارات والفقاعات والملصقات المتحركة 🎁🖼️💬🎨');
   renderAuth();
 }
 function accountBoxHtml() {
@@ -3179,7 +3182,16 @@ async function renderCommMembers(c) {
           ' <span class="memberCount">(' + list.length + ')</span></h3>' +
           (list.length ? list.map(memberRow).join('')
             : '<p class="empty memberEmpty">' + emptyText + '</p>');
-      }).join('');
+      }).join('') +
+      ((r.banned && r.banned.length)
+        ? '<h3 class="memberSection">🚫 المحظورون <span class="memberCount">(' + r.banned.length + ')</span></h3>' +
+          r.banned.map((b) => '<div class="mrow"><span class="grow"><b>' + esc(b.username) + '</b>' +
+            handleHtml(b.handle) + ' <span class="badge mod">' +
+            (b.scope === 'group' ? 'محظور من القروب' : 'محظور من المجتمع') + '</span></span>' +
+            '<button class="btn green small" data-act="unbanMember" data-id="' + c.id +
+            '" data-group="' + (b.scope === 'group' && curGroup ? curGroup.id : '') +
+            '" data-user="' + esc(b.username) + '">🔓 فك الحظر</button></div>').join('')
+        : '');
     const memberSearch = document.getElementById('memberSearch');
     if (memberSearch) {
       let memberTimer = null;
@@ -4954,7 +4966,7 @@ async function installApp() {
   }
 }
 if ('serviceWorker' in navigator) {
-  navigator.serviceWorker.register('/sw.js').catch(() => {});
+  navigator.serviceWorker.register('/sw.js?v=40').catch(() => {});
 }
 
 document.addEventListener('click', async (e) => {
@@ -4980,7 +4992,7 @@ document.addEventListener('click', async (e) => {
   const GUARDED_ACTS = ['buyCoins', 'buyFrame', 'buyBubble', 'sendGift', 'createComm', 'createGroup',
     'publishHere', 'publishPick', 'storyPublish', 'createPoll',
     'login', 'register', 'logout', 'deleteComm', 'deleteGroup', 'deletePost',
-    'kickMember', 'banMember', 'giveFrame', 'giveBubble', 'buySticker', 'buyStickerMaker', 'createSticker', 'deleteSticker', 'giveSticker', 'giveStickerMaker', 'sendSticker', 'sendStickerDm', 'restoreClosed', 'deleteClosed', 'nearbyOff', 'nearbyOn', 'orderApprove', 'orderReject',
+    'kickMember', 'banMember', 'unbanMember', 'giveFrame', 'giveBubble', 'buySticker', 'buyStickerMaker', 'createSticker', 'deleteSticker', 'giveSticker', 'giveStickerMaker', 'sendSticker', 'sendStickerDm', 'restoreClosed', 'deleteClosed', 'nearbyOff', 'nearbyOn', 'orderApprove', 'orderReject',
     'transferGroup', 'toggleMod', 'toggleGroupHost', 'join', 'leave', 'checkin', 'scheduleEvent', 'eventRemind', 'eventDelete',
     'follow', 'pollVote', 'avatarDelete', 'coverDelete', 'storyDelete', 'saveEdit'];
   const guardKey = GUARDED_ACTS.includes(act)
@@ -5158,6 +5170,11 @@ document.addEventListener('click', async (e) => {
       toast(ban ? '🚫 انحظر العضو' : 'انطرد العضو');
       if (t.dataset.profile) { await load(); await renderProfile(t.dataset.user); }
       else { commTab = 'members'; await renderComm(t.dataset.id); }
+    } else if (act === 'unbanMember') {
+      await api('/api/community/unban',
+        { id: t.dataset.id, groupId: t.dataset.group || undefined, username: t.dataset.user });
+      toast('🔓 انفك الحظر عن ' + t.dataset.user);
+      commTab = 'members'; await renderComm(t.dataset.id);
     } else if (act === 'reportPost') {
       await api('/api/community/report', { commId: t.dataset.comm, kind: 'post',
         targetId: t.dataset.id, text: 'بلاغ عن منشور' });
@@ -5203,7 +5220,7 @@ document.addEventListener('click', async (e) => {
       } catch (e) { prompt('انسخ رابط دعوتك:', t.dataset.url || ''); }
     } else if (act === 'shareReferral') {
       const url = t.dataset.url || '';
-      const text = 'تعال جرّب مجتمعي 🌟 مجتمعات ودردشة وصوت وكاميرا، كل شي مجاني، سوّي حساب مجاني من رابطي وخذ ٢٠ عملة ترحيب:';
+      const text = 'تعال جرّب مجتمعي 🌟 مجتمعات ودردشة وصوت وكاميرا، كل شي مجاني إلا الهدايا والإطارات والفقاعات والملصقات، سوّي حساب مجاني من رابطي وخذ ٢٠ عملة ترحيب:';
       try {
         if (navigator.share) await navigator.share({ title: 'مجتمعي 🌟', text, url });
         else {
