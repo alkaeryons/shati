@@ -2654,6 +2654,45 @@ function commOnlineMembers() {
       isOwner: key === lower(OWNER_USERNAME), online: true }));
 }
 
+/* 🟢 أونلاين بالقروب: حضور كل غرفة من فتح الدردشة/الصوت بآخر دقيقة */
+const commRoomPresence = new Map(); // roomId -> Map(key -> lastSeen)
+const COMM_ROOM_WINDOW = 60 * 1000;
+function commTouchRoom(roomId, key) {
+  if (!roomId || !key || key === LIYAN_KEY || String(key).startsWith('guest:')) return;
+  if (!commRoomPresence.has(roomId)) commRoomPresence.set(roomId, new Map());
+  commRoomPresence.get(roomId).set(key, Date.now());
+}
+function commRoomOnline(room) {
+  const now = Date.now();
+  const seen = new Map();
+  const map = commRoomPresence.get(room.roomId);
+  if (map) for (const [key, at] of map) {
+    if (now - at <= COMM_ROOM_WINDOW) seen.set(key, at); else map.delete(key);
+  }
+  const voiceRoom = commVoiceRooms.get(room.roomId);
+  if (voiceRoom) for (const peer of voiceRoom.values()) {
+    if (peer.key && peer.key !== LIYAN_KEY && !String(peer.key).startsWith('guest:')) seen.set(peer.key, now);
+  }
+  const list = [...seen.entries()]
+    .filter(([key]) => key === lower(OWNER_USERNAME) || userRecord(key))
+    .sort((a, b) => (b[0] === lower(OWNER_USERNAME)) - (a[0] === lower(OWNER_USERNAME)) || b[1] - a[1])
+    .slice(0, 50)
+    .map(([key]) => ({ username: commNameOf(key), handle: handleOf(key),
+      avatar: avatarOf(key), frame: frameOf(key),
+      isOwner: key === lower(OWNER_USERNAME), online: true }));
+  const st = liyanStatusPublic();
+  if (st.state === 'visiting' && st.roomId === room.roomId) {
+    list.unshift({ username: 'ليان', handle: '', avatar: '', frame: 'none',
+      isOwner: false, isLiyan: true, online: true });
+  }
+  return list;
+}
+function commIsOnlineKey(key) {
+  if (key === LIYAN_KEY) return true;
+  const at = commPresence.get(key);
+  return Boolean(at && Date.now() - at <= COMM_ONLINE_WINDOW);
+}
+
 /* 🎬 مشاهدة معًا: يوتيوب فوق الدردشة، المضيف يتحكم والكل يتزامن بالاستطلاع */
 const commWatchViewers = new Map(); // commId -> Map(key -> lastSeen)
 function commWatchPosition(w) {
@@ -3107,15 +3146,20 @@ async function handleCommunityApi(req, res, url) {
     if (commBanned(room.c, meLower) || commGroupBanned(room.group, meLower)) {
       return sendJson(res, 403, { error: 'أنت محظور من هالمجتمع/القروب 🚫' });
     }
+    commTouchRoom(room.roomId, meLower);
+    const onlineInRoom = commRoomOnline(room);
+    const onlineKeys = new Set(onlineInRoom.map((x) => lower(x.username)));
     const chatPg = commPageMessages(comm.chats[room.roomId] || [],
       url.searchParams.get('before'), url.searchParams.get('limit'));
-    return sendJson(res, 200, { ok: true, hasMore: chatPg.hasMore, cursorExpired: Boolean(chatPg.cursorExpired), messages: chatPg.page
+    return sendJson(res, 200, { ok: true, hasMore: chatPg.hasMore, cursorExpired: Boolean(chatPg.cursorExpired),
+      onlineInRoom, messages: chatPg.page
       .map((m) => ({ id: m.id, author: m.authorKey === LIYAN_KEY ? 'ليان' : m.author,
         isLiyan: m.authorKey === LIYAN_KEY,
         authorHandle: m.authorKey === LIYAN_KEY ? '' : handleOf(m.authorKey || lower(m.author)),
         authorAvatar: m.authorKey === LIYAN_KEY ? '' : avatarOf(m.authorKey || lower(m.author)),
         authorFrame: m.authorKey === LIYAN_KEY ? 'none' : frameOf(m.authorKey || lower(m.author)),
         authorBubble: m.authorKey === LIYAN_KEY ? 'none' : bubbleOf(m.authorKey || lower(m.author)), text: m.text, at: m.at,
+        authorOnline: m.authorKey === LIYAN_KEY ? onlineKeys.has('ليان') : onlineKeys.has(lower(m.author)),
         giftId: m.giftId || '', giftIcon: m.giftIcon || '', giftName: m.giftName || '',
         giftTo: m.giftTo || '', giftAnimated: m.giftAnimated || '',
         sticker: stickerPublic(m.sticker),
@@ -3155,7 +3199,12 @@ async function handleCommunityApi(req, res, url) {
     const memberKeys = c.members.slice(-500);
     // مالك المنصة يبين دائمًا بالأعضاء حتى لو ما انضم، حتى يلقى زر «خود المجتمع لحالك» عند اسمه
     if (meLower === lower(OWNER_USERNAME) && !memberKeys.includes(meLower)) memberKeys.unshift(meLower);
+    const roomForOnline = { c, roomId: grp ? grp.id : c.id, group: grp };
+    commTouchRoom(roomForOnline.roomId, meLower);
+    const onlineInRoom = commRoomOnline(roomForOnline);
+    const onlineNames = new Set(onlineInRoom.map((x) => lower(x.username)));
     const members = memberKeys.map((m) => ({ ...commMemberPublic(c, m), isMe: m === meLower, memberRef: commMemberRef(m),
+      online: onlineNames.has(lower(commNameOf(m))) || commIsOnlineKey(m),
       isFriend: commAreFriends(meLower, m),
       iFollow: meLower ? (comm.follows[m] || []).includes(meLower) : false,
       followsMe: meLower ? (comm.follows[meLower] || []).includes(m) : false,
@@ -3170,7 +3219,7 @@ async function handleCommunityApi(req, res, url) {
           .map((m) => ({ username: commNameOf(m), handle: handleOf(m),
             scope: (c.bans || []).includes(m) ? 'community' : 'group' }))
       : [];
-    return sendJson(res, 200, { ok: true, members, banned,
+    return sendJson(res, 200, { ok: true, members, banned, onlineInRoom,
       group: grp ? commGroupPublic(grp, meLower) : null });
   }
   if (url.pathname === '/api/community/profile' && req.method === 'GET') {

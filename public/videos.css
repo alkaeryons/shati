@@ -937,3 +937,6 @@ span.onlineChip{cursor:default}
 .onlineEmpty{color:#94a3b8;font-size:15px}
 .onlineChip .handle{color:#94a3b8;font-size:13px}
 .onlineChip .avaImg{width:26px;height:26px}
+
+.inlineDot{display:inline-block;vertical-align:middle}
+.roomOnline{margin:6px 0}

@@ -76,6 +76,9 @@ Object.assign(I18N.en, {'مجتمعك':'Your community','أربعة أربعة �
 Object.assign(I18N.en, {'🛟 غرفة المساعدة':'🛟 Help room','ليان':'Layan','🟢 أونلاين الآن':'🟢 Online now','مساعدة البرنامج الذكية، مو شخص حقيقي':'The app smart assistant, not a real person','🛟 الشكاوي':'🛟 Complaints','✅ انحلت':'✅ Resolved','📨 ارفع شكواي للمالك':'📨 Send my complaint to the owner','عندي مشكلة بالدخول':'I have a login problem','الصوت ما يشتغل':'Voice is not working','اشتريت وما وصلني':'I paid and received nothing','انحظرت':'I was banned','احكي مع ليان…':'Talk to Layan…','🎁 اطلب هدية من ليان':'🎁 Ask Layan for a gift','💬 راسل ليان خاص':'💬 Message Layan privately','🎁 هدايا ليان إليك':'🎁 Layan gifts to you'});
 Object.assign(I18N.de, {'🛟 غرفة المساعدة':'🛟 Hilferaum','ليان':'Layan','🟢 أونلاين الآن':'🟢 Jetzt online','مساعدة البرنامج الذكية، مو شخص حقيقي':'Die smarte App-Assistentin, keine echte Person','🛟 الشكاوي':'🛟 Beschwerden','✅ انحلت':'✅ Gelöst','📨 ارفع شكواي للمالك':'📨 Beschwerde an den Inhaber','عندي مشكلة بالدخول':'Ich habe ein Login-Problem','الصوت ما يشتغل':'Der Ton funktioniert nicht','اشتريت وما وصلني':'Bezahlt, nichts erhalten','انحظرت':'Ich wurde gesperrt','احكي مع ليان…':'Sprich mit Layan…','🎁 اطلب هدية من ليان':'🎁 Geschenk von Layan','💬 راسل ليان خاص':'💬 Layan privat schreiben','🎁 هدايا ليان إليك':'🎁 Layans Geschenke an dich'});
 Object.assign(I18N.tr, {'🛟 غرفة المساعدة':'🛟 Yardım odası','ليان':'Layan','🟢 أونلاين الآن':'🟢 Şu an çevrimiçi','مساعدة البرنامج الذكية، مو شخص حقيقي':'Uygulamanın akıllı asistanı, gerçek bir kişi değil','🛟 الشكاوي':'🛟 Şikayetler','✅ انحلت':'✅ Çözüldü','📨 ارفع شكواي للمالك':'📨 Şikayetimi sahibe gönder','عندي مشكلة بالدخول':'Giriş sorunum var','الصوت ما يشتغل':'Ses çalışmıyor','اشتريت وما وصلني':'Ödedim, gelmedi','انحظرت':'Yasaklandım','احكي مع ليان…':'Layan ile konuş…','🎁 اطلب هدية من ليان':'🎁 Layan’dan hediye iste','💬 راسل ليان خاص':'💬 Layan’a özel yaz','🎁 هدايا ليان إليك':'🎁 Layan’ın hediyeleri'});
+Object.assign(I18N.en, {'أونلاين بالقروب':'Online in the group','ما في حدا أونلاين هسه':'Nobody is online right now','أونلاين':'Online'});
+Object.assign(I18N.de, {'أونلاين بالقروب':'Online in der Gruppe','ما في حدا أونلاين هسه':'Gerade ist niemand online','أونلاين':'Online'});
+Object.assign(I18N.tr, {'أونلاين بالقروب':'Grupta çevrimiçi','ما في حدا أونلاين هسه':'Şu an kimse çevrimiçi değil','أونلاين':'Çevrimiçi'});
 Object.assign(I18N.en, {'الأعضاء أونلاين الآن':'Members online now','ليان أونلاين، ما في أعضاء ثانيين هسه':'Layan is online, no other members right now','⏸️ موقوفة من صاحب المنصة':'⏸️ Paused by the platform owner','✨ صلاحيات ليان':'✨ Layan permissions','⏸️ وقّف صلاحيات ليان':'⏸️ Pause Layan permissions','▶️ رجّع صلاحيات ليان':'▶️ Restore Layan permissions'});
 Object.assign(I18N.de, {'الأعضاء أونلاين الآن':'Mitglieder jetzt online','ليان أونلاين، ما في أعضاء ثانيين هسه':'Layan ist online, sonst ist gerade niemand da','⏸️ موقوفة من صاحب المنصة':'⏸️ Vom Inhaber pausiert','✨ صلاحيات ليان':'✨ Layans Berechtigungen','⏸️ وقّف صلاحيات ليان':'⏸️ Layans Berechtigungen pausieren','▶️ رجّع صلاحيات ليان':'▶️ Layans Berechtigungen zurück'});
 Object.assign(I18N.tr, {'الأعضاء أونلاين الآن':'Şu an çevrimiçi üyeler','ليان أونلاين، ما في أعضاء ثانيين هسه':'Layan çevrimiçi, başka üye yok','⏸️ موقوفة من صاحب المنصة':'⏸️ Sahip tarafından durduruldu','✨ صلاحيات ليان':'✨ Layan yetkileri','⏸️ وقّف صلاحيات ليان':'⏸️ Layan yetkilerini durdur','▶️ رجّع صلاحيات ليان':'▶️ Layan yetkilerini geri getir'});
@@ -409,12 +412,12 @@ function toast(msg) {
   toastTimer = setTimeout(() => { t.hidden = true; }, 3200);
 }
 function inviteUrl(commId, groupId) {
-  return location.origin + '/videos.html?v=91&lang=' + lang + (commId ? '&comm=' + encodeURIComponent(commId) : '') +
+  return location.origin + '/videos.html?v=92&lang=' + lang + (commId ? '&comm=' + encodeURIComponent(commId) : '') +
     (groupId ? '&group=' + encodeURIComponent(groupId) : '') +
     (data.me && data.me.handle ? '&ref=@' + encodeURIComponent(data.me.handle) : '');
 }
 function referralUrl(handle) {
-  return location.origin + '/videos.html?v=91&ref=@' + encodeURIComponent(handle || '');
+  return location.origin + '/videos.html?v=92&ref=@' + encodeURIComponent(handle || '');
 }
 function startsInText(startsAt) {
   const ms = startsAt - Date.now();
@@ -1633,6 +1636,7 @@ function renderCommRoom(c, prevChatText) {
   if (!body) return;
   // شاشة وحدة مثل أمينو: مشاهدة فوق إن شغالة، شريط صوت صغير، فقاعات، وكتابة ثابتة تحت
   body.innerHTML = '<div class="roomScreen"><div id="watchSlot"></div>' +
+    '<div id="roomOnlineSlot"></div>' +
     '<div id="voiceSlot"></div><div id="chatSlot" class="roomChat"></div><div id="giftSlot"></div><div id="stickerSlot"></div>' +
     '<div id="composerSlot"></div></div>';
   renderCommVoice(c);
@@ -3255,7 +3259,9 @@ async function renderCommMembers(c) {
     };
     const memberRow = (m) =>
         '<div class="mrow"><button type="button" class="memberTap" data-act="profile" data-user="' + esc(m.username) + '" aria-label="ملف ' + esc(m.username) + '">' + avaHtml(m.avatar, m.rankTier === 'leaderOwner' || m.isOwner ? '👑' : m.rankTier === 'leader' ? '⭐' : m.rankTier === 'coordinator' ? '🛡️' : '👤', m.frame) + '</button>' +
-        '<span class="grow"><button type="button" class="profileName" data-act="profile" data-user="' + esc(m.username) + '"><b>' + esc(m.username) + (m.isMe ? ' (أنت)' : '') + '</b>' + handleHtml(m.handle) + '</button> ' +
+        '<span class="grow">' + (m.online ? '<span class="onlineDot inlineDot" title="أونلاين"></span> ' : '') +
+        '<button type="button" class="profileName" data-act="profile" data-user="' + esc(m.username) + '"><b>' + esc(m.username) + (m.isMe ? ' (أنت)' : '') + '</b>' + handleHtml(m.handle) + '</button> ' +
+        (m.online ? '<span class="badge lvl">🟢 أونلاين</span> ' : '') +
         (m.isGuest ? '<span class="badge mod">حساب زائر قديم</span> ' : '') +
         (m.rankLabel ? '<span class="badge' + (m.rankTier === 'coordinator' ? ' mod' : '') + '">' + esc(m.rankLabel) + '</span> ' : '') +
         ((m.isGroupOwner || m.isGroupHost) && m.groupRankLabel && m.groupRankLabel !== m.rankLabel
@@ -3295,6 +3301,7 @@ async function renderCommMembers(c) {
       ['members', '👥 باقي الأعضاء', 'ما في أعضاء ثانين لسا.'],
     ];
     body.innerHTML = '<h2 class="section">👥 أعضاء ' + esc(c.name) + '</h2>' +
+      roomOnlineHtml(r.onlineInRoom) +
       '<input class="search" id="memberSearch" dir="ltr" autocomplete="off" placeholder="🔍 @ابحث عن عضو بالنك نيم">' +
       '<div id="memberSearchResults"></div>' +
       '<p class="voiceStatus">👑 صاحب المنصة فوق الكل · ليان تحته مباشرة · ' + esc(liyanStatusText()) + ' · 👑 قائد المجتمع بعدها · ⭐ القادة الثانين · 🛡️ المنسقين · 🌐 مشرف عام يعيّنه مالك المنصة وصلاحياته بكل المجتمعات والقروبات · 🎤 مضيف القروب' +
@@ -3466,7 +3473,8 @@ function chatMsgHtml(m, id) {
           const d0 = new Date(m.at);
           const hh0 = String(d0.getHours()).padStart(2, '0') + ':' + String(d0.getMinutes()).padStart(2, '0');
           return '<div class="msgRow"><div class="msgAva ava4">' + AI_ICON + '</div>' +
-            '<div class="msgCol"><div class="msgName">ليان</div>' +
+            '<div class="msgCol"><div class="msgName">ليان' +
+            (m.authorOnline ? ' <span class="onlineDot inlineDot" title="أونلاين"></span>' : '') + '</div>' +
             '<div class="bubble bub4">' + esc(m.text).replace(/\n/g, '<br>') + '</div>' +
             '<div class="msgMeta"><span class="time">' + hh0 + ' · ' + timeAgo(m.at) + '</span></div></div></div>';
         }
@@ -3476,7 +3484,9 @@ function chatMsgHtml(m, id) {
         const hh = String(d.getHours()).padStart(2, '0') + ':' + String(d.getMinutes()).padStart(2, '0');
         return '<div class="msgRow' + (mine ? ' mine' : '') + '">' +
           '<button type="button" class="msgAva ava' + ci + frameCls(m.authorFrame) + ' profileTap" data-act="profile" data-user="' + esc(m.author) + '" aria-label="ملف ' + esc(m.author) + '">' + (m.authorAvatar ? avatarImg(m.authorAvatar, 'msgAvaImg') : (m.author === data.owner ? '👑' : esc(String(m.author || '؟').trim().charAt(0) || '؟'))) + '</button>' +
-          '<div class="msgCol"><div class="msgName"><button type="button" class="profileName" data-act="profile" data-user="' + esc(m.author) + '">' + esc(m.author) + handleHtml(m.authorHandle) + '</button>' +
+          '<div class="msgCol"><div class="msgName">' +
+          (m.authorOnline ? '<span class="onlineDot inlineDot" title="أونلاين"></span> ' : '') +
+          '<button type="button" class="profileName" data-act="profile" data-user="' + esc(m.author) + '">' + esc(m.author) + handleHtml(m.authorHandle) + '</button>' +
           (m.authorRankLabel ? ' <span class="badge mod">' + esc(m.authorRankLabel) + '</span>' : '') + '</div>' +
           (m.sticker ? stickerMsgHtml(m)
             : '<div class="bubble ' + (BUBBLE_IDS.includes(m.authorBubble) ? 'cbub-' + m.authorBubble : 'bub' + ci) + '">' + esc(m.text) + '</div>') +
@@ -3550,6 +3560,18 @@ async function loadOlderDm() {
   } catch (err) { /* صامت */ }
   finally { h.loading = false; }
 }
+function roomOnlineHtml(list) {
+  const members = Array.isArray(list) ? list : [];
+  return '<div class="onlineStrip roomOnline"><div class="onlineHead">🟢 أونلاين بالقروب: ' +
+    members.length + '</div><div class="onlineRow">' +
+    (members.length ? members.map((m) => m.isLiyan
+      ? '<span class="onlineChip liyanChip"><span class="onlineDot"></span>' + AI_ICON + '<b>ليان</b></span>'
+      : '<button type="button" class="onlineChip" data-act="profile" data-user="' + esc(m.username) + '">' +
+        '<span class="onlineDot"></span>' + avaHtml(m.avatar, m.isOwner ? '👑' : '👤', m.frame) +
+        '<b>' + esc(m.username) + '</b>' + handleHtml(m.handle) + '</button>').join('')
+      : '<span class="onlineEmpty">ما في حدا أونلاين هسه</span>') +
+    '</div></div>';
+}
 async function refreshChat(id) {
   try {
     const r = await api('/api/community/chat?comm=' + encodeURIComponent(id) + '&limit=50');
@@ -3558,6 +3580,8 @@ async function refreshChat(id) {
     if (view !== 'comm' || commTab !== 'room' || !curComm || roomIdOf(curComm) !== id) return;
     const box = document.getElementById('chatBox');
     if (!box) return;
+    const onlineSlot = document.getElementById('roomOnlineSlot');
+    if (onlineSlot) onlineSlot.innerHTML = roomOnlineHtml(r.onlineInRoom);
     if (chatHistory.roomId !== id) {
       chatHistory = { roomId: id, older: [], hasMore: Boolean(r.hasMore),
         loading: false, oldestId: r.messages.length ? r.messages[0].id : '' };
@@ -4592,7 +4616,7 @@ function paintVoicePeers() {
           // muted دائمًا: الصوت يوصل بعنصر audio منفصل، حتى ما يتضاعف أو يفلت من كتم المشرف
           '" autoplay playsinline muted' + (cam ? '' : ' hidden') + '></video>' +
         (cam ? '' : '<div class="videoAvatar">' + (p.avatar ? avatarImg(p.avatar, 'videoAvaImg', p.frame) : (p.isOwner ? '👑' : '🎙️')) + '</div>') +
-        '<div class="videoName"><button type="button" class="profileName" data-act="profile" data-user="' + esc(p.username) + '"><b>' + esc(p.username) + '</b></button>' +
+        '<div class="videoName"><span class="onlineDot inlineDot" title="أونلاين"></span> <button type="button" class="profileName" data-act="profile" data-user="' + esc(p.username) + '"><b>' + esc(p.username) + '</b></button>' +
         (self ? ' (أنت)' : '') +
         (p.rankLabel ? ' <span class="badge">' + esc(p.rankLabel) + '</span>' : '') +
         (p.isGuest ? ' <span class="badge mod">حساب زائر قديم</span>' : '') +
