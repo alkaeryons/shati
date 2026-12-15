@@ -572,7 +572,8 @@ function renderMine() {
             ' منشور · 📊 ' + (c.pollsCount || 0) + ' استطلاع')).join('')
         : '<p class="empty">لسا ما انضممت لأي مجتمع. روح اكتشف وانضم 🌟</p>')
       : '<p class="empty">سجّل دخولك أو سوّي حساب مجاني من فوق حتى تشوف مجتمعاتك.</p>') +
-    '<h2 class="section">➕ سوّي مجتمعك مجانًا</h2>' + createCommHtml();
+    '<h2 class="section">➕ سوّي مجتمعك مجانًا</h2>' + createCommHtml() +
+    leaderboardHtml();
   bindCreateComm();
 }
 async function renderChats() {
@@ -1023,7 +1024,7 @@ function renderDiscoverHome() {
     '<h2 class="section">📰 آخر المنشورات</h2><div id="discPosts">' +
     (data.posts.length ? data.posts.map(postHtml).join('')
       : '<p class="empty">لسا ما في منشورات. انضم لمجتمع وانشر أول منشور 🌟</p>') + '</div>' +
-    nearbyHtml() + leaderboardHtml();
+    nearbyHtml();
   paintChatBadge(); paintNotifBadge(); bindCreateComm();
   paintDiscGrid(); startDiscRotation(); paintHotGroups(); startHotRotation();
   const discGridEl = document.getElementById('discGrid');
