@@ -1456,6 +1456,8 @@ function defaultCommunity() {
     xp: {},      // key -> {name, points, streak, lastDay, checkins}
     reports: [], // بلاغات للمالك
     complaints: [], // 🛟 شكاوي غرفة المساعدة (ليان) للمالك {id, by, byKey, text, at, status}
+    liyanGifts: [], // 🎁 هدايا ليان للمشترين المثبتين {id, to, toKey, orderId, giftId, giftName, giftIcon, at} — مرة وحدة لكل طلب مفعّل
+    liyanGiftsEnabled: true, // صاحب المنصة يقدر يوقف/يشغّل صلاحية ليان بإعطاء الهدايا
     watch: {},   // roomId (مجتمع أو قروب داخله) -> {videoId, hostKey, hostName, playing, position, updatedAt}
     groups: [],  // قروبات داخل المجتمعات {id, commId, name, icon, owner, ownerKey, createdAt}
     stories: [], // قصص اليوم ٢٤ ساعة {id, author, authorKey, text, icon, image, likes:[], at}
@@ -1616,6 +1618,13 @@ function normalizeCommunity(input, users) {
         text: cleanText(x.text, 500), at: Number(x.at) || 0,
         status: x.status === 'resolved' ? 'resolved' : 'open',
         resolvedAt: Number(x.resolvedAt) || 0 })) : [];
+  const liyanGifts = Array.isArray(input.liyanGifts)
+    ? input.liyanGifts.filter((x) => x && x.id && x.orderId).slice(-500).map((x) => ({
+        id: String(x.id), to: cleanText(x.to, 24), toKey: lowerEarly(x.toKey || x.to),
+        orderId: String(x.orderId), giftId: cleanText(x.giftId, 30),
+        giftName: cleanText(x.giftName, 40), giftIcon: cleanText(x.giftIcon, 8),
+        at: Number(x.at) || 0 })) : [];
+  const liyanGiftsEnabled = input.liyanGiftsEnabled !== false;
   const watch = {};
   if (input.watch && typeof input.watch === 'object') {
     for (const [id, w] of Object.entries(input.watch)) {
@@ -1712,7 +1721,7 @@ function normalizeCommunity(input, users) {
       if (clean && clean.id === id) stickerArchive[id] = clean;
     }
   }
-  return { communities, posts, chats, follows, guests, nearby, xp, reports, complaints, watch, groups, dms, dmBlocks,
+  return { communities, posts, chats, follows, guests, nearby, xp, reports, complaints, liyanGifts, liyanGiftsEnabled, watch, groups, dms, dmBlocks,
     stories, notifs, challenges, deletedSeeds, globalMods, closed, referrals, events, stickerArchive,
     polls: polls.filter((p) => p.question && p.options.length >= 2) };
 }
@@ -1729,6 +1738,8 @@ function ensureCommunity() {
   if (!comm.xp || typeof comm.xp !== 'object') comm.xp = {};
   if (!Array.isArray(comm.reports)) comm.reports = [];
   if (!Array.isArray(comm.complaints)) comm.complaints = [];
+  if (!Array.isArray(comm.liyanGifts)) comm.liyanGifts = [];
+  if (typeof comm.liyanGiftsEnabled !== 'boolean') comm.liyanGiftsEnabled = true;
   if (!comm.watch || typeof comm.watch !== 'object') comm.watch = {};
   if (!Array.isArray(comm.groups)) comm.groups = [];
   if (!comm.dms || typeof comm.dms !== 'object') comm.dms = {};
@@ -1925,6 +1936,70 @@ function commNotify(key, icon, text) {
   if (!Array.isArray(comm.notifs[key])) comm.notifs[key] = [];
   comm.notifs[key].push({ id: newId(), icon: icon || '🔔', text: cleanText(text, 200), at: Date.now(), read: false });
   comm.notifs[key] = comm.notifs[key].slice(-50);
+}
+/* 🎁 هدايا ليان: تقدر تعطي هدية بس إذا في إثبات العضو مشتري فعلًا —
+ * طلب شراء مفعّل (order status=activated) بسجلات البرنامج، مرة وحدة
+ * لكل طلب حتى ما تنزرع. ما تاخذ عملات من حدا وما تبيع شي، وصاحب
+ * المنصة يقدر يوقف الصلاحية ويشوف السجل بملفه. */
+const LIYAN_GIFT_ID = 'loveletter'; // 💌 رسالة حب، هدية شكر متوسطة بلا إنشاء عملات
+function liyanGiftClaim(username) {
+  const comm = ensureCommunity();
+  const key = lower(username);
+  const giftDef = (state.commerce.settings.gifts || []).find((g) => g.id === LIYAN_GIFT_ID) ||
+    { id: LIYAN_GIFT_ID, name: 'رسالة حب', icon: '💌', animated: 'loveletter' };
+  if (key === lower(OWNER_USERNAME)) {
+    return { ok: false, status: 403,
+      reply: 'إنت صاحب المنصة 👑 الهدايا من ليان للمشترين المثبتين بس، وإنت تقدر تعطي أي هدية مجانًا بنفسك.' };
+  }
+  if (comm.liyanGiftsEnabled === false) {
+    return { ok: false, status: 403,
+      reply: 'هدايا ليان موقوفة هسه بقرار صاحب المنصة 🎁 إذا عندك مشكلة شراء، ارفع شكواك للمالك وأنا أوصلها.' };
+  }
+  const activated = Object.values(state.commerce.orders || {})
+    .filter((o) => o && lower(o.username) === key && o.status === 'activated')
+    .sort((a, b) => (a.activatedAt || a.createdAt || 0) - (b.activatedAt || b.createdAt || 0));
+  if (!activated.length) {
+    return { ok: false, status: 403,
+      reply: 'أقدر أعطيك هدية بس إذا في إثبات إنك مشتري فعلًا 🎁 ما لقيت عندك طلب شراء مفعّل بسجلات البرنامج. ' +
+        'اشتري باقة عملات من «👤 ملفي»، ادفع PayPal مع رقم الطلب بالملاحظة، وبس صاحب المنصة يفعّل طلبك ارجع اطلب هديتك مني.' };
+  }
+  const used = new Set((comm.liyanGifts || []).map((x) => x.orderId));
+  const order = activated.find((o) => !used.has(o.id));
+  if (!order) {
+    return { ok: false, status: 409,
+      reply: 'أخذت هديتك من ليان عن طلبك المفعّل قبل هيك 🎁 الهدية مرة وحدة لكل طلب شراء مفعّل، ' +
+        'فإذا اشتريت طلب جديد وتفعّل، ارجع اطلب وحدة ثانية.' };
+  }
+  const entry = { id: newId(), to: username, toKey: key, orderId: order.id,
+    giftId: giftDef.id, giftName: giftDef.name, giftIcon: giftDef.icon, at: Date.now() };
+  comm.liyanGifts.push(entry);
+  if (comm.liyanGifts.length > 500) comm.liyanGifts = comm.liyanGifts.slice(-500);
+  commNotify(key, '🎁', 'ليان ✨ أهدتك ' + giftDef.icon + ' ' + giftDef.name + ' شكرًا لشرائك 🌟');
+  commNotify(lower(OWNER_USERNAME), '🎁',
+    'ليان أعطت ' + giftDef.icon + ' ' + giftDef.name + ' لـ' + username + ' عن طلب شراء مفعّل');
+  audit('liyan', 'liyan.gift', { to: username, orderId: order.id, giftId: giftDef.id });
+  saveState();
+  return { ok: true, status: 200, gift: entry,
+    reply: 'ثبت عندي إنك مشتري وطلبك مفعّل ✅ هذي هديتك مني ' + giftDef.icon + ' ' + giftDef.name +
+      ' 🎁 شكرًا لدعمك مجتمعي 🌟 بتلقاها بملفك بقسم «🎁 هدايا ليان إليك».' };
+}
+function isLiyanGiftRequest(text) {
+  const norm = String(text || '').toLowerCase()
+    .replace(/[إأآٱ]/g, 'ا').replace(/ة/g, 'ه').replace(/ى/g, 'ي').replace(/ء/g, '');
+  return ['اطلب هديه', 'بدي هديه', 'ابغى هديه', 'اعطيني هديه', 'عطيني هديه',
+    'هديه من ليان', 'هديتي من ليان', 'وين هديتي', 'اطلب هديتي']
+    .some((w) => norm.includes(w));
+}
+function liyanComplaintCreate(username, text) {
+  const comm = ensureCommunity();
+  const complaint = { id: newId(), by: username, byKey: lower(username),
+    text: cleanText(text, 500), at: Date.now(), status: 'open', resolvedAt: 0 };
+  comm.complaints.push(complaint);
+  if (comm.complaints.length > 200) comm.complaints = comm.complaints.slice(-200);
+  commNotify(lower(OWNER_USERNAME), '🛟',
+    'شكوى جديدة من ' + username + ': ' + complaint.text.slice(0, 120));
+  saveState();
+  return complaint;
 }
 /* 🔗 دعوة الأصدقاء + 🎖️ شارات + 🌙 سهرات + 🏆 مسابقة الأسبوع + 🌍 ترجمة */
 function commReferralCount(key) {
@@ -2131,8 +2206,10 @@ function commResolveMember(c, body) {
 }
 function commBanned(c, key) { return key !== lower(OWNER_USERNAME) && !commIsGlobalMod(key) && (c.bans || []).includes(key); }
 /* 💬 مراسلة خاصة: بس بين أصدقاء (متابعة متبادلة)، والحظر يمنع */
+const LIYAN_KEY = 'liyan-assistant'; // ✨ ليان مساعدة مجتمعي: خاصها مفتوح على طول بلا صداقة
 function commNameOf(key) {
   const comm = ensureCommunity();
+  if (key === LIYAN_KEY) return 'ليان ✨ مساعدة مجتمعي الذكية';
   if (key === lower(OWNER_USERNAME)) return OWNER_USERNAME;
   if (String(key).startsWith('guest:')) return comm.guests[key] || 'زائر';
   const acc = userRecord(key);
@@ -2176,10 +2253,11 @@ function commDmPublic(t, meLower) {
   return { id: t.id, updatedAt: t.updatedAt || (last ? last.at : 0),
     other: { username: commNameOf(otherKey), avatar: avatarOf(otherKey), frame: frameOf(otherKey),
       isOwner: otherKey === lower(OWNER_USERNAME), isGuest: String(otherKey).startsWith('guest:'),
-      dmRef: commMemberRef(otherKey) },
+      isLiyan: otherKey === LIYAN_KEY, online: otherKey === LIYAN_KEY,
+      dmRef: otherKey === LIYAN_KEY ? '' : commMemberRef(otherKey) },
     last: last ? { author: last.author, text: last.text, at: last.at, mine: last.fromKey === meLower } : null,
     unread: t.messages.filter((m) => m.fromKey !== meLower && m.at > since).length,
-    isFriend: commAreFriends(meLower, otherKey),
+    isFriend: otherKey === LIYAN_KEY || commAreFriends(meLower, otherKey),
     blockedByMe: (comm.dmBlocks[meLower] || []).includes(otherKey) };
 }
 function commResolvePerson(ref, username) {
@@ -2587,7 +2665,8 @@ async function handleCommunityApi(req, res, url) {
         ok: true, owner: OWNER_USERNAME, free: true, me: null,
         leaderboard: [], reports: [], gifts: [], frames: [], bubbles: [], stickers: [],
         coinPlans: [], currency: 'EUR', paypalEmail: '', balance: 0,
-        myOrders: [], ownerOrders: [], complaints: [], dmUnread: 0, stories: [],
+        myOrders: [], ownerOrders: [], complaints: [], liyanGifts: [], myLiyanGifts: [],
+        liyanGiftsEnabled: true, dmUnread: 0, stories: [],
         challenge: null, notifs: [], notifUnread: 0,
         communities: [], posts: [], polls: [], closedItems: [], events: [], weeklyContest: [],
       });
@@ -2630,6 +2709,9 @@ async function handleCommunityApi(req, res, url) {
         .filter((o) => lower(o.username) === lower(me.username))
         .sort((a, b) => b.createdAt - a.createdAt).slice(0, 10).map(publicOrder) : [],
       complaints: isOwner ? (comm.complaints || []).slice(-50).reverse() : [],
+      liyanGifts: isOwner ? (comm.liyanGifts || []).slice(-50).reverse() : [],
+      myLiyanGifts: (comm.liyanGifts || []).filter((x) => x.toKey === meLower).slice(-20).reverse(),
+      liyanGiftsEnabled: comm.liyanGiftsEnabled !== false,
       ownerOrders: isOwner ? Object.values(state.commerce.orders)
         .sort((a, b) => (b.status.startsWith('pending') - a.status.startsWith('pending')) || (b.createdAt - a.createdAt))
         .slice(0, 30).map(publicOrder) : [],
@@ -2756,10 +2838,15 @@ async function handleCommunityApi(req, res, url) {
     if (!me) return needLogin();
     let thread = null;
     const tid = String(url.searchParams.get('thread') || '');
-    if (tid && comm.dms[tid] && (comm.dms[tid].a === meLower || comm.dms[tid].b === meLower)) {
-      // الحظر يمنع قراءة المحادثة بمعرفها أيضًا، مو بس الإرسال
+    if (url.searchParams.get('liyan') === '1') {
+      // 💬 خاص ليان مفتوح على طول: أي عضو يراسلها بلا شرط صداقة
+      thread = commDmGet(meLower, LIYAN_KEY, false) ||
+        { id: commDmThreadId(meLower, LIYAN_KEY), a: meLower, b: LIYAN_KEY,
+          messages: [], read: {}, updatedAt: 0 };
+    } else if (tid && comm.dms[tid] && (comm.dms[tid].a === meLower || comm.dms[tid].b === meLower)) {
+      // الحظر يمنع قراءة المحادثة بمعرفها أيضًا، مو بس الإرسال (ليان مستثناة: خاصها مفتوح دائمًا)
       const otherKey = comm.dms[tid].a === meLower ? comm.dms[tid].b : comm.dms[tid].a;
-      if (commDmBlocked(meLower, otherKey)) {
+      if (otherKey !== LIYAN_KEY && commDmBlocked(meLower, otherKey)) {
         return sendJson(res, 403, { error: '🚫 المراسلة محظورة بينكم.' });
       }
       thread = comm.dms[tid];
@@ -3915,6 +4002,11 @@ async function handleCommunityApi(req, res, url) {
       return sendJson(res, 429, { error: 'رسائل كثيرة بسرعة، انتظر شوي 🛟' });
     }
     const history = Array.isArray(body.history) ? body.history.slice(-24) : [];
+    if (isLiyanGiftRequest(text)) {
+      const claim = liyanGiftClaim(me.username);
+      return sendJson(res, 200, { ok: claim.ok, reply: claim.reply, topic: 'liyan-gift',
+        gift: claim.gift || null, suggestions: COMM_AI_SUGGESTIONS });
+    }
     let r;
     if (AI_API_KEY) {
       try { r = await commAiExternal(text, me, history); }
@@ -3932,13 +4024,7 @@ async function handleCommunityApi(req, res, url) {
     if (commRateLimited(meLower, 'complaint', 3, 60 * 60 * 1000)) {
       return sendJson(res, 429, { error: 'شكاوي كثيرة بسرعة، انتظر شوي 🛟' });
     }
-    const complaint = { id: newId(), by: me.username, byKey: meLower, text,
-      at: Date.now(), status: 'open', resolvedAt: 0 };
-    comm.complaints.push(complaint);
-    if (comm.complaints.length > 200) comm.complaints = comm.complaints.slice(-200);
-    commNotify(lower(OWNER_USERNAME), '🛟',
-      'شكوى جديدة من ' + me.username + ': ' + text.slice(0, 120));
-    saveState();
+    const complaint = liyanComplaintCreate(me.username, text);
     return sendJson(res, 201, { ok: true, complaint,
       message: 'وصلت شكواك لصاحب المنصة 📨 بيوصلك إشعار بس تنحل ✅' });
   }
@@ -3952,6 +4038,23 @@ async function handleCommunityApi(req, res, url) {
       saveState();
     }
     return sendJson(res, 200, { ok: true, complaint });
+  }
+  if (url.pathname === '/api/community/liyan-gift') {
+    // 🎁 طلب هدية من ليان: بس بإثبات شراء مفعّل، مرة وحدة لكل طلب
+    if (commRateLimited(meLower, 'liyan-gift', 10, 60 * 60 * 1000)) {
+      return sendJson(res, 429, { error: 'طلبات هدية كثيرة بسرعة، انتظر شوي 🎁' });
+    }
+    const claim = liyanGiftClaim(me.username);
+    if (!claim.ok) return sendJson(res, claim.status, { error: claim.reply });
+    return sendJson(res, 200, { ok: true, gift: claim.gift, message: claim.reply });
+  }
+  if (url.pathname === '/api/community/liyan-gifts-toggle') {
+    if (!isOwner) return sendJson(res, 403, { error: 'تشغيل/إيقاف هدايا ليان لصاحب المنصة بس 👑' });
+    comm.liyanGiftsEnabled = body.enabled !== false;
+    audit(me.username, 'liyan.gifts-toggle', { enabled: comm.liyanGiftsEnabled });
+    saveState();
+    return sendJson(res, 200, { ok: true, liyanGiftsEnabled: comm.liyanGiftsEnabled,
+      message: comm.liyanGiftsEnabled ? '🎁 هدايا ليان شغالة' : '🎁 هدايا ليان موقوفة' });
   }
   if (url.pathname === '/api/community/chat-react') {
     const room = resolveRoom(body.commId);
@@ -4037,7 +4140,9 @@ async function handleCommunityApi(req, res, url) {
     const text = sticker ? '🎨 ملصق: ' + sticker.name : cleanText(body.text, 500);
     if (!text) return sendJson(res, 400, { error: 'اكتب رسالتك.' });
     let thread = null; let targetKey = '';
-    if (body.threadId && comm.dms[String(body.threadId)]) {
+    if (body.liyan === true || String(body.threadId || '') === commDmThreadId(meLower, LIYAN_KEY)) {
+      targetKey = LIYAN_KEY; // 💬 خاص ليان مفتوح على طول بلا صداقة
+    } else if (body.threadId && comm.dms[String(body.threadId)]) {
       thread = comm.dms[String(body.threadId)];
       if (thread.a !== meLower && thread.b !== meLower) {
         return sendJson(res, 403, { error: 'هالمحادثة مو إلك.' });
@@ -4048,10 +4153,11 @@ async function handleCommunityApi(req, res, url) {
       if (!targetKey) return sendJson(res, 404, { error: 'الشخص غير موجود.' });
       if (targetKey === meLower) return sendJson(res, 400, { error: 'ما تقدر تراسل نفسك.' });
     }
-    if (!commAreFriends(meLower, targetKey)) {
+    const toLiyan = targetKey === LIYAN_KEY;
+    if (!toLiyan && !commAreFriends(meLower, targetKey)) {
       return sendJson(res, 403, { error: 'المراسلة الخاصة بس بين الأصدقاء 🤝 اطلب صداقته أولًا، وبس يقبل تقدرون تتراسلون خاص.', notFriend: true });
     }
-    if (commDmBlocked(meLower, targetKey)) {
+    if (!toLiyan && commDmBlocked(meLower, targetKey)) {
       return sendJson(res, 403, { error: '🚫 المراسلة محظورة بينكم.' });
     }
     if (commRateLimited(meLower, 'dm', 30, 60000)) {
@@ -4062,12 +4168,48 @@ async function handleCommunityApi(req, res, url) {
       author: me.username, text, at: Date.now(), sticker };
     thread.messages.push(msg);
     thread.messages = thread.messages.slice(-200);
-    commNotify(targetKey, '💬', me.username + (sticker ? ' بعتلك ملصق 🎨' : ' بعتلك رسالة خاصة'));
+    if (!toLiyan) commNotify(targetKey, '💬', me.username + (sticker ? ' بعتلك ملصق 🎨' : ' بعتلك رسالة خاصة'));
     thread.updatedAt = msg.at;
     thread.read = thread.read || {}; thread.read[meLower] = msg.at;
+    let liyanReply = null;
+    if (toLiyan) {
+      // ✨ ليان ترد فورًا أونلاين، وطلب الهدية/الشكوى يشتغل من الخاص كمان
+      let replyText;
+      if (!sticker && isLiyanGiftRequest(text)) {
+        replyText = liyanGiftClaim(me.username).reply;
+      } else if (!sticker && /ارفع شكواي|ارفع شكوى|شكوى للمالك/.test(text)) {
+        const prev = [...thread.messages].reverse().find((m) => m.fromKey === meLower &&
+          m.id !== msg.id && !/ارفع شكواي|ارفع شكوى/.test(m.text) && m.text.trim().length >= 3);
+        if (!prev) {
+          replyText = 'اكتب مشكلتك أولًا بجملة واضحة 🛟 وبعدين قلّي «ارفع شكواي للمالك» وأنا أوصلها لصاحب المنصة فورًا.';
+        } else if (commRateLimited(meLower, 'complaint', 3, 60 * 60 * 1000)) {
+          replyText = 'شكاوي كثيرة بسرعة، انتظر شوي 🛟';
+        } else {
+          liyanComplaintCreate(me.username, prev.text);
+          replyText = 'وصلت شكواك لصاحب المنصة 📨 بيوصلك إشعار بس تنحل ✅';
+        }
+      } else {
+        const history = thread.messages.slice(0, -1).slice(-24)
+          .map((m) => ({ from: m.fromKey === meLower ? 'me' : 'ai', text: m.text, at: m.at }));
+        if (AI_API_KEY && !sticker) {
+          try { replyText = (await commAiExternal(text, me, history)).reply; }
+          catch (err) { replyText = commAiReply(text, me, history).reply; }
+        } else {
+          replyText = commAiReply(sticker ? 'ملصق' : text, me, history).reply;
+        }
+      }
+      liyanReply = { id: crypto.randomBytes(8).toString('hex'), fromKey: LIYAN_KEY,
+        author: 'ليان ✨', text: cleanText(replyText, 2000) || replyText, at: Date.now() + 1, sticker: null };
+      thread.messages.push(liyanReply);
+      thread.messages = thread.messages.slice(-200);
+      thread.updatedAt = liyanReply.at;
+      thread.read[meLower] = liyanReply.at;
+    }
     saveState();
     return sendJson(res, 200, { ok: true, thread: commDmPublic(thread, meLower),
-      message: { id: msg.id, author: msg.author, text: msg.text, at: msg.at, mine: true } });
+      message: { id: msg.id, author: msg.author, text: msg.text, at: msg.at, mine: true },
+      reply: liyanReply ? { id: liyanReply.id, author: liyanReply.author,
+        text: liyanReply.text, at: liyanReply.at, mine: false } : null });
   }
   if (url.pathname === '/api/community/dm-block') {
     let targetKey = '';
@@ -4076,6 +4218,7 @@ async function handleCommunityApi(req, res, url) {
       if (t.a !== meLower && t.b !== meLower) return sendJson(res, 403, { error: 'هالمحادثة مو إلك.' });
       targetKey = t.a === meLower ? t.b : t.a;
     } else targetKey = commResolvePerson(body.ref, body.username);
+    if (targetKey === LIYAN_KEY) return sendJson(res, 400, { error: 'ليان مساعدة مجتمعي ✨ خاصها مفتوح على طول وما تنحظر 🛟' });
     if (!targetKey || targetKey === meLower) return sendJson(res, 400, { error: 'الشخص غير موجود.' });
     if (!Array.isArray(comm.dmBlocks[meLower])) comm.dmBlocks[meLower] = [];
     if (body.block) {

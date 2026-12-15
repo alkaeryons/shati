@@ -73,9 +73,9 @@ Object.assign(I18N.en, {'رش فلوس ورقية':'Paper money shower','بوس�
 Object.assign(I18N.de, {'رش فلوس ورقية':'Geldscheinregen','بوسة':'Kuss','كيس فلوس':'Geldsack','سفينة':'Schiff','يخت':'Yacht','طيارة':'Flugzeug','أخطبوط':'Oktopus','فراشة':'Schmetterling','نسر':'Adler','نمر':'Tiger','طاووس':'Pfau','وردة حمراء':'Rote Rose','كركديه':'Hibiskus','كرز':'Kirschen','كأس بيرة':'Bierkrug','كأس ويسكي':'Whiskyglas','سكوتر':'Roller','ظرف':'Briefumschlag','رسالة حب':'Liebesbrief','قلب ناري':'Brennendes Herz','قلب يتعافى':'Heilendes Herz','قلب مكسور':'Gebrochenes Herz','قلب هدية':'Geschenkherz','قلب باليدين':'Herzhände','عضّة شفة':'Lippenbiss','فم':'Mund','بوسة وردية':'Rosa Kuss','حضن':'Umarmung','عروس':'Braut','عريس':'Bräutigam','تنين':'Drache','سيارة':'Auto','حوت':'Wal','أسد':'Löwe','متحركة ✨':'Animiert ✨','هدية كبيرة متحركة على الشاشة':'Großes animiertes Geschenk über den Bildschirm','وردة':'Rosenstrauß','قهوة':'Kaffee','نجمة':'Stern','تاج':'Krone','صاروخ':'Rakete','ابعت الهدية لـ':'Geschenk senden an','عملة':'Münzen','مجانًا':'Kostenlos'});
 Object.assign(I18N.tr, {'رش فلوس ورقية':'Kağıt para yağmuru','بوسة':'Öpücük','كيس فلوس':'Para kesesi','سفينة':'Gemi','يخت':'Yat','طيارة':'Uçak','أخطبوط':'Ahtapot','فراشة':'Kelebek','نسر':'Kartal','نمر':'Kaplan','طاووس':'Tavus kuşu','وردة حمراء':'Kırmızı gül','كركديه':'Hibiskus','كرز':'Kiraz','كأس بيرة':'Bira kupası','كأس ويسكي':'Viski bardağı','سكوتر':'Scooter','ظرف':'Zarf','رسالة حب':'Aşk mektubu','قلب ناري':'Alevli kalp','قلب يتعافى':'İyileşen kalp','قلب مكسور':'Kırık kalp','قلب هدية':'Hediye kalp','قلب باليدين':'Kalp eller','عضّة شفة':'Dudak ısırma','فم':'Ağız','بوسة وردية':'Pembe öpücük','حضن':'Sarılma','عروس':'Gelin','عريس':'Damat','تنين':'Ejderha','سيارة':'Araba','حوت':'Balina','أسد':'Aslan','متحركة ✨':'Hareketli ✨','هدية كبيرة متحركة على الشاشة':'Ekranda büyük hareketli hediye','وردة':'Gül buketi','قهوة':'Kahve','نجمة':'Yıldız','تاج':'Taç','صاروخ':'Roket','ابعت الهدية لـ':'Hediyeyi gönder','عملة':'jeton','مجانًا':'Ücretsiz'});
 Object.assign(I18N.en, {'مجتمعك':'Your community','أربعة أربعة يتبدلوا لحالهم حسب تفاعل المجتمع':'Shown four at a time, rotating automatically by community activity','ومجتمعك واللي منضم إلهن يضلوا يبينولك':'and your communities always show for you'});
-Object.assign(I18N.en, {'🛟 غرفة المساعدة':'🛟 Help room','ليان ✨ مساعدة مجتمعي الذكية':'Layan ✨ Mujtamaai smart assistant','🟢 أونلاين الآن':'🟢 Online now','✨ مساعدة مجتمعي':'✨ Mujtamaai assistant','🛟 الشكاوي':'🛟 Complaints','✅ انحلت':'✅ Resolved','📨 ارفع شكواي للمالك':'📨 Send my complaint to the owner','عندي مشكلة بالدخول':'I have a login problem','الصوت ما يشتغل':'Voice is not working','اشتريت وما وصلني':'I paid and received nothing','انحظرت':'I was banned','اكتب مشكلتك لليان…':'Write your problem to Layan…'});
-Object.assign(I18N.de, {'🛟 غرفة المساعدة':'🛟 Hilferaum','ليان ✨ مساعدة مجتمعي الذكية':'Layan ✨ Smarte Mujtamaai-Assistentin','🟢 أونلاين الآن':'🟢 Jetzt online','✨ مساعدة مجتمعي':'✨ Mujtamaai-Assistentin','🛟 الشكاوي':'🛟 Beschwerden','✅ انحلت':'✅ Gelöst','📨 ارفع شكواي للمالك':'📨 Beschwerde an den Inhaber','عندي مشكلة بالدخول':'Ich habe ein Login-Problem','الصوت ما يشتغل':'Der Ton funktioniert nicht','اشتريت وما وصلني':'Bezahlt, nichts erhalten','انحظرت':'Ich wurde gesperrt','اكتب مشكلتك لليان…':'Schreib Layan dein Problem…'});
-Object.assign(I18N.tr, {'🛟 غرفة المساعدة':'🛟 Yardım odası','ليان ✨ مساعدة مجتمعي الذكية':'Layan ✨ Mujtamaai akıllı asistanı','🟢 أونلاين الآن':'🟢 Şu an çevrimiçi','✨ مساعدة مجتمعي':'✨ Mujtamaai asistanı','🛟 الشكاوي':'🛟 Şikayetler','✅ انحلت':'✅ Çözüldü','📨 ارفع شكواي للمالك':'📨 Şikayetimi sahibe gönder','عندي مشكلة بالدخول':'Giriş sorunum var','الصوت ما يشتغل':'Ses çalışmıyor','اشتريت وما وصلني':'Ödedim, gelmedi','انحظرت':'Yasaklandım','اكتب مشكلتك لليان…':'Sorununu Layan’a yaz…'});
+Object.assign(I18N.en, {'🛟 غرفة المساعدة':'🛟 Help room','ليان ✨ مساعدة مجتمعي الذكية':'Layan ✨ Mujtamaai smart assistant','🟢 أونلاين الآن':'🟢 Online now','✨ مساعدة مجتمعي':'✨ Mujtamaai assistant','🛟 الشكاوي':'🛟 Complaints','✅ انحلت':'✅ Resolved','📨 ارفع شكواي للمالك':'📨 Send my complaint to the owner','عندي مشكلة بالدخول':'I have a login problem','الصوت ما يشتغل':'Voice is not working','اشتريت وما وصلني':'I paid and received nothing','انحظرت':'I was banned','اكتب مشكلتك لليان…':'Write your problem to Layan…','🎁 اطلب هدية من ليان':'🎁 Ask Layan for a gift','💬 راسل ليان خاص':'💬 Message Layan privately','🎁 هدايا ليان إليك':'🎁 Layan gifts to you'});
+Object.assign(I18N.de, {'🛟 غرفة المساعدة':'🛟 Hilferaum','ليان ✨ مساعدة مجتمعي الذكية':'Layan ✨ Smarte Mujtamaai-Assistentin','🟢 أونلاين الآن':'🟢 Jetzt online','✨ مساعدة مجتمعي':'✨ Mujtamaai-Assistentin','🛟 الشكاوي':'🛟 Beschwerden','✅ انحلت':'✅ Gelöst','📨 ارفع شكواي للمالك':'📨 Beschwerde an den Inhaber','عندي مشكلة بالدخول':'Ich habe ein Login-Problem','الصوت ما يشتغل':'Der Ton funktioniert nicht','اشتريت وما وصلني':'Bezahlt, nichts erhalten','انحظرت':'Ich wurde gesperrt','اكتب مشكلتك لليان…':'Schreib Layan dein Problem…','🎁 اطلب هدية من ليان':'🎁 Geschenk von Layan','💬 راسل ليان خاص':'💬 Layan privat schreiben','🎁 هدايا ليان إليك':'🎁 Layans Geschenke an dich'});
+Object.assign(I18N.tr, {'🛟 غرفة المساعدة':'🛟 Yardım odası','ليان ✨ مساعدة مجتمعي الذكية':'Layan ✨ Mujtamaai akıllı asistanı','🟢 أونلاين الآن':'🟢 Şu an çevrimiçi','✨ مساعدة مجتمعي':'✨ Mujtamaai asistanı','🛟 الشكاوي':'🛟 Şikayetler','✅ انحلت':'✅ Çözüldü','📨 ارفع شكواي للمالك':'📨 Şikayetimi sahibe gönder','عندي مشكلة بالدخول':'Giriş sorunum var','الصوت ما يشتغل':'Ses çalışmıyor','اشتريت وما وصلني':'Ödedim, gelmedi','انحظرت':'Yasaklandım','اكتب مشكلتك لليان…':'Sorununu Layan’a yaz…','🎁 اطلب هدية من ليان':'🎁 Layan’dan hediye iste','💬 راسل ليان خاص':'💬 Layan’a özel yaz','🎁 هدايا ليان إليك':'🎁 Layan’ın hediyeleri'});
 Object.assign(I18N.de, {'مجتمعك':'Deine Community','أربعة أربعة يتبدلوا لحالهم حسب تفاعل المجتمع':'Vier auf einmal, wechseln automatisch nach Community-Aktivität','ومجتمعك واللي منضم إلهن يضلوا يبينولك':'und deine Communities werden dir immer gezeigt'});
 Object.assign(I18N.tr, {'مجتمعك':'Topluluğun','أربعة أربعة يتبدلوا لحالهم حسب تفاعل المجتمع':'Dörder dörder, topluluk etkileşimine göre otomatik değişir','ومجتمعك واللي منضم إلهن يضلوا يبينولك':'ve toplulukların sana hep görünür'});
 Object.assign(I18N.en, {'مشرف عام':'Global moderator','عيّنه مشرف عام':'Make global moderator','إزالة الإشراف العام':'Remove global moderator','المشرفون العامون':'Global moderators','صلاحياته بكل المجتمعات والقروبات':'Powers in all communities and groups','صار مشرف عام':'is now a global moderator','انشال الإشراف العام':'global moderator removed'});
@@ -406,12 +406,12 @@ function toast(msg) {
   toastTimer = setTimeout(() => { t.hidden = true; }, 3200);
 }
 function inviteUrl(commId, groupId) {
-  return location.origin + '/videos.html?v=88&lang=' + lang + (commId ? '&comm=' + encodeURIComponent(commId) : '') +
+  return location.origin + '/videos.html?v=89&lang=' + lang + (commId ? '&comm=' + encodeURIComponent(commId) : '') +
     (groupId ? '&group=' + encodeURIComponent(groupId) : '') +
     (data.me && data.me.handle ? '&ref=@' + encodeURIComponent(data.me.handle) : '');
 }
 function referralUrl(handle) {
-  return location.origin + '/videos.html?v=88&ref=@' + encodeURIComponent(handle || '');
+  return location.origin + '/videos.html?v=89&ref=@' + encodeURIComponent(handle || '');
 }
 function startsInText(startsAt) {
   const ms = startsAt - Date.now();
@@ -668,15 +668,19 @@ async function renderChats() {
     try {
       const r = await api('/api/community/dms');
       data.dmUnread = r.dmUnread || 0; paintChatBadge();
-      dmRows = '<h2 class="section">💬 مراسلة خاصة</h2>' + (r.threads.length
-        ? r.threads.map((t) =>
+      dmRows = '<h2 class="section">💬 مراسلة خاصة</h2>' +
+        '<button type="button" class="mrow" data-act="openLiyanDm">' +
+        '<span class="ava ava4">✨</span><span class="grow"><b>ليان ✨ مساعدة مجتمعي الذكية</b>' +
+        '<div class="sub">🟢 أونلاين الآن · خاصها مفتوح على طول بلا صداقة — راسلها بأي وقت 💬</div></span><span>⬅️</span></button>' +
+        (r.threads.filter((t) => !(t.other && t.other.isLiyan)).length
+        ? r.threads.filter((t) => !(t.other && t.other.isLiyan)).map((t) =>
           '<button type="button" class="mrow" data-act="openDm" data-thread="' + t.id + '">' +
           avaHtml(t.other.avatar, t.other.isOwner ? '👑' : '👤', t.other.frame) +
           '<span class="grow"><b>' + esc(t.other.username) + '</b>' +
           '<div class="sub">' + (t.unread ? '🔴 ' + t.unread + ' جديد · ' : '') +
           (t.last ? esc(t.last.mine ? 'أنت: ' + t.last.text : t.last.text) + ' · ' + timeAgo(t.last.at) : '') +
           '</div></span><span>⬅️</span></button>').join('')
-        : '<p class="empty">لسا ما في مراسلات خاصة. المراسلة الخاصة بس بين الأصدقاء 🤝 اطلب صداقة من ملف الشخص، وبس يقبل راسله خاص.</p>');
+        : '<p class="empty">لسا ما في مراسلات خاصة مع أصدقاء. المراسلة الخاصة بين الأصدقاء 🤝 وليان خاصها مفتوح على طول فوق ✨</p>');
     } catch (e) { dmRows = ''; }
     if (view !== 'chats') return;
   }
@@ -811,7 +815,7 @@ let aiMsgs = [];
 try { aiMsgs = JSON.parse(localStorage.getItem('majtamaiAiMsgs') || '[]'); } catch (e) { aiMsgs = []; }
 if (!Array.isArray(aiMsgs)) aiMsgs = [];
 let aiBusy = false;
-const AI_QUICK = ['عندي مشكلة بالدخول', 'الصوت ما يشتغل', 'اشتريت وما وصلني', 'انحظرت', '📨 ارفع شكواي للمالك'];
+const AI_QUICK = ['عندي مشكلة بالدخول', 'الصوت ما يشتغل', 'اشتريت وما وصلني', 'انحظرت', '🎁 اطلب هدية من ليان', '📨 ارفع شكواي للمالك'];
 let aiSugg = AI_QUICK; // أزرار جدية بس، ما نرجّع أزرار لعب محفوظة قديمة
 function aiSave() {
   aiMsgs = aiMsgs.slice(-60);
@@ -862,6 +866,8 @@ function renderAiRoom() {
     '<p>ليان ✨ مساعدة مجتمعي الذكية · 🟢 أونلاين الآن</p></div></div></div>' +
     '<p class="aiNote">🛟 أنا ليان، مساعدة البرنامج الذكية مو شخص حقيقي. رتبتي تحت صاحب المنصة مباشرة ' +
     'وفوق قائد المجتمع، وشغلي أساعدك وأحل مشاكلك وأوصل شكواك للمالك إذا ما انحلت. ' +
+    'خاصي مفتوح على طول 🟢 وأقدر أعطيك هدية شكر إذا ثبت إنك مشتري وطلبك مفعّل 🎁 ' +
+    '<button type="button" class="aiClear" data-act="openLiyanDm">💬 راسل ليان خاص</button> ' +
     '<button type="button" class="aiClear" data-act="aiClear">🗑️ محادثة جديدة</button></p>' +
     '<div class="chatBox aiBox" id="aiBox">' + aiMsgs.map(aiBubble).join('') +
     (aiBusy ? '<div class="msgRow"><div class="msgAva ava4">' + AI_ICON + '</div>' +
@@ -869,7 +875,7 @@ function renderAiRoom() {
     '</div>' +
     '<div class="aiQuick">' + aiSugg.map((q) =>
       '<button type="button" class="chipBtn" data-act="' +
-      (q.includes('ارفع شكواي') ? 'aiEscalate' : 'aiChip') + '" data-q="' + esc(q) + '">' +
+      (q.includes('ارفع شكواي') ? 'aiEscalate' : q.includes('اطلب هدية') ? 'aiGift' : 'aiChip') + '" data-q="' + esc(q) + '">' +
       esc(q) + '</button>').join('') + '</div>' +
     '<div class="composer aiComposer">' +
     '<input id="aiText" placeholder="اكتب مشكلتك لليان…" maxlength="500" autocomplete="off">' +
@@ -900,6 +906,21 @@ async function aiEscalate() {
   aiBusy = false; aiSave();
   if (view === 'ai') renderAiRoom();
 }
+async function aiGift() {
+  if (aiBusy) return;
+  aiMsgs.push({ from: 'me', text: '🎁 اطلب هدية من ليان', at: Date.now() });
+  aiBusy = true; aiSave(); renderAiRoom();
+  try {
+    const r = await api('/api/community/liyan-gift', {});
+    aiMsgs.push({ from: 'ai', text: r.message, at: Date.now() });
+    toast('🎁 وصلتك هدية ليان');
+    load();
+  } catch (err) {
+    aiMsgs.push({ from: 'ai', text: err.message, at: Date.now() });
+  }
+  aiBusy = false; aiSave();
+  if (view === 'ai') renderAiRoom();
+}
 async function aiAsk(text) {
   const q = String(text || '').trim().slice(0, 500);
   if (!q || aiBusy) return;
@@ -912,7 +933,7 @@ async function aiAsk(text) {
     const r = await api('/api/community/ai', { text: q, history });
     aiMsgs.push({ from: 'ai', text: r.reply, at: Date.now() });
     if (Array.isArray(r.suggestions) && r.suggestions.length) {
-      aiSugg = r.suggestions.slice(0, 5);
+      aiSugg = r.suggestions.slice(0, 6);
       try { localStorage.setItem('majtamaiAiSugg', JSON.stringify(aiSugg)); } catch (e) {}
     }
   } catch (err) {
@@ -3556,13 +3577,14 @@ async function refreshDm() {
     data.dmUnread = r.dmUnread || 0; paintChatBadge();
   } catch (err) { /* تحديث صامت */ }
 }
-async function renderDm(ref, username, threadId) {
+async function renderDm(ref, username, threadId, liyan) {
   if (!data.me) { requireLoginUi(); return; }
   view = 'dm'; currentComm = null; setNav();
   const dmSeq = ++dmRenderSeq;
   app.innerHTML = '<p class="loading">جاري فتح المراسلة الخاصة…</p>';
   try {
-    const q = (threadId ? '?thread=' + encodeURIComponent(threadId)
+    const q = (liyan ? '?liyan=1'
+      : threadId ? '?thread=' + encodeURIComponent(threadId)
       : '?ref=' + encodeURIComponent(ref || '') + '&u=' + encodeURIComponent(username || '')) + '&limit=50';
     const r = await api('/api/community/dm' + q);
     if (dmSeq !== dmRenderSeq || view !== 'dm') return;
@@ -3570,13 +3592,23 @@ async function renderDm(ref, username, threadId) {
     data.dmUnread = r.dmUnread || 0; paintChatBadge();
     const o = r.thread.other;
     app.innerHTML =
-      '<div class="mrow dmHead">' + avaHtml(o.avatar, o.isOwner ? '👑' : '👤', o.frame) +
-      '<span class="grow"><button type="button" class="profileName" data-act="profile" data-user="' + esc(o.username) + '"><b>💬 ' + esc(o.username) + '</b></button>' +
-      '<div class="sub">مراسلة خاصة بين الأصدقاء 🤝 · اكبس اسمه لملفه</div></span>' +
+      '<div class="mrow dmHead">' + avaHtml(o.avatar, o.isLiyan ? '✨' : o.isOwner ? '👑' : '👤', o.frame) +
+      '<span class="grow">' + (o.isLiyan
+        ? '<b>💬 ' + esc(o.username) + '</b>'
+        : '<button type="button" class="profileName" data-act="profile" data-user="' + esc(o.username) + '"><b>💬 ' + esc(o.username) + '</b></button>') +
+      '<div class="sub">' + (o.isLiyan
+        ? '🟢 أونلاين الآن · خاص مفتوح على طول بلا صداقة · تحت صاحب المنصة مباشرة'
+        : 'مراسلة خاصة بين الأصدقاء 🤝 · اكبس اسمه لملفه') + '</div></span>' +
       '<button class="btn ghost small" data-act="backChats">رجوع</button>' +
+      (o.isLiyan ? '' :
       '<button class="btn red small" data-act="dmBlock" data-thread="' + r.thread.id +
       '" data-blocked="' + (r.thread.blockedByMe ? '1' : '') + '">' +
-      (r.thread.blockedByMe ? 'فك الحظر' : '🚫 حظر') + '</button></div>' +
+      (r.thread.blockedByMe ? 'فك الحظر' : '🚫 حظر') + '</button>') + '</div>' +
+      (o.isLiyan
+        ? '<div class="aiQuick">' +
+          '<button type="button" class="chipBtn" data-act="dmLiyanChip" data-q="🎁 اطلب هدية من ليان">🎁 اطلب هدية من ليان</button>' +
+          '<button type="button" class="chipBtn" data-act="dmLiyanChip" data-q="📨 ارفع شكواي للمالك">📨 ارفع شكواي للمالك</button></div>'
+        : '') +
       '<div class="chatBox dmBox" id="dmBox"></div>' +
       '<div id="dmStickerSlot"></div>' +
       '<div class="row dmComposer">' +
@@ -3820,7 +3852,25 @@ async function renderProfile(username) {
               (x.status !== 'resolved'
                 ? '<button class="btn green small" data-act="complaintResolve" data-id="' + x.id + '">✅ انحلت</button>'
                 : '') + '</div>').join('')
-            : '<p class="sub">ما في شكاوي هسه 🛟</p>') + '</div>'
+            : '<p class="sub">ما في شكاوي هسه 🛟</p>') + '</div>' +
+        '<div class="reports"><h3>🎁 هدايا ليان (' + ((data.liyanGifts || []).length) + ')</h3>' +
+        '<p class="sub">ليان تعطي هدية شكر بس بإثبات شراء مفعّل، مرة وحدة لكل طلب. ' +
+        (data.liyanGiftsEnabled === false ? 'الصلاحية موقوفة هسه ⛔' : 'الصلاحية شغالة ✅') + '</p>' +
+        '<div class="row"><button class="btn ' + (data.liyanGiftsEnabled === false ? 'green' : 'red') +
+        ' small" data-act="liyanGiftsToggle">' +
+        (data.liyanGiftsEnabled === false ? '🎁 شغّل هدايا ليان' : '⛔ أوقف هدايا ليان') + '</button></div>' +
+        ((data.liyanGifts || []).length
+          ? data.liyanGifts.map((x) => '<div class="row"><span class="growInput">' +
+            esc(x.giftIcon) + ' ' + esc(x.giftName) + ' ← <b>' + esc(x.to) + '</b>' +
+            '<br><span class="sub">' + timeAgo(x.at) + ' · عن طلب شراء مفعّل</span></span></div>').join('')
+          : '<p class="sub">لسا ما أعطت هدايا 🎁</p>') + '</div>'
+        : '') +
+      (data.me && (data.myLiyanGifts || []).length &&
+        data.me.username.toLowerCase() === p.username.toLowerCase()
+        ? '<div class="reports"><h3>🎁 هدايا ليان إليك</h3>' +
+          data.myLiyanGifts.map((x) => '<div class="row"><span class="growInput">' +
+            esc(x.giftIcon) + ' ' + esc(x.giftName) + ' من ليان ✨' +
+            '<br><span class="sub">' + timeAgo(x.at) + ' · شكرًا لشرائك 🌟</span></span></div>').join('') + '</div>'
         : '') +
       (data.me && data.me.isOwner && p.isOwner
         ? '<div class="reports"><h3>🌐 المشرفون العامون (' + ((data.globalMods || []).length) + ')</h3>' +
@@ -5050,7 +5100,7 @@ document.addEventListener('click', async (e) => {
     'publishHere', 'publishPick', 'storyPublish', 'createPoll',
     'login', 'register', 'logout', 'deleteComm', 'deleteGroup', 'deletePost',
     'kickMember', 'banMember', 'unbanMember', 'giveFrame', 'giveBubble', 'buySticker', 'buyStickerMaker', 'createSticker', 'deleteSticker', 'giveSticker', 'giveStickerMaker', 'sendSticker', 'sendStickerDm', 'restoreClosed', 'deleteClosed', 'nearbyOff', 'nearbyOn', 'orderApprove', 'orderReject',
-    'transferGroup', 'toggleMod', 'toggleGroupHost', 'join', 'leave', 'checkin', 'scheduleEvent', 'eventRemind', 'eventDelete', 'complaintResolve', 'aiEscalate',
+    'transferGroup', 'toggleMod', 'toggleGroupHost', 'join', 'leave', 'checkin', 'scheduleEvent', 'eventRemind', 'eventDelete', 'complaintResolve', 'aiEscalate', 'aiGift', 'dmLiyanChip', 'liyanGiftsToggle',
     'follow', 'pollVote', 'avatarDelete', 'coverDelete', 'storyDelete', 'saveEdit'];
   const guardKey = GUARDED_ACTS.includes(act)
     ? act + ':' + (t.dataset.id || t.dataset.plan || t.dataset.frame || t.dataset.bubble ||
@@ -5729,6 +5779,18 @@ document.addEventListener('click', async (e) => {
       await aiAsk(text);
     } else if (act === 'aiChip') {
       await aiAsk(t.dataset.q || '');
+    } else if (act === 'aiGift') {
+      await aiGift();
+    } else if (act === 'openLiyanDm') {
+      await renderDm('', '', '', true);
+    } else if (act === 'dmLiyanChip') {
+      await api('/api/community/dm', { threadId: currentDm, text: t.dataset.q || '' });
+      await refreshDm();
+    } else if (act === 'liyanGiftsToggle') {
+      const r = await api('/api/community/liyan-gifts-toggle',
+        { enabled: data.liyanGiftsEnabled === false });
+      toast(r.message);
+      await load(); await renderProfile();
     } else if (act === 'aiEscalate') {
       await aiEscalate();
     } else if (act === 'complaintResolve') {
