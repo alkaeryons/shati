@@ -1359,6 +1359,10 @@ function activateOrder(order, actor, provider) {
   audit(actor, 'order.activated', { orderId: order.id, username: order.username, planId: order.planId, provider: order.provider });
   saveState();
   broadcastPresence();
+  // ليان تخبر صاحب المنصة بكلام طبيعي بخاصه، مو بس إشعار جامد
+  liyanReportToOwner('يونس، تفعّل طلب شراء ' + order.username + ' رقم ' + order.id +
+    ' بقيمة ' + (order.amountCents / 100).toFixed(2) + ' ' + order.currency +
+    ' ✅ صار عنده إثبات دفع مفعّل، فإذا طلب هدية الشكر مني بعطيه ياها مرة وحدة عن هالطلب 🎁');
   return order;
 }
 function commerceDashboard() {
@@ -1893,7 +1897,8 @@ async function commAiExternal(text, me, history) {
 }
 /* 🌐 مشرف عام: مالك المنصة بس يعيّنه ويشيله، وصلاحياته إشراف كامل
  * بكل المجتمعات والقروبات، تحت مالك المنصة وفوق قائد مالك أي مجتمع.
- * ما يقدر ينقل ملكية مجتمع/قروب ولا يفعّل طلبات شراء ولا يهدي مجانًا:
+ * ما يقدر ينقل ملكية مجتمع/قروب ولا يفعّل طلبات شراء ولا يبيع ولا يهدي مجانًا:
+ * بس يقدر يهدي بعملاته مثل أي عضو أو مشرف (قائد/منسق/مضيف) بالقروبات والخاص.
  * هذي للمالك بس. ولازم حسابه مسجل، فحساب زائر قديم ما ياخذها. */
 function commIsGlobalMod(key) {
   return Boolean(key) && key !== lower(OWNER_USERNAME) &&
@@ -2005,7 +2010,7 @@ function liyanCan(kind) { const p = liyanPermsOf(); return p.enabled && p[kind] 
 function liyanPermsPublic() { const p = liyanPermsOf();
   return { enabled: p.enabled, gifts: p.gifts, visits: p.visits, replies: p.replies }; }
 const LIYAN_GIFT_ID = 'loveletter'; // 💌 رسالة حب، هدية شكر متوسطة بلا إنشاء عملات
-function liyanGiftClaim(username) {
+function liyanGiftClaim(username, opts) {
   const comm = ensureCommunity();
   const key = lower(username);
   const giftDef = (state.commerce.settings.gifts || []).find((g) => g.id === LIYAN_GIFT_ID) ||
@@ -2040,6 +2045,10 @@ function liyanGiftClaim(username) {
   commNotify(key, '🎁', 'ليان أهدتك ' + giftDef.icon + ' ' + giftDef.name + '، شكرًا لدعمك 🌟');
   commNotify(lower(OWNER_USERNAME), '🎁',
     'ليان أعطت ' + giftDef.icon + ' ' + giftDef.name + ' لـ' + username + ' عن طلب شراء مفعّل');
+  if (!opts || !opts.noReport) {
+    liyanReportToOwner('يونس، أعطيت ' + giftDef.icon + ' ' + giftDef.name + ' لـ' + username +
+      ' 🎁 تأكدت أول إن طلبو رقم ' + order.id + ' مفعّل ومدفوع، وهي مرة وحدة عن هالطلب مثل ما طلبت مني.');
+  }
   audit('liyan', 'liyan.gift', { to: username, orderId: order.id, giftId: giftDef.id });
   saveState();
   return { ok: true, status: 200, gift: entry,
@@ -2053,7 +2062,7 @@ function isLiyanGiftRequest(text) {
     'هديه من ليان', 'هديتي من ليان', 'وين هديتي', 'اطلب هديتي']
     .some((w) => norm.includes(w));
 }
-function liyanComplaintCreate(username, text) {
+function liyanComplaintCreate(username, text, opts) {
   const comm = ensureCommunity();
   const complaint = { id: newId(), by: username, byKey: lower(username),
     text: cleanText(text, 500), at: Date.now(), status: 'open', resolvedAt: 0 };
@@ -2061,6 +2070,17 @@ function liyanComplaintCreate(username, text) {
   if (comm.complaints.length > 200) comm.complaints = comm.complaints.slice(-200);
   commNotify(lower(OWNER_USERNAME), '🛟',
     'شكوى جديدة من ' + username + ': ' + complaint.text.slice(0, 120));
+  // ليان تكلم صاحب المنصة بخاصه بكلام طبيعي عن كل شكوى/تنبيه دفع جديد
+  if ((!opts || !opts.noReport) && lower(username) !== lower(OWNER_USERNAME)) {
+    if (complaint.text.startsWith('تنبيه دفع:')) {
+      liyanReportToOwner('يونس، ' + username + ' قال إنه دفع وعم يستنى التفعيل 💳 ' +
+        complaint.text.replace(/^تنبيه دفع:\s*/, '') +
+        ' أنا ما أعطيته هدية لسا، ناطرة تتأكد إنت إن الفلوس وصلت وتفعّل الطلب، وبعدها بعطيه ياها على طول.');
+    } else {
+      liyanReportToOwner('يونس، وصلتني شكوى جديدة من ' + username + ' 🛟 قال: «' +
+        complaint.text.slice(0, 300) + '» أنا وصلتها إلك ومتابعتها معه، وبس تنحل قلّي أو كبس «✅ انحلت» بملفك وأنا بخبره.');
+    }
+  }
   saveState();
   return complaint;
 }
@@ -2188,6 +2208,110 @@ function liyanDmTo(key, text) {
   thread.updatedAt = msg.at;
   return msg;
 }
+/* 💬 ليان تكلم صاحب المنصة كمان: خاصها مفتوح إله دائمًا، وتبعثله
+ * تقارير بكلام طبيعي بخاصه عند الشكاوي وطلبات الدفع وهداياها
+ * وتحركاتها، مو بس إشعارات جامدة. وإذا طلب منها شي بصلاحياتها
+ * تنفذه وتخبره. أوامره فوق صلاحياتها: يقدر يوقفها ويرجعها بكلامه. */
+function liyanReportToOwner(text) {
+  try {
+    liyanDmTo(lower(OWNER_USERNAME), text);
+    commNotify(lower(OWNER_USERNAME), '💬', 'ليان بعتتلك كلام بخاصها، افتح «💬 دردشات» وشوف شو قالت');
+    saveState();
+  } catch (err) { /* تقرير ليان ما يوقع العملية الأصلية */ }
+}
+function liyanOwnerStatusText() {
+  const comm = ensureCommunity();
+  const open = (comm.complaints || []).filter((x) => x.status !== 'resolved');
+  const pending = Object.values(state.commerce.orders || {})
+    .filter((o) => o && String(o.status || '').startsWith('pending'));
+  const online = commOnlineMembers().filter((m) => !m.isOwner);
+  const lastGift = (comm.liyanGifts || [])[(comm.liyanGifts || []).length - 1];
+  const lastVisit = (comm.liyanVisits || [])[(comm.liyanVisits || []).length - 1];
+  const p = liyanPermsOf();
+  let out = 'أنا هون يونس، وعم تابع البرنامج 🌟 ';
+  out += open.length
+    ? 'عندك ' + open.length + ' شكوى مفتوحة، آخر وحدة من ' + open[open.length - 1].by + '. '
+    : 'ما في شكاوي مفتوحة هسه. ';
+  out += pending.length
+    ? 'وفي ' + pending.length + ' طلب دفع ناطر تأكيدك وتفعيلك، آخره من ' +
+      pending[pending.length - 1].username + ' رقم ' + pending[pending.length - 1].id + '. '
+    : 'وما في طلبات دفع ناطرة. ';
+  out += online.length
+    ? 'الأعضاء الأونلاين هسه ' + online.length + ': ' +
+      online.slice(0, 8).map((m) => m.username).join('، ') + '. '
+    : 'وما في أعضاء أونلاين هسه غيري. ';
+  if (lastGift) out += 'آخر هدية أعطيتها ' + lastGift.giftIcon + ' ' + lastGift.giftName + ' لـ' + lastGift.to + '. ';
+  if (lastVisit) out += 'وآخر مشوار إلي كان على قروب «' + lastVisit.roomName + '» بطلب ' + lastVisit.by + '. ';
+  out += p.enabled ? 'صلاحياتي شغالة وأنا أونلاين بغرفتي 🟢' : 'أنا موقوفة منك هسه ⏸️ قلّي «رجعي صلاحياتك» وبرجع فورًا.';
+  return out;
+}
+function liyanOwnerReply(username, text) {
+  const norm = liyanNormText(text);
+  const has = (...words) => words.some((w) => norm.includes(liyanNormText(w)));
+  const comm = ensureCommunity();
+  // وقف/رجوع صلاحياتها بكلامه، حتى وهي موقوفة
+  const stop = has('وقفي', 'اوقفي', 'سكري صلاحياتك', 'وقف صلاحياتك', 'اوقف صلاحياتك');
+  const start = has('رجعي', 'شغلي', 'فعلي', 'ارجعي اشتغلي', 'رجع صلاحياتك', 'شغل صلاحياتك');
+  if (stop || start) {
+    const perms = liyanPermsOf();
+    const kind = has('الهدايا', 'هداياك') ? 'gifts'
+      : has('القروبات', 'روحاتك', 'مشاويرك', 'تحركاتك') ? 'visits'
+      : has('الردود', 'ردك', 'الكلام مع الاعضاء') ? 'replies' : 'enabled';
+    const label = { enabled: 'صلاحياتي كلها', gifts: 'هداياي 🎁', visits: 'روحاتي عالقروبات 🧭', replies: 'ردودي عالأعضاء 💬' }[kind];
+    perms[kind] = Boolean(start);
+    if (kind === 'enabled' && start) { perms.gifts = true; perms.visits = true; perms.replies = true; }
+    comm.liyanGiftsEnabled = perms.gifts;
+    if (!perms.enabled || !perms.visits) liyanStopVisits();
+    audit(username, 'liyan.perms', { ...perms, via: 'owner-chat' });
+    saveState();
+    return { reply: start
+      ? 'تمام يونس، رجّعت ' + label + ' وصرت شغالة فورًا ▶️ أنا أونلاين بغرفتي وخاصي مفتوح إلك وللأعضاء 🟢'
+      : 'تمام يونس، وقّفت ' + label + ' ⏸️ ما بتحرك فيها لين تقلّي رجعيها، وأنا هون بخاصك بس تطلبني.' };
+  }
+  // حل الشكاوي بأمره
+  if (has('حلي الشكاوي', 'سكري الشكاوي', 'الشكاوي انحلت', 'انحلت الشكاوي', 'حل الشكاوي')) {
+    const open = (comm.complaints || []).filter((x) => x.status !== 'resolved');
+    if (!open.length) return { reply: 'ما في شكاوي مفتوحة أصلًا يونس 🌟 كل شي محلول، وأنا متابعة إذا وصل شي جديد بخبرك بخاصك.' };
+    for (const c of open) {
+      c.status = 'resolved'; c.resolvedAt = Date.now();
+      commNotify(c.byKey, '✅', 'انحلت شكواك 🌟 شكرًا إنك حكيتلي عنها، وأنا هون إذا احتجت شي تاني');
+      liyanDmTo(c.byKey, 'هلا ' + c.by + ' 🌟 خبر حلو: شكواك انحلت، صاحب المنصة تابعها وخلصها. إذا صار معك شي تاني احكيلي هون، خاصي مفتوح إلك على طول.');
+    }
+    audit(username, 'liyan.complaints-resolved', { count: open.length, via: 'owner-chat' });
+    saveState();
+    return { reply: 'تمام يونس، سكّرت ' + open.length + ' شكوى مفتوحة ✅ وبعتت لكل واحد منهم بخاصه إن شكواه انحلت، حتى ما يضلوا ناطرين.' };
+  }
+  // هدية لعضو بأمره، بس بإثبات دفع مفعّل مثل دائمًا
+  const giftMatch = String(text || '').match(/(?:اعطي|أعطي|اهدي|أهدي|عطي)\s+([^\s،,.!؟?]{2,24})\s+هدي[ةه]/);
+  if (giftMatch) {
+    const targetName = giftMatch[1];
+    const rec = userRecord(targetName);
+    if (!rec) return { reply: 'دورت على «' + targetName + '» وما لقيت حساب بهالاسم يونس 🎁 قلّي اسمه مثل ما مسجل بالضبط وأنا بعطيه إذا طلبو مفعّل.' };
+    const claim = liyanGiftClaim(rec.username, { noReport: true });
+    return { reply: claim.ok
+      ? 'تمام يونس، نفذت 🎁 تأكدت إن طلب ' + rec.username + ' مفعّل ومدفوع، وأعطيته ' +
+        claim.gift.giftIcon + ' ' + claim.gift.giftName + ' وبعثتله إشعار فيها.'
+      : 'ما قدرت أعطيه يونس، وسببها واضح: ' + claim.reply };
+  }
+  // تقرير/أخبار/مين أونلاين
+  if (has('شو صار', 'شو الاخبار', 'تقرير', 'وضع البرنامج', 'كم شكوى', 'شكاوي مفتوحه',
+      'طلبات الدفع', 'مين اونلاين', 'الاعضاء اونلاين', 'شو عندك', 'اخبار البرنامج')) {
+    return { reply: liyanOwnerStatusText() };
+  }
+  // سلام صاحب المنصة
+  if (has('هلا', 'مرحبا', 'السلام عليكم', 'صباح الخير', 'مساء الخير', 'الو') && norm.length < 40) {
+    return { reply: 'هلا يونس 👑 أنا ليان، خاصي مفتوح إلك دائمًا وأرد عليك فورًا. ' +
+      liyanOwnerStatusText() +
+      '\nوإذا بدك مني شي قلّي: «شو صار» للتقرير، «حلي الشكاوي»، «اعطي فلان هدية»، أو «وقفي/رجعي صلاحياتك».' };
+  }
+  if (has('شو بتقدري', 'شو تقدرين', 'شو تسوين لي', 'ساعديني باداره', 'اوامر')) {
+    return { reply: 'أنا تحتك مباشرة يونس 👑 وبخبرك بخاصك عن كل شكوى جديدة وطلب دفع وهدية أعطيها ومشوار أروحه، بكلامي مو بس إشعارات. ' +
+      'وإذا طلبت مني بنفذ بصلاحياتي: قلّي «شو صار» أعطيك تقرير، «حلي الشكاوي» أسكرها وأخبر أصحابها، ' +
+      '«اعطي فلان هدية» أعطيه بس إذا طلبو مفعّل ومدفوع، «روحي شوفي قروب كذا» بروح وبرجع أخبرك، ' +
+      'و«وقفي صلاحياتك» أو «رجعي صلاحياتك» بأي وقت. شو بدك مني هسه؟' };
+  }
+  return null;
+}
 function liyanNeedsAuthority(text) {
   const norm = aiNormalize(text);
   return ['فك الحظر', 'فك حظري', 'احظر', 'اطرد', 'احذف القروب', 'سكر القروب',
@@ -2244,6 +2368,10 @@ function liyanBeginVisit(visit) {
       ' وما لقيته، يمكن انسكر أو تغيّر اسمه. احكيلي اسمه بالضبط وأنا برجع بشوفه.';
     comm.liyanStatus = { state: 'help', visitId: '', roomId: '', roomName: '', commName: '', by: '', since: 0 };
     commNotify(visit.byKey, '🛟', visit.outcomeText);
+    if (visit.byKey !== lower(OWNER_USERNAME)) {
+      liyanReportToOwner('يونس، ' + visit.by + ' ناداني على قروب «' + visit.roomName +
+        '» ورحت أدور عليه وما لقيته 🧭 رجعت لغرفتي وخبرته يقلّي الاسم بالضبط.');
+    }
     saveState();
     return;
   }
@@ -2252,6 +2380,11 @@ function liyanBeginVisit(visit) {
     roomName: visit.roomName, commName: visit.commName, by: visit.by, since: visit.startedAt };
   liyanPostChat(visit.roomId, 'هلا يا جماعة، أنا ليان 👋 جيت أشوف مشكلة حكالي عنها ' +
     visit.by + ' هون. لحظة عليّ، عم شوف شو صاير وبرجعلكم بالحل.');
+  if (visit.byKey !== lower(OWNER_USERNAME)) {
+    liyanReportToOwner('يونس، رايحة هسه على ' + liyanRoomLabel(room) + ' أشوف مشكلة حكالي عنها ' +
+      visit.by + ' 🧭 قال: «' + String(visit.problem || '').slice(0, 200) +
+      '» بس أرجع لغرفتي بخبرك شو صار.');
+  }
   audit('liyan', 'liyan.visit.start', { visitId: visit.id, roomId: visit.roomId, by: visit.by });
   saveState();
   const timer = setTimeout(() => {
@@ -2275,7 +2408,7 @@ function liyanFinishVisit(visitId) {
       ' وما لقيته، يمكن انسكر أو تغيّر اسمه. احكيلي اسمه بالضبط وأنا برجع بشوفه.';
   } else if (liyanNeedsAuthority(visit.problem)) {
     const complaint = liyanComplaintCreate(visit.by,
-      'مشكلة ب' + label + ' بمجتمع «' + room.c.name + '»: ' + visit.problem);
+      'مشكلة ب' + label + ' بمجتمع «' + room.c.name + '»: ' + visit.problem, { noReport: true });
     visit.complaintId = complaint.id;
     visit.status = 'escalated';
     const staff = new Set([lower(OWNER_USERNAME), room.c.ownerKey,
@@ -2315,6 +2448,14 @@ function liyanFinishVisit(visitId) {
   comm.liyanStatus = { state: 'help', visitId: '', roomId: '', roomName: '', commName: '', by: '', since: 0 };
   commNotify(visit.byKey, '🛟', visit.outcomeText);
   if (visit.source === 'dm' || visit.source === 'group') liyanDmTo(visit.byKey, visit.outcomeText);
+  if (visit.byKey !== lower(OWNER_USERNAME)) {
+    liyanReportToOwner('يونس، رجعت لغرفتي من ' + label + ' 🟢 ' +
+      (visit.status === 'escalated'
+        ? 'شفت مشكلة ' + visit.by + ' بنفسي، وهاي بدها صلاحيتك فرفعتها شكوى إلك ونبّهت مسؤولي الغرفة، وخبرته إني متابعتها معه.'
+        : visit.status === 'failed'
+          ? 'ما قدرت أكمل مشوار ' + visit.by + ' لأن الغرفة ما عادت موجودة، وخبرته يقلّي الاسم بالضبط.'
+          : 'كتبت الحل هناك لـ' + visit.by + ' وطلبت منه يجرّب ويخبرني، وإذا لسا واقفة معه برفعها إلك.'));
+  }
   audit('liyan', 'liyan.visit.return', { visitId: visit.id, roomId: visit.roomId, status: visit.status });
   saveState();
   const next = (comm.liyanVisits || []).find((x) => x.status === 'queued');
@@ -4471,7 +4612,11 @@ async function handleCommunityApi(req, res, url) {
     if (comm.chats[room.roomId].length > 300) comm.chats[room.roomId] = comm.chats[room.roomId].slice(-300);
     addTransaction({ type: 'gift_sent', username: me.username, toUsername: toName,
       giftId: gift.id, coins: -cost, balance: sender ? sender.coins : 0, where: 'community' });
-    if (recipientKey) commNotify(recipientKey, '🎁', me.username + ' أهداك ' + gift.icon + ' ' + gift.name);
+    if (recipientKey) commNotify(recipientKey, '🎁', me.username + ' أهداك ' + gift.icon + ' ' + gift.name +
+      (recipientCoins > 0
+        ? '، ووصلك ' + recipientCoins + ' عملة من الهدية 🪙 تتجمع برصيدك (صار ' +
+          Math.floor(recipient.coins || 0) + ') وتقدر تشتري فيها هدايا وإطارات وفقاعات وملصقات'
+        : ''));
     if (recipient) addTransaction({ type: 'gift_received', username: recipient.username,
       fromUsername: me.username, giftId: gift.id, coins: recipientCoins, balance: recipient.coins, where: 'community' });
     audit(me.username, 'gift.sent', { giftId: gift.id, to: toName, cost, where: 'community' });
@@ -4480,6 +4625,131 @@ async function handleCommunityApi(req, res, url) {
       messageId: giftMsg.id, toUsername: toName,
       gift: { id: gift.id, name: gift.name, icon: gift.icon, animated: gift.animated || '' },
       message: `🎁 وصلت ${gift.icon} ${gift.name} إلى ${toName}` });
+  }
+  if (url.pathname === '/api/community/dm-gift') {
+    // 🎁 هدية بالخاص: كل عضو وكل مشرف (قائد/منسق/مضيف/مشرف عام) يهدي بعملاته
+    // مثل العضو، مو مجانًا (المجاني لصاحب المنصة بس)، ومو بيع ولا تفعيل طلبات.
+    const gift = state.commerce.settings.gifts.find((g) => g.id === String(body.giftId || ''));
+    if (!gift) return sendJson(res, 400, { error: 'الهدية غير موجودة.' });
+    let thread = null; let targetKey = '';
+    if (body.threadId && comm.dms[String(body.threadId)]) {
+      thread = comm.dms[String(body.threadId)];
+      if (thread.a !== meLower && thread.b !== meLower) {
+        return sendJson(res, 403, { error: 'هالمحادثة مو إلك.' });
+      }
+      targetKey = thread.a === meLower ? thread.b : thread.a;
+    } else {
+      targetKey = commResolvePerson(body.ref, body.username);
+      if (!targetKey) return sendJson(res, 404, { error: 'الشخص غير موجود.' });
+    }
+    if (targetKey === LIYAN_KEY) {
+      return sendJson(res, 400, { error: 'ليان هي اللي تعطي هدايا الشكر للمشترين 🎁 إذا بدك هديتك منها اطلبها منها.' });
+    }
+    if (targetKey === meLower) return sendJson(res, 400, { error: 'اختر شخصًا غيرك تهديه.' });
+    if (!commAreFriends(meLower, targetKey)) {
+      return sendJson(res, 403, { error: 'الهدية بالخاص بس بين الأصدقاء 🤝 أو ابعثها إلو بقروب من زر 🎁.' });
+    }
+    if (commDmBlocked(meLower, targetKey)) {
+      return sendJson(res, 403, { error: '🚫 المراسلة محظورة بينكم.' });
+    }
+    if (state.globalBans[targetKey]) {
+      return sendJson(res, 403, { error: 'هالشخص محظور من المنصة، ما توصله هدايا.' });
+    }
+    if (commRateLimited(meLower, 'dm-gift', 30, 60000)) {
+      return sendJson(res, 429, { error: 'هدايا كثيرة بسرعة، استنى شوي 🎁' });
+    }
+    const recipient = userRecord(targetKey);
+    const toName = recipient ? recipient.username : commNameOf(targetKey);
+    const sender = userRecord(me.username);
+    const cost = isOwner ? 0 : Math.max(0, Math.floor(gift.cost || 0));
+    if ((!sender && cost > 0) || (sender && Math.floor(sender.coins || 0) < cost)) {
+      return sendJson(res, 402, { error: `رصيدك غير كافٍ: الهدية ${cost} عملة ورصيدك ${sender ? Math.floor(sender.coins || 0) : 0}. اشتري عملات من ملفك 🎁` });
+    }
+    if (sender) { sender.coins = Math.floor(sender.coins) - cost; ensureUserFields(sender).stats.giftsSent += 1; }
+    const recipientCoins = recipient ? Math.floor(cost / 2) : 0;
+    if (recipient) {
+      ensureUserFields(recipient).stats.giftsReceived += 1;
+      recipient.coins = Math.max(0, Math.floor(recipient.coins || 0)) + recipientCoins;
+    }
+    if (!thread) thread = commDmGet(meLower, targetKey, true);
+    const msg = { id: crypto.randomBytes(8).toString('hex'), fromKey: meLower,
+      author: me.username, text: `🎁 ${me.username} أهدى ${gift.icon} ${gift.name} إلى ${toName}`,
+      at: Date.now(), sticker: null };
+    thread.messages.push(msg);
+    thread.messages = thread.messages.slice(-200);
+    thread.updatedAt = msg.at;
+    thread.read = thread.read || {}; thread.read[meLower] = msg.at;
+    commNotify(targetKey, '🎁', me.username + ' أهداك ' + gift.icon + ' ' + gift.name + ' بالخاص' +
+      (recipientCoins > 0
+        ? '، ووصلك ' + recipientCoins + ' عملة من الهدية 🪙 تتجمع برصيدك (صار ' +
+          Math.floor(recipient.coins || 0) + ') وتقدر تشتري فيها هدايا وإطارات وفقاعات وملصقات'
+        : ''));
+    addTransaction({ type: 'gift_sent', username: me.username, toUsername: toName,
+      giftId: gift.id, coins: -cost, balance: sender ? sender.coins : 0, where: 'dm' });
+    if (recipient) addTransaction({ type: 'gift_received', username: recipient.username,
+      fromUsername: me.username, giftId: gift.id, coins: recipientCoins, balance: recipient.coins, where: 'dm' });
+    audit(me.username, 'gift.sent', { giftId: gift.id, to: toName, cost, where: 'dm' });
+    saveState();
+    return sendJson(res, 200, { ok: true, balance: sender ? sender.coins : 0,
+      thread: commDmPublic(thread, meLower), messageId: msg.id, toUsername: toName,
+      gift: { id: gift.id, name: gift.name, icon: gift.icon, animated: gift.animated || '' },
+      message: `🎁 وصلت ${gift.icon} ${gift.name} إلى ${toName}` });
+  }
+  if (url.pathname === '/api/community/send-coins') {
+    // 🪙 إرسال عملات: العضو/المشرف يحوّل من رصيده، وصاحب المنصة يعطي أي حدا.
+    // حدود ضد الغلط، بلا سالب وبلا تحويل للنفس، وسجل وإشعار للمستلم.
+    const amount = Math.floor(Number(body.amount));
+    const maxAmount = isOwner ? 100000 : 5000;
+    if (!Number.isFinite(amount) || amount < 1 || amount > maxAmount) {
+      return sendJson(res, 400, { error: 'اكتب مبلغ عملات صحيح من ١ إلى ' + maxAmount + ' 🪙' });
+    }
+    let targetKey = '';
+    if (body.threadId && comm.dms[String(body.threadId)]) {
+      const thread = comm.dms[String(body.threadId)];
+      if (thread.a !== meLower && thread.b !== meLower) {
+        return sendJson(res, 403, { error: 'هالمحادثة مو إلك.' });
+      }
+      targetKey = thread.a === meLower ? thread.b : thread.a;
+    } else {
+      targetKey = commResolvePerson(body.ref, body.toUsername || body.username);
+    }
+    if (!targetKey || targetKey === LIYAN_KEY) {
+      return sendJson(res, 404, { error: 'اختر عضوًا مسجلًا تبعثله عملات 🪙' });
+    }
+    if (targetKey === meLower) return sendJson(res, 400, { error: 'ما تقدر تبعث عملات لنفسك 🪙' });
+    if (targetKey === lower(OWNER_USERNAME)) {
+      return sendJson(res, 400, { error: 'صاحب المنصة ما يحتاج عملات 👑 ابعثها لعضو ثاني.' });
+    }
+    const recipient = userRecord(targetKey);
+    if (!recipient) return sendJson(res, 404, { error: 'هالشخص ما عنده حساب مسجل، العملات للحسابات المسجلة بس 🪙' });
+    if (state.globalBans[targetKey]) {
+      return sendJson(res, 403, { error: 'هالشخص محظور من المنصة، ما توصله عملات.' });
+    }
+    if (commRateLimited(meLower, 'send-coins', 20, 60 * 60 * 1000)) {
+      return sendJson(res, 429, { error: 'بعثت عملات كتير بهالساعة 🪙 استنى شوي وكمل.' });
+    }
+    const sender = userRecord(me.username);
+    if (!isOwner) {
+      if (!sender || Math.floor(sender.coins || 0) < amount) {
+        return sendJson(res, 402, { error: `رصيدك غير كافٍ: بدك تبعث ${amount} عملة ورصيدك ${sender ? Math.floor(sender.coins || 0) : 0} 🪙` });
+      }
+      sender.coins = Math.floor(sender.coins) - amount;
+    }
+    ensureUserFields(recipient);
+    recipient.coins = Math.max(0, Math.floor(recipient.coins || 0)) + amount;
+    commNotify(targetKey, '🪙', 'وصلك ' + amount + ' عملة من ' + me.username +
+      ' 🪙 رصيدك صار ' + recipient.coins + ' عملة، وتقدر تشتري فيها هدايا وإطارات وفقاعات وملصقات');
+    addTransaction({ type: isOwner ? 'coins_granted' : 'coins_sent', username: me.username,
+      toUsername: recipient.username, coins: isOwner ? 0 : -amount,
+      balance: sender ? sender.coins : 0, where: 'community' });
+    addTransaction({ type: 'coins_received', username: recipient.username,
+      fromUsername: me.username, coins: amount, balance: recipient.coins, where: 'community' });
+    audit(me.username, isOwner ? 'coins.granted' : 'coins.sent',
+      { to: recipient.username, amount });
+    saveState();
+    return sendJson(res, 200, { ok: true, balance: sender ? sender.coins : 0,
+      toUsername: recipient.username, amount,
+      message: '🪙 وصلت ' + amount + ' عملة إلى ' + recipient.username });
   }
   if (url.pathname === '/api/community/order-action') {
     if (!isOwner) return sendJson(res, 403, { error: 'تفعيل الطلبات للمالك بس 👑' });
@@ -4504,8 +4774,19 @@ async function handleCommunityApi(req, res, url) {
     if (commRateLimited(meLower, 'ai', 30, 60 * 1000)) {
       return sendJson(res, 429, { error: 'على مهلك عليّ شوي 🌟 رسائلك كتير بسرعة، استنى لحظة وارجع احكيلي.' });
     }
+    // صاحب المنصة: خاصها مفتوح إله دائمًا وترد فورًا وتنفذ أوامره بصلاحياتها، حتى وهي موقوفة عالأعضاء
+    if (isOwner) {
+      const own = liyanOwnerReply(me.username, text);
+      if (own) {
+        return sendJson(res, 200, { ok: true, reply: own.reply, topic: 'liyan-owner',
+          visit: null, liyanStatus: liyanStatusPublic(), liyanPerms: liyanPermsPublic(),
+          suggestions: COMM_AI_SUGGESTIONS });
+      }
+    }
     if (!liyanCan('replies')) {
-      return sendJson(res, 200, { ok: true, reply: LIYAN_PAUSED_TEXT, topic: 'liyan-paused',
+      return sendJson(res, 200, { ok: true, reply: isOwner
+        ? 'أنا موقوفة منك هسه يونس ⏸️ بس خاصي مفتوح إلك دائمًا: قلّي «رجعي صلاحياتك» وبرجع أشتغل فورًا.'
+        : LIYAN_PAUSED_TEXT, topic: 'liyan-paused',
         visit: null, liyanStatus: liyanStatusPublic(), suggestions: COMM_AI_SUGGESTIONS });
     }
     const history = Array.isArray(body.history) ? body.history.slice(-24) : [];
@@ -4724,9 +5005,19 @@ async function handleCommunityApi(req, res, url) {
     thread.updatedAt = msg.at;
     thread.read = thread.read || {}; thread.read[meLower] = msg.at;
     let liyanReply = null;
-    if (toLiyan && !liyanCan('replies')) {
+    const ownerCall = toLiyan && isOwner && !sticker ? liyanOwnerReply(me.username, text) : null;
+    if (ownerCall) {
       liyanReply = { id: crypto.randomBytes(8).toString('hex'), fromKey: LIYAN_KEY,
-        author: 'ليان', text: LIYAN_PAUSED_TEXT, at: Date.now() + 1, sticker: null };
+        author: 'ليان', text: cleanText(ownerCall.reply, 2000) || ownerCall.reply, at: Date.now() + 1, sticker: null };
+      thread.messages.push(liyanReply);
+      thread.messages = thread.messages.slice(-200);
+      thread.updatedAt = liyanReply.at;
+      thread.read[meLower] = liyanReply.at;
+    } else if (toLiyan && !liyanCan('replies')) {
+      liyanReply = { id: crypto.randomBytes(8).toString('hex'), fromKey: LIYAN_KEY,
+        author: 'ليان', text: isOwner
+          ? 'أنا موقوفة منك هسه يونس ⏸️ بس خاصي مفتوح إلك دائمًا: قلّي «رجعي صلاحياتك» وبرجع أشتغل فورًا.'
+          : LIYAN_PAUSED_TEXT, at: Date.now() + 1, sticker: null };
       thread.messages.push(liyanReply);
       thread.messages = thread.messages.slice(-200);
       thread.updatedAt = liyanReply.at;
@@ -5276,6 +5567,10 @@ const server = http.createServer(async (req, res) => {
       state.commerce.orders[order.id] = order;
       audit(sess.username, 'order.created', { orderId: order.id, planId: order.planId, provider: order.provider });
       saveState();
+      liyanReportToOwner('يونس، ' + sess.username + ' عمل طلب شراء جديد رقم ' + order.id +
+        ' بقيمة ' + (order.amountCents / 100).toFixed(2) + ' ' + order.currency + ' 💳 ' +
+        'بس يكلمني بعطيه حساب الدفع خاصًا بيني وبينه، وإذا قال دفع برفعلك تنبيه. ' +
+        'لا تفعّل شي لين تتأكد إن الفلوس وصلت حسابك فعلًا، وبعدها أنا بعطيه هدية الشكر.');
       broadcastPresence();
       let checkoutUrl = null;
       if (paymentConfigured()) {

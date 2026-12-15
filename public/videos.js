@@ -14,6 +14,7 @@ let watchBoxOpen = false;
 let giftBoxOpen = false;
 let stickerBoxOpen = false;
 let dmStickerBoxOpen = false;
+let dmGiftBoxOpen = false;
 let pendingStickerImage = '';
 let currentRoom = null;
 let currentDm = null;
@@ -73,9 +74,9 @@ Object.assign(I18N.en, {'رش فلوس ورقية':'Paper money shower','بوس�
 Object.assign(I18N.de, {'رش فلوس ورقية':'Geldscheinregen','بوسة':'Kuss','كيس فلوس':'Geldsack','سفينة':'Schiff','يخت':'Yacht','طيارة':'Flugzeug','أخطبوط':'Oktopus','فراشة':'Schmetterling','نسر':'Adler','نمر':'Tiger','طاووس':'Pfau','وردة حمراء':'Rote Rose','كركديه':'Hibiskus','كرز':'Kirschen','كأس بيرة':'Bierkrug','كأس ويسكي':'Whiskyglas','سكوتر':'Roller','ظرف':'Briefumschlag','رسالة حب':'Liebesbrief','قلب ناري':'Brennendes Herz','قلب يتعافى':'Heilendes Herz','قلب مكسور':'Gebrochenes Herz','قلب هدية':'Geschenkherz','قلب باليدين':'Herzhände','عضّة شفة':'Lippenbiss','فم':'Mund','بوسة وردية':'Rosa Kuss','حضن':'Umarmung','عروس':'Braut','عريس':'Bräutigam','تنين':'Drache','سيارة':'Auto','حوت':'Wal','أسد':'Löwe','متحركة ✨':'Animiert ✨','هدية كبيرة متحركة على الشاشة':'Großes animiertes Geschenk über den Bildschirm','وردة':'Rosenstrauß','قهوة':'Kaffee','نجمة':'Stern','تاج':'Krone','صاروخ':'Rakete','ابعت الهدية لـ':'Geschenk senden an','عملة':'Münzen','مجانًا':'Kostenlos'});
 Object.assign(I18N.tr, {'رش فلوس ورقية':'Kağıt para yağmuru','بوسة':'Öpücük','كيس فلوس':'Para kesesi','سفينة':'Gemi','يخت':'Yat','طيارة':'Uçak','أخطبوط':'Ahtapot','فراشة':'Kelebek','نسر':'Kartal','نمر':'Kaplan','طاووس':'Tavus kuşu','وردة حمراء':'Kırmızı gül','كركديه':'Hibiskus','كرز':'Kiraz','كأس بيرة':'Bira kupası','كأس ويسكي':'Viski bardağı','سكوتر':'Scooter','ظرف':'Zarf','رسالة حب':'Aşk mektubu','قلب ناري':'Alevli kalp','قلب يتعافى':'İyileşen kalp','قلب مكسور':'Kırık kalp','قلب هدية':'Hediye kalp','قلب باليدين':'Kalp eller','عضّة شفة':'Dudak ısırma','فم':'Ağız','بوسة وردية':'Pembe öpücük','حضن':'Sarılma','عروس':'Gelin','عريس':'Damat','تنين':'Ejderha','سيارة':'Araba','حوت':'Balina','أسد':'Aslan','متحركة ✨':'Hareketli ✨','هدية كبيرة متحركة على الشاشة':'Ekranda büyük hareketli hediye','وردة':'Gül buketi','قهوة':'Kahve','نجمة':'Yıldız','تاج':'Taç','صاروخ':'Roket','ابعت الهدية لـ':'Hediyeyi gönder','عملة':'jeton','مجانًا':'Ücretsiz'});
 Object.assign(I18N.en, {'مجتمعك':'Your community','أربعة أربعة يتبدلوا لحالهم حسب تفاعل المجتمع':'Shown four at a time, rotating automatically by community activity','ومجتمعك واللي منضم إلهن يضلوا يبينولك':'and your communities always show for you'});
-Object.assign(I18N.en, {'🛟 غرفة المساعدة':'🛟 Help room','ليان':'Layan','🟢 أونلاين الآن':'🟢 Online now','مساعدة البرنامج الذكية، مو شخص حقيقي':'The app smart assistant, not a real person','🛟 الشكاوي':'🛟 Complaints','✅ انحلت':'✅ Resolved','📨 ارفع شكواي للمالك':'📨 Send my complaint to the owner','عندي مشكلة بالدخول':'I have a login problem','الصوت ما يشتغل':'Voice is not working','اشتريت وما وصلني':'I paid and received nothing','انحظرت':'I was banned','احكي مع ليان…':'Talk to Layan…','🎁 اطلب هدية من ليان':'🎁 Ask Layan for a gift','💬 راسل ليان خاص':'💬 Message Layan privately','🎁 هدايا ليان إليك':'🎁 Layan gifts to you'});
-Object.assign(I18N.de, {'🛟 غرفة المساعدة':'🛟 Hilferaum','ليان':'Layan','🟢 أونلاين الآن':'🟢 Jetzt online','مساعدة البرنامج الذكية، مو شخص حقيقي':'Die smarte App-Assistentin, keine echte Person','🛟 الشكاوي':'🛟 Beschwerden','✅ انحلت':'✅ Gelöst','📨 ارفع شكواي للمالك':'📨 Beschwerde an den Inhaber','عندي مشكلة بالدخول':'Ich habe ein Login-Problem','الصوت ما يشتغل':'Der Ton funktioniert nicht','اشتريت وما وصلني':'Bezahlt, nichts erhalten','انحظرت':'Ich wurde gesperrt','احكي مع ليان…':'Sprich mit Layan…','🎁 اطلب هدية من ليان':'🎁 Geschenk von Layan','💬 راسل ليان خاص':'💬 Layan privat schreiben','🎁 هدايا ليان إليك':'🎁 Layans Geschenke an dich'});
-Object.assign(I18N.tr, {'🛟 غرفة المساعدة':'🛟 Yardım odası','ليان':'Layan','🟢 أونلاين الآن':'🟢 Şu an çevrimiçi','مساعدة البرنامج الذكية، مو شخص حقيقي':'Uygulamanın akıllı asistanı, gerçek bir kişi değil','🛟 الشكاوي':'🛟 Şikayetler','✅ انحلت':'✅ Çözüldü','📨 ارفع شكواي للمالك':'📨 Şikayetimi sahibe gönder','عندي مشكلة بالدخول':'Giriş sorunum var','الصوت ما يشتغل':'Ses çalışmıyor','اشتريت وما وصلني':'Ödedim, gelmedi','انحظرت':'Yasaklandım','احكي مع ليان…':'Layan ile konuş…','🎁 اطلب هدية من ليان':'🎁 Layan’dan hediye iste','💬 راسل ليان خاص':'💬 Layan’a özel yaz','🎁 هدايا ليان إليك':'🎁 Layan’ın hediyeleri'});
+Object.assign(I18N.en, {'🛟 غرفة المساعدة':'🛟 Help room','ليان':'Layan','🟢 أونلاين الآن':'🟢 Online now','مساعدة البرنامج الذكية، مو شخص حقيقي':'The app smart assistant, not a real person','🛟 الشكاوي':'🛟 Complaints','✅ انحلت':'✅ Resolved','📨 ارفع شكواي للمالك':'📨 Send my complaint to the owner','عندي مشكلة بالدخول':'I have a login problem','الصوت ما يشتغل':'Voice is not working','اشتريت وما وصلني':'I paid and received nothing','انحظرت':'I was banned','احكي مع ليان…':'Talk to Layan…','🎁 اطلب هدية من ليان':'🎁 Ask Layan for a gift','💬 راسل ليان خاص':'💬 Message Layan privately','🎁 هدايا ليان إليك':'🎁 Layan gifts to you','💬 كلم ليان':'💬 Talk to Layan'});
+Object.assign(I18N.de, {'🛟 غرفة المساعدة':'🛟 Hilferaum','ليان':'Layan','🟢 أونلاين الآن':'🟢 Jetzt online','مساعدة البرنامج الذكية، مو شخص حقيقي':'Die smarte App-Assistentin, keine echte Person','🛟 الشكاوي':'🛟 Beschwerden','✅ انحلت':'✅ Gelöst','📨 ارفع شكواي للمالك':'📨 Beschwerde an den Inhaber','عندي مشكلة بالدخول':'Ich habe ein Login-Problem','الصوت ما يشتغل':'Der Ton funktioniert nicht','اشتريت وما وصلني':'Bezahlt, nichts erhalten','انحظرت':'Ich wurde gesperrt','احكي مع ليان…':'Sprich mit Layan…','🎁 اطلب هدية من ليان':'🎁 Geschenk von Layan','💬 راسل ليان خاص':'💬 Layan privat schreiben','🎁 هدايا ليان إليك':'🎁 Layans Geschenke an dich','💬 كلم ليان':'💬 Mit Layan sprechen'});
+Object.assign(I18N.tr, {'🛟 غرفة المساعدة':'🛟 Yardım odası','ليان':'Layan','🟢 أونلاين الآن':'🟢 Şu an çevrimiçi','مساعدة البرنامج الذكية، مو شخص حقيقي':'Uygulamanın akıllı asistanı, gerçek bir kişi değil','🛟 الشكاوي':'🛟 Şikayetler','✅ انحلت':'✅ Çözüldü','📨 ارفع شكواي للمالك':'📨 Şikayetimi sahibe gönder','عندي مشكلة بالدخول':'Giriş sorunum var','الصوت ما يشتغل':'Ses çalışmıyor','اشتريت وما وصلني':'Ödedim, gelmedi','انحظرت':'Yasaklandım','احكي مع ليان…':'Layan ile konuş…','🎁 اطلب هدية من ليان':'🎁 Layan’dan hediye iste','💬 راسل ليان خاص':'💬 Layan’a özel yaz','🎁 هدايا ليان إليك':'🎁 Layan’ın hediyeleri','💬 كلم ليان':'💬 Layan ile konuş'});
 Object.assign(I18N.en, {'أونلاين بالقروب':'Online in the group','ما في حدا أونلاين هسه':'Nobody is online right now','أونلاين':'Online'});
 Object.assign(I18N.de, {'أونلاين بالقروب':'Online in der Gruppe','ما في حدا أونلاين هسه':'Gerade ist niemand online','أونلاين':'Online'});
 Object.assign(I18N.tr, {'أونلاين بالقروب':'Grupta çevrimiçi','ما في حدا أونلاين هسه':'Şu an kimse çevrimiçi değil','أونلاين':'Çevrimiçi'});
@@ -332,6 +333,33 @@ function paintDmStickerBox() {
   if (!slot) return;
   slot.innerHTML = dmStickerBoxOpen ? stickerPanelHtml('sendStickerDm', currentDm || '') : '';
 }
+function paintDmGiftBox() {
+  const slot = document.getElementById('dmGiftSlot');
+  if (!slot) return;
+  if (!dmGiftBoxOpen) { slot.innerHTML = ''; return; }
+  const ownerFree = Boolean(data.me && data.me.isOwner);
+  slot.innerHTML = '<div class="giftPanel"><div class="giftHead"><span>' +
+    (ownerFree ? '👑 هداياك مجانًا كمالك' : '🎁 رصيدك ' + (data.balance || 0) + ' عملة') + '</span>' +
+    '<button class="iconBtn" data-act="dmGiftBox" aria-label="إخفاء">✕</button></div>' +
+    '<div class="giftGrid">' +
+    (data.gifts || []).map((g) => {
+      const afford = ownerFree || (data.balance || 0) >= (g.cost || 0);
+      return '<button class="giftBtn giftBtnBig' + (afford ? '' : ' giftCantAfford') +
+        '" data-act="sendDmGift" data-gift="' + g.id + '" title="ابعت هدية بالخاص"' +
+        ' aria-label="' + esc(g.name) + ' ' + (ownerFree ? 'مجانًا' : g.cost + ' عملة') + '"' +
+        '><span class="giftIcon">' + (g.animated ? giftSvg(g.animated, 'dm-panel-' + g.id) : g.icon) + '</span>' +
+        '<span class="giftName">' + esc(g.name) + '</span>' +
+        '<span class="giftAnimated">متحركة ✨</span>' +
+        '<span class="giftCost">' + (ownerFree ? 'مجانًا' : g.cost + ' عملة') + '</span></button>';
+    }).join('') +
+    '</div><div class="row giftCoinsRow"><input id="dmCoinsAmount" class="growInput" type="number" min="1" max="' +
+    (ownerFree ? '100000' : '5000') + '" inputmode="numeric" placeholder="كم عملة؟ 🪙">' +
+    '<button class="btn small green" data-act="sendCoins" data-source="dm">🪙 إرسال عملات</button></div>' +
+    '<div class="sub giftNote">' + (ownerFree
+      ? 'تقدر تهدي بالخاص مجانًا 👑 وتعطي عملات لأي حدا من خانة العملات فوق 🪙'
+      : 'الهدايا بعملاتك مثل أي عضو، والمستلم بياخذ نص قيمتها عملات تتجمع برصيده، وتقدر تحوّل عملات من رصيدك فوق 🪙') +
+    '</div></div>';
+}
 function avatarImg(avatar, cls, frame) {
   return avatar ? '<img class="' + (cls || 'avaImg') + frameCls(frame) + '" alt="" src="' + esc(avatar) + '">' : '';
 }
@@ -412,12 +440,12 @@ function toast(msg) {
   toastTimer = setTimeout(() => { t.hidden = true; }, 3200);
 }
 function inviteUrl(commId, groupId) {
-  return location.origin + '/videos.html?v=93&lang=' + lang + (commId ? '&comm=' + encodeURIComponent(commId) : '') +
+  return location.origin + '/videos.html?v=94&lang=' + lang + (commId ? '&comm=' + encodeURIComponent(commId) : '') +
     (groupId ? '&group=' + encodeURIComponent(groupId) : '') +
     (data.me && data.me.handle ? '&ref=@' + encodeURIComponent(data.me.handle) : '');
 }
 function referralUrl(handle) {
-  return location.origin + '/videos.html?v=93&ref=@' + encodeURIComponent(handle || '');
+  return location.origin + '/videos.html?v=94&ref=@' + encodeURIComponent(handle || '');
 }
 function startsInText(startsAt) {
   const ms = startsAt - Date.now();
@@ -2922,9 +2950,12 @@ function paintGiftBox(c) {
         '<span class="giftCost">' + (ownerFree ? 'مجانًا' : g.cost + ' عملة') + '</span></button>';
     }).join('') +
     '</div>' +
+    '<div class="row giftCoinsRow"><input id="giftCoinsAmount" class="growInput" type="number" min="1" max="' +
+    (ownerFree ? '100000' : '5000') + '" inputmode="numeric" placeholder="كم عملة؟ 🪙">' +
+    '<button class="btn small green" data-act="sendCoins" data-source="panel">🪙 إرسال عملات</button></div>' +
     '<div class="sub giftNote">' + (ownerFree
-      ? 'تقدر تهدي أي شخص بالقروب مجانًا 👑'
-      : 'الهدايا بعملات مدفوعة، وكل شي ثاني مجاني. اشتري عملات من ملفك 👤') + '</div></div>';
+      ? 'تقدر تهدي أي شخص بالقروب مجانًا 👑 وتعطي عملات لأي حدا من خانة العملات فوق 🪙'
+      : 'الهدايا بعملات مدفوعة، والمستلم بياخذ نص قيمتها عملات تتجمع برصيده. وتقدر تحوّل عملات من رصيدك من خانة العملات فوق 🪙') + '</div></div>';
   const sel = document.getElementById('giftTo');
   if (sel) sel.addEventListener('change', () => { giftToSel = sel.value; });
 }
@@ -3693,6 +3724,7 @@ async function refreshDm() {
 async function renderDm(ref, username, threadId, liyan) {
   if (!data.me) { requireLoginUi(); return; }
   view = 'dm'; currentComm = null; setNav();
+  dmGiftBoxOpen = false;
   const dmSeq = ++dmRenderSeq;
   app.innerHTML = '<p class="loading">جاري فتح المراسلة الخاصة…</p>';
   try {
@@ -3723,13 +3755,17 @@ async function renderDm(ref, username, threadId, liyan) {
           '<button type="button" class="chipBtn" data-act="dmLiyanChip" data-q="📨 ارفع شكواي للمالك">📨 ارفع شكواي للمالك</button></div>'
         : '') +
       '<div class="chatBox dmBox" id="dmBox"></div>' +
+      '<div id="dmGiftSlot"></div>' +
       '<div id="dmStickerSlot"></div>' +
       '<div class="row dmComposer">' +
+      (o.isLiyan ? '' :
+      '<button type="button" class="iconBtn' + (dmGiftBoxOpen ? ' on' : '') +
+      '" data-act="dmGiftBox" title="ابعت هدية" aria-label="ابعت هدية">🎁</button>') +
       '<button type="button" class="iconBtn' + (dmStickerBoxOpen ? ' on' : '') +
       '" data-act="dmStickerBox" title="ملصقات متحركة" aria-label="ملصقات متحركة">🎨</button>' +
       '<input id="dmText" class="growInput" placeholder="اكتب رسالتك الخاصة" maxlength="1000">' +
       '<button class="btn green" data-act="dmSend" data-thread="' + r.thread.id + '">ابعت</button></div>';
-    paintDmStickerBox();
+    paintDmStickerBox(); paintDmGiftBox();
     dmHistory = { thread: r.thread.id, older: [], hasMore: Boolean(r.hasMore),
       loading: false, oldestId: r.messages.length ? r.messages[0].id : '' };
     const box = document.getElementById('dmBox');
@@ -3948,11 +3984,21 @@ async function renderProfile(username) {
             : '🤝 اطلب صداقة / اربطه') + '</button></div>' +
           (p.isFriend ? '' : '<p class="sub">المراسلة الخاصة بس بين الأصدقاء 🤝 اطلب صداقته أولًا، وبس يقبل تقدرون تتراسلون خاص.</p>')
         : '') +
+      (data.me && !p.isGuest && !p.isOwner && data.me.username.toLowerCase() !== p.username.toLowerCase()
+        ? '<div class="reports"><h3>🪙 إرسال عملات</h3>' +
+          '<p class="sub">' + (data.me.isOwner
+            ? 'إنت المالك 👑 تقدر تعطي عملات لأي حدا، وبتتجمع برصيده ويشتري فيها هدايا وإطارات وفقاعات وملصقات.'
+            : 'حوّل عملات من رصيدك (' + (data.balance || 0) + ' عملة) لهالعضو، وبتتجمع برصيده ويشتري فيها هدايا وغيرها.') + '</p>' +
+          '<div class="row"><input id="profileCoinsAmount" class="growInput" type="number" min="1" max="' +
+          (data.me.isOwner ? '100000' : '5000') + '" inputmode="numeric" placeholder="كم عملة؟ 🪙">' +
+          '<button class="btn small green" data-act="sendCoins" data-source="profile" data-user="' +
+          esc(p.username) + '">🪙 إرسال عملات</button></div></div>'
+        : '') +
       (data.me && data.me.isOwner && !p.isOwner && !p.isGuest
         ? '<div class="row"><button class="btn' + (p.isGlobalMod ? ' ghost' : '') + '" data-act="toggleGlobalMod" data-ref="' +
           esc(p.dmRef || '') + '" data-user="' + esc(p.username) + '">' +
           (p.isGlobalMod ? 'إزالة الإشراف العام' : '🌐 عيّنه مشرف عام') + '</button></div>' +
-          '<p class="sub">🌐 المشرف العام إشراف بس بكل المجتمعات والقروبات: ما يقدر يبيع هدايا ولا عملات ولا يفعّل طلبات شراء، وإنت تقدر تشيله بأي وقت.</p>'
+          '<p class="sub">🌐 المشرف العام إشراف بكل المجتمعات والقروبات، ويقدر يعطي هدايا بعملاته مثل أي عضو أو مشرف، بس ما يقدر يبيع ولا يفعّل طلبات شراء ولا يهدي مجانًا، وإنت تقدر تشيله بأي وقت.</p>'
         : '') +
       (data.me && data.me.isOwner && p.isOwner
         ? (() => { const lp = data.liyanPerms || { enabled: true, gifts: data.liyanGiftsEnabled !== false, visits: true, replies: true };
@@ -3962,7 +4008,9 @@ async function renderProfile(username) {
             return '<div class="reports"><h3>✨ صلاحيات ليان</h3>' +
               '<p class="sub">' + (lp.enabled
                 ? 'ليان شغالة · ' + esc(liyanStatusText())
-                : '⏸️ ليان موقوفة منك هسه: ما تعطي هدايا ولا تروح قروبات ولا تحل شكاوي.') + '</p>' +
+                : '⏸️ ليان موقوفة منك هسه: ما تعطي هدايا ولا تروح قروبات ولا تحل شكاوي.') +
+              ' خاصها مفتوح إلك دائمًا، وتبعثلك تقارير الشكاوي والدفع وهداياها وتحركاتها بكلام طبيعي بخاصك، وإذا طلبت منها شي بصلاحياتها تنفذه وتخبرك.</p>' +
+              '<div class="row"><button class="btn green" data-act="openLiyanDm">💬 كلم ليان</button></div>' +
               '<div class="row"><button class="btn ' + (lp.enabled ? 'red' : 'green') +
               '" data-act="liyanPerm" data-key="enabled">' +
               (lp.enabled ? '⏸️ وقّف صلاحيات ليان' : '▶️ رجّع صلاحيات ليان') + '</button></div>' +
@@ -5255,7 +5303,7 @@ document.addEventListener('click', async (e) => {
     'publishHere', 'publishPick', 'storyPublish', 'createPoll',
     'login', 'register', 'logout', 'deleteComm', 'deleteGroup', 'deletePost',
     'kickMember', 'banMember', 'unbanMember', 'giveFrame', 'giveBubble', 'buySticker', 'buyStickerMaker', 'createSticker', 'deleteSticker', 'giveSticker', 'giveStickerMaker', 'sendSticker', 'sendStickerDm', 'restoreClosed', 'deleteClosed', 'nearbyOff', 'nearbyOn', 'orderApprove', 'orderReject',
-    'transferGroup', 'toggleMod', 'toggleGroupHost', 'join', 'leave', 'checkin', 'scheduleEvent', 'eventRemind', 'eventDelete', 'complaintResolve', 'aiEscalate', 'aiGift', 'dmLiyanChip', 'liyanGiftsToggle', 'liyanPerm',
+    'transferGroup', 'toggleMod', 'toggleGroupHost', 'join', 'leave', 'checkin', 'scheduleEvent', 'eventRemind', 'eventDelete', 'complaintResolve', 'aiEscalate', 'aiGift', 'dmLiyanChip', 'liyanGiftsToggle', 'liyanPerm', 'sendDmGift', 'sendCoins',
     'follow', 'pollVote', 'avatarDelete', 'coverDelete', 'storyDelete', 'saveEdit'];
   const guardKey = GUARDED_ACTS.includes(act)
     ? act + ':' + (t.dataset.id || t.dataset.plan || t.dataset.frame || t.dataset.bubble ||
@@ -5816,9 +5864,57 @@ document.addEventListener('click', async (e) => {
       if (stickerBoxOpen) { giftBoxOpen = false; watchBoxOpen = false; }
       const cg = parentCommOf(t.dataset.id) || commById(currentComm);
       if (cg) paintComposer(cg);
+    } else if (act === 'dmGiftBox') {
+      dmGiftBoxOpen = !dmGiftBoxOpen;
+      if (dmGiftBoxOpen) dmStickerBoxOpen = false;
+      paintDmGiftBox(); paintDmStickerBox();
+    } else if (act === 'sendDmGift') {
+      giftAudio();
+      dmGiftBoxOpen = false; paintDmGiftBox();
+      let r;
+      try {
+        r = await api('/api/community/dm-gift', { threadId: currentDm, giftId: t.dataset.gift });
+      } catch (err) {
+        dmGiftBoxOpen = true; paintDmGiftBox();
+        toast(err.message || 'الهدية ما انبعتت، جرّب ثاني 🎁');
+        return;
+      }
+      data.balance = r.balance;
+      toast(r.message);
+      if (r.gift && r.gift.animated) {
+        playGiftAnimation(r.gift, data.me ? data.me.username : '', r.toUsername || '');
+      }
+      await refreshDm();
+    } else if (act === 'sendCoins') {
+      const source = t.dataset.source || 'profile';
+      const inputId = source === 'panel' ? 'giftCoinsAmount'
+        : source === 'dm' ? 'dmCoinsAmount' : 'profileCoinsAmount';
+      const inp = document.getElementById(inputId);
+      const amount = Math.floor(Number(inp ? inp.value : 0));
+      let toUsername = t.dataset.user || '';
+      if (source === 'panel') {
+        const toEl = document.getElementById('giftTo');
+        toUsername = toEl ? toEl.value : '';
+      }
+      if (!amount || amount < 1) { toast('اكتب كم عملة بدك تبعث 🪙'); return; }
+      if (source !== 'dm' && !toUsername) { toast('اختر شخصًا تبعثله عملات 🪙'); return; }
+      const ownerFree = Boolean(data.me && data.me.isOwner);
+      if (!confirm(trText(ownerFree
+        ? 'تعطي ' + amount + ' عملة' + (toUsername ? ' لـ' + toUsername : '') + '؟'
+        : 'تبعث ' + amount + ' عملة من رصيدك (' + (data.balance || 0) + ')' +
+          (toUsername ? ' لـ' + toUsername : '') + '؟'))) return;
+      const r = await api('/api/community/send-coins',
+        source === 'dm' ? { threadId: currentDm, amount } : { toUsername, amount });
+      if (!ownerFree) data.balance = r.balance;
+      toast(r.message);
+      if (inp) inp.value = '';
+      if (source === 'panel') { const cg = parentCommOf(currentRoom) || commById(currentComm); if (cg) paintGiftBox(cg); }
+      if (source === 'dm') paintDmGiftBox();
+      if (source === 'profile') await renderProfile(toUsername);
     } else if (act === 'dmStickerBox') {
       dmStickerBoxOpen = !dmStickerBoxOpen;
-      paintDmStickerBox();
+      if (dmStickerBoxOpen) dmGiftBoxOpen = false;
+      paintDmStickerBox(); paintDmGiftBox();
     } else if (act === 'sendSticker') {
       await api('/api/community/chat', { commId: t.dataset.id, stickerId: t.dataset.sticker });
       stickerBoxOpen = false;
