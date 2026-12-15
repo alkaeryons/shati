@@ -1724,28 +1724,47 @@ function commDetectLang(text) {
   if (/[äöüßÄÖÜ]/.test(text)) return 'de';
   return 'en';
 }
+async function commTranslateFetch(url, parse) {
+  const ctrl = new AbortController();
+  const timer = setTimeout(() => ctrl.abort(), 8000);
+  try {
+    const res = await fetch(url, { signal: ctrl.signal,
+      headers: { accept: 'application/json', 'user-agent': 'Mozilla/5.0 (compatible; Mujtamaai/1.0)' } });
+    if (!res.ok) throw new Error('translate http ' + res.status);
+    const out = parse(await res.json());
+    if (!out || /^MYMEMORY WARNING/i.test(String(out))) throw new Error('translate empty');
+    return String(out).slice(0, 1000);
+  } finally { clearTimeout(timer); }
+}
 async function commTranslate(text, target) {
   const source = commDetectLang(text);
   if (source === target) return { text, source, same: true };
   const cacheKey = source + '|' + target + '|' + text;
   if (commTranslateCache.has(cacheKey)) return { text: commTranslateCache.get(cacheKey), source, cached: true };
-  const base = process.env.TRANSLATE_API_URL || 'https://api.mymemory.translated.net/get';
-  const url = base + '?q=' + encodeURIComponent(text) +
-    '&langpair=' + encodeURIComponent(source + '|' + target);
-  const ctrl = new AbortController();
-  const timer = setTimeout(() => ctrl.abort(), 8000);
-  try {
-    const res = await fetch(url, { signal: ctrl.signal, headers: { accept: 'application/json' } });
-    if (!res.ok) throw new Error('translate http ' + res.status);
-    const data = await res.json();
-    const out = data && data.responseData && data.responseData.translatedText;
-    if (!out || String(data.responseStatus) !== '200' ||
-        /^MYMEMORY WARNING/i.test(String(out))) throw new Error('translate empty');
-    const clean = String(out).slice(0, 1000);
-    if (commTranslateCache.size > 500) commTranslateCache.clear();
-    commTranslateCache.set(cacheKey, clean);
-    return { text: clean, source };
-  } finally { clearTimeout(timer); }
+  const q = encodeURIComponent(text);
+  // سلسلة خدمات مجانية بلا مفتاح: إذا وحدة خلص حدها اليومي نجرب اللي بعدها
+  const providers = [
+    () => commTranslateFetch(
+      'https://clients5.google.com/translate_a/t?client=dict-chrome-ex&sl=auto&tl=' + target + '&q=' + q,
+      (d) => Array.isArray(d) ? d[0] : ''),
+    () => commTranslateFetch(
+      'https://translate.google.com/translate_a/single?client=at&dt=t&sl=auto&tl=' + target + '&q=' + q,
+      (d) => Array.isArray(d) && Array.isArray(d[0]) ? d[0].map((seg) => seg && seg[0] || '').join('') : ''),
+    () => commTranslateFetch(
+      (process.env.TRANSLATE_API_URL || 'https://api.mymemory.translated.net/get') +
+        '?q=' + q + '&langpair=' + encodeURIComponent(source + '|' + target),
+      (d) => d && String(d.responseStatus) === '200' && d.responseData ? d.responseData.translatedText : ''),
+  ];
+  let lastErr = null;
+  for (const provider of providers) {
+    try {
+      const clean = await provider();
+      if (commTranslateCache.size > 500) commTranslateCache.clear();
+      commTranslateCache.set(cacheKey, clean);
+      return { text: clean, source };
+    } catch (err) { lastErr = err; }
+  }
+  throw lastErr || new Error('translate failed');
 }
 const COMM_CHALLENGES = [
   { kind: 'post', goal: 1, icon: '📰', label: 'انشر منشور واحد بأي مجتمع' },
