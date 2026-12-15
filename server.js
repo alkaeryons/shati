@@ -2266,6 +2266,36 @@ function liyanReportToOwner(text) {
     saveState();
   } catch (err) { /* تقرير ليان ما يوقع العملية الأصلية */ }
 }
+function newestMembers(limit = 20) {
+  return Object.entries(state.users || {})
+    .filter(([, u]) => u && u.username)
+    .map(([key, u]) => ({
+      username: u.username,
+      handle: handleOf(key),
+      avatar: avatarOf(key),
+      frame: frameOf(key),
+      registeredAt: Number.isFinite(Number(u.createdAt)) && Number(u.createdAt) > 0
+        ? Number(u.createdAt) : 0,
+    }))
+    .sort((a, b) => (b.registeredAt - a.registeredAt) ||
+      a.username.localeCompare(b.username, 'ar'))
+    .slice(0, Math.max(1, Math.min(50, Math.floor(limit) || 20)));
+}
+function berlinDateTimeText(at) {
+  if (!at) return 'تاريخ التسجيل غير محفوظ';
+  return new Intl.DateTimeFormat('ar-EG-u-nu-latn', {
+    timeZone: 'Europe/Berlin', year: 'numeric', month: 'long', day: 'numeric',
+    hour: '2-digit', minute: '2-digit', hour12: false,
+  }).format(new Date(at)) + ' بتوقيت برلين';
+}
+function liyanNewestMembersText(limit = 10) {
+  const members = newestMembers(limit);
+  if (!members.length) return 'لا يوجد أعضاء مسجلون بعد يا يونس 🆕 حين يسجل أول عضو سأخبرك فورًا في رسائلك الخاصة.';
+  return 'أحدث الأعضاء المسجلين يا يونس 🆕 ' + members.map((m, i) =>
+    (i + 1) + '. ' + m.username + (m.handle ? ' (@' + m.handle + ')' : '') +
+    ' — سجّل في ' + berlinDateTimeText(m.registeredAt)).join(' · ') +
+    ' وتستطيع أيضًا رؤيتهم في ملفك في قسم «🆕 أحدث الأعضاء»، والضغط على أي واحد يفتح ملفه.';
+}
 function liyanOwnerStatusText() {
   const comm = ensureCommunity();
   const open = (comm.complaints || []).filter((x) => x.status !== 'resolved');
@@ -3000,6 +3030,12 @@ function liyanOwnerReply(username, text) {
       ? 'نفّذت يا يونس 🎁 تأكدت أن طلب ' + person.username + ' مفعّل ومدفوع، وأعطيته ' +
         claim.gift.giftIcon + ' ' + claim.gift.giftName + ' وأرسلت له إشعارًا بها.'
       : 'لم أستطع إعطاءه يا يونس، والسبب واضح: ' + claim.reply };
+  }
+  // أحدث الأعضاء: جواب مباشر بأسماء المسجلين وتواريخهم
+  if (has('من دخل جديد', 'مين دخل جديد', 'من سجل جديد', 'مين سجل جديد',
+      'احدث الاعضاء', 'أحدث الأعضاء', 'الاعضاء الجدد', 'الأعضاء الجدد',
+      'من دخل', 'مين دخل', 'هل دخل احد', 'هل دخل أحد', 'دخل حدا جديد')) {
+    return { reply: liyanNewestMembersText(10) };
   }
   // تقرير/أخبار/من متصل
   if (has('شو صار', 'شو الاخبار', 'تقرير', 'وضع البرنامج', 'كم شكوى', 'شكاوي مفتوحه',
@@ -3992,7 +4028,7 @@ async function handleCommunityApi(req, res, url) {
         coinPlans: [], currency: 'EUR', paypalEmail: '', balance: 0,
         myOrders: [], ownerOrders: [], complaints: [], liyanGifts: [], myLiyanGifts: [],
         liyanGiftsEnabled: liyanPermsOf().gifts, liyanPerms: liyanPermsPublic(),
-        liyanStatus: liyanStatusPublic(), liyanVisits: [], onlineMembers: [],
+        liyanStatus: liyanStatusPublic(), liyanVisits: [], onlineMembers: [], newestMembers: [],
         dmUnread: 0, stories: [],
         challenge: null, notifs: [], notifUnread: 0,
         communities: [], posts: [], polls: [], closedItems: [], events: [], weeklyContest: [],
@@ -4043,6 +4079,7 @@ async function handleCommunityApi(req, res, url) {
       onlineMembers: commOnlineMembers(),
       liyanStatus: liyanStatusPublic(),
       liyanVisits: isOwner ? (comm.liyanVisits || []).slice(-50).reverse().map(liyanVisitPublic) : [],
+      newestMembers: isOwner ? newestMembers(20) : [],
       ownerOrders: isOwner ? Object.values(state.commerce.orders)
         .sort((a, b) => (b.status.startsWith('pending') - a.status.startsWith('pending')) || (b.createdAt - a.createdAt))
         .slice(0, 30).map(publicOrder) : [],
@@ -6221,6 +6258,10 @@ const server = http.createServer(async (req, res) => {
             : username + ' سجّل من رابط دعوتك 🎉 (انتهت مكافأة الدعوات لليوم، وغدًا من جديد)');
           commNotify(key, '🎁', 'أهلًا بك 🌟 حصلت على ٢٠ عملة ترحيبية لأنك دخلت بدعوة صديق');
         }
+        const registeredAt = state.users[key].createdAt;
+        liyanReportToOwner('يونس، دخل عضو جديد الآن 🆕 اسمه ' + username +
+          ' واسم المستخدم @' + handleOf(key) + '، وسجّل في ' +
+          berlinDateTimeText(registeredAt) + '. تستطيع رؤيته في ملفك في قسم «🆕 أحدث الأعضاء».');
         noteAuthFailure(ip, 'register'); // حد تسجيل مستقل عن فشل الدخول
         saveState();
         const token = createSession(username, 'user');

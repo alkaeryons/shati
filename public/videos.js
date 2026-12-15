@@ -1,7 +1,7 @@
 'use strict';
 const app = document.getElementById('app');
 const authBar = document.getElementById('authBar');
-let data = { me: null, owner: 'Yons', communities: [], posts: [], polls: [], leaderboard: [], reports: [], stories: [], challenge: null, notifs: [], notifUnread: 0, events: [], weeklyContest: [] };
+let data = { me: null, owner: 'Yons', communities: [], posts: [], polls: [], leaderboard: [], reports: [], stories: [], challenge: null, notifs: [], notifUnread: 0, events: [], weeklyContest: [], newestMembers: [] };
 const msgTranslations = {}; // msgId -> نص الترجمة المعروضة (ضغطة أخرى تخفيها)
 let view = 'discover';
 let currentComm = null;
@@ -459,12 +459,12 @@ function toast(msg) {
   toastTimer = setTimeout(() => { t.hidden = true; }, 3200);
 }
 function inviteUrl(commId, groupId) {
-  return location.origin + '/videos.html?v=96&lang=' + lang + (commId ? '&comm=' + encodeURIComponent(commId) : '') +
+  return location.origin + '/videos.html?v=97&lang=' + lang + (commId ? '&comm=' + encodeURIComponent(commId) : '') +
     (groupId ? '&group=' + encodeURIComponent(groupId) : '') +
     (data.me && data.me.handle ? '&ref=@' + encodeURIComponent(data.me.handle) : '');
 }
 function referralUrl(handle) {
-  return location.origin + '/videos.html?v=96&ref=@' + encodeURIComponent(handle || '');
+  return location.origin + '/videos.html?v=97&ref=@' + encodeURIComponent(handle || '');
 }
 function startsInText(startsAt) {
   const ms = startsAt - Date.now();
@@ -4021,6 +4021,24 @@ async function renderProfile(username) {
           esc(p.dmRef || '') + '" data-user="' + esc(p.username) + '">' +
           (p.isGlobalMod ? 'إزالة الإشراف العام' : '🌐 عيّنه مشرف عام') + '</button></div>' +
           '<p class="sub">🌐 المشرف العام إشراف بكل المجتمعات والقروبات، ويستطيع يعطي هدايا بعملاته مثل أي عضو أو مشرف، فقط ما يستطيع يبيع ولا يفعّل طلبات شراء ولا يهدي مجانًا، وأنت تستطيع تزيله بأي وقت.</p>'
+        : '') +
+      (data.me && data.me.isOwner && p.isOwner
+        ? '<div class="reports"><h3>🆕 أحدث الأعضاء (' + ((data.newestMembers || []).length) + ')</h3>' +
+          '<p class="sub">أحدث الحسابات المسجلة، الأحدث أولًا. اضغط على أي عضو لفتح ملفه، وليان تخبرك في رسائلك الخاصة فور تسجيل حساب جديد.</p>' +
+          ((data.newestMembers || []).length
+            ? data.newestMembers.map((m) => '<div class="row">' +
+              '<button type="button" class="memberTap" data-act="profile" data-user="' + esc(m.username) +
+              '" aria-label="ملف ' + esc(m.username) + '">' + avaHtml(m.avatar, '👤', m.frame) + '</button>' +
+              '<span class="growInput"><button type="button" class="profileName" data-act="profile" data-user="' +
+              esc(m.username) + '"><b>' + esc(m.username) + '</b>' +
+              (m.handle ? ' <span dir="ltr">@' + esc(m.handle) + '</span>' : '') + '</button>' +
+              '<br><span class="sub">' + (m.registeredAt
+                ? 'سجّل في ' + esc(new Date(m.registeredAt).toLocaleString('ar-EG-u-nu-latn', {
+                    timeZone: 'Europe/Berlin', year: 'numeric', month: 'long', day: 'numeric',
+                    hour: '2-digit', minute: '2-digit', hour12: false })) + ' بتوقيت برلين · ' + timeAgo(m.registeredAt)
+                : 'تاريخ التسجيل غير محفوظ لهذا الحساب القديم') + '</span></span>' +
+              '<button class="btn small" data-act="profile" data-user="' + esc(m.username) + '">👤 ملفه</button></div>').join('')
+            : '<p class="sub">لا يوجد أعضاء مسجلون بعد 🆕</p>') + '</div>'
         : '') +
       (data.me && data.me.isOwner && p.isOwner
         ? (() => { const lp = data.liyanPerms || { enabled: true, gifts: data.liyanGiftsEnabled !== false, visits: true, replies: true };
