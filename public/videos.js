@@ -76,6 +76,9 @@ Object.assign(I18N.en, {'مجتمعك':'Your community','أربعة أربعة �
 Object.assign(I18N.en, {'🛟 غرفة المساعدة':'🛟 Help room','ليان':'Layan','🟢 أونلاين الآن':'🟢 Online now','مساعدة البرنامج الذكية، مو شخص حقيقي':'The app smart assistant, not a real person','🛟 الشكاوي':'🛟 Complaints','✅ انحلت':'✅ Resolved','📨 ارفع شكواي للمالك':'📨 Send my complaint to the owner','عندي مشكلة بالدخول':'I have a login problem','الصوت ما يشتغل':'Voice is not working','اشتريت وما وصلني':'I paid and received nothing','انحظرت':'I was banned','احكي مع ليان…':'Talk to Layan…','🎁 اطلب هدية من ليان':'🎁 Ask Layan for a gift','💬 راسل ليان خاص':'💬 Message Layan privately','🎁 هدايا ليان إليك':'🎁 Layan gifts to you'});
 Object.assign(I18N.de, {'🛟 غرفة المساعدة':'🛟 Hilferaum','ليان':'Layan','🟢 أونلاين الآن':'🟢 Jetzt online','مساعدة البرنامج الذكية، مو شخص حقيقي':'Die smarte App-Assistentin, keine echte Person','🛟 الشكاوي':'🛟 Beschwerden','✅ انحلت':'✅ Gelöst','📨 ارفع شكواي للمالك':'📨 Beschwerde an den Inhaber','عندي مشكلة بالدخول':'Ich habe ein Login-Problem','الصوت ما يشتغل':'Der Ton funktioniert nicht','اشتريت وما وصلني':'Bezahlt, nichts erhalten','انحظرت':'Ich wurde gesperrt','احكي مع ليان…':'Sprich mit Layan…','🎁 اطلب هدية من ليان':'🎁 Geschenk von Layan','💬 راسل ليان خاص':'💬 Layan privat schreiben','🎁 هدايا ليان إليك':'🎁 Layans Geschenke an dich'});
 Object.assign(I18N.tr, {'🛟 غرفة المساعدة':'🛟 Yardım odası','ليان':'Layan','🟢 أونلاين الآن':'🟢 Şu an çevrimiçi','مساعدة البرنامج الذكية، مو شخص حقيقي':'Uygulamanın akıllı asistanı, gerçek bir kişi değil','🛟 الشكاوي':'🛟 Şikayetler','✅ انحلت':'✅ Çözüldü','📨 ارفع شكواي للمالك':'📨 Şikayetimi sahibe gönder','عندي مشكلة بالدخول':'Giriş sorunum var','الصوت ما يشتغل':'Ses çalışmıyor','اشتريت وما وصلني':'Ödedim, gelmedi','انحظرت':'Yasaklandım','احكي مع ليان…':'Layan ile konuş…','🎁 اطلب هدية من ليان':'🎁 Layan’dan hediye iste','💬 راسل ليان خاص':'💬 Layan’a özel yaz','🎁 هدايا ليان إليك':'🎁 Layan’ın hediyeleri'});
+Object.assign(I18N.en, {'الأعضاء أونلاين الآن':'Members online now','ليان أونلاين، ما في أعضاء ثانيين هسه':'Layan is online, no other members right now','⏸️ موقوفة من صاحب المنصة':'⏸️ Paused by the platform owner','✨ صلاحيات ليان':'✨ Layan permissions','⏸️ وقّف صلاحيات ليان':'⏸️ Pause Layan permissions','▶️ رجّع صلاحيات ليان':'▶️ Restore Layan permissions'});
+Object.assign(I18N.de, {'الأعضاء أونلاين الآن':'Mitglieder jetzt online','ليان أونلاين، ما في أعضاء ثانيين هسه':'Layan ist online, sonst ist gerade niemand da','⏸️ موقوفة من صاحب المنصة':'⏸️ Vom Inhaber pausiert','✨ صلاحيات ليان':'✨ Layans Berechtigungen','⏸️ وقّف صلاحيات ليان':'⏸️ Layans Berechtigungen pausieren','▶️ رجّع صلاحيات ليان':'▶️ Layans Berechtigungen zurück'});
+Object.assign(I18N.tr, {'الأعضاء أونلاين الآن':'Şu an çevrimiçi üyeler','ليان أونلاين، ما في أعضاء ثانيين هسه':'Layan çevrimiçi, başka üye yok','⏸️ موقوفة من صاحب المنصة':'⏸️ Sahip tarafından durduruldu','✨ صلاحيات ليان':'✨ Layan yetkileri','⏸️ وقّف صلاحيات ليان':'⏸️ Layan yetkilerini durdur','▶️ رجّع صلاحيات ليان':'▶️ Layan yetkilerini geri getir'});
 Object.assign(I18N.de, {'مجتمعك':'Deine Community','أربعة أربعة يتبدلوا لحالهم حسب تفاعل المجتمع':'Vier auf einmal, wechseln automatisch nach Community-Aktivität','ومجتمعك واللي منضم إلهن يضلوا يبينولك':'und deine Communities werden dir immer gezeigt'});
 Object.assign(I18N.tr, {'مجتمعك':'Topluluğun','أربعة أربعة يتبدلوا لحالهم حسب تفاعل المجتمع':'Dörder dörder, topluluk etkileşimine göre otomatik değişir','ومجتمعك واللي منضم إلهن يضلوا يبينولك':'ve toplulukların sana hep görünür'});
 Object.assign(I18N.en, {'مشرف عام':'Global moderator','عيّنه مشرف عام':'Make global moderator','إزالة الإشراف العام':'Remove global moderator','المشرفون العامون':'Global moderators','صلاحياته بكل المجتمعات والقروبات':'Powers in all communities and groups','صار مشرف عام':'is now a global moderator','انشال الإشراف العام':'global moderator removed'});
@@ -406,12 +409,12 @@ function toast(msg) {
   toastTimer = setTimeout(() => { t.hidden = true; }, 3200);
 }
 function inviteUrl(commId, groupId) {
-  return location.origin + '/videos.html?v=90&lang=' + lang + (commId ? '&comm=' + encodeURIComponent(commId) : '') +
+  return location.origin + '/videos.html?v=91&lang=' + lang + (commId ? '&comm=' + encodeURIComponent(commId) : '') +
     (groupId ? '&group=' + encodeURIComponent(groupId) : '') +
     (data.me && data.me.handle ? '&ref=@' + encodeURIComponent(data.me.handle) : '');
 }
 function referralUrl(handle) {
-  return location.origin + '/videos.html?v=90&ref=@' + encodeURIComponent(handle || '');
+  return location.origin + '/videos.html?v=91&ref=@' + encodeURIComponent(handle || '');
 }
 function startsInText(startsAt) {
   const ms = startsAt - Date.now();
@@ -823,7 +826,11 @@ aiMsgs = aiMsgs.filter((m) => m && typeof m.text === 'string').map((m) => ({
 let aiBusy = false;
 let aiContext = null; // القروب/المجتمع اللي ناداها منه العضو
 function liyanStatusText() {
+  if (data && data.liyanPerms && data.liyanPerms.enabled === false) {
+    return '⏸️ موقوفة من صاحب المنصة';
+  }
   const st = data && data.liyanStatus;
+  if (st && st.state === 'paused') return '⏸️ موقوفة من صاحب المنصة';
   if (st && st.state === 'visiting' && st.roomName) {
     return 'راحت تشوف المشكلة بقروب «' + st.roomName + '»';
   }
@@ -842,14 +849,37 @@ const AI_ICON = '<svg class="aiIconSvg" viewBox="0 0 48 48" aria-hidden="true">'
   '<circle cx="24" cy="24" r="22" fill="url(#aiGrad)"/>' +
   '<path d="M24 10l3.2 9.8L37 23l-9.8 3.2L24 36l-3.2-9.8L11 23l9.8-3.2z" fill="#fff"/>' +
   '<circle cx="36" cy="12" r="2.4" fill="#fde68a"/><circle cx="12" cy="35" r="1.8" fill="#bae6fd"/></svg>';
+function onlineStripInner() {
+  const members = (data && Array.isArray(data.onlineMembers)) ? data.onlineMembers : [];
+  const paused = data && data.liyanPerms && data.liyanPerms.enabled === false;
+  const liyanChip = '<span class="onlineChip liyanChip"><span class="onlineDot' +
+    (paused ? ' pausedDot' : '') + '"></span>' + AI_ICON + '<b>ليان</b></span>';
+  if (!members.length) {
+    return '<div class="onlineHead">🟢 الأعضاء أونلاين الآن: 1</div>' +
+      '<div class="onlineRow">' + liyanChip +
+      '<span class="onlineEmpty">ليان أونلاين، ما في أعضاء ثانيين هسه</span></div>';
+  }
+  return '<div class="onlineHead">🟢 الأعضاء أونلاين الآن: ' + (members.length + 1) + '</div>' +
+    '<div class="onlineRow">' + liyanChip + members.map((m) =>
+      '<button type="button" class="onlineChip" data-act="profile" data-user="' + esc(m.username) + '">' +
+      '<span class="onlineDot"></span>' + avaHtml(m.avatar, m.isOwner ? '👑' : '👤', m.frame) +
+      '<b>' + esc(m.username) + '</b>' + handleHtml(m.handle) + '</button>').join('') + '</div>';
+}
+function onlineStripHtml() {
+  return '<div class="onlineStrip">' + onlineStripInner() + '</div>';
+}
+function paintOnlineStrips() {
+  document.querySelectorAll('.onlineStrip').forEach((el) => { el.innerHTML = onlineStripInner(); });
+  document.querySelectorAll('.liyanStatusText').forEach((el) => { el.textContent = liyanStatusText(); });
+}
 function aiCardHtml() {
   let visited = false;
   try { visited = Boolean(localStorage.getItem('majtamaiAiVisited')); } catch (e) {}
-  return '<button type="button" class="aiCard" data-act="openAi">' +
+  return '<div class="aiCardWrap"><button type="button" class="aiCard" data-act="openAi">' +
     '<span class="aiCardIcon">' + AI_ICON + '</span><span class="aiCardText"><b>🛟 غرفة المساعدة</b>' +
-    '<span>ليان · ' + esc(liyanStatusText()) + ' — احكي معها عن مشكلتك أو أي شي ببالك<br>' +
+    '<span>ليان · <span class="liyanStatusText">' + esc(liyanStatusText()) + '</span> — احكي معها عن مشكلتك أو أي شي ببالك<br>' +
     '<small>مساعدة البرنامج الذكية، مو شخص حقيقي</small></span></span>' +
-    '<span class="aiCardGo">ادخل ⬅️</span></button>';
+    '<span class="aiCardGo">ادخل ⬅️</span></button>' + onlineStripHtml() + '</div>';
 }
 function aiBubble(m) {
   const mine = m.from === 'me';
@@ -878,7 +908,8 @@ function renderAiRoom() {
     '<button class="iconBtn" data-act="backAi" title="رجوع" aria-label="رجوع">⬅️</button>' +
     '<div class="roomHeadIcon">' + AI_ICON + '</div>' +
     '<div class="roomHeadText"><h2>🛟 غرفة المساعدة</h2>' +
-    '<p>ليان · ' + esc(liyanStatusText()) + '</p></div></div></div>' +
+    '<p>ليان · <span class="liyanStatusText">' + esc(liyanStatusText()) + '</span></p></div></div></div>' +
+    onlineStripHtml() +
     '<p class="aiNote">' + (aiContext
       ? 'إنت ناديتني من «' + esc(aiContext.roomName || '') + '» 🌟 احكيلي شو المشكلة هناك وأنا بروحله بنفسي وبعدين برجع بخبرك. '
       : 'أنا تحت صاحب المنصة مباشرة، وشغلي أساعدك وأحل مشاكلك، وإذا مشكلتك بقروب معين بروحله بنفسي وبرجع بخبرك. ') +
@@ -3900,7 +3931,21 @@ async function renderProfile(username) {
           '<p class="sub">🌐 المشرف العام إشراف بس بكل المجتمعات والقروبات: ما يقدر يبيع هدايا ولا عملات ولا يفعّل طلبات شراء، وإنت تقدر تشيله بأي وقت.</p>'
         : '') +
       (data.me && data.me.isOwner && p.isOwner
-        ? '<div class="reports"><h3>🛟 الشكاوي (' +
+        ? (() => { const lp = data.liyanPerms || { enabled: true, gifts: data.liyanGiftsEnabled !== false, visits: true, replies: true };
+            const permBtn = (key, label) => '<button class="btn small ' + (lp[key] ? 'red' : 'green') +
+              '" data-act="liyanPerm" data-key="' + key + '">' + label + ': ' +
+              (lp[key] ? 'شغالة ✅ وقّفها' : 'موقوفة ⏸️ رجّعها') + '</button>';
+            return '<div class="reports"><h3>✨ صلاحيات ليان</h3>' +
+              '<p class="sub">' + (lp.enabled
+                ? 'ليان شغالة · ' + esc(liyanStatusText())
+                : '⏸️ ليان موقوفة منك هسه: ما تعطي هدايا ولا تروح قروبات ولا تحل شكاوي.') + '</p>' +
+              '<div class="row"><button class="btn ' + (lp.enabled ? 'red' : 'green') +
+              '" data-act="liyanPerm" data-key="enabled">' +
+              (lp.enabled ? '⏸️ وقّف صلاحيات ليان' : '▶️ رجّع صلاحيات ليان') + '</button></div>' +
+              '<div class="row">' + permBtn('gifts', '🎁 الهدايا') + permBtn('visits', '🧭 الذهاب للقروبات') +
+              permBtn('replies', '💬 الرد بالمساعدة/الخاص') + '</div></div>';
+          })() +
+        '<div class="reports"><h3>🛟 الشكاوي (' +
           ((data.complaints || []).filter((x) => x.status !== 'resolved').length) + ' مفتوحة)</h3>' +
           '<p class="sub">الشكاوي اللي وصلتها ليان إلك · ' + esc(liyanStatusText()) + '.</p>' +
           ((data.complaints || []).length
@@ -5112,6 +5157,15 @@ setInterval(async () => {
   if (!data.me || view === 'dm') return;
   try { const r = await api('/api/community/dms'); data.dmUnread = r.dmUnread || 0; paintChatBadge(); } catch (e) {}
 }, 20000);
+setInterval(async () => {
+  if (!data.me || (view !== 'ai' && view !== 'discover')) return;
+  try {
+    const r = await api('/api/community/online');
+    data.onlineMembers = r.onlineMembers || [];
+    data.liyanStatus = r.liyanStatus; data.liyanPerms = r.liyanPerms;
+    paintOnlineStrips();
+  } catch (e) {}
+}, 20000);
 function isStandalone() {
   return window.matchMedia('(display-mode: standalone)').matches ||
     window.navigator.standalone === true;
@@ -5172,7 +5226,7 @@ document.addEventListener('click', async (e) => {
     'publishHere', 'publishPick', 'storyPublish', 'createPoll',
     'login', 'register', 'logout', 'deleteComm', 'deleteGroup', 'deletePost',
     'kickMember', 'banMember', 'unbanMember', 'giveFrame', 'giveBubble', 'buySticker', 'buyStickerMaker', 'createSticker', 'deleteSticker', 'giveSticker', 'giveStickerMaker', 'sendSticker', 'sendStickerDm', 'restoreClosed', 'deleteClosed', 'nearbyOff', 'nearbyOn', 'orderApprove', 'orderReject',
-    'transferGroup', 'toggleMod', 'toggleGroupHost', 'join', 'leave', 'checkin', 'scheduleEvent', 'eventRemind', 'eventDelete', 'complaintResolve', 'aiEscalate', 'aiGift', 'dmLiyanChip', 'liyanGiftsToggle',
+    'transferGroup', 'toggleMod', 'toggleGroupHost', 'join', 'leave', 'checkin', 'scheduleEvent', 'eventRemind', 'eventDelete', 'complaintResolve', 'aiEscalate', 'aiGift', 'dmLiyanChip', 'liyanGiftsToggle', 'liyanPerm',
     'follow', 'pollVote', 'avatarDelete', 'coverDelete', 'storyDelete', 'saveEdit'];
   const guardKey = GUARDED_ACTS.includes(act)
     ? act + ':' + (t.dataset.id || t.dataset.plan || t.dataset.frame || t.dataset.bubble ||
@@ -5862,6 +5916,15 @@ document.addEventListener('click', async (e) => {
     } else if (act === 'dmLiyanChip') {
       await api('/api/community/dm', { threadId: currentDm, text: t.dataset.q || '' });
       await refreshDm();
+    } else if (act === 'liyanPerm') {
+      const lp = data.liyanPerms || { enabled: true, gifts: true, visits: true, replies: true };
+      const key = t.dataset.key || 'enabled';
+      const body = {}; body[key] = lp[key] === false;
+      const r = await api('/api/community/liyan-perms', body);
+      data.liyanPerms = r.liyanPerms; data.liyanStatus = r.liyanStatus;
+      data.liyanGiftsEnabled = r.liyanGiftsEnabled;
+      toast(r.message);
+      await load(); await renderProfile();
     } else if (act === 'liyanGiftsToggle') {
       const r = await api('/api/community/liyan-gifts-toggle',
         { enabled: data.liyanGiftsEnabled === false });

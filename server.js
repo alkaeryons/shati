@@ -1458,6 +1458,7 @@ function defaultCommunity() {
     complaints: [], // 🛟 شكاوي غرفة المساعدة (ليان) للمالك {id, by, byKey, text, at, status}
     liyanGifts: [], // 🎁 هدايا ليان للمشترين المثبتين {id, to, toKey, orderId, giftId, giftName, giftIcon, at} — مرة وحدة لكل طلب مفعّل
     liyanGiftsEnabled: true, // صاحب المنصة يقدر يوقف/يشغّل صلاحية ليان بإعطاء الهدايا
+    liyanPerms: { enabled: true, gifts: true, visits: true, replies: true }, // ✨ صاحب المنصة يوقف/يرجع صلاحيات ليان بأي وقت
     liyanVisits: [], // تحركات ليان للقروبات/المجتمعات لحل المشاكل ورجوعها لغرفتها
     liyanStatus: { state: 'help', visitId: '', roomId: '', roomName: '', commName: '', by: '', since: 0 },
     watch: {},   // roomId (مجتمع أو قروب داخله) -> {videoId, hostKey, hostName, playing, position, updatedAt}
@@ -1627,6 +1628,10 @@ function normalizeCommunity(input, users) {
         giftName: cleanText(x.giftName, 40), giftIcon: cleanText(x.giftIcon, 8),
         at: Number(x.at) || 0 })) : [];
   const liyanGiftsEnabled = input.liyanGiftsEnabled !== false;
+  const rawPerms = (input.liyanPerms && typeof input.liyanPerms === 'object') ? input.liyanPerms : {};
+  const liyanPerms = { enabled: rawPerms.enabled !== false,
+    gifts: rawPerms.gifts !== undefined ? rawPerms.gifts !== false : liyanGiftsEnabled,
+    visits: rawPerms.visits !== false, replies: rawPerms.replies !== false };
   const liyanVisits = Array.isArray(input.liyanVisits)
     ? input.liyanVisits.filter((x) => x && x.id).slice(-200).map((x) => ({
         id: String(x.id), by: cleanText(x.by, 24), byKey: lowerEarly(x.byKey || x.by),
@@ -1740,7 +1745,8 @@ function normalizeCommunity(input, users) {
       if (clean && clean.id === id) stickerArchive[id] = clean;
     }
   }
-  return { communities, posts, chats, follows, guests, nearby, xp, reports, complaints, liyanGifts, liyanGiftsEnabled, liyanVisits, liyanStatus, watch, groups, dms, dmBlocks,
+  return { communities, posts, chats, follows, guests, nearby, xp, reports, complaints, liyanGifts,
+    liyanGiftsEnabled: liyanPerms.gifts, liyanPerms, liyanVisits, liyanStatus, watch, groups, dms, dmBlocks,
     stories, notifs, challenges, deletedSeeds, globalMods, closed, referrals, events, stickerArchive,
     polls: polls.filter((p) => p.question && p.options.length >= 2) };
 }
@@ -1759,6 +1765,13 @@ function ensureCommunity() {
   if (!Array.isArray(comm.complaints)) comm.complaints = [];
   if (!Array.isArray(comm.liyanGifts)) comm.liyanGifts = [];
   if (typeof comm.liyanGiftsEnabled !== 'boolean') comm.liyanGiftsEnabled = true;
+  if (!comm.liyanPerms || typeof comm.liyanPerms !== 'object') {
+    comm.liyanPerms = { enabled: true, gifts: comm.liyanGiftsEnabled, visits: true, replies: true };
+  }
+  for (const k of ['enabled', 'gifts', 'visits', 'replies']) {
+    if (typeof comm.liyanPerms[k] !== 'boolean') comm.liyanPerms[k] = true;
+  }
+  comm.liyanGiftsEnabled = comm.liyanPerms.gifts;
   if (!Array.isArray(comm.liyanVisits)) comm.liyanVisits = [];
   if (!comm.liyanStatus || typeof comm.liyanStatus !== 'object') {
     comm.liyanStatus = { state: 'help', visitId: '', roomId: '', roomName: '', commName: '', by: '', since: 0 };
@@ -1967,6 +1980,21 @@ function commNotify(key, icon, text) {
  * طلب شراء مفعّل (order status=activated) بسجلات البرنامج، مرة وحدة
  * لكل طلب حتى ما تنزرع. ما تاخذ عملات من حدا وما تبيع شي، وصاحب
  * المنصة يقدر يوقف الصلاحية ويشوف السجل بملفه. */
+const LIYAN_PAUSED_TEXT = '⏸️ أنا موقوفة من صاحب المنصة هسه، ما بقدر أساعدك بهاللحظة. بس يرجّعني برجعلك على طول 🌟';
+function liyanPermsOf() {
+  const comm = ensureCommunity();
+  if (!comm.liyanPerms || typeof comm.liyanPerms !== 'object') {
+    comm.liyanPerms = { enabled: true, gifts: comm.liyanGiftsEnabled !== false, visits: true, replies: true };
+  }
+  for (const k of ['enabled', 'gifts', 'visits', 'replies']) {
+    if (typeof comm.liyanPerms[k] !== 'boolean') comm.liyanPerms[k] = true;
+  }
+  comm.liyanGiftsEnabled = comm.liyanPerms.gifts;
+  return comm.liyanPerms;
+}
+function liyanCan(kind) { const p = liyanPermsOf(); return p.enabled && p[kind] !== false; }
+function liyanPermsPublic() { const p = liyanPermsOf();
+  return { enabled: p.enabled, gifts: p.gifts, visits: p.visits, replies: p.replies }; }
 const LIYAN_GIFT_ID = 'loveletter'; // 💌 رسالة حب، هدية شكر متوسطة بلا إنشاء عملات
 function liyanGiftClaim(username) {
   const comm = ensureCommunity();
@@ -1977,9 +2005,11 @@ function liyanGiftClaim(username) {
     return { ok: false, status: 403,
       reply: 'إنت صاحب المنصة 👑، وهدايا الشكر مني للمشترين اللي طلبهم مفعّل بس. إنت أصلًا تقدر تهدي مين ما بدك مجانًا بنفسك.' };
   }
-  if (comm.liyanGiftsEnabled === false) {
+  if (!liyanCan('gifts')) {
     return { ok: false, status: 403,
-      reply: 'حاليًا صاحب المنصة موقّف هدايا الشكر مني 🎁 إذا عندك مشكلة بشراء أو عملات، احكيلي وأنا بوصلها إلو وبضل متابعتها معك.' };
+      reply: liyanPermsOf().enabled
+        ? 'حاليًا صاحب المنصة موقّف هدايا الشكر مني 🎁 إذا عندك مشكلة بشراء أو عملات، احكيلي وأنا بوصلها إلو وبضل متابعتها معك.'
+        : LIYAN_PAUSED_TEXT };
   }
   const activated = Object.values(state.commerce.orders || {})
     .filter((o) => o && lower(o.username) === key && o.status === 'activated')
@@ -2032,6 +2062,10 @@ function liyanComplaintCreate(username, text) {
 const liyanVisitTimers = new Map();
 function liyanStatusPublic() {
   const comm = ensureCommunity();
+  if (!liyanPermsOf().enabled) {
+    return { state: 'paused', visitId: '', roomId: '', roomName: '', commName: '', by: '', since: 0,
+      text: '⏸️ موقوفة من صاحب المنصة' };
+  }
   const st = comm.liyanStatus || { state: 'help' };
   if (st.state === 'visiting' && Number(st.since) > Date.now() - 120000) {
     return { state: 'visiting', visitId: st.visitId || '', roomId: st.roomId || '',
@@ -2215,8 +2249,28 @@ function liyanFinishVisit(visitId) {
     if (t.unref) t.unref();
   }
 }
+function liyanStopVisits() {
+  const comm = ensureCommunity();
+  for (const v of (comm.liyanVisits || [])) {
+    if (v.status === 'visiting' || v.status === 'queued') {
+      const timer = liyanVisitTimers.get(v.id);
+      if (timer) { clearTimeout(timer); liyanVisitTimers.delete(v.id); }
+      v.status = 'failed'; v.returnedAt = Date.now();
+      v.outcome = 'أوقف صاحب المنصة صلاحيات ليان.';
+      v.outcomeText = LIYAN_PAUSED_TEXT;
+      commNotify(v.byKey, '⏸️', LIYAN_PAUSED_TEXT);
+    }
+  }
+  comm.liyanStatus = { state: 'help', visitId: '', roomId: '', roomName: '', commName: '', by: '', since: 0 };
+}
 function liyanMaybeVisit(username, isOwner, text, source, contextRoomId) {
   const comm = ensureCommunity();
+  if (!liyanCan('visits')) {
+    return { handled: true, visit: null,
+      reply: liyanPermsOf().enabled
+        ? 'صاحب المنصة موقّف روحتي عالقروبات هسه ⏸️ احكيلي مشكلتك هون وأنا بحاول أساعدك من غرفتي.'
+        : LIYAN_PAUSED_TEXT };
+  }
   const found = liyanFindRoomRequest(username, isOwner, text, contextRoomId);
   if (!found) return null;
   if (found.ambiguous) {
@@ -2565,6 +2619,40 @@ function commVoiceBroadcast(commId) {
     peer.conn.send({ type: 'voicePresence', commId, peers });
   }
 }
+/* 🟢 الأعضاء الأونلاين بجنب ليان: حضور حقيقي من آخر نشاط بالسيرفر
+ * (طلبات مجتمعي أو صوت) بآخر ٣ دقائق، بلا أسماء وهمية وبلا معلومات خاصة. */
+const commPresence = new Map(); // key -> lastSeen
+const COMM_ONLINE_WINDOW = 3 * 60 * 1000;
+function commTouchPresence(key) {
+  if (!key || key === LIYAN_KEY || String(key).startsWith('guest:')) return;
+  commPresence.set(key, Date.now());
+  if (commPresence.size > 5000) {
+    const cutoff = Date.now() - COMM_ONLINE_WINDOW;
+    for (const [k, at] of commPresence) if (at < cutoff) commPresence.delete(k);
+  }
+}
+function commOnlineMembers() {
+  const now = Date.now();
+  const seen = new Map();
+  for (const [key, at] of commPresence) {
+    if (now - at <= COMM_ONLINE_WINDOW) seen.set(key, at);
+    else commPresence.delete(key);
+  }
+  for (const room of commVoiceRooms.values()) {
+    for (const peer of room.values()) {
+      if (peer.key && peer.key !== LIYAN_KEY && !String(peer.key).startsWith('guest:')) {
+        seen.set(peer.key, now);
+      }
+    }
+  }
+  return [...seen.entries()]
+    .filter(([key]) => key === lower(OWNER_USERNAME) || userRecord(key))
+    .sort((a, b) => (b[0] === lower(OWNER_USERNAME)) - (a[0] === lower(OWNER_USERNAME)) || b[1] - a[1])
+    .slice(0, 50)
+    .map(([key]) => ({ username: commNameOf(key), handle: handleOf(key),
+      avatar: avatarOf(key), frame: frameOf(key),
+      isOwner: key === lower(OWNER_USERNAME), online: true }));
+}
 
 /* 🎬 مشاهدة معًا: يوتيوب فوق الدردشة، المضيف يتحكم والكل يتزامن بالاستطلاع */
 const commWatchViewers = new Map(); // commId -> Map(key -> lastSeen)
@@ -2903,6 +2991,7 @@ async function handleCommunityApi(req, res, url) {
     : null;
   const meLower = me ? me.key : '';
   const isOwner = Boolean(me && me.role === 'owner');
+  if (me) commTouchPresence(meLower);
   const needLogin = () => sendJson(res, 401, { error: 'الدخول بحساب مسجل بس 🔐 سوّي حساب مجاني أو سجّل دخولك حتى تكمل — ما في دخول كزائر.' });
   const findComm = (id) => comm.communities.find((c) => c.id === String(id || ''));
   // الغرفة: مجتمع نفسه أو قروب داخله — الدردشة والصوت والمشاهدة بنفس المفتاح
@@ -2927,7 +3016,8 @@ async function handleCommunityApi(req, res, url) {
         leaderboard: [], reports: [], gifts: [], frames: [], bubbles: [], stickers: [],
         coinPlans: [], currency: 'EUR', paypalEmail: '', balance: 0,
         myOrders: [], ownerOrders: [], complaints: [], liyanGifts: [], myLiyanGifts: [],
-        liyanGiftsEnabled: true, liyanStatus: liyanStatusPublic(), liyanVisits: [],
+        liyanGiftsEnabled: liyanPermsOf().gifts, liyanPerms: liyanPermsPublic(),
+        liyanStatus: liyanStatusPublic(), liyanVisits: [], onlineMembers: [],
         dmUnread: 0, stories: [],
         challenge: null, notifs: [], notifUnread: 0,
         communities: [], posts: [], polls: [], closedItems: [], events: [], weeklyContest: [],
@@ -2973,7 +3063,9 @@ async function handleCommunityApi(req, res, url) {
       complaints: isOwner ? (comm.complaints || []).slice(-50).reverse() : [],
       liyanGifts: isOwner ? (comm.liyanGifts || []).slice(-50).reverse() : [],
       myLiyanGifts: (comm.liyanGifts || []).filter((x) => x.toKey === meLower).slice(-20).reverse(),
-      liyanGiftsEnabled: comm.liyanGiftsEnabled !== false,
+      liyanGiftsEnabled: liyanPermsOf().gifts,
+      liyanPerms: liyanPermsPublic(),
+      onlineMembers: commOnlineMembers(),
       liyanStatus: liyanStatusPublic(),
       liyanVisits: isOwner ? (comm.liyanVisits || []).slice(-50).reverse().map(liyanVisitPublic) : [],
       ownerOrders: isOwner ? Object.values(state.commerce.orders)
@@ -3004,6 +3096,10 @@ async function handleCommunityApi(req, res, url) {
         .sort((a, b) => b.at - a.at).slice(0, 50)
         .map((p) => commPollPublic(p, meLower)),
     });
+  }
+  if (url.pathname === '/api/community/online' && req.method === 'GET') {
+    return sendJson(res, 200, { ok: true, onlineMembers: commOnlineMembers(),
+      liyanStatus: liyanStatusPublic(), liyanPerms: liyanPermsPublic() });
   }
   if (url.pathname === '/api/community/chat' && req.method === 'GET') {
     const room = resolveRoom(url.searchParams.get('comm'));
@@ -4285,6 +4381,10 @@ async function handleCommunityApi(req, res, url) {
     if (commRateLimited(meLower, 'ai', 30, 60 * 1000)) {
       return sendJson(res, 429, { error: 'على مهلك عليّ شوي 🌟 رسائلك كتير بسرعة، استنى لحظة وارجع احكيلي.' });
     }
+    if (!liyanCan('replies')) {
+      return sendJson(res, 200, { ok: true, reply: LIYAN_PAUSED_TEXT, topic: 'liyan-paused',
+        visit: null, liyanStatus: liyanStatusPublic(), suggestions: COMM_AI_SUGGESTIONS });
+    }
     const history = Array.isArray(body.history) ? body.history.slice(-24) : [];
     if (!isLiyanGiftRequest(text)) {
       const visitCall = liyanMaybeVisit(me.username, isOwner, text, 'help', body.contextRoomId);
@@ -4312,6 +4412,7 @@ async function handleCommunityApi(req, res, url) {
   if (url.pathname === '/api/community/complaint') {
     // 🛟 شكوى من غرفة المساعدة (ليان) توصل صاحب المنصة
     const text = cleanText(body.text, 500);
+    if (!liyanCan('replies')) return sendJson(res, 403, { error: LIYAN_PAUSED_TEXT });
     if (!text || text.length < 3) return sendJson(res, 400, { error: 'احكيلي مشكلتك أول بجملة واضحة، وبعدين أنا بوصلها 🌟' });
     if (commRateLimited(meLower, 'complaint', 3, 60 * 60 * 1000)) {
       return sendJson(res, 429, { error: 'رفعت شكاوي كتير بهالساعة 🌟 استنى عليّ شوي، واللي رفعتهم عم تابعهم.' });
@@ -4342,11 +4443,29 @@ async function handleCommunityApi(req, res, url) {
   }
   if (url.pathname === '/api/community/liyan-gifts-toggle') {
     if (!isOwner) return sendJson(res, 403, { error: 'تشغيل/إيقاف هدايا ليان لصاحب المنصة بس 👑' });
-    comm.liyanGiftsEnabled = body.enabled !== false;
-    audit(me.username, 'liyan.gifts-toggle', { enabled: comm.liyanGiftsEnabled });
+    const perms = liyanPermsOf();
+    perms.gifts = body.enabled !== false;
+    comm.liyanGiftsEnabled = perms.gifts;
+    audit(me.username, 'liyan.gifts-toggle', { enabled: perms.gifts });
     saveState();
-    return sendJson(res, 200, { ok: true, liyanGiftsEnabled: comm.liyanGiftsEnabled,
-      message: comm.liyanGiftsEnabled ? '🎁 هدايا ليان شغالة' : '🎁 هدايا ليان موقوفة' });
+    return sendJson(res, 200, { ok: true, liyanGiftsEnabled: perms.gifts, liyanPerms: liyanPermsPublic(),
+      message: perms.gifts ? '🎁 هدايا ليان شغالة' : '🎁 هدايا ليان موقوفة' });
+  }
+  if (url.pathname === '/api/community/liyan-perms') {
+    // ✨ صاحب المنصة يوقف/يرجع صلاحيات ليان بأي وقت، كلها أو كل وحدة لحالها
+    if (!isOwner) return sendJson(res, 403, { error: 'صلاحيات ليان يبدلها صاحب المنصة بس 👑' });
+    const perms = liyanPermsOf();
+    for (const k of ['enabled', 'gifts', 'visits', 'replies']) {
+      if (body[k] !== undefined) perms[k] = body[k] !== false;
+    }
+    comm.liyanGiftsEnabled = perms.gifts;
+    if (!perms.enabled || !perms.visits) liyanStopVisits();
+    audit(me.username, 'liyan.perms', { ...perms });
+    saveState();
+    return sendJson(res, 200, { ok: true, liyanPerms: liyanPermsPublic(),
+      liyanGiftsEnabled: perms.gifts, liyanStatus: liyanStatusPublic(),
+      message: !perms.enabled ? '⏸️ وقّفت صلاحيات ليان'
+        : '▶️ صلاحيات ليان شغالة' });
   }
   if (url.pathname === '/api/community/chat-react') {
     const room = resolveRoom(body.commId);
@@ -4464,7 +4583,14 @@ async function handleCommunityApi(req, res, url) {
     thread.updatedAt = msg.at;
     thread.read = thread.read || {}; thread.read[meLower] = msg.at;
     let liyanReply = null;
-    if (toLiyan) {
+    if (toLiyan && !liyanCan('replies')) {
+      liyanReply = { id: crypto.randomBytes(8).toString('hex'), fromKey: LIYAN_KEY,
+        author: 'ليان', text: LIYAN_PAUSED_TEXT, at: Date.now() + 1, sticker: null };
+      thread.messages.push(liyanReply);
+      thread.messages = thread.messages.slice(-200);
+      thread.updatedAt = liyanReply.at;
+      thread.read[meLower] = liyanReply.at;
+    } else if (toLiyan) {
       // ✨ ليان ترد فورًا أونلاين، وطلب الهدية/الشكوى يشتغل من الخاص كمان
       let replyText;
       const dmVisitCall = !sticker && !isLiyanGiftRequest(text) &&
@@ -5113,6 +5239,8 @@ const server = http.createServer(async (req, res) => {
       const match = cookie.match(/(?:^|;\s*)session=([a-f0-9]{64})/);
       if (match) {
         const hash = sha256(match[1]);
+        const outSess = state.sessions[hash];
+        if (outSess && outSess.username) commPresence.delete(lower(outSess.username));
         delete state.sessions[hash]; saveState();
         try {
           for (const conn of [...connections]) {

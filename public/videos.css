@@ -921,3 +921,19 @@ button.msgAva.profileTap{border:0;padding:0;cursor:pointer;touch-action:manipula
 /* v87 panel/composer guard */
 .giftPanel,.stickerPanel{max-height:min(52dvh,560px)}
 @media (max-width:430px){.composer input{flex:1 1 150px;min-width:132px}.composer .iconBtn{flex:0 0 36px;width:36px;height:38px}}
+
+/* 🟢 الأعضاء الأونلاين بجنب ليان */
+.aiCardWrap{margin:0}
+.aiCardWrap .aiCard{width:calc(100% - 28px)}
+.onlineStrip{margin:8px 14px 4px;padding:10px 14px;border-radius:16px;background:#14202e;border:1px solid #1f3a2d}
+.onlineHead{font-weight:bold;font-size:16px;color:#86efac;margin-bottom:8px}
+.onlineRow{display:flex;gap:8px;flex-wrap:wrap;align-items:center}
+.onlineChip{display:inline-flex;align-items:center;gap:6px;background:#1d2939;color:#e2e8f0;border:1px solid #334155;border-radius:999px;padding:5px 12px 5px 8px;font:inherit;font-size:15px;cursor:pointer}
+span.onlineChip{cursor:default}
+.onlineChip .ava{width:26px;height:26px;font-size:15px}
+.onlineChip .aiIconSvg{width:26px;height:26px}
+.onlineDot{width:10px;height:10px;border-radius:50%;background:#22c55e;box-shadow:0 0 6px #22c55e;flex:0 0 auto}
+.pausedDot{background:#f59e0b;box-shadow:0 0 6px #f59e0b}
+.onlineEmpty{color:#94a3b8;font-size:15px}
+.onlineChip .handle{color:#94a3b8;font-size:13px}
+.onlineChip .avaImg{width:26px;height:26px}
