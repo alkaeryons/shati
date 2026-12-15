@@ -993,6 +993,8 @@ function renderDiscoverHome() {
       ? '<p class="discHint">🔄 أربعة أربعة يتبدلوا لحالهم حسب تفاعل المجتمع 🔥' +
         (data.communities.some((c) => discIsOwn(c) || c.joined) ? ' · ومجتمعك واللي منضم إلهن يضلوا يبينولك 👑' : '') + '</p>' : '') +
     '<div class="grid" id="discGrid"></div><div class="discDots" id="discDots"></div>' +
+    '<div class="ownBox createCommBox"><h2 class="section">➕ إنشاء مجتمع</h2>' +
+    '<p class="discHint">سوّي مجتمعك مجانًا وكن قائده 👑</p>' + createCommHtml() + '</div>' +
     (trending.some((c) => c.activityScore > 0)
       ? '<h2 class="section">🔥 نشط الآن</h2><div class="strip">' +
         trending.filter((c) => c.activityScore > 0).map((c) =>
@@ -1021,8 +1023,7 @@ function renderDiscoverHome() {
     '<h2 class="section">📰 آخر المنشورات</h2><div id="discPosts">' +
     (data.posts.length ? data.posts.map(postHtml).join('')
       : '<p class="empty">لسا ما في منشورات. انضم لمجتمع وانشر أول منشور 🌟</p>') + '</div>' +
-    nearbyHtml() + leaderboardHtml() +
-    '<h2 class="section">➕ سوّي مجتمعك مجانًا</h2>' + createCommHtml();
+    nearbyHtml() + leaderboardHtml();
   paintChatBadge(); paintNotifBadge(); bindCreateComm();
   paintDiscGrid(); startDiscRotation(); paintHotGroups(); startHotRotation();
   const discGridEl = document.getElementById('discGrid');
@@ -1114,12 +1115,12 @@ function renderDiscoverHome() {
 
 function leaderboardHtml() {
   if (!data.leaderboard || !data.leaderboard.length) return '';
-  return '<h2 class="section">🏆 الأكثر نشاطًا</h2><div class="nearbyBox">' +
+  return '<div class="ownBox membersBox"><h2 class="section">👥 الأعضاء الأكثر نشاطًا 🏆</h2><div class="nearbyBox">' +
     data.leaderboard.map((u, i) =>
       '<div class="mrow nearbyRow">' + avaHtml(u.avatar, i === 0 ? '🥇' : i === 1 ? '🥈' : i === 2 ? '🥉' : '⭐', u.frame) +
       '<span class="grow"><b>' + esc(u.username) + '</b>' + handleHtml(u.handle) +
       '<div class="sub">مستوى ' + u.level + (u.streak ? ' · 🔥 ' + u.streak + ' يوم' : '') + '</div></span>' +
-      '<b>' + u.points + ' نقطة</b></div>').join('') + '</div>';
+      '<b>' + u.points + ' نقطة</b></div>').join('') + '</div></div>';
 }
 function nearbyHtml() {
   const people = nearbyState.people.length

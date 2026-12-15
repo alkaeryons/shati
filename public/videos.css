@@ -821,3 +821,8 @@ button.msgAva.profileTap{border:0;padding:0;cursor:pointer;touch-action:manipula
 .eventForm{flex-wrap:wrap;gap:8px;align-items:center;margin-top:8px}
 .eventForm input[type="datetime-local"]{width:auto;margin:0;color-scheme:dark}
 .msgTranslation{margin-top:4px;padding:8px 12px;border-radius:12px;background:#0f2a1d;border:1px solid #1f6f4a;color:#d1fae5;font-size:.95em;overflow-wrap:anywhere}
+
+.ownBox{background:#141d33;border:2px solid #2b3a5f;margin:14px;border-radius:20px;padding:6px 0 16px;max-width:calc(100% - 28px);box-sizing:border-box}
+.ownBox .nearbyBox{margin:8px 10px 0}
+.createCommBox label{padding:0 16px}
+.membersBox{border-color:#7c5c10}
