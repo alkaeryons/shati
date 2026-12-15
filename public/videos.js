@@ -2,7 +2,7 @@
 const app = document.getElementById('app');
 const authBar = document.getElementById('authBar');
 let data = { me: null, owner: 'Yons', communities: [], posts: [], polls: [], leaderboard: [], reports: [], stories: [], challenge: null, notifs: [], notifUnread: 0, events: [], weeklyContest: [] };
-const msgTranslations = {}; // msgId -> نص الترجمة المعروضة (كبسة ثانية تخفيها)
+const msgTranslations = {}; // msgId -> نص الترجمة المعروضة (ضغطة أخرى تخفيها)
 let view = 'discover';
 let currentComm = null;
 let commTab = 'room';
@@ -15,6 +15,9 @@ let giftBoxOpen = false;
 let stickerBoxOpen = false;
 let dmStickerBoxOpen = false;
 let dmGiftBoxOpen = false;
+let giftTab = 'gifts'; // 🎁 لوحة واحدة: هدايا/ملصقات/ملصقاتي/عملات
+let dmGiftTab = 'gifts';
+let dmOtherIsLiyan = false;
 let pendingStickerImage = '';
 let currentRoom = null;
 let currentDm = null;
@@ -34,9 +37,9 @@ let hotPage = 0;
 let hotTimer = null;
 let hotPointerDown = false;
 let pendingCommCover = '';
-let pendingGroupCover = ''; // null = الغرفة العامة للمجتمع، أو id قروب داخله
+let pendingGroupCover = ''; // null = الغرفة العامة للمجتمع، أو id مجموعة داخله
 /* 🔊 تشغيل بالخلفية وشاشة القفل: حالة واحدة للمايك ومشاهدة يوتيوب.
- * المتصفح هو اللي يقرر بالنهاية، خصوصًا آيفون؛ هون نستخدم كل الطرق المسموحة:
+ * المتصفح هو الذي يقرر بالنهاية، خصوصًا آيفون؛ هنا نستخدم كل الطرق المسموحة:
  * Media Session + Audio Session + Wake Lock + عنصر صوت حي + استئناف عند الرجوع. */
 const bgPlayback = {
   keepAlive: null, keepAliveSrc: '', wakeLock: null, wakeLockBusy: false,
@@ -45,58 +48,58 @@ const bgPlayback = {
   handlersReady: false, lastMetaKey: '',
 };
 
-/* 🌍 لغات الواجهة: عربي/إنجليزي/ألماني/تركي — حتى ينتشر البرنامج لكل مكان مو بس عرب.
+/* 🌍 لغات الواجهة: عربي/إنجليزي/ألماني/تركي — حتى ينتشر البرنامج لكل مكان ليس فقط عرب.
  * الترجمة لأهم نصوص الواجهة (تنقّل، دخول، اكتشف، مجتمع، قروبات، منشورات، ملف، مراسلة).
  * محتوى المستخدمين وأسماء المجتمعات وردود المساعد ورسائل السيرفر تبقى كما هي. */
-const I18N = {"en": {"الأكثر تفاعلًا": "Most engaged", "القروبات كلهم يتبدلوا لحالهم حسب التفاعل": "All groups rotate automatically by engagement", "اكتشف": "Discover", "مجتمعاتي": "My communities", "انشر": "Post", "دردشات": "Chats", "ملفي": "My profile", "كل شي مجاني إلا الهدايا والإطارات": "Everything is free except gifts and frames", "تثبيت البرنامج مع التطبيقات": "Install the app with your apps", "جاري التحميل…": "Loading…", "اسمك": "Your name", "ادخل": "Enter", "اسم المستخدم": "Username", "كلمة السر": "Password", "دخول بحسابي": "Log in", "حساب جديد مجانًا": "Create free account", "تسجيل الخروج": "Log out", "أهلًا بالمالك": "Welcome, owner", "أهلًا": "Hello", "اكتشف المجتمعات": "Discover communities", "ادخل المجتمع": "Enter community", "انضممت": "Joined", "نشط الآن": "Active now", "نشط": "Active", "أهلًا بيك في مجتمعي": "Welcome to Mujtamaai", "ادعُ أصحابك": "Invite your friends", "إشعاراتي": "My notifications", "تسجيل حضور اليوم +نقاط": "Daily check-in +points", "سجّلت حضورك اليوم": "Checked in today", "قصص اليوم": "Today's stories", "قصتي": "My story", "حط قصة اليوم (تروح بعد ٢٤ ساعة)": "Add today's story (disappears after 24 hours)", "شو عندك اليوم؟": "What's up today?", "انشر القصة": "Post story", "الصورة اختيارية": "Photo is optional", "الصورة جاهزة": "Photo ready", "تحدي اليوم": "Today's challenge", "تقدمك:": "Your progress:", "دوّر على شخص باسمه": "Search for a person by name", "دوّر على مجتمع": "Search communities", "آخر المنشورات": "Latest posts", "لسا ما في منشورات. انضم لمجتمع وانشر أول منشور": "No posts yet. Join a community and make the first post.", "أصدقاء بالقرب": "Friends nearby", "فعّل أصدقاء بالقرب": "Enable friends nearby", "حدّث القريبين": "Refresh nearby", "إيقاف وحذف موقعي": "Turn off and delete my location", "الأكثر نشاطًا": "Most active", "سوّي مجتمعك مجانًا": "Create your community free", "اسم المجتمع": "Community name", "وصف قصير": "Short description", "عن شو هالمجتمع؟": "What's this community about?", "أيقونة": "Icon", "إنشاء المجتمع": "Create community", "مثال: أبو فهد": "e.g. Alex", "مثال: أهل العراق": "e.g. Football fans", "صورة واجهة المجتمع (اختياري)": "Community cover photo (optional)", "اختر صورة من تلفونك": "Choose a photo from your phone", "غرفة مساعد مجتمعي": "Mujtamaai assistant room", "جديد هنا؟ تعال أشرحلك البرنامج وأساعدك خطوة خطوة": "New here? Let me explain the app and help you step by step.", "اسألني عن البرنامج: مجتمع، قروب، مايك، هدايا، صداقة، تثبيت": "Ask me about the app: communities, groups, mic, gifts, friends, installing.", "لسا ما انضممت لأي مجتمع. روح اكتشف وانضم": "You haven't joined any community yet. Go discover and join.", "مراسلة خاصة": "Private messages", "دردشاتي": "My chats", "جديد": "new", "لسا ما في رسائل، ابدأ الدردشة": "No messages yet, start chatting.", "قروب بقلب": "Group inside", "الغرفة": "Room", "قروبات": "Groups", "المنشورات": "Posts", "الأعضاء": "Members", "استطلاعات": "Polls", "ويكي": "Wiki", "انضم مجانًا": "Join free", "اترك": "Leave", "رجوع": "Back", "مضيف القروب": "Group host", "المضيف": "Host", "القائد المالك": "Leader-owner", "القادة": "Leaders", "المنسقون": "Coordinators", "قائد": "Leader", "منسق": "Coordinator", "أنت محظور من هالمجتمع.": "You're banned from this community.", "غيّر صورة الواجهة": "Change cover photo", "حط صورة واجهة أو GIF": "Add a cover photo from your phone", "حط صورة واجهة": "Add cover photo", "صورة الواجهة": "Cover photo", "شيل الصورة": "Remove photo", "تعديل المجتمع": "Edit community", "حذف المجتمع": "Delete community", "انسخ رابط القروب": "Copy group link", "شارك رابط القروب": "Share group link", "اسم القروب الجديد": "New group name", "افتح قروب": "Open a group", "صورة واجهة (اختياري)": "Cover photo (optional)", "الغرفة العامة": "General room", "غرفة المجتمع الرئيسية": "The community's main room", "لسا ما في قروبات بهالمجتمع. افتح أول قروب": "No groups in this community yet. Open the first group.", "اكتب رسالتك…": "Write your message…", "ابعت": "Send", "المايك": "Microphone", "الكاميرا": "Camera", "مشاهدة يوتيوب معًا": "Watch YouTube together", "ابعت هدية": "Send a gift", "اطلع من الصوت": "Leave voice", "رصيدك": "Your balance", "الهدايا بعملات مدفوعة، وكل شي ثاني مجاني. اشتري عملات من ملفك": "Gifts cost paid coins, everything else is free. Buy coins from your profile.", "مثبّت": "Pinned", "حذف": "Delete", "تثبيت": "Pin", "بلّغ": "Report", "اكتب تعليقك": "Write your comment", "ابعت التعليق": "Send comment", "لسا ما في تعليقات، كن أول واحد": "No comments yet, be the first.", "سجّل دخولك حتى تعلّق.": "Log in to comment.", "منشور جديد": "New post", "المجتمع": "Community", "العنوان": "Title", "عنوان المنشور": "Post title", "النص": "Text", "اكتب منشورك هنا": "Write your post here", "صورة (اختياري)": "Photo (optional)", "انضم لمجتمع أولًا من الرئيسية، بعدين انشر فيه": "Join a community first, then post in it.", "مالك مجتمعي": "Mujtamaai owner", "المستوى": "Level", "متابِع": "followers", "يتابع": "following", "مجتمعاته": "Their communities", "منشوراته": "Their posts", "لسا ما نشر شي.": "Nothing posted yet.", "راسله خاص": "Message privately", "اطلب صداقة": "Add friend", "اقبل الصداقة": "Accept friendship", "طلب صداقة مرسل": "Friend request sent", "أصدقاء": "Friends", "إلغاء الصداقة": "unfriend", "إلغاء الطلب": "cancel request", "المراسلة الخاصة بس بين الأصدقاء": "Private messaging is only between friends.", "اطلب صداقته أولًا، وبس يقبل تقدرون تتراسلون خاص.": "Send a friend request first; once accepted, you can message privately.", "غيّر صورة البروفايل": "Change profile photo", "حط صورة بروفايل": "Add profile photo", "احذف الصورة": "Delete photo", "إطارات البروفايل": "Profile frames", "سجّل دخولك فوق حتى تشوف ملفك.": "Log in above to see your profile.", "مراسلة خاصة بين الأصدقاء": "Private chat between friends", "فك الحظر": "Unblock", "حظر": "Block", "اكتب رسالتك الخاصة": "Write your private message", "ابدأ المراسلة الخاصة": "Start the private chat", "أنت": "You", "زائر": "Guest", "صديق": "friend", "عجبتني": "Like", "احذف القصة": "Delete story", "بتروح بعد ٢٤ ساعة": "disappears after 24 hours", "إخفاء": "Hide", "تمام، فهمت": "OK, got it", "ثبّت «مجتمعي» مع تطبيقاتك": "Install Mujtamaai with your apps", "افتح هالرابط بمتصفح": "Open this link in the", "كبس زر": "Tap the", "المشاركة": "Share", "تحت": "below", "اختار": "Choose", "إضافة إلى الشاشة الرئيسية": "Add to Home Screen", "كبس": "Tap", "إضافة": "Add", "بيصير أيقونة مع تطبيقاتك": "it becomes an icon with your apps", "كبس زر التثبيت فوق، وإذا ما طلع: قائمة": "Tap the install button above; if it doesn't show: menu", "تثبيت التطبيق": "Install app", "أعضاء": "Members", "عيّنه قائد": "Make leader", "إزالة قائد": "Remove leader", "عيّنه منسق": "Make coordinator", "إزالة منسق": "Remove coordinator", "ملفه": "Profile", "طرد": "Kick", "استطلاع جديد": "New poll", "سؤال الاستطلاع": "Poll question", "كل خيار بسطر": "One option per line", "انشر الاستطلاع": "Post poll", "انضم للمجتمع حتى تسوّي استطلاع.": "Join the community to create a poll.", "لسا ما في استطلاعات بهالمجتمع.": "No polls in this community yet.", "تعديل الويكي": "Edit wiki", "اكتب تعريف المجتمع وقوانينه": "Write the community's description and rules", "حفظ الويكي": "Save wiki", "لسا ما في ويكي. القادة والمنسقون يقدرون يكتبون تعريف المجتمع وقوانينه هنا.": "No wiki yet. Leaders and coordinators can write the community description and rules here.", "انضم للمجتمع حتى تنشر فيه.": "Join the community to post in it.", "لسا ما في منشورات بهالمجتمع.": "No posts in this community yet.", "طالب مايك": "requesting mic", "مكتوم": "muted", "اقبل": "Accept", "ارفض": "Reject", "اسحب المايك": "Take mic", "أعطه مايك": "Give mic", "فك الكتم": "Unmute", "اكتم": "Mute", "اطرد": "Kick", "احظر": "Ban", "اطلب مايك وادخل": "Request mic and join", "جاري الدخول…": "Joining…", "طلبت المايك، ناطر قبول صاحب القروب…": "You requested the mic, waiting for the group host…", "مايكك مقفل، اطلبه من صاحب القروب بزر": "Your mic is locked; request it from the group host with the button", "أنت لحالك بالصوت، ناطرين الباقي": "You're alone in voice, waiting for the others.", "جاري تحميل الأعضاء…": "Loading members…", "عملات الهدايا": "Gift coins", "كل شي مجاني إلا الهدايا وإطارات البروفايل.": "Everything is free except gifts and profile frames.", "اشتري": "Buy", "ادفع عبر PayPal إلى": "Pay via PayPal to", "واكتب رقم الطلب بملاحظة الدفع، والمالك يفعّل عملاتك يدويًا بعد وصول الدفع.": "and write the order number in the payment note; the owner activates your coins manually after payment arrives.", "تنشرى بالعملات وتضل عندك على طول، وبتبين حول صورتك بكل مكان.": "Bought with coins, yours forever, shown around your photo everywhere.", "إطار": "Frame", "عندك": "Owned", "لابسه": "Wearing", "البس": "Wear", "بلا إطار": "No frame", "شيل الإطار": "Remove frame", "طلباتي": "My orders", "رقم الطلب:": "Order number:", "طلبات الشراء": "Purchase orders", "فعّل": "Activate", "رفض": "Reject", "مفعّل": "Activated", "مرفوض": "Rejected", "بانتظار دفعك وتفعيل المالك": "Waiting for your payment and owner activation", "الاسم": "Name", "الوصف": "Description", "رسالة ترحيب / قوانين قصيرة": "Welcome message / short rules", "حفظ التعديل": "Save changes", "لسا ما في صورة واجهة.": "No cover photo yet.", "اسأل المساعد عن البرنامج…": "Ask the assistant about the app…", "يشرح للجدد عن البرنامج ويساعدهم": "Explains the app to newcomers and helps them", "مساعد مجتمعي": "Mujtamaai assistant", "عم أكتب…": "Typing…", "هسه": "now", "ما لقينا مجتمع بهالاسم.": "No community found with that name.", "ما لقينا شخص بهالاسم.": "No person found with that name.", "ما لقينا منشور بهالكلمة.": "No post found with that word.", "لسا ما في إشعارات. بس حدا يطلب صداقتك أو يعجبه منشورك بيبين هون": "No notifications yet. Friend requests and likes on your posts will show here.", "انضم لمجتمع أولًا حتى تدردش فيه.": "Join a community first to chat in it.", "لسا ما في مراسلات خاصة.": "No private messages yet.", "اطلب صداقة من ملف الشخص، وبس يقبل راسله خاص.": "Send a friend request from the person's profile; once accepted, message them privately.", "كل شي مجاني إلا الهدايا والإطارات والفقاعات": "Everything is free except gifts, frames and chat bubbles", "كل شي مجاني إلا الهدايا وإطارات البروفايل وفقاعات الدردشة والملصقات المتحركة.": "Everything is free except gifts, profile frames and chat bubbles.", "فقاعات الدردشة": "Chat bubbles", "تنشرى بالعملات وتضل عندك على طول، وبتبين برسائلك بالدردشة.": "Bought with coins, yours forever, shown on your chat messages.", "فقاعة": "Bubble", "بلا فقاعة": "No bubble", "شيل الفقاعة": "Remove bubble", "هيك تبين رسائلك": "This is how your messages look", "الفقاعات المميزة تنشرى بالعملات وتحتاج حسابًا مسجلًا. سوّي حساب مجانًا من فوق": "Premium chat bubbles cost coins and need a registered account. Create a free account above", "الدخول بحساب مسجل بس — سوّي حساب مجاني أو سجّل دخولك، وملكيتك ومنصبك يضلون ثابتين بحسابك.": "Registered accounts only — create a free account or log in, and your ownership and rank stay safe in your account.", "مجتمعات ودردشة كتابية وصوت وكاميرا ومنشورات — كل شي مجاني إلا الهدايا والإطارات والفقاعات والملصقات المتحركة، والدخول بحساب مسجل بس حتى تثبت ملكيتك ومنصبك.": "Communities with text chat, voice, camera and posts — everything free except gifts, frames and bubbles, and entry is by registered account only so your ownership and rank stay safe.", "سوّي حساب مجاني": "Create a free account", "سجّل دخولك أو سوّي حساب مجاني من فوق أولًا": "Log in or create a free account above first", "سجّل دخولك أو سوّي حساب مجاني من فوق حتى تشوف مجتمعاتك.": "Log in or create a free account above to see your communities.", "سجّل دخولك أو سوّي حساب مجاني من فوق حتى تشوف دردشاتك.": "Log in or create a free account above to see your chats.", "سجّل دخولك أو سوّي حساب مجاني من فوق حتى تنشر.": "Log in or create a free account above to post.", "سجّل دخولك أو سوّي حساب مجاني من فوق حتى تصوّت.": "Log in or create a free account above to vote.", "سجّل دخولك أو سوّي حساب مجاني من فوق حتى تحط لايك.": "Log in or create a free account above to like.", "أي عضو يقدر يفتح قروب مجانًا بحسابه": "Any member can open a group free with their account.", "تقدر تهدي أي شخص بالقروب مجانًا": "You can gift anyone in the group for free", "حساب زائر قديم": "Old guest account", "ادخل بحسابك": "Enter with your account"}, "de": {"الأكثر تفاعلًا": "Am aktivsten", "القروبات كلهم يتبدلوا لحالهم حسب التفاعل": "All groups rotate automatically by engagement", "اكتشف": "Entdecken", "مجتمعاتي": "Meine Communities", "انشر": "Posten", "دردشات": "Chats", "ملفي": "Mein Profil", "كل شي مجاني إلا الهدايا والإطارات": "Alles ist kostenlos, außer Geschenke und Rahmen", "تثبيت البرنامج مع التطبيقات": "App mit deinen Apps installieren", "جاري التحميل…": "Lädt…", "اسمك": "Dein Name", "ادخل": "Beitreten", "اسم المستخدم": "Benutzername", "كلمة السر": "Passwort", "دخول بحسابي": "Anmelden", "حساب جديد مجانًا": "Kostenloses Konto erstellen", "تسجيل الخروج": "Abmelden", "أهلًا بالمالك": "Willkommen, Inhaber", "أهلًا": "Hallo", "اكتشف المجتمعات": "Communities entdecken", "ادخل المجتمع": "Community betreten", "انضممت": "Beigetreten", "نشط الآن": "Jetzt aktiv", "نشط": "Aktiv", "أهلًا بيك في مجتمعي": "Willkommen bei Mujtamaai", "ادعُ أصحابك": "Lade deine Freunde ein", "إشعاراتي": "Meine Mitteilungen", "تسجيل حضور اليوم +نقاط": "Täglich einchecken +Punkte", "سجّلت حضورك اليوم": "Heute eingecheckt", "قصص اليوم": "Heutige Storys", "قصتي": "Meine Story", "حط قصة اليوم (تروح بعد ٢٤ ساعة)": "Heutige Story hinzufügen (verschwindet nach 24 Stunden)", "شو عندك اليوم؟": "Was gibt es heute?", "انشر القصة": "Story posten", "الصورة اختيارية": "Foto ist optional", "الصورة جاهزة": "Foto bereit", "تحدي اليوم": "Heutige Challenge", "تقدمك:": "Dein Fortschritt:", "دوّر على شخص باسمه": "Person nach Namen suchen", "دوّر على مجتمع": "Communities suchen", "آخر المنشورات": "Neueste Beiträge", "لسا ما في منشورات. انضم لمجتمع وانشر أول منشور": "Noch keine Beiträge. Tritt einer Community bei und poste als Erster.", "أصدقاء بالقرب": "Freunde in der Nähe", "فعّل أصدقاء بالقرب": "Freunde in der Nähe aktivieren", "حدّث القريبين": "In der Nähe aktualisieren", "إيقاف وحذف موقعي": "Ausschalten und Standort löschen", "الأكثر نشاطًا": "Aktivste", "سوّي مجتمعك مجانًا": "Erstelle deine Community kostenlos", "اسم المجتمع": "Name der Community", "وصف قصير": "Kurze Beschreibung", "عن شو هالمجتمع؟": "Worum geht es in dieser Community?", "أيقونة": "Symbol", "إنشاء المجتمع": "Community erstellen", "مثال: أبو فهد": "z. B. Alex", "مثال: أهل العراق": "z. B. Fußballfans", "صورة واجهة المجتمع (اختياري)": "Titelbild der Community (optional)", "اختر صورة من تلفونك": "Foto vom Handy wählen", "غرفة مساعد مجتمعي": "Mujtamaai-Assistentenraum", "جديد هنا؟ تعال أشرحلك البرنامج وأساعدك خطوة خطوة": "Neu hier? Ich erkläre dir die App und helfe Schritt für Schritt.", "اسألني عن البرنامج: مجتمع، قروب، مايك، هدايا، صداقة، تثبيت": "Frag mich zur App: Communities, Gruppen, Mikrofon, Geschenke, Freunde, Installation.", "لسا ما انضممت لأي مجتمع. روح اكتشف وانضم": "Du bist noch keiner Community beigetreten. Entdecke und tritt bei.", "مراسلة خاصة": "Private Nachrichten", "دردشاتي": "Meine Chats", "جديد": "neu", "لسا ما في رسائل، ابدأ الدردشة": "Noch keine Nachrichten, starte den Chat.", "قروب بقلب": "Gruppe in", "الغرفة": "Raum", "قروبات": "Gruppen", "المنشورات": "Beiträge", "الأعضاء": "Mitglieder", "استطلاعات": "Umfragen", "ويكي": "Wiki", "انضم مجانًا": "Kostenlos beitreten", "اترك": "Verlassen", "رجوع": "Zurück", "مضيف القروب": "Gruppenhost", "المضيف": "Host", "القائد المالك": "Leiter-Inhaber", "القادة": "Leiter", "المنسقون": "Koordinatoren", "قائد": "Leiter", "منسق": "Koordinator", "أنت محظور من هالمجتمع.": "Du bist aus dieser Community gesperrt.", "غيّر صورة الواجهة": "Titelbild ändern", "حط صورة واجهة أو GIF": "Titelbild vom Handy hinzufügen", "حط صورة واجهة": "Titelbild hinzufügen", "صورة الواجهة": "Titelbild", "شيل الصورة": "Foto entfernen", "تعديل المجتمع": "Community bearbeiten", "حذف المجتمع": "Community löschen", "انسخ رابط القروب": "Gruppenlink kopieren", "شارك رابط القروب": "Gruppenlink teilen", "اسم القروب الجديد": "Name der neuen Gruppe", "افتح قروب": "Gruppe eröffnen", "صورة واجهة (اختياري)": "Titelbild (optional)", "الغرفة العامة": "Allgemeiner Raum", "غرفة المجتمع الرئيسية": "Der Hauptraum der Community", "لسا ما في قروبات بهالمجتمع. افتح أول قروب": "Noch keine Gruppen in dieser Community. Eröffne die erste Gruppe.", "اكتب رسالتك…": "Schreib deine Nachricht…", "ابعت": "Senden", "المايك": "Mikrofon", "الكاميرا": "Kamera", "مشاهدة يوتيوب معًا": "YouTube zusammen schauen", "ابعت هدية": "Geschenk senden", "اطلع من الصوت": "Sprache verlassen", "رصيدك": "Dein Guthaben", "الهدايا بعملات مدفوعة، وكل شي ثاني مجاني. اشتري عملات من ملفك": "Geschenke kosten bezahlte Münzen, alles andere ist kostenlos. Kaufe Münzen in deinem Profil.", "مثبّت": "Angepinnt", "حذف": "Löschen", "تثبيت": "Anpinnen", "بلّغ": "Melden", "اكتب تعليقك": "Schreib deinen Kommentar", "ابعت التعليق": "Kommentar senden", "لسا ما في تعليقات، كن أول واحد": "Noch keine Kommentare, sei der Erste.", "سجّل دخولك حتى تعلّق.": "Melde dich an, um zu kommentieren.", "منشور جديد": "Neuer Beitrag", "المجتمع": "Community", "العنوان": "Titel", "عنوان المنشور": "Beitragstitel", "النص": "Text", "اكتب منشورك هنا": "Schreib hier deinen Beitrag", "صورة (اختياري)": "Foto (optional)", "انضم لمجتمع أولًا من الرئيسية، بعدين انشر فيه": "Tritt zuerst einer Community bei und poste dann darin.", "مالك مجتمعي": "Inhaber von Mujtamaai", "المستوى": "Level", "متابِع": "Follower", "يتابع": "folgt", "مجتمعاته": "Ihre Communities", "منشوراته": "Ihre Beiträge", "لسا ما نشر شي.": "Noch nichts gepostet.", "راسله خاص": "Privat schreiben", "اطلب صداقة": "Freundschaft anfragen", "اقبل الصداقة": "Freundschaft annehmen", "طلب صداقة مرسل": "Freundschaftsanfrage gesendet", "أصدقاء": "Freunde", "إلغاء الصداقة": "Freundschaft beenden", "إلغاء الطلب": "Anfrage abbrechen", "المراسلة الخاصة بس بين الأصدقاء": "Private Nachrichten nur zwischen Freunden.", "اطلب صداقته أولًا، وبس يقبل تقدرون تتراسلون خاص.": "Sende zuerst eine Freundschaftsanfrage; nach Annahme könnt ihr privat schreiben.", "غيّر صورة البروفايل": "Profilbild ändern", "حط صورة بروفايل": "Profilbild hinzufügen", "احذف الصورة": "Foto löschen", "إطارات البروفايل": "Profilrahmen", "سجّل دخولك فوق حتى تشوف ملفك.": "Melde dich oben an, um dein Profil zu sehen.", "مراسلة خاصة بين الأصدقاء": "Privater Chat zwischen Freunden", "فك الحظر": "Entsperren", "حظر": "Sperren", "اكتب رسالتك الخاصة": "Schreib deine private Nachricht", "ابدأ المراسلة الخاصة": "Starte den privaten Chat", "أنت": "Du", "زائر": "Gast", "صديق": "Freund", "عجبتني": "Gefällt mir", "احذف القصة": "Story löschen", "بتروح بعد ٢٤ ساعة": "verschwindet nach 24 Stunden", "إخفاء": "Ausblenden", "تمام، فهمت": "OK, verstanden", "ثبّت «مجتمعي» مع تطبيقاتك": "Mujtamaai mit deinen Apps installieren", "افتح هالرابط بمتصفح": "Öffne diesen Link im", "كبس زر": "Tippe auf den", "المشاركة": "Teilen", "تحت": "unten", "اختار": "Wähle", "إضافة إلى الشاشة الرئيسية": "Zum Home-Bildschirm hinzufügen", "كبس": "Tippe", "إضافة": "Hinzufügen", "بيصير أيقونة مع تطبيقاتك": "es wird ein Symbol bei deinen Apps", "كبس زر التثبيت فوق، وإذا ما طلع: قائمة": "Tippe oben auf Installieren; falls es fehlt: Menü", "تثبيت التطبيق": "App installieren", "أعضاء": "Mitglieder", "عيّنه قائد": "Zum Leiter machen", "إزالة قائد": "Leiter entfernen", "عيّنه منسق": "Zum Koordinator machen", "إزالة منسق": "Koordinator entfernen", "ملفه": "Profil", "طرد": "Rauswerfen", "استطلاع جديد": "Neue Umfrage", "سؤال الاستطلاع": "Umfragefrage", "كل خيار بسطر": "Eine Option pro Zeile", "انشر الاستطلاع": "Umfrage posten", "انضم للمجتمع حتى تسوّي استطلاع.": "Tritt der Community bei, um eine Umfrage zu erstellen.", "لسا ما في استطلاعات بهالمجتمع.": "Noch keine Umfragen in dieser Community.", "تعديل الويكي": "Wiki bearbeiten", "اكتب تعريف المجتمع وقوانينه": "Beschreibung und Regeln der Community schreiben", "حفظ الويكي": "Wiki speichern", "لسا ما في ويكي. القادة والمنسقون يقدرون يكتبون تعريف المجتمع وقوانينه هنا.": "Noch kein Wiki. Leiter und Koordinatoren können hier Beschreibung und Regeln schreiben.", "انضم للمجتمع حتى تنشر فيه.": "Tritt der Community bei, um darin zu posten.", "لسا ما في منشورات بهالمجتمع.": "Noch keine Beiträge in dieser Community.", "طالب مايك": "Mikrofon angefragt", "مكتوم": "stumm", "اقبل": "Annehmen", "ارفض": "Ablehnen", "اسحب المايك": "Mikrofon entziehen", "أعطه مايك": "Mikrofon geben", "فك الكتم": "Stummschaltung aufheben", "اكتم": "Stummschalten", "اطرد": "Rauswerfen", "احظر": "Sperren", "اطلب مايك وادخل": "Mikrofon anfragen und beitreten", "جاري الدخول…": "Beitritt läuft…", "طلبت المايك، ناطر قبول صاحب القروب…": "Du hast das Mikrofon angefragt, wartest auf den Gruppenhost…", "مايكك مقفل، اطلبه من صاحب القروب بزر": "Dein Mikrofon ist gesperrt; frage es beim Gruppenhost mit dem Button an", "أنت لحالك بالصوت، ناطرين الباقي": "Du bist allein im Sprachchat, wir warten auf die anderen.", "جاري تحميل الأعضاء…": "Mitglieder laden…", "عملات الهدايا": "Geschenkmünzen", "كل شي مجاني إلا الهدايا وإطارات البروفايل.": "Alles ist kostenlos, außer Geschenke und Profilrahmen.", "اشتري": "Kaufen", "ادفع عبر PayPal إلى": "Zahle per PayPal an", "واكتب رقم الطلب بملاحظة الدفع، والمالك يفعّل عملاتك يدويًا بعد وصول الدفع.": "und schreibe die Bestellnummer in die Zahlungsnotiz; der Inhaber aktiviert deine Münzen manuell nach Zahlungseingang.", "تنشرى بالعملات وتضل عندك على طول، وبتبين حول صورتك بكل مكان.": "Mit Münzen gekauft, für immer deins, überall um dein Foto sichtbar.", "إطار": "Rahmen", "عندك": "Gehört dir", "لابسه": "Trägst du", "البس": "Tragen", "بلا إطار": "Kein Rahmen", "شيل الإطار": "Rahmen entfernen", "طلباتي": "Meine Bestellungen", "رقم الطلب:": "Bestellnummer:", "طلبات الشراء": "Kaufbestellungen", "فعّل": "Aktivieren", "رفض": "Ablehnen", "مفعّل": "Aktiviert", "مرفوض": "Abgelehnt", "بانتظار دفعك وتفعيل المالك": "Wartet auf deine Zahlung und Aktivierung durch den Inhaber", "الاسم": "Name", "الوصف": "Beschreibung", "رسالة ترحيب / قوانين قصيرة": "Willkommensnachricht / kurze Regeln", "حفظ التعديل": "Änderungen speichern", "لسا ما في صورة واجهة.": "Noch kein Titelbild.", "اسأل المساعد عن البرنامج…": "Frag den Assistenten zur App…", "يشرح للجدد عن البرنامج ويساعدهم": "Erklärt Neuen die App und hilft ihnen", "مساعد مجتمعي": "Mujtamaai-Assistent", "عم أكتب…": "Schreibt…", "هسه": "jetzt", "ما لقينا مجتمع بهالاسم.": "Keine Community mit diesem Namen gefunden.", "ما لقينا شخص بهالاسم.": "Keine Person mit diesem Namen gefunden.", "ما لقينا منشور بهالكلمة.": "Kein Beitrag mit diesem Wort gefunden.", "لسا ما في إشعارات. بس حدا يطلب صداقتك أو يعجبه منشورك بيبين هون": "Noch keine Mitteilungen. Freundschaftsanfragen und Likes erscheinen hier.", "انضم لمجتمع أولًا حتى تدردش فيه.": "Tritt zuerst einer Community bei, um darin zu chatten.", "لسا ما في مراسلات خاصة.": "Noch keine privaten Nachrichten.", "اطلب صداقة من ملف الشخص، وبس يقبل راسله خاص.": "Sende eine Freundschaftsanfrage im Profil; nach Annahme privat schreiben.", "كل شي مجاني إلا الهدايا والإطارات والفقاعات": "Alles ist kostenlos, außer Geschenke, Rahmen und Chatblasen", "كل شي مجاني إلا الهدايا وإطارات البروفايل وفقاعات الدردشة والملصقات المتحركة.": "Alles ist kostenlos, außer Geschenke, Profilrahmen und Chatblasen.", "فقاعات الدردشة": "Chatblasen", "تنشرى بالعملات وتضل عندك على طول، وبتبين برسائلك بالدردشة.": "Mit Münzen gekauft, für immer deins, an deinen Chatnachrichten sichtbar.", "فقاعة": "Blase", "بلا فقاعة": "Keine Blase", "شيل الفقاعة": "Blase entfernen", "هيك تبين رسائلك": "So sehen deine Nachrichten aus", "الفقاعات المميزة تنشرى بالعملات وتحتاج حسابًا مسجلًا. سوّي حساب مجانًا من فوق": "Premium-Chatblasen kosten Münzen und brauchen ein registriertes Konto. Erstelle oben ein kostenloses Konto", "الدخول بحساب مسجل بس — سوّي حساب مجاني أو سجّل دخولك، وملكيتك ومنصبك يضلون ثابتين بحسابك.": "Nur mit registriertem Konto — erstelle ein kostenloses Konto oder melde dich an, damit Besitz und Rang sicher in deinem Konto bleiben.", "مجتمعات ودردشة كتابية وصوت وكاميرا ومنشورات — كل شي مجاني إلا الهدايا والإطارات والفقاعات والملصقات المتحركة، والدخول بحساب مسجل بس حتى تثبت ملكيتك ومنصبك.": "Communities mit Textchat, Sprache, Kamera und Beiträgen — alles kostenlos außer Geschenke, Rahmen und Blasen, Eintritt nur mit registriertem Konto, damit Besitz und Rang sicher bleiben.", "سوّي حساب مجاني": "Kostenloses Konto erstellen", "سجّل دخولك أو سوّي حساب مجاني من فوق أولًا": "Melde dich oben an oder erstelle zuerst ein kostenloses Konto", "سجّل دخولك أو سوّي حساب مجاني من فوق حتى تشوف مجتمعاتك.": "Melde dich oben an oder erstelle ein kostenloses Konto, um deine Communities zu sehen.", "سجّل دخولك أو سوّي حساب مجاني من فوق حتى تشوف دردشاتك.": "Melde dich oben an oder erstelle ein kostenloses Konto, um deine Chats zu sehen.", "سجّل دخولك أو سوّي حساب مجاني من فوق حتى تنشر.": "Melde dich oben an oder erstelle ein kostenloses Konto, um zu posten.", "سجّل دخولك أو سوّي حساب مجاني من فوق حتى تصوّت.": "Melde dich oben an oder erstelle ein kostenloses Konto, um abzustimmen.", "سجّل دخولك أو سوّي حساب مجاني من فوق حتى تحط لايك.": "Melde dich oben an oder erstelle ein kostenloses Konto, um zu liken.", "أي عضو يقدر يفتح قروب مجانًا بحسابه": "Jedes Mitglied kann mit seinem Konto kostenlos eine Gruppe eröffnen.", "تقدر تهدي أي شخص بالقروب مجانًا": "Du kannst jedem in der Gruppe kostenlos schenken", "حساب زائر قديم": "Altes Gastkonto", "ادخل بحسابك": "Mit deinem Konto eintreten"}, "tr": {"الأكثر تفاعلًا": "En etkileşimli", "القروبات كلهم يتبدلوا لحالهم حسب التفاعل": "All groups rotate automatically by engagement", "اكتشف": "Keşfet", "مجتمعاتي": "Topluluklarım", "انشر": "Paylaş", "دردشات": "Sohbetler", "ملفي": "Profilim", "كل شي مجاني إلا الهدايا والإطارات": "Hediyeler ve çerçeveler dışında her şey ücretsiz", "تثبيت البرنامج مع التطبيقات": "Uygulamayı yükle", "جاري التحميل…": "Yükleniyor…", "اسمك": "Adın", "ادخل": "Gir", "اسم المستخدم": "Kullanıcı adı", "كلمة السر": "Şifre", "دخول بحسابي": "Giriş yap", "حساب جديد مجانًا": "Ücretsiz hesap oluştur", "تسجيل الخروج": "Çıkış yap", "أهلًا بالمالك": "Hoş geldin, sahip", "أهلًا": "Merhaba", "اكتشف المجتمعات": "Toplulukları keşfet", "ادخل المجتمع": "Topluluğa gir", "انضممت": "Katıldın", "نشط الآن": "Şimdi aktif", "نشط": "Aktif", "أهلًا بيك في مجتمعي": "Mujtamaai'ye hoş geldin", "ادعُ أصحابك": "Arkadaşlarını davet et", "إشعاراتي": "Bildirimlerim", "تسجيل حضور اليوم +نقاط": "Günlük giriş +puan", "سجّلت حضورك اليوم": "Bugün giriş yaptın", "قصص اليوم": "Bugünün hikâyeleri", "قصتي": "Hikâyem", "حط قصة اليوم (تروح بعد ٢٤ ساعة)": "Bugünün hikâyesini ekle (24 saat sonra kaybolur)", "شو عندك اليوم؟": "Bugün ne var?", "انشر القصة": "Hikâyeyi paylaş", "الصورة اختيارية": "Fotoğraf isteğe bağlı", "الصورة جاهزة": "Fotoğraf hazır", "تحدي اليوم": "Bugünün görevi", "تقدمك:": "İlerlemen:", "دوّر على شخص باسمه": "Kişiyi adıyla ara", "دوّر على مجتمع": "Topluluk ara", "آخر المنشورات": "Son gönderiler", "لسا ما في منشورات. انضم لمجتمع وانشر أول منشور": "Henüz gönderi yok. Bir topluluğa katıl ve ilk gönderiyi paylaş.", "أصدقاء بالقرب": "Yakındaki arkadaşlar", "فعّل أصدقاء بالقرب": "Yakındaki arkadaşları etkinleştir", "حدّث القريبين": "Yakındakileri yenile", "إيقاف وحذف موقعي": "Kapat ve konumumu sil", "الأكثر نشاطًا": "En aktifler", "سوّي مجتمعك مجانًا": "Topluluğunu ücretsiz oluştur", "اسم المجتمع": "Topluluk adı", "وصف قصير": "Kısa açıklama", "عن شو هالمجتمع؟": "Bu topluluk ne hakkında?", "أيقونة": "Simge", "إنشاء المجتمع": "Topluluk oluştur", "مثال: أبو فهد": "örn. Ali", "مثال: أهل العراق": "örn. Futbol severler", "صورة واجهة المجتمع (اختياري)": "Topluluk kapak fotoğrafı (isteğe bağlı)", "اختر صورة من تلفونك": "Telefonundan fotoğraf seç", "غرفة مساعد مجتمعي": "Mujtamaai yardımcı odası", "جديد هنا؟ تعال أشرحلك البرنامج وأساعدك خطوة خطوة": "Yeni misin? Uygulamayı adım adım anlatıp yardım edeyim.", "اسألني عن البرنامج: مجتمع، قروب، مايك، هدايا، صداقة، تثبيت": "Uygulamayı sor: topluluklar, gruplar, mikrofon, hediyeler, arkadaşlık, yükleme.", "لسا ما انضممت لأي مجتمع. روح اكتشف وانضم": "Henüz hiçbir topluluğa katılmadın. Keşfet ve katıl.", "مراسلة خاصة": "Özel mesajlar", "دردشاتي": "Sohbetlerim", "جديد": "yeni", "لسا ما في رسائل، ابدأ الدردشة": "Henüz mesaj yok, sohbete başla.", "قروب بقلب": "İçindeki grup", "الغرفة": "Oda", "قروبات": "Gruplar", "المنشورات": "Gönderiler", "الأعضاء": "Üyeler", "استطلاعات": "Anketler", "ويكي": "Viki", "انضم مجانًا": "Ücretsiz katıl", "اترك": "Ayrıl", "رجوع": "Geri", "مضيف القروب": "Grup ev sahibi", "المضيف": "Ev sahibi", "القائد المالك": "Lider-sahip", "القادة": "Liderler", "المنسقون": "Koordinatörler", "قائد": "Lider", "منسق": "Koordinatör", "أنت محظور من هالمجتمع.": "Bu topluluktan yasaklandın.", "غيّر صورة الواجهة": "Kapak fotoğrafını değiştir", "حط صورة واجهة أو GIF": "Telefonundan kapak fotoğrafı ekle", "حط صورة واجهة": "Kapak fotoğrafı ekle", "صورة الواجهة": "Kapak fotoğrafı", "شيل الصورة": "Fotoğrafı kaldır", "تعديل المجتمع": "Topluluğu düzenle", "حذف المجتمع": "Topluluğu sil", "انسخ رابط القروب": "Grup bağlantısını kopyala", "شارك رابط القروب": "Grup bağlantısını paylaş", "اسم القروب الجديد": "Yeni grup adı", "افتح قروب": "Grup aç", "صورة واجهة (اختياري)": "Kapak fotoğrafı (isteğe bağlı)", "الغرفة العامة": "Genel oda", "غرفة المجتمع الرئيسية": "Topluluğun ana odası", "لسا ما في قروبات بهالمجتمع. افتح أول قروب": "Bu toplulukta henüz grup yok. İlk grubu aç.", "اكتب رسالتك…": "Mesajını yaz…", "ابعت": "Gönder", "المايك": "Mikrofon", "الكاميرا": "Kamera", "مشاهدة يوتيوب معًا": "Birlikte YouTube izle", "ابعت هدية": "Hediye gönder", "اطلع من الصوت": "Sesten ayrıl", "رصيدك": "Bakiyen", "الهدايا بعملات مدفوعة، وكل شي ثاني مجاني. اشتري عملات من ملفك": "Hediyeler ücretli jetonla, geri kalan her şey ücretsiz. Profilinden jeton al.", "مثبّت": "Sabitlendi", "حذف": "Sil", "تثبيت": "Sabitle", "بلّغ": "Bildir", "اكتب تعليقك": "Yorumunu yaz", "ابعت التعليق": "Yorumu gönder", "لسا ما في تعليقات، كن أول واحد": "Henüz yorum yok, ilk sen ol.", "سجّل دخولك حتى تعلّق.": "Yorum yapmak için giriş yap.", "منشور جديد": "Yeni gönderi", "المجتمع": "Topluluk", "العنوان": "Başlık", "عنوان المنشور": "Gönderi başlığı", "النص": "Metin", "اكتب منشورك هنا": "Gönderini buraya yaz", "صورة (اختياري)": "Fotoğraf (isteğe bağlı)", "انضم لمجتمع أولًا من الرئيسية، بعدين انشر فيه": "Önce bir topluluğa katıl, sonra orada paylaş.", "مالك مجتمعي": "Mujtamaai sahibi", "المستوى": "Seviye", "متابِع": "takipçi", "يتابع": "takip edilen", "مجتمعاته": "Toplulukları", "منشوراته": "Gönderileri", "لسا ما نشر شي.": "Henüz bir şey paylaşmadı.", "راسله خاص": "Özel mesaj gönder", "اطلب صداقة": "Arkadaşlık isteği gönder", "اقبل الصداقة": "Arkadaşlığı kabul et", "طلب صداقة مرسل": "Arkadaşlık isteği gönderildi", "أصدقاء": "Arkadaşlar", "إلغاء الصداقة": "arkadaşlığı kaldır", "إلغاء الطلب": "isteği iptal et", "المراسلة الخاصة بس بين الأصدقاء": "Özel mesajlaşma sadece arkadaşlar arasında.", "اطلب صداقته أولًا، وبس يقبل تقدرون تتراسلون خاص.": "Önce arkadaşlık isteği gönder; kabul edince özel mesajlaşabilirsiniz.", "غيّر صورة البروفايل": "Profil fotoğrafını değiştir", "حط صورة بروفايل": "Profil fotoğrafı ekle", "احذف الصورة": "Fotoğrafı sil", "إطارات البروفايل": "Profil çerçeveleri", "سجّل دخولك فوق حتى تشوف ملفك.": "Profilini görmek için yukarıdan giriş yap.", "مراسلة خاصة بين الأصدقاء": "Arkadaşlar arası özel sohbet", "فك الحظر": "Engeli kaldır", "حظر": "Engelle", "اكتب رسالتك الخاصة": "Özel mesajını yaz", "ابدأ المراسلة الخاصة": "Özel sohbete başla", "أنت": "Sen", "زائر": "Misafir", "صديق": "arkadaş", "عجبتني": "Beğendim", "احذف القصة": "Hikâyeyi sil", "بتروح بعد ٢٤ ساعة": "24 saat sonra kaybolur", "إخفاء": "Gizle", "تمام، فهمت": "Tamam, anladım", "ثبّت «مجتمعي» مع تطبيقاتك": "Mujtamaai'yi uygulamalarınla yükle", "افتح هالرابط بمتصفح": "Bu bağlantıyı şu tarayıcıda aç:", "كبس زر": "Şu düğmeye dokun:", "المشاركة": "Paylaş", "تحت": "altta", "اختار": "Seç", "إضافة إلى الشاشة الرئيسية": "Ana Ekrana Ekle", "كبس": "Dokun", "إضافة": "Ekle", "بيصير أيقونة مع تطبيقاتك": "uygulamaların arasında simge olur", "كبس زر التثبيت فوق، وإذا ما طلع: قائمة": "Yukarıdaki yükleme düğmesine dokun; görünmezse: menü", "تثبيت التطبيق": "Uygulamayı yükle", "أعضاء": "Üyeler", "عيّنه قائد": "Lider yap", "إزالة قائد": "Liderliği kaldır", "عيّنه منسق": "Koordinatör yap", "إزالة منسق": "Koordinatörlüğü kaldır", "ملفه": "Profil", "طرد": "At", "استطلاع جديد": "Yeni anket", "سؤال الاستطلاع": "Anket sorusu", "كل خيار بسطر": "Her satıra bir seçenek", "انشر الاستطلاع": "Anketi paylaş", "انضم للمجتمع حتى تسوّي استطلاع.": "Anket oluşturmak için topluluğa katıl.", "لسا ما في استطلاعات بهالمجتمع.": "Bu toplulukta henüz anket yok.", "تعديل الويكي": "Vikiyi düzenle", "اكتب تعريف المجتمع وقوانينه": "Topluluğun tanımını ve kurallarını yaz", "حفظ الويكي": "Vikiyi kaydet", "لسا ما في ويكي. القادة والمنسقون يقدرون يكتبون تعريف المجتمع وقوانينه هنا.": "Henüz viki yok. Liderler ve koordinatörler topluluk tanımını ve kurallarını buraya yazabilir.", "انضم للمجتمع حتى تنشر فيه.": "Orada paylaşmak için topluluğa katıl.", "لسا ما في منشورات بهالمجتمع.": "Bu toplulukta henüz gönderi yok.", "طالب مايك": "mikrofon istiyor", "مكتوم": "sessizde", "اقبل": "Kabul et", "ارفض": "Reddet", "اسحب المايك": "Mikrofonu al", "أعطه مايك": "Mikrofon ver", "فك الكتم": "Sesi aç", "اكتم": "Sessize al", "اطرد": "At", "احظر": "Yasakla", "اطلب مايك وادخل": "Mikrofon iste ve katıl", "جاري الدخول…": "Katılıyor…", "طلبت المايك، ناطر قبول صاحب القروب…": "Mikrofon istedin, grup ev sahibini bekliyorsun…", "مايكك مقفل، اطلبه من صاحب القروب بزر": "Mikrofonun kilitli; grup ev sahibinden şu düğmeyle iste:", "أنت لحالك بالصوت، ناطرين الباقي": "Seste yalnızsın, diğerlerini bekliyoruz.", "جاري تحميل الأعضاء…": "Üyeler yükleniyor…", "عملات الهدايا": "Hediye jetonları", "كل شي مجاني إلا الهدايا وإطارات البروفايل.": "Hediyeler ve profil çerçeveleri dışında her şey ücretsiz.", "اشتري": "Satın al", "ادفع عبر PayPal إلى": "PayPal ile şuraya öde:", "واكتب رقم الطلب بملاحظة الدفع، والمالك يفعّل عملاتك يدويًا بعد وصول الدفع.": "ve sipariş numarasını ödeme notuna yaz; sahip, ödeme ulaşınca jetonlarını elle etkinleştirir.", "تنشرى بالعملات وتضل عندك على طول، وبتبين حول صورتك بكل مكان.": "Jetonla alınır, sonsuza kadar senin olur, fotoğrafının çevresinde her yerde görünür.", "إطار": "Çerçeve", "عندك": "Sende var", "لابسه": "Takıyorsun", "البس": "Tak", "بلا إطار": "Çerçevesiz", "شيل الإطار": "Çerçeveyi kaldır", "طلباتي": "Siparişlerim", "رقم الطلب:": "Sipariş numarası:", "طلبات الشراء": "Satın alma siparişleri", "فعّل": "Etkinleştir", "رفض": "Reddet", "مفعّل": "Etkinleştirildi", "مرفوض": "Reddedildi", "بانتظار دفعك وتفعيل المالك": "Ödemen ve sahibin etkinleştirmesi bekleniyor", "الاسم": "Ad", "الوصف": "Açıklama", "رسالة ترحيب / قوانين قصيرة": "Hoş geldin mesajı / kısa kurallar", "حفظ التعديل": "Değişiklikleri kaydet", "لسا ما في صورة واجهة.": "Henüz kapak fotoğrafı yok.", "اسأل المساعد عن البرنامج…": "Yardımcıya uygulamayı sor…", "يشرح للجدد عن البرنامج ويساعدهم": "Yenilere uygulamayı anlatır ve yardım eder", "مساعد مجتمعي": "Mujtamaai yardımcısı", "عم أكتب…": "Yazıyor…", "هسه": "şimdi", "ما لقينا مجتمع بهالاسم.": "Bu adla topluluk bulunamadı.", "ما لقينا شخص بهالاسم.": "Bu adla kişi bulunamadı.", "ما لقينا منشور بهالكلمة.": "Bu kelimeyle gönderi bulunamadı.", "لسا ما في إشعارات. بس حدا يطلب صداقتك أو يعجبه منشورك بيبين هون": "Henüz bildirim yok. Arkadaşlık istekleri ve gönderi beğenileri burada görünür.", "انضم لمجتمع أولًا حتى تدردش فيه.": "Sohbet etmek için önce bir topluluğa katıl.", "لسا ما في مراسلات خاصة.": "Henüz özel mesaj yok.", "اطلب صداقة من ملف الشخص، وبس يقبل راسله خاص.": "Kişinin profilinden arkadaşlık isteği gönder; kabul edince özel mesaj at.", "كل شي مجاني إلا الهدايا والإطارات والفقاعات": "Hediyeler, çerçeveler ve sohbet balonları dışında her şey ücretsiz", "كل شي مجاني إلا الهدايا وإطارات البروفايل وفقاعات الدردشة والملصقات المتحركة.": "Hediyeler, profil çerçeveleri ve sohbet balonları dışında her şey ücretsiz.", "فقاعات الدردشة": "Sohbet balonları", "تنشرى بالعملات وتضل عندك على طول، وبتبين برسائلك بالدردشة.": "Jetonla alınır, sonsuza kadar senin olur, sohbet mesajlarında görünür.", "فقاعة": "Balon", "بلا فقاعة": "Balonsuz", "شيل الفقاعة": "Balonu kaldır", "هيك تبين رسائلك": "Mesajların böyle görünür", "الفقاعات المميزة تنشرى بالعملات وتحتاج حسابًا مسجلًا. سوّي حساب مجانًا من فوق": "Özel sohbet balonları jetonla alınır ve kayıtlı hesap gerekir. Yukarıdan ücretsiz hesap oluştur", "الدخول بحساب مسجل بس — سوّي حساب مجاني أو سجّل دخولك، وملكيتك ومنصبك يضلون ثابتين بحسابك.": "Sadece kayıtlı hesapla — ücretsiz hesap oluştur veya giriş yap, sahipliğin ve rütben hesabında güvende kalsın.", "مجتمعات ودردشة كتابية وصوت وكاميرا ومنشورات — كل شي مجاني إلا الهدايا والإطارات والفقاعات والملصقات المتحركة، والدخول بحساب مسجل بس حتى تثبت ملكيتك ومنصبك.": "Yazılı sohbet, ses, kamera ve gönderilerle topluluklar — hediyeler, çerçeveler ve balonlar dışında her şey ücretsiz, sahipliğin ve rütben güvende kalsın diye giriş sadece kayıtlı hesapla.", "سوّي حساب مجاني": "Ücretsiz hesap oluştur", "سجّل دخولك أو سوّي حساب مجاني من فوق أولًا": "Önce yukarıdan giriş yap veya ücretsiz hesap oluştur", "سجّل دخولك أو سوّي حساب مجاني من فوق حتى تشوف مجتمعاتك.": "Topluluklarını görmek için yukarıdan giriş yap veya ücretsiz hesap oluştur.", "سجّل دخولك أو سوّي حساب مجاني من فوق حتى تشوف دردشاتك.": "Sohbetlerini görmek için yukarıdan giriş yap veya ücretsiz hesap oluştur.", "سجّل دخولك أو سوّي حساب مجاني من فوق حتى تنشر.": "Paylaşmak için yukarıdan giriş yap veya ücretsiz hesap oluştur.", "سجّل دخولك أو سوّي حساب مجاني من فوق حتى تصوّت.": "Oy vermek için yukarıdan giriş yap veya ücretsiz hesap oluştur.", "سجّل دخولك أو سوّي حساب مجاني من فوق حتى تحط لايك.": "Beğenmek için yukarıdan giriş yap veya ücretsiz hesap oluştur.", "أي عضو يقدر يفتح قروب مجانًا بحسابه": "Her üye hesabıyla ücretsiz grup açabilir.", "تقدر تهدي أي شخص بالقروب مجانًا": "Gruptaki herkese ücretsiz hediye verebilirsin", "حساب زائر قديم": "Eski misafir hesabı", "ادخل بحسابك": "Hesabınla gir"}};
-Object.assign(I18N.en, {'🎬 تشغيل الفيديو للقادة والمنسقين ومضيف القروب بس':'Only leaders, coordinators and the group host can start the video','بس بين الأصدقاء':'only between friends','تعال جرّب مجتمعي 🌟 مجتمعات ودردشة وصوت وكاميرا، كل شي مجاني، سوّي حساب مجاني وادخل:':'Come try Mujtamaai 🌟 communities, chat, voice and camera — everything free, create a free account and join:','تعال انضم لمجتمع «':'Come join the community «','» في مجتمعي 🌟 دردشة وصوت وكاميرا، كل شي مجاني، سوّي حساب مجاني وادخل:':'» on Mujtamaai 🌟 chat, voice and camera — everything free, create a free account and join:'});
-Object.assign(I18N.de, {'🎬 تشغيل الفيديو للقادة والمنسقين ومضيف القروب بس':'Nur Leiter, Koordinatoren und der Gruppen-Host können das Video starten','بس بين الأصدقاء':'nur zwischen Freunden','تعال جرّب مجتمعي 🌟 مجتمعات ودردشة وصوت وكاميرا، كل شي مجاني، سوّي حساب مجاني وادخل:':'Probier Mujtamaai 🌟 Communities, Chat, Sprache und Kamera — alles kostenlos, erstelle ein kostenloses Konto und tritt bei:','تعال انضم لمجتمع «':'Tritt der Community « bei: ','» في مجتمعي 🌟 دردشة وصوت وكاميرا، كل شي مجاني، سوّي حساب مجاني وادخل:':'» auf Mujtamaai 🌟 Chat, Sprache und Kamera — alles kostenlos, erstelle ein kostenloses Konto und tritt bei:'});
-Object.assign(I18N.tr, {'🎬 تشغيل الفيديو للقادة والمنسقين ومضيف القروب بس':'Videoyu sadece liderler, koordinatörler ve grup sunucusu başlatabilir','بس بين الأصدقاء':'sadece arkadaşlar arasında','تعال جرّب مجتمعي 🌟 مجتمعات ودردشة وصوت وكاميرا، كل شي مجاني، سوّي حساب مجاني وادخل:':'Mujtamaaiyi dene 🌟 topluluklar, sohbet, ses ve kamera — her şey ücretsiz, ücretsiz hesap oluştur ve katıl:','تعال انضم لمجتمع «':'Şu topluluğa katıl «','» في مجتمعي 🌟 دردشة وصوت وكاميرا، كل شي مجاني، سوّي حساب مجاني وادخل:':'» Mujtamaai üzerinde 🌟 sohbet, ses ve kamera — her şey ücretsiz, ücretsiz hesap oluştur ve katıl:'});
-Object.assign(I18N.en, {"مشاهدة معًا": "Watch together", "أنت تتحكم": "you control", "التحكم للقادة والمنسقين والمضيف": "Leaders, coordinators and the host control playback", "هالفيديو ما بيشتغل هنا": "This video won't play here", "صاحبه مانع تشغيله برا يوتيوب، مو ذنبك ولا ذنبنا": "Its owner blocked playback outside YouTube — not your fault or ours", "افتحه على يوتيوب": "Open it on YouTube", "جرّب رابط ثاني": "Try another link", "رابط يوتيوب": "YouTube link", "شغّل للكل": "Play for everyone", "جرّب واحد من هدول، بيشتغلوا هنا أكيد:": "Try one of these, they definitely play here:", "رجوع 10 ثواني": "Back 10 seconds", "تشغيل/إيقاف": "Play/pause", "تقديم 10 ثواني": "Forward 10 seconds", "إغلاق المشاهدة": "Close watch party", "مشاهدة شغالة": "watch party live", "بدأت المشاهدة، الكل يشوف معك": "Watch party started, everyone sees it with you", "انغلقت المشاهدة": "Watch party closed", "حط رابط يوتيوب": "Paste a YouTube link", "القادة والمنسقون والمضيف بس يقدروا يبدّلوا الفيديو": "Only leaders, coordinators and the host can change the video", "موسيقى هادية": "Calm music", "فيلم كرتون قصير": "Short cartoon film", "أول فيديو بيوتيوب": "First video on YouTube", "شلون أفتح مجتمع؟": "How do I create a community?", "شلون أفتح قروب؟": "How do I open a group?", "شلون أطلب مايك؟": "How do I request the mic?", "شلون أبعت هدية؟": "How do I send a gift?", "شلون أصير صديق حدا؟": "How do I become friends with someone?", "شلون أثبّت البرنامج؟": "How do I install the app?", "أنا مساعد البرنامج داخل مجتمعي، أجاوبك بقواعد جاهزة عن البرنامج —": "I am the in-app assistant, answering with ready rules about the app —", "مو ربط حي مع زين.": "not a live link to Zain.", "اكتب سؤالك للمساعد": "Write your question for the assistant", "متأكد تحذف هالقصة؟": "Delete this story?", "متأكد تشيل صورة الواجهة؟": "Remove the cover photo?", "متأكد تحذف هالمجتمع وكل منشوراته؟": "Delete this community and all its posts?", "متأكد تحذف هالمنشور؟": "Delete this post?", "تحذف صورة بروفايلك؟": "Delete your profile photo?", "تحظر هالشخص؟ ما عاد يقدر يراسلك خاص.": "Block this person? They will no longer be able to message you privately.", "متأكد تحذف قروب": "Delete the group", "ودردشته؟": "and its chat?", "من المجتمع؟": "from the community?", "من الصوت؟": "from voice?", "ما يقدر يرجع.": "They cannot come back.", "تشتري إطار": "Buy the frame", "عملة؟ رصيدك": "coins? Your balance is", "انسخ رابط الدعوة، ابعته لأصحابك": "Invitation link copied, send it to your friends", "انسخ الرابط، ابعته لأصحابك": "Link copied, send it to your friends", "صورة الواجهة جاهزة": "Cover photo ready", "انحطت صورة الواجهة": "Cover photo set", "الصورة جاهزة مع المنشور": "Photo ready with your post", "ما قدرنا نقرأ الصورة، جرّب صورة ثانية.": "We couldn't read that photo, try another one.", "انحطت صورة بروفايلك": "Your profile photo is set", "اكتب عنوان أو نص المنشور.": "Write a post title or text.", "اننشر منشورك": "Your post is published", "انقبل طلبك، مايكك مفتوح هسه": "Request accepted, your mic is open now", "صاحب القروب رفض طلب المايك هالمرة": "The group host declined the mic request this time", "صاحب القروب سحب المايك": "The group host took the mic back", "كتمك المضيف أو المنسق أو القائد": "The host, coordinator or leader muted you", "انفك الكتم عنك": "You have been unmuted", "كتمك المشرف، ناطر يفك الكتم عنك": "A moderator muted you; wait for them to unmute you", "الكاميرا ما اشتغلت، دخلت صوت بس": "Camera didn't work, you joined with voice only", "لازم تسمح بالمايك: كبس «سماح» أو فعّله من إعدادات المتصفح.": "Allow the microphone: tap Allow or enable it in browser settings.", "ما لقينا مايك بجهازك.": "No microphone found on your device.", "ألغيت طلب المايك.": "Mic request cancelled.", "تثبّت مجتمعي مع تطبيقاتك": "Mujtamaai is installed with your apps", "مجتمعي مثبّت عندك أصلًا": "Mujtamaai is already installed", "حط اسمك وادخل": "Enter your name and join", "أهلًا بيك": "Welcome", "كل شي مجاني": "everything is free", "حط اسمك الجديد": "Enter your new name", "صار اسمك": "Your name is now", "اكتب اسم المستخدم وكلمة السر.": "Enter username and password.", "صار عندك حساب، أهلًا بيك": "You have an account now, welcome", "حط اسم القروب": "Enter the group name", "انفتح قروبك": "Your group is open", "انحذف القروب.": "Group deleted.", "اكتب شي بقصتك أو حط صورة": "Write something in your story or add a photo", "اننشرت قصتك، بتضل ٢٤ ساعة": "Your story is posted, it stays 24 hours", "انحذفت القصة.": "Story deleted.", "انشالت صورة الواجهة.": "Cover photo removed.", "انحفظ تعديل المجتمع": "Community changes saved", "انحظر العضو": "Member banned", "انطرد العضو": "Member kicked", "وصل بلاغك للمالك، شكرًا": "Your report reached the owner, thank you", "اكتب سؤال وخيارين على الأقل، كل خيار بسطر.": "Write a question and at least two options, one per line.", "اننشر الاستطلاع": "Poll published", "انحفظ الويكي": "Wiki saved", "انضممت للمجتمع": "You joined the community", "تركت المجتمع.": "You left the community.", "صار مجتمعك جاهز": "Your community is ready", "انحذف المجتمع.": "Community deleted.", "اكتب تعليقك.": "Write your comment.", "انحذف المنشور.": "Post deleted.", "طلعت من المحادثة الصوتية.": "You left the voice chat.", "متصفحك ما يدعم الموقع.": "Your browser does not support location.", "شفنا القريبين منك بمسافة تقريبية بس": "We found people near you, approximate distance only", "ما عطيت إذن الموقع، عادي — الميزة اختيارية.": "You didn't allow location, that's fine — it's optional.", "انوقفت الميزة وانحذف موقعك التقريبي.": "Feature turned off and your approximate location deleted.", "ما قدرنا نشوف القريبين.": "We couldn't see nearby people.", "اختر شخصًا تهديه": "Choose someone to gift", "انحذفت صورة البروفايل": "Profile photo deleted", "انقطعت المحادثة الصوتية.": "Voice chat disconnected.", "ما قدرنا نوصل المكالمة، جرّب كبس": "We couldn't connect the call, try tapping", "مرة ثانية.": "again.", "انحظرت من القروب": "You were banned from the group", "انطردت من الصوت": "You were kicked from voice", "لازم تسمح بالكاميرا: كبس «سماح» أو فعّلها من إعدادات المتصفح.": "Allow the camera: tap Allow or enable it in browser settings.", "ما لقينا كاميرا بجهازك.": "No camera found on your device.", "ما قدرنا نشغّل الكاميرا.": "We couldn't start the camera.", "متصفحك ما يدعم المحادثة الصوتية. جرّب Safari أو Chrome محدّث.": "Your browser does not support voice chat. Try updated Safari or Chrome.", "متصفحك ما يدعم الكاميرا.": "Your browser does not support the camera.", "صار خطأ، جرّب مرة ثانية.": "Something went wrong, try again.", "نقطة": "points", "يوم": "day", "منشور": "posts", "مجتمع": "communities"});
-Object.assign(I18N.de, {"مشاهدة معًا": "Zusammen schauen", "أنت تتحكم": "du steuerst", "التحكم للقادة والمنسقين والمضيف": "Leiter, Koordinatoren und Host steuern die Wiedergabe", "هالفيديو ما بيشتغل هنا": "Dieses Video spielt hier nicht", "صاحبه مانع تشغيله برا يوتيوب، مو ذنبك ولا ذنبنا": "Der Inhaber hat die Wiedergabe außerhalb von YouTube blockiert — nicht deine oder unsere Schuld", "افتحه على يوتيوب": "Auf YouTube öffnen", "جرّب رابط ثاني": "Anderen Link versuchen", "رابط يوتيوب": "YouTube-Link", "شغّل للكل": "Für alle abspielen", "جرّب واحد من هدول، بيشتغلوا هنا أكيد:": "Probier eins davon, die spielen hier sicher:", "رجوع 10 ثواني": "10 Sekunden zurück", "تشغيل/إيقاف": "Abspielen/Pause", "تقديم 10 ثواني": "10 Sekunden vor", "إغلاق المشاهدة": "Watchparty schließen", "مشاهدة شغالة": "Watchparty läuft", "بدأت المشاهدة، الكل يشوف معك": "Watchparty gestartet, alle schauen mit", "انغلقت المشاهدة": "Watchparty geschlossen", "حط رابط يوتيوب": "Füge einen YouTube-Link ein", "القادة والمنسقون والمضيف بس يقدروا يبدّلوا الفيديو": "Nur Leiter, Koordinatoren und Host können das Video wechseln", "موسيقى هادية": "Ruhige Musik", "فيلم كرتون قصير": "Kurzer Trickfilm", "أول فيديو بيوتيوب": "Erstes Video auf YouTube", "شلون أفتح مجتمع؟": "Wie erstelle ich eine Community?", "شلون أفتح قروب؟": "Wie eröffne ich eine Gruppe?", "شلون أطلب مايك؟": "Wie frage ich das Mikrofon an?", "شلون أبعت هدية؟": "Wie sende ich ein Geschenk?", "شلون أصير صديق حدا؟": "Wie werde ich mit jemandem befreundet?", "شلون أثبّت البرنامج؟": "Wie installiere ich die App?", "أنا مساعد البرنامج داخل مجتمعي، أجاوبك بقواعد جاهزة عن البرنامج —": "Ich bin der Assistent in der App und antworte mit fertigen Regeln zur App —", "مو ربط حي مع زين.": "keine Live-Verbindung zu Zain.", "اكتب سؤالك للمساعد": "Schreib deine Frage an den Assistenten", "متأكد تحذف هالقصة؟": "Diese Story löschen?", "متأكد تشيل صورة الواجهة؟": "Titelbild entfernen?", "متأكد تحذف هالمجتمع وكل منشوراته؟": "Diese Community und alle Beiträge löschen?", "متأكد تحذف هالمنشور؟": "Diesen Beitrag löschen?", "تحذف صورة بروفايلك؟": "Dein Profilbild löschen?", "تحظر هالشخص؟ ما عاد يقدر يراسلك خاص.": "Diese Person sperren? Sie kann dir dann nicht mehr privat schreiben.", "متأكد تحذف قروب": "Die Gruppe löschen", "ودردشته؟": "und ihren Chat?", "من المجتمع؟": "aus der Community?", "من الصوت؟": "aus dem Sprachchat?", "ما يقدر يرجع.": "Die Person kann nicht zurückkommen.", "تشتري إطار": "Den Rahmen kaufen", "عملة؟ رصيدك": "Münzen? Dein Guthaben ist", "انسخ رابط الدعوة، ابعته لأصحابك": "Einladungslink kopiert, schick ihn deinen Freunden", "انسخ الرابط، ابعته لأصحابك": "Link kopiert, schick ihn deinen Freunden", "صورة الواجهة جاهزة": "Titelbild bereit", "انحطت صورة الواجهة": "Titelbild gesetzt", "الصورة جاهزة مع المنشور": "Foto bereit für deinen Beitrag", "ما قدرنا نقرأ الصورة، جرّب صورة ثانية.": "Wir konnten das Foto nicht lesen, versuch ein anderes.", "انحطت صورة بروفايلك": "Dein Profilbild ist gesetzt", "اكتب عنوان أو نص المنشور.": "Schreib einen Titel oder Text für den Beitrag.", "اننشر منشورك": "Dein Beitrag ist veröffentlicht", "انقبل طلبك، مايكك مفتوح هسه": "Anfrage angenommen, dein Mikrofon ist jetzt offen", "صاحب القروب رفض طلب المايك هالمرة": "Der Gruppenhost hat die Mikrofonanfrage diesmal abgelehnt", "صاحب القروب سحب المايك": "Der Gruppenhost hat das Mikrofon entzogen", "كتمك المضيف أو المنسق أو القائد": "Host, Koordinator oder Leiter hat dich stummgeschaltet", "انفك الكتم عنك": "Deine Stummschaltung wurde aufgehoben", "كتمك المشرف، ناطر يفك الكتم عنك": "Ein Moderator hat dich stummgeschaltet; warte, bis er es aufhebt", "الكاميرا ما اشتغلت، دخلت صوت بس": "Kamera ging nicht, du bist nur mit Sprache drin", "لازم تسمح بالمايك: كبس «سماح» أو فعّله من إعدادات المتصفح.": "Erlaube das Mikrofon: tippe auf Zulassen oder aktiviere es in den Browsereinstellungen.", "ما لقينا مايك بجهازك.": "Kein Mikrofon auf deinem Gerät gefunden.", "ألغيت طلب المايك.": "Mikrofonanfrage abgebrochen.", "تثبّت مجتمعي مع تطبيقاتك": "Mujtamaai ist mit deinen Apps installiert", "مجتمعي مثبّت عندك أصلًا": "Mujtamaai ist schon installiert", "حط اسمك وادخل": "Gib deinen Namen ein und tritt bei", "أهلًا بيك": "Willkommen", "كل شي مجاني": "alles ist kostenlos", "حط اسمك الجديد": "Gib deinen neuen Namen ein", "صار اسمك": "Dein Name ist jetzt", "اكتب اسم المستخدم وكلمة السر.": "Gib Benutzername und Passwort ein.", "صار عندك حساب، أهلًا بيك": "Du hast jetzt ein Konto, willkommen", "حط اسم القروب": "Gib den Gruppennamen ein", "انفتح قروبك": "Deine Gruppe ist eröffnet", "انحذف القروب.": "Gruppe gelöscht.", "اكتب شي بقصتك أو حط صورة": "Schreib etwas in deine Story oder füge ein Foto hinzu", "اننشرت قصتك، بتضل ٢٤ ساعة": "Deine Story ist gepostet, sie bleibt 24 Stunden", "انحذفت القصة.": "Story gelöscht.", "انشالت صورة الواجهة.": "Titelbild entfernt.", "انحفظ تعديل المجتمع": "Community-Änderungen gespeichert", "انحظر العضو": "Mitglied gesperrt", "انطرد العضو": "Mitglied rausgeworfen", "وصل بلاغك للمالك، شكرًا": "Deine Meldung erreichte den Inhaber, danke", "اكتب سؤال وخيارين على الأقل، كل خيار بسطر.": "Schreib eine Frage und mindestens zwei Optionen, eine pro Zeile.", "اننشر الاستطلاع": "Umfrage veröffentlicht", "انحفظ الويكي": "Wiki gespeichert", "انضممت للمجتمع": "Du bist der Community beigetreten", "تركت المجتمع.": "Du hast die Community verlassen.", "صار مجتمعك جاهز": "Deine Community ist bereit", "انحذف المجتمع.": "Community gelöscht.", "اكتب تعليقك.": "Schreib deinen Kommentar.", "انحذف المنشور.": "Beitrag gelöscht.", "طلعت من المحادثة الصوتية.": "Du hast den Sprachchat verlassen.", "متصفحك ما يدعم الموقع.": "Dein Browser unterstützt keinen Standort.", "شفنا القريبين منك بمسافة تقريبية بس": "Wir fanden Leute in deiner Nähe, nur ungefähre Entfernung", "ما عطيت إذن الموقع، عادي — الميزة اختيارية.": "Du hast keinen Standort erlaubt, kein Problem — es ist optional.", "انوقفت الميزة وانحذف موقعك التقريبي.": "Funktion ausgeschaltet und dein ungefährer Standort gelöscht.", "ما قدرنا نشوف القريبين.": "Wir konnten keine Leute in der Nähe sehen.", "اختر شخصًا تهديه": "Wähle jemanden für das Geschenk", "انحذفت صورة البروفايل": "Profilbild gelöscht", "انقطعت المحادثة الصوتية.": "Sprachchat getrennt.", "ما قدرنا نوصل المكالمة، جرّب كبس": "Wir konnten den Anruf nicht verbinden, tippe auf", "مرة ثانية.": "noch einmal.", "انحظرت من القروب": "Du wurdest aus der Gruppe gesperrt", "انطردت من الصوت": "Du wurdest aus dem Sprachchat geworfen", "لازم تسمح بالكاميرا: كبس «سماح» أو فعّلها من إعدادات المتصفح.": "Erlaube die Kamera: tippe auf Zulassen oder aktiviere sie in den Browsereinstellungen.", "ما لقينا كاميرا بجهازك.": "Keine Kamera auf deinem Gerät gefunden.", "ما قدرنا نشغّل الكاميرا.": "Wir konnten die Kamera nicht starten.", "متصفحك ما يدعم المحادثة الصوتية. جرّب Safari أو Chrome محدّث.": "Dein Browser unterstützt keinen Sprachchat. Versuch aktuelles Safari oder Chrome.", "متصفحك ما يدعم الكاميرا.": "Dein Browser unterstützt die Kamera nicht.", "صار خطأ، جرّب مرة ثانية.": "Etwas ist schiefgelaufen, versuch es noch einmal.", "نقطة": "Punkte", "يوم": "Tag", "منشور": "Beiträge", "مجتمع": "Communities"});
-Object.assign(I18N.tr, {"مشاهدة معًا": "Birlikte izle", "أنت تتحكم": "sen kontrol ediyorsun", "التحكم للقادة والمنسقين والمضيف": "Kontrol liderlerde, koordinatörlerde ve ev sahibinde", "هالفيديو ما بيشتغل هنا": "Bu video burada oynamıyor", "صاحبه مانع تشغيله برا يوتيوب، مو ذنبك ولا ذنبنا": "Sahibi YouTube dışında oynatmayı engellemiş — senin de bizim de suçumuz değil", "افتحه على يوتيوب": "YouTube'da aç", "جرّب رابط ثاني": "Başka bağlantı dene", "رابط يوتيوب": "YouTube bağlantısı", "شغّل للكل": "Herkes için oynat", "جرّب واحد من هدول، بيشتغلوا هنا أكيد:": "Bunlardan birini dene, burada kesin oynarlar:", "رجوع 10 ثواني": "10 saniye geri", "تشغيل/إيقاف": "Oynat/duraklat", "تقديم 10 ثواني": "10 saniye ileri", "إغلاق المشاهدة": "İzlemeyi kapat", "مشاهدة شغالة": "izleme açık", "بدأت المشاهدة، الكل يشوف معك": "İzleme başladı, herkes seninle izliyor", "انغلقت المشاهدة": "İzleme kapatıldı", "حط رابط يوتيوب": "YouTube bağlantısı yapıştır", "القادة والمنسقون والمضيف بس يقدروا يبدّلوا الفيديو": "Videoyu sadece liderler, koordinatörler ve ev sahibi değiştirebilir", "موسيقى هادية": "Sakin müzik", "فيلم كرتون قصير": "Kısa çizgi film", "أول فيديو بيوتيوب": "YouTube'daki ilk video", "شلون أفتح مجتمع؟": "Nasıl topluluk açarım?", "شلون أفتح قروب؟": "Nasıl grup açarım?", "شلون أطلب مايك؟": "Mikrofonu nasıl isterim?", "شلون أبعت هدية؟": "Nasıl hediye gönderirim?", "شلون أصير صديق حدا؟": "Birisiyle nasıl arkadaş olurum?", "شلون أثبّت البرنامج؟": "Uygulamayı nasıl yüklerim?", "أنا مساعد البرنامج داخل مجتمعي، أجاوبك بقواعد جاهزة عن البرنامج —": "Ben uygulama içi yardımcıyım, hazır kurallarla cevap veririm —", "مو ربط حي مع زين.": "Zain ile canlı bağlantı değil.", "اكتب سؤالك للمساعد": "Yardımcıya sorunu yaz", "متأكد تحذف هالقصة؟": "Bu hikâye silinsin mi?", "متأكد تشيل صورة الواجهة؟": "Kapak fotoğrafı kaldırılsın mı?", "متأكد تحذف هالمجتمع وكل منشوراته؟": "Bu topluluk ve tüm gönderileri silinsin mi?", "متأكد تحذف هالمنشور؟": "Bu gönderi silinsin mi?", "تحذف صورة بروفايلك؟": "Profil fotoğrafın silinsin mi?", "تحظر هالشخص؟ ما عاد يقدر يراسلك خاص.": "Bu kişi engellensin mi? Artık sana özel mesaj atamaz.", "متأكد تحذف قروب": "Şu grup silinsin mi:", "ودردشته؟": "ve sohbeti?", "من المجتمع؟": "topluluktan?", "من الصوت؟": "sesten?", "ما يقدر يرجع.": "Geri gelemez.", "تشتري إطار": "Şu çerçeveyi al:", "عملة؟ رصيدك": "jeton? Bakiyen", "انسخ رابط الدعوة، ابعته لأصحابك": "Davet bağlantısı kopyalandı, arkadaşlarına gönder", "انسخ الرابط، ابعته لأصحابك": "Bağlantı kopyalandı, arkadaşlarına gönder", "صورة الواجهة جاهزة": "Kapak fotoğrafı hazır", "انحطت صورة الواجهة": "Kapak fotoğrafı kondu", "الصورة جاهزة مع المنشور": "Fotoğraf gönderinle hazır", "ما قدرنا نقرأ الصورة، جرّب صورة ثانية.": "Fotoğrafı okuyamadık, başka birini dene.", "انحطت صورة بروفايلك": "Profil fotoğrafın kondu", "اكتب عنوان أو نص المنشور.": "Gönderi başlığı veya metni yaz.", "اننشر منشورك": "Gönderin yayınlandı", "انقبل طلبك، مايكك مفتوح هسه": "İsteğin kabul edildi, mikrofonun şimdi açık", "صاحب القروب رفض طلب المايك هالمرة": "Grup ev sahibi mikrofon isteğini bu sefer reddetti", "صاحب القروب سحب المايك": "Grup ev sahibi mikrofonu geri aldı", "كتمك المضيف أو المنسق أو القائد": "Ev sahibi, koordinatör veya lider seni sessize aldı", "انفك الكتم عنك": "Sessizin açıldı", "كتمك المشرف، ناطر يفك الكتم عنك": "Bir yönetici seni sessize aldı; açmasını bekle", "الكاميرا ما اشتغلت، دخلت صوت بس": "Kamera çalışmadı, sadece sesle girdin", "لازم تسمح بالمايك: كبس «سماح» أو فعّله من إعدادات المتصفح.": "Mikrofona izin ver: İzin Ver düğmesine dokun veya tarayıcı ayarlarından etkinleştir.", "ما لقينا مايك بجهازك.": "Cihazında mikrofon bulunamadı.", "ألغيت طلب المايك.": "Mikrofon isteği iptal edildi.", "تثبّت مجتمعي مع تطبيقاتك": "Mujtamaai uygulamalarınla yüklendi", "مجتمعي مثبّت عندك أصلًا": "Mujtamaai zaten yüklü", "حط اسمك وادخل": "Adını yaz ve gir", "أهلًا بيك": "Hoş geldin", "كل شي مجاني": "her şey ücretsiz", "حط اسمك الجديد": "Yeni adını yaz", "صار اسمك": "Adın artık", "اكتب اسم المستخدم وكلمة السر.": "Kullanıcı adı ve şifreyi yaz.", "صار عندك حساب، أهلًا بيك": "Artık hesabın var, hoş geldin", "حط اسم القروب": "Grup adını yaz", "انفتح قروبك": "Grubun açıldı", "انحذف القروب.": "Grup silindi.", "اكتب شي بقصتك أو حط صورة": "Hikâyene bir şey yaz veya fotoğraf ekle", "اننشرت قصتك، بتضل ٢٤ ساعة": "Hikâyen yayınlandı, 24 saat kalır", "انحذفت القصة.": "Hikâye silindi.", "انشالت صورة الواجهة.": "Kapak fotoğrafı kaldırıldı.", "انحفظ تعديل المجتمع": "Topluluk değişiklikleri kaydedildi", "انحظر العضو": "Üye yasaklandı", "انطرد العضو": "Üye atıldı", "وصل بلاغك للمالك، شكرًا": "Bildirimin sahibe ulaştı, teşekkürler", "اكتب سؤال وخيارين على الأقل، كل خيار بسطر.": "Bir soru ve en az iki seçenek yaz, her satıra bir tane.", "اننشر الاستطلاع": "Anket yayınlandı", "انحفظ الويكي": "Viki kaydedildi", "انضممت للمجتمع": "Topluluğa katıldın", "تركت المجتمع.": "Topluluktan ayrıldın.", "صار مجتمعك جاهز": "Topluluğun hazır", "انحذف المجتمع.": "Topluluk silindi.", "اكتب تعليقك.": "Yorumunu yaz.", "انحذف المنشور.": "Gönderi silindi.", "طلعت من المحادثة الصوتية.": "Sesli sohbetten ayrıldın.", "متصفحك ما يدعم الموقع.": "Tarayıcın konumu desteklemiyor.", "شفنا القريبين منك بمسافة تقريبية بس": "Yakınındaki kişileri bulduk, sadece yaklaşık mesafe", "ما عطيت إذن الموقع، عادي — الميزة اختيارية.": "Konuma izin vermedin, sorun değil — isteğe bağlı.", "انوقفت الميزة وانحذف موقعك التقريبي.": "Özellik kapatıldı ve yaklaşık konumun silindi.", "ما قدرنا نشوف القريبين.": "Yakındakileri göremedik.", "اختر شخصًا تهديه": "Hediye verecek birini seç", "انحذفت صورة البروفايل": "Profil fotoğrafı silindi", "انقطعت المحادثة الصوتية.": "Sesli sohbet koptu.", "ما قدرنا نوصل المكالمة، جرّب كبس": "Aramayı bağlayamadık, şuna dokunmayı dene:", "مرة ثانية.": "tekrar.", "انحظرت من القروب": "Gruptan yasaklandın", "انطردت من الصوت": "Sesten atıldın", "لازم تسمح بالكاميرا: كبس «سماح» أو فعّلها من إعدادات المتصفح.": "Kameraya izin ver: İzin Ver düğmesine dokun veya tarayıcı ayarlarından etkinleştir.", "ما لقينا كاميرا بجهازك.": "Cihazında kamera bulunamadı.", "ما قدرنا نشغّل الكاميرا.": "Kamerayı başlatamadık.", "متصفحك ما يدعم المحادثة الصوتية. جرّب Safari أو Chrome محدّث.": "Tarayıcın sesli sohbeti desteklemiyor. Güncel Safari veya Chrome dene.", "متصفحك ما يدعم الكاميرا.": "Tarayıcın kamerayı desteklemiyor.", "صار خطأ، جرّب مرة ثانية.": "Bir hata oldu, tekrar dene.", "نقطة": "puan", "يوم": "gün", "منشور": "gönderi", "مجتمع": "topluluk"});
+const I18N = {"en": {"الأكثر تفاعلًا": "Most engaged", "المجموعات كلهم يتبدلوا لحالهم حسب التفاعل": "All groups rotate automatically by engagement", "اكتشف": "Discover", "مجتمعاتي": "My communities", "انشر": "Post", "دردشات": "Chats", "ملفي": "My profile", "كل شيء مجاني إلا الهدايا والإطارات": "Everything is free except gifts and frames", "تثبيت البرنامج مع التطبيقات": "Install the app with your apps", "جاري التحميل…": "Loading…", "اسمك": "Your name", "ادخل": "Enter", "اسم المستخدم": "Username", "كلمة المرور": "Password", "دخول بحسابي": "Log in", "حساب جديد مجانًا": "Create free account", "تسجيل الخروج": "Log out", "أهلًا بالمالك": "Welcome, owner", "أهلًا": "Hello", "اكتشف المجتمعات": "Discover communities", "ادخل المجتمع": "Enter community", "انضممت": "Joined", "نشط الآن": "Active now", "نشط": "Active", "أهلًا بك في مجتمعي": "Welcome to Mujtamaai", "ادعُ أصدقائك": "Invite your friends", "إشعاراتي": "My notifications", "تسجيل حضور اليوم +نقاط": "Daily check-in +points", "سجّلت حضورك اليوم": "Checked in today", "قصص اليوم": "Today's stories", "قصتي": "My story", "ضع قصة اليوم (تذهب بعد ٢٤ ساعة)": "Add today's story (disappears after 24 hours)", "ما لديك اليوم؟": "What's up today?", "انشر القصة": "Post story", "الصورة اختيارية": "Photo is optional", "الصورة جاهزة": "Photo ready", "تحدي اليوم": "Today's challenge", "تقدمك:": "Your progress:", "ابحث على شخص باسمه": "Search for a person by name", "ابحث على مجتمع": "Search communities", "آخر المنشورات": "Latest posts", "لا يوجد منشورات بعد. انضم لمجتمع وانشر أول منشور": "No posts yet. Join a community and make the first post.", "أصدقاء بالقرب": "Friends nearby", "فعّل أصدقاء بالقرب": "Enable friends nearby", "حدّث القريبين": "Refresh nearby", "إيقاف وحذف موقعي": "Turn off and delete my location", "الأكثر نشاطًا": "Most active", "أنشئ مجتمعك مجانًا": "Create your community free", "اسم المجتمع": "Community name", "وصف قصير": "Short description", "عن ماذا هالمجتمع؟": "What's this community about?", "أيقونة": "Icon", "إنشاء المجتمع": "Create community", "مثال: أبو فهد": "e.g. Alex", "مثال: أهل العراق": "e.g. Football fans", "صورة واجهة المجتمع (اختياري)": "Community cover photo (optional)", "اختر صورة من تلفونك": "Choose a photo from your phone", "غرفة مساعد مجتمعي": "Mujtamaai assistant room", "جديد هنا؟ تعال أشرحلك البرنامج وأساعدك خطوة خطوة": "New here? Let me explain the app and help you step by step.", "اسألني عن البرنامج: مجتمع، قروب، مايك، هدايا، صداقة، تثبيت": "Ask me about the app: communities, groups, mic, gifts, friends, installing.", "لم تنضم بعد لأي مجتمع. اذهب إلى اكتشف وانضم": "You haven't joined any community yet. Go discover and join.", "مراسلة خاصة": "Private messages", "دردشاتي": "My chats", "جديد": "new", "لا يوجد رسائل، بعد ابدأ الدردشة": "No messages yet, start chatting.", "مجموعة داخل": "Group inside", "الغرفة": "Room", "مجموعات": "Groups", "المنشورات": "Posts", "الأعضاء": "Members", "استطلاعات": "Polls", "ويكي": "Wiki", "انضم مجانًا": "Join free", "اترك": "Leave", "رجوع": "Back", "مضيف المجموعة": "Group host", "المضيف": "Host", "القائد المالك": "Leader-owner", "القادة": "Leaders", "المنسقون": "Coordinators", "قائد": "Leader", "منسق": "Coordinator", "أنت محظور من هذا المجتمع.": "You're banned from this community.", "غيّر صورة الواجهة": "Change cover photo", "ضع صورة واجهة أو GIF": "Add a cover photo from your phone", "ضع صورة واجهة": "Add cover photo", "صورة الواجهة": "Cover photo", "أزل الصورة": "Remove photo", "تعديل المجتمع": "Edit community", "حذف المجتمع": "Delete community", "انسخ رابط المجموعة": "Copy group link", "شارك رابط المجموعة": "Share group link", "اسم المجموعة الجديد": "New group name", "أنشئ مجموعة": "Open a group", "صورة واجهة (اختياري)": "Cover photo (optional)", "الغرفة العامة": "General room", "غرفة المجتمع الرئيسية": "The community's main room", "لا يوجد مجموعات بعد بهالمجتمع. افتح أول مجموعة": "No groups in this community yet. Open the first group.", "اكتب رسالتك…": "Write your message…", "أرسل": "Send", "الميكروفون": "Microphone", "الكاميرا": "Camera", "مشاهدة يوتيوب معًا": "Watch YouTube together", "أرسل هدية": "Send a gift", "اطلع من الصوت": "Leave voice", "رصيدك": "Your balance", "الهدايا بعملات مدفوعة، وكل شيء آخر مجاني. اشترِ عملات من ملفك": "Gifts cost paid coins, everything else is free. Buy coins from your profile.", "مثبّت": "Pinned", "حذف": "Delete", "تثبيت": "Pin", "بلّغ": "Report", "اكتب تعليقك": "Write your comment", "أرسل التعليق": "Send comment", "لا يوجد تعليقات، بعد كن أول شخص": "No comments yet, be the first.", "سجّل دخولك حتى تعلّق.": "Log in to comment.", "منشور جديد": "New post", "المجتمع": "Community", "العنوان": "Title", "عنوان المنشور": "Post title", "النص": "Text", "اكتب منشورك هنا": "Write your post here", "صورة (اختياري)": "Photo (optional)", "انضم لمجتمع أولًا من الرئيسية، لاحقًا انشر فيه": "Join a community first, then post in it.", "مالك مجتمعي": "Mujtamaai owner", "المستوى": "Level", "متابِع": "followers", "يتابع": "following", "مجتمعاته": "Their communities", "منشوراته": "Their posts", "لم نشر شيء.": "Nothing posted yet.", "راسله خاص": "Message privately", "اطلب صداقة": "Add friend", "اقبل الصداقة": "Accept friendship", "طلب صداقة مرسل": "Friend request sent", "أصدقاء": "Friends", "إلغاء الصداقة": "unfriend", "إلغاء الطلب": "cancel request", "المراسلة الخاصة فقط بين الأصدقاء": "Private messaging is only between friends.", "اطلب صداقته أولًا، وعندما يقبل تستطيعان التراسل في الخاص.": "Send a friend request first; once accepted, you can message privately.", "غيّر صورة البروفايل": "Change profile photo", "ضع صورة بروفايل": "Add profile photo", "احذف الصورة": "Delete photo", "إطارات البروفايل": "Profile frames", "سجّل دخولك فوق حتى ترى ملفك.": "Log in above to see your profile.", "مراسلة خاصة بين الأصدقاء": "Private chat between friends", "فك الحظر": "Unblock", "حظر": "Block", "اكتب رسالتك الخاصة": "Write your private message", "ابدأ المراسلة الخاصة": "Start the private chat", "أنت": "You", "زائر": "Guest", "صديق": "friend", "عجبتني": "Like", "احذف القصة": "Delete story", "بتروح بعد ٢٤ ساعة": "disappears after 24 hours", "إخفاء": "Hide", "تمام، فهمت": "OK, got it", "ثبّت «مجتمعي» مع تطبيقاتك": "Install Mujtamaai with your apps", "افتح هالرابط بمتصفح": "Open this link in the", "اضغط زر": "Tap the", "المشاركة": "Share", "تحت": "below", "اختار": "Choose", "إضافة إلى الشاشة الرئيسية": "Add to Home Screen", "اضغط": "Tap", "إضافة": "Add", "بيصير أيقونة مع تطبيقاتك": "it becomes an icon with your apps", "اضغط زر التثبيت فوق، وإذا ما طلع: قائمة": "Tap the install button above; if it doesn't show: menu", "تثبيت التطبيق": "Install app", "أعضاء": "Members", "عيّنه قائد": "Make leader", "إزالة قائد": "Remove leader", "عيّنه منسق": "Make coordinator", "إزالة منسق": "Remove coordinator", "ملفه": "Profile", "طرد": "Kick", "استطلاع جديد": "New poll", "سؤال الاستطلاع": "Poll question", "كل خيار بسطر": "One option per line", "انشر الاستطلاع": "Post poll", "انضم للمجتمع حتى تسوّي استطلاع.": "Join the community to create a poll.", "لا يوجد استطلاعات بعد بهالمجتمع.": "No polls in this community yet.", "تعديل الويكي": "Edit wiki", "اكتب تعريف المجتمع وقوانينه": "Write the community's description and rules", "حفظ الويكي": "Save wiki", "لا يوجد ويكي بعد. القادة والمنسقون يستطيعون يكتبون تعريف المجتمع وقوانينه هنا.": "No wiki yet. Leaders and coordinators can write the community description and rules here.", "انضم للمجتمع حتى تنشر فيه.": "Join the community to post in it.", "لا يوجد منشورات بعد بهالمجتمع.": "No posts in this community yet.", "طالب ميكروفون": "requesting mic", "مكتوم": "muted", "اقبل": "Accept", "ارفض": "Reject", "اسحب الميكروفون": "Take mic", "أعطه ميكروفون": "Give mic", "فك الكتم": "Unmute", "اكتم": "Mute", "اطرد": "Kick", "احظر": "Ban", "اطلب ميكروفون وادخل": "Request mic and join", "جاري الدخول…": "Joining…", "طلبت المايك، بانتظار قبول صاحب المجموعة…": "You requested the mic, waiting for the group host…", "مايكك مقفل، اطلبه من صاحب المجموعة بزر": "Your mic is locked; request it from the group host with the button", "أنت وحدك بالصوت، بانتظار الباقي": "You're alone in voice, waiting for the others.", "جاري تحميل الأعضاء…": "Loading members…", "عملات الهدايا": "Gift coins", "كل شيء مجاني إلا الهدايا وإطارات البروفايل.": "Everything is free except gifts and profile frames.", "اشترِ": "Buy", "ادفع عبر PayPal إلى": "Pay via PayPal to", "واكتب رقم الطلب بملاحظة الدفع، والمالك يفعّل عملاتك يدويًا بعد وصول الدفع.": "and write the order number in the payment note; the owner activates your coins manually after payment arrives.", "تُشترى بالعملات وتبقى لديك على طول، وتظهر حول صورتك في كل مكان.": "Bought with coins, yours forever, shown around your photo everywhere.", "إطار": "Frame", "لديك": "Owned", "ترتديه": "Wearing", "ارتدِ": "Wear", "بلا إطار": "No frame", "أزل الإطار": "Remove frame", "طلباتي": "My orders", "رقم الطلب:": "Order number:", "طلبات الشراء": "Purchase orders", "فعّل": "Activate", "رفض": "Reject", "مفعّل": "Activated", "مرفوض": "Rejected", "بانتظار دفعك وتفعيل المالك": "Waiting for your payment and owner activation", "الاسم": "Name", "الوصف": "Description", "رسالة ترحيب / قوانين قصيرة": "Welcome message / short rules", "حفظ التعديل": "Save changes", "لا يوجد صورة بعد واجهة.": "No cover photo yet.", "اسأل المساعد عن البرنامج…": "Ask the assistant about the app…", "يشرح للجدد عن البرنامج ويساعدهم": "Explains the app to newcomers and helps them", "مساعد مجتمعي": "Mujtamaai assistant", "أكتب…": "Typing…", "الآن": "now", "ما وجدنا مجتمع بهالاسم.": "No community found with that name.", "ما وجدنا شخص بهالاسم.": "No person found with that name.", "ما وجدنا منشور بهالكلمة.": "No post found with that word.", "لا يوجد إشعارات بعد. فقط أحد يطلب صداقتك أو يعجبه منشورك يظهر هنا": "No notifications yet. Friend requests and likes on your posts will show here.", "انضم لمجتمع أولًا حتى تدردش فيه.": "Join a community first to chat in it.", "لا يوجد مراسلات بعد خاصة.": "No private messages yet.", "اطلب صداقة من ملف الشخص، وعندما يقبل راسله خاص.": "Send a friend request from the person's profile; once accepted, message them privately.", "كل شيء مجاني إلا الهدايا والإطارات والفقاعات": "Everything is free except gifts, frames and chat bubbles", "كل شيء مجاني إلا الهدايا وإطارات البروفايل وفقاعات الدردشة والملصقات المتحركة.": "Everything is free except gifts, profile frames and chat bubbles.", "فقاعات الدردشة": "Chat bubbles", "تُشترى بالعملات وتبقى لديك على طول، وتظهر برسائلك في الدردشة.": "Bought with coins, yours forever, shown on your chat messages.", "فقاعة": "Bubble", "بلا فقاعة": "No bubble", "أزل الفقاعة": "Remove bubble", "هكذا تظهر رسائلك": "This is how your messages look", "الفقاعات المميزة تُشترى بالعملات وتحتاج حسابًا مسجلًا. أنشئ حسابًا مجانًا من الأعلى": "Premium chat bubbles cost coins and need a registered account. Create a free account above", "الدخول بحساب مسجل فقط — أنشئ حسابًا مجاني أو سجّل دخولك، وملكيتك ومنصبك يضلون ثابتين بحسابك.": "Registered accounts only — create a free account or log in, and your ownership and rank stay safe in your account.", "مجتمعات ودردشة كتابية وصوت وكاميرا ومنشورات — كل شيء مجاني إلا الهدايا والإطارات والفقاعات والملصقات المتحركة، والدخول بحساب مسجل فقط حتى تثبت ملكيتك ومنصبك.": "Communities with text chat, voice, camera and posts — everything free except gifts, frames and bubbles, and entry is by registered account only so your ownership and rank stay safe.", "أنشئ حسابًا مجاني": "Create a free account", "سجّل دخولك أو أنشئ حسابًا مجاني من الأعلى أولًا": "Log in or create a free account above first", "سجّل دخولك أو أنشئ حسابًا مجاني من الأعلى حتى ترى مجتمعاتك.": "Log in or create a free account above to see your communities.", "سجّل دخولك أو أنشئ حسابًا مجاني من الأعلى حتى ترى دردشاتك.": "Log in or create a free account above to see your chats.", "سجّل دخولك أو أنشئ حسابًا مجاني من الأعلى حتى تنشر.": "Log in or create a free account above to post.", "سجّل دخولك أو أنشئ حسابًا مجاني من الأعلى حتى تصوّت.": "Log in or create a free account above to vote.", "سجّل دخولك أو أنشئ حسابًا مجاني من الأعلى حتى تحط إعجاب.": "Log in or create a free account above to like.", "أي عضو يستطيع ينشئ مجموعة مجانًا بحسابه": "Any member can open a group free with their account.", "تستطيع إهداء أي شخص في المجموعة مجانًا": "You can gift anyone in the group for free", "حساب زائر قديم": "Old guest account", "ادخل بحسابك": "Enter with your account"}, "de": {"الأكثر تفاعلًا": "Am aktivsten", "المجموعات كلهم يتبدلوا لحالهم حسب التفاعل": "All groups rotate automatically by engagement", "اكتشف": "Entdecken", "مجتمعاتي": "Meine Communities", "انشر": "Posten", "دردشات": "Chats", "ملفي": "Mein Profil", "كل شيء مجاني إلا الهدايا والإطارات": "Alles ist kostenlos, außer Geschenke und Rahmen", "تثبيت البرنامج مع التطبيقات": "App mit deinen Apps installieren", "جاري التحميل…": "Lädt…", "اسمك": "Dein Name", "ادخل": "Beitreten", "اسم المستخدم": "Benutzername", "كلمة المرور": "Passwort", "دخول بحسابي": "Anmelden", "حساب جديد مجانًا": "Kostenloses Konto erstellen", "تسجيل الخروج": "Abmelden", "أهلًا بالمالك": "Willkommen, Inhaber", "أهلًا": "Hallo", "اكتشف المجتمعات": "Communities entdecken", "ادخل المجتمع": "Community betreten", "انضممت": "Beigetreten", "نشط الآن": "Jetzt aktiv", "نشط": "Aktiv", "أهلًا بك في مجتمعي": "Willkommen bei Mujtamaai", "ادعُ أصدقائك": "Lade deine Freunde ein", "إشعاراتي": "Meine Mitteilungen", "تسجيل حضور اليوم +نقاط": "Täglich einchecken +Punkte", "سجّلت حضورك اليوم": "Heute eingecheckt", "قصص اليوم": "Heutige Storys", "قصتي": "Meine Story", "ضع قصة اليوم (تذهب بعد ٢٤ ساعة)": "Heutige Story hinzufügen (verschwindet nach 24 Stunden)", "ما لديك اليوم؟": "Was gibt es heute?", "انشر القصة": "Story posten", "الصورة اختيارية": "Foto ist optional", "الصورة جاهزة": "Foto bereit", "تحدي اليوم": "Heutige Challenge", "تقدمك:": "Dein Fortschritt:", "ابحث على شخص باسمه": "Person nach Namen suchen", "ابحث على مجتمع": "Communities suchen", "آخر المنشورات": "Neueste Beiträge", "لا يوجد منشورات بعد. انضم لمجتمع وانشر أول منشور": "Noch keine Beiträge. Tritt einer Community bei und poste als Erster.", "أصدقاء بالقرب": "Freunde in der Nähe", "فعّل أصدقاء بالقرب": "Freunde in der Nähe aktivieren", "حدّث القريبين": "In der Nähe aktualisieren", "إيقاف وحذف موقعي": "Ausschalten und Standort löschen", "الأكثر نشاطًا": "Aktivste", "أنشئ مجتمعك مجانًا": "Erstelle deine Community kostenlos", "اسم المجتمع": "Name der Community", "وصف قصير": "Kurze Beschreibung", "عن ماذا هالمجتمع؟": "Worum geht es in dieser Community?", "أيقونة": "Symbol", "إنشاء المجتمع": "Community erstellen", "مثال: أبو فهد": "z. B. Alex", "مثال: أهل العراق": "z. B. Fußballfans", "صورة واجهة المجتمع (اختياري)": "Titelbild der Community (optional)", "اختر صورة من تلفونك": "Foto vom Handy wählen", "غرفة مساعد مجتمعي": "Mujtamaai-Assistentenraum", "جديد هنا؟ تعال أشرحلك البرنامج وأساعدك خطوة خطوة": "Neu hier? Ich erkläre dir die App und helfe Schritt für Schritt.", "اسألني عن البرنامج: مجتمع، قروب، مايك، هدايا، صداقة، تثبيت": "Frag mich zur App: Communities, Gruppen, Mikrofon, Geschenke, Freunde, Installation.", "لم تنضم بعد لأي مجتمع. اذهب إلى اكتشف وانضم": "Du bist noch keiner Community beigetreten. Entdecke und tritt bei.", "مراسلة خاصة": "Private Nachrichten", "دردشاتي": "Meine Chats", "جديد": "neu", "لا يوجد رسائل، بعد ابدأ الدردشة": "Noch keine Nachrichten, starte den Chat.", "مجموعة داخل": "Gruppe in", "الغرفة": "Raum", "مجموعات": "Gruppen", "المنشورات": "Beiträge", "الأعضاء": "Mitglieder", "استطلاعات": "Umfragen", "ويكي": "Wiki", "انضم مجانًا": "Kostenlos beitreten", "اترك": "Verlassen", "رجوع": "Zurück", "مضيف المجموعة": "Gruppenhost", "المضيف": "Host", "القائد المالك": "Leiter-Inhaber", "القادة": "Leiter", "المنسقون": "Koordinatoren", "قائد": "Leiter", "منسق": "Koordinator", "أنت محظور من هذا المجتمع.": "Du bist aus dieser Community gesperrt.", "غيّر صورة الواجهة": "Titelbild ändern", "ضع صورة واجهة أو GIF": "Titelbild vom Handy hinzufügen", "ضع صورة واجهة": "Titelbild hinzufügen", "صورة الواجهة": "Titelbild", "أزل الصورة": "Foto entfernen", "تعديل المجتمع": "Community bearbeiten", "حذف المجتمع": "Community löschen", "انسخ رابط المجموعة": "Gruppenlink kopieren", "شارك رابط المجموعة": "Gruppenlink teilen", "اسم المجموعة الجديد": "Name der neuen Gruppe", "أنشئ مجموعة": "Gruppe eröffnen", "صورة واجهة (اختياري)": "Titelbild (optional)", "الغرفة العامة": "Allgemeiner Raum", "غرفة المجتمع الرئيسية": "Der Hauptraum der Community", "لا يوجد مجموعات بعد بهالمجتمع. افتح أول مجموعة": "Noch keine Gruppen in dieser Community. Eröffne die erste Gruppe.", "اكتب رسالتك…": "Schreib deine Nachricht…", "أرسل": "Senden", "الميكروفون": "Mikrofon", "الكاميرا": "Kamera", "مشاهدة يوتيوب معًا": "YouTube zusammen schauen", "أرسل هدية": "Geschenk senden", "اطلع من الصوت": "Sprache verlassen", "رصيدك": "Dein Guthaben", "الهدايا بعملات مدفوعة، وكل شيء آخر مجاني. اشترِ عملات من ملفك": "Geschenke kosten bezahlte Münzen, alles andere ist kostenlos. Kaufe Münzen in deinem Profil.", "مثبّت": "Angepinnt", "حذف": "Löschen", "تثبيت": "Anpinnen", "بلّغ": "Melden", "اكتب تعليقك": "Schreib deinen Kommentar", "أرسل التعليق": "Kommentar senden", "لا يوجد تعليقات، بعد كن أول شخص": "Noch keine Kommentare, sei der Erste.", "سجّل دخولك حتى تعلّق.": "Melde dich an, um zu kommentieren.", "منشور جديد": "Neuer Beitrag", "المجتمع": "Community", "العنوان": "Titel", "عنوان المنشور": "Beitragstitel", "النص": "Text", "اكتب منشورك هنا": "Schreib hier deinen Beitrag", "صورة (اختياري)": "Foto (optional)", "انضم لمجتمع أولًا من الرئيسية، لاحقًا انشر فيه": "Tritt zuerst einer Community bei und poste dann darin.", "مالك مجتمعي": "Inhaber von Mujtamaai", "المستوى": "Level", "متابِع": "Follower", "يتابع": "folgt", "مجتمعاته": "Ihre Communities", "منشوراته": "Ihre Beiträge", "لم نشر شيء.": "Noch nichts gepostet.", "راسله خاص": "Privat schreiben", "اطلب صداقة": "Freundschaft anfragen", "اقبل الصداقة": "Freundschaft annehmen", "طلب صداقة مرسل": "Freundschaftsanfrage gesendet", "أصدقاء": "Freunde", "إلغاء الصداقة": "Freundschaft beenden", "إلغاء الطلب": "Anfrage abbrechen", "المراسلة الخاصة فقط بين الأصدقاء": "Private Nachrichten nur zwischen Freunden.", "اطلب صداقته أولًا، وعندما يقبل تستطيعان التراسل في الخاص.": "Sende zuerst eine Freundschaftsanfrage; nach Annahme könnt ihr privat schreiben.", "غيّر صورة البروفايل": "Profilbild ändern", "ضع صورة بروفايل": "Profilbild hinzufügen", "احذف الصورة": "Foto löschen", "إطارات البروفايل": "Profilrahmen", "سجّل دخولك فوق حتى ترى ملفك.": "Melde dich oben an, um dein Profil zu sehen.", "مراسلة خاصة بين الأصدقاء": "Privater Chat zwischen Freunden", "فك الحظر": "Entsperren", "حظر": "Sperren", "اكتب رسالتك الخاصة": "Schreib deine private Nachricht", "ابدأ المراسلة الخاصة": "Starte den privaten Chat", "أنت": "Du", "زائر": "Gast", "صديق": "Freund", "عجبتني": "Gefällt mir", "احذف القصة": "Story löschen", "بتروح بعد ٢٤ ساعة": "verschwindet nach 24 Stunden", "إخفاء": "Ausblenden", "تمام، فهمت": "OK, verstanden", "ثبّت «مجتمعي» مع تطبيقاتك": "Mujtamaai mit deinen Apps installieren", "افتح هالرابط بمتصفح": "Öffne diesen Link im", "اضغط زر": "Tippe auf den", "المشاركة": "Teilen", "تحت": "unten", "اختار": "Wähle", "إضافة إلى الشاشة الرئيسية": "Zum Home-Bildschirm hinzufügen", "اضغط": "Tippe", "إضافة": "Hinzufügen", "بيصير أيقونة مع تطبيقاتك": "es wird ein Symbol bei deinen Apps", "اضغط زر التثبيت فوق، وإذا ما طلع: قائمة": "Tippe oben auf Installieren; falls es fehlt: Menü", "تثبيت التطبيق": "App installieren", "أعضاء": "Mitglieder", "عيّنه قائد": "Zum Leiter machen", "إزالة قائد": "Leiter entfernen", "عيّنه منسق": "Zum Koordinator machen", "إزالة منسق": "Koordinator entfernen", "ملفه": "Profil", "طرد": "Rauswerfen", "استطلاع جديد": "Neue Umfrage", "سؤال الاستطلاع": "Umfragefrage", "كل خيار بسطر": "Eine Option pro Zeile", "انشر الاستطلاع": "Umfrage posten", "انضم للمجتمع حتى تسوّي استطلاع.": "Tritt der Community bei, um eine Umfrage zu erstellen.", "لا يوجد استطلاعات بعد بهالمجتمع.": "Noch keine Umfragen in dieser Community.", "تعديل الويكي": "Wiki bearbeiten", "اكتب تعريف المجتمع وقوانينه": "Beschreibung und Regeln der Community schreiben", "حفظ الويكي": "Wiki speichern", "لا يوجد ويكي بعد. القادة والمنسقون يستطيعون يكتبون تعريف المجتمع وقوانينه هنا.": "Noch kein Wiki. Leiter und Koordinatoren können hier Beschreibung und Regeln schreiben.", "انضم للمجتمع حتى تنشر فيه.": "Tritt der Community bei, um darin zu posten.", "لا يوجد منشورات بعد بهالمجتمع.": "Noch keine Beiträge in dieser Community.", "طالب ميكروفون": "Mikrofon angefragt", "مكتوم": "stumm", "اقبل": "Annehmen", "ارفض": "Ablehnen", "اسحب الميكروفون": "Mikrofon entziehen", "أعطه ميكروفون": "Mikrofon geben", "فك الكتم": "Stummschaltung aufheben", "اكتم": "Stummschalten", "اطرد": "Rauswerfen", "احظر": "Sperren", "اطلب ميكروفون وادخل": "Mikrofon anfragen und beitreten", "جاري الدخول…": "Beitritt läuft…", "طلبت المايك، بانتظار قبول صاحب المجموعة…": "Du hast das Mikrofon angefragt, wartest auf den Gruppenhost…", "مايكك مقفل، اطلبه من صاحب المجموعة بزر": "Dein Mikrofon ist gesperrt; frage es beim Gruppenhost mit dem Button an", "أنت وحدك بالصوت، بانتظار الباقي": "Du bist allein im Sprachchat, wir warten auf die anderen.", "جاري تحميل الأعضاء…": "Mitglieder laden…", "عملات الهدايا": "Geschenkmünzen", "كل شيء مجاني إلا الهدايا وإطارات البروفايل.": "Alles ist kostenlos, außer Geschenke und Profilrahmen.", "اشترِ": "Kaufen", "ادفع عبر PayPal إلى": "Zahle per PayPal an", "واكتب رقم الطلب بملاحظة الدفع، والمالك يفعّل عملاتك يدويًا بعد وصول الدفع.": "und schreibe die Bestellnummer in die Zahlungsnotiz; der Inhaber aktiviert deine Münzen manuell nach Zahlungseingang.", "تُشترى بالعملات وتبقى لديك على طول، وتظهر حول صورتك في كل مكان.": "Mit Münzen gekauft, für immer deins, überall um dein Foto sichtbar.", "إطار": "Rahmen", "لديك": "Gehört dir", "ترتديه": "Trägst du", "ارتدِ": "Tragen", "بلا إطار": "Kein Rahmen", "أزل الإطار": "Rahmen entfernen", "طلباتي": "Meine Bestellungen", "رقم الطلب:": "Bestellnummer:", "طلبات الشراء": "Kaufbestellungen", "فعّل": "Aktivieren", "رفض": "Ablehnen", "مفعّل": "Aktiviert", "مرفوض": "Abgelehnt", "بانتظار دفعك وتفعيل المالك": "Wartet auf deine Zahlung und Aktivierung durch den Inhaber", "الاسم": "Name", "الوصف": "Beschreibung", "رسالة ترحيب / قوانين قصيرة": "Willkommensnachricht / kurze Regeln", "حفظ التعديل": "Änderungen speichern", "لا يوجد صورة بعد واجهة.": "Noch kein Titelbild.", "اسأل المساعد عن البرنامج…": "Frag den Assistenten zur App…", "يشرح للجدد عن البرنامج ويساعدهم": "Erklärt Neuen die App und hilft ihnen", "مساعد مجتمعي": "Mujtamaai-Assistent", "أكتب…": "Schreibt…", "الآن": "jetzt", "ما وجدنا مجتمع بهالاسم.": "Keine Community mit diesem Namen gefunden.", "ما وجدنا شخص بهالاسم.": "Keine Person mit diesem Namen gefunden.", "ما وجدنا منشور بهالكلمة.": "Kein Beitrag mit diesem Wort gefunden.", "لا يوجد إشعارات بعد. فقط أحد يطلب صداقتك أو يعجبه منشورك يظهر هنا": "Noch keine Mitteilungen. Freundschaftsanfragen und Likes erscheinen hier.", "انضم لمجتمع أولًا حتى تدردش فيه.": "Tritt zuerst einer Community bei, um darin zu chatten.", "لا يوجد مراسلات بعد خاصة.": "Noch keine privaten Nachrichten.", "اطلب صداقة من ملف الشخص، وعندما يقبل راسله خاص.": "Sende eine Freundschaftsanfrage im Profil; nach Annahme privat schreiben.", "كل شيء مجاني إلا الهدايا والإطارات والفقاعات": "Alles ist kostenlos, außer Geschenke, Rahmen und Chatblasen", "كل شيء مجاني إلا الهدايا وإطارات البروفايل وفقاعات الدردشة والملصقات المتحركة.": "Alles ist kostenlos, außer Geschenke, Profilrahmen und Chatblasen.", "فقاعات الدردشة": "Chatblasen", "تُشترى بالعملات وتبقى لديك على طول، وتظهر برسائلك في الدردشة.": "Mit Münzen gekauft, für immer deins, an deinen Chatnachrichten sichtbar.", "فقاعة": "Blase", "بلا فقاعة": "Keine Blase", "أزل الفقاعة": "Blase entfernen", "هكذا تظهر رسائلك": "So sehen deine Nachrichten aus", "الفقاعات المميزة تُشترى بالعملات وتحتاج حسابًا مسجلًا. أنشئ حسابًا مجانًا من الأعلى": "Premium-Chatblasen kosten Münzen und brauchen ein registriertes Konto. Erstelle oben ein kostenloses Konto", "الدخول بحساب مسجل فقط — أنشئ حسابًا مجاني أو سجّل دخولك، وملكيتك ومنصبك يضلون ثابتين بحسابك.": "Nur mit registriertem Konto — erstelle ein kostenloses Konto oder melde dich an, damit Besitz und Rang sicher in deinem Konto bleiben.", "مجتمعات ودردشة كتابية وصوت وكاميرا ومنشورات — كل شيء مجاني إلا الهدايا والإطارات والفقاعات والملصقات المتحركة، والدخول بحساب مسجل فقط حتى تثبت ملكيتك ومنصبك.": "Communities mit Textchat, Sprache, Kamera und Beiträgen — alles kostenlos außer Geschenke, Rahmen und Blasen, Eintritt nur mit registriertem Konto, damit Besitz und Rang sicher bleiben.", "أنشئ حسابًا مجاني": "Kostenloses Konto erstellen", "سجّل دخولك أو أنشئ حسابًا مجاني من الأعلى أولًا": "Melde dich oben an oder erstelle zuerst ein kostenloses Konto", "سجّل دخولك أو أنشئ حسابًا مجاني من الأعلى حتى ترى مجتمعاتك.": "Melde dich oben an oder erstelle ein kostenloses Konto, um deine Communities zu sehen.", "سجّل دخولك أو أنشئ حسابًا مجاني من الأعلى حتى ترى دردشاتك.": "Melde dich oben an oder erstelle ein kostenloses Konto, um deine Chats zu sehen.", "سجّل دخولك أو أنشئ حسابًا مجاني من الأعلى حتى تنشر.": "Melde dich oben an oder erstelle ein kostenloses Konto, um zu posten.", "سجّل دخولك أو أنشئ حسابًا مجاني من الأعلى حتى تصوّت.": "Melde dich oben an oder erstelle ein kostenloses Konto, um abzustimmen.", "سجّل دخولك أو أنشئ حسابًا مجاني من الأعلى حتى تحط إعجاب.": "Melde dich oben an oder erstelle ein kostenloses Konto, um zu liken.", "أي عضو يستطيع ينشئ مجموعة مجانًا بحسابه": "Jedes Mitglied kann mit seinem Konto kostenlos eine Gruppe eröffnen.", "تستطيع إهداء أي شخص في المجموعة مجانًا": "Du kannst jedem in der Gruppe kostenlos schenken", "حساب زائر قديم": "Altes Gastkonto", "ادخل بحسابك": "Mit deinem Konto eintreten"}, "tr": {"الأكثر تفاعلًا": "En etkileşimli", "المجموعات كلهم يتبدلوا لحالهم حسب التفاعل": "All groups rotate automatically by engagement", "اكتشف": "Keşfet", "مجتمعاتي": "Topluluklarım", "انشر": "Paylaş", "دردشات": "Sohbetler", "ملفي": "Profilim", "كل شيء مجاني إلا الهدايا والإطارات": "Hediyeler ve çerçeveler dışında her şey ücretsiz", "تثبيت البرنامج مع التطبيقات": "Uygulamayı yükle", "جاري التحميل…": "Yükleniyor…", "اسمك": "Adın", "ادخل": "Gir", "اسم المستخدم": "Kullanıcı adı", "كلمة المرور": "Şifre", "دخول بحسابي": "Giriş yap", "حساب جديد مجانًا": "Ücretsiz hesap oluştur", "تسجيل الخروج": "Çıkış yap", "أهلًا بالمالك": "Hoş geldin, sahip", "أهلًا": "Merhaba", "اكتشف المجتمعات": "Toplulukları keşfet", "ادخل المجتمع": "Topluluğa gir", "انضممت": "Katıldın", "نشط الآن": "Şimdi aktif", "نشط": "Aktif", "أهلًا بك في مجتمعي": "Mujtamaai'ye hoş geldin", "ادعُ أصدقائك": "Arkadaşlarını davet et", "إشعاراتي": "Bildirimlerim", "تسجيل حضور اليوم +نقاط": "Günlük giriş +puan", "سجّلت حضورك اليوم": "Bugün giriş yaptın", "قصص اليوم": "Bugünün hikâyeleri", "قصتي": "Hikâyem", "ضع قصة اليوم (تذهب بعد ٢٤ ساعة)": "Bugünün hikâyesini ekle (24 saat sonra kaybolur)", "ما لديك اليوم؟": "Bugün ne var?", "انشر القصة": "Hikâyeyi paylaş", "الصورة اختيارية": "Fotoğraf isteğe bağlı", "الصورة جاهزة": "Fotoğraf hazır", "تحدي اليوم": "Bugünün görevi", "تقدمك:": "İlerlemen:", "ابحث على شخص باسمه": "Kişiyi adıyla ara", "ابحث على مجتمع": "Topluluk ara", "آخر المنشورات": "Son gönderiler", "لا يوجد منشورات بعد. انضم لمجتمع وانشر أول منشور": "Henüz gönderi yok. Bir topluluğa katıl ve ilk gönderiyi paylaş.", "أصدقاء بالقرب": "Yakındaki arkadaşlar", "فعّل أصدقاء بالقرب": "Yakındaki arkadaşları etkinleştir", "حدّث القريبين": "Yakındakileri yenile", "إيقاف وحذف موقعي": "Kapat ve konumumu sil", "الأكثر نشاطًا": "En aktifler", "أنشئ مجتمعك مجانًا": "Topluluğunu ücretsiz oluştur", "اسم المجتمع": "Topluluk adı", "وصف قصير": "Kısa açıklama", "عن ماذا هالمجتمع؟": "Bu topluluk ne hakkında?", "أيقونة": "Simge", "إنشاء المجتمع": "Topluluk oluştur", "مثال: أبو فهد": "örn. Ali", "مثال: أهل العراق": "örn. Futbol severler", "صورة واجهة المجتمع (اختياري)": "Topluluk kapak fotoğrafı (isteğe bağlı)", "اختر صورة من تلفونك": "Telefonundan fotoğraf seç", "غرفة مساعد مجتمعي": "Mujtamaai yardımcı odası", "جديد هنا؟ تعال أشرحلك البرنامج وأساعدك خطوة خطوة": "Yeni misin? Uygulamayı adım adım anlatıp yardım edeyim.", "اسألني عن البرنامج: مجتمع، قروب، مايك، هدايا، صداقة، تثبيت": "Uygulamayı sor: topluluklar, gruplar, mikrofon, hediyeler, arkadaşlık, yükleme.", "لم تنضم بعد لأي مجتمع. اذهب إلى اكتشف وانضم": "Henüz hiçbir topluluğa katılmadın. Keşfet ve katıl.", "مراسلة خاصة": "Özel mesajlar", "دردشاتي": "Sohbetlerim", "جديد": "yeni", "لا يوجد رسائل، بعد ابدأ الدردشة": "Henüz mesaj yok, sohbete başla.", "مجموعة داخل": "İçindeki grup", "الغرفة": "Oda", "مجموعات": "Gruplar", "المنشورات": "Gönderiler", "الأعضاء": "Üyeler", "استطلاعات": "Anketler", "ويكي": "Viki", "انضم مجانًا": "Ücretsiz katıl", "اترك": "Ayrıl", "رجوع": "Geri", "مضيف المجموعة": "Grup ev sahibi", "المضيف": "Ev sahibi", "القائد المالك": "Lider-sahip", "القادة": "Liderler", "المنسقون": "Koordinatörler", "قائد": "Lider", "منسق": "Koordinatör", "أنت محظور من هذا المجتمع.": "Bu topluluktan yasaklandın.", "غيّر صورة الواجهة": "Kapak fotoğrafını değiştir", "ضع صورة واجهة أو GIF": "Telefonundan kapak fotoğrafı ekle", "ضع صورة واجهة": "Kapak fotoğrafı ekle", "صورة الواجهة": "Kapak fotoğrafı", "أزل الصورة": "Fotoğrafı kaldır", "تعديل المجتمع": "Topluluğu düzenle", "حذف المجتمع": "Topluluğu sil", "انسخ رابط المجموعة": "Grup bağlantısını kopyala", "شارك رابط المجموعة": "Grup bağlantısını paylaş", "اسم المجموعة الجديد": "Yeni grup adı", "أنشئ مجموعة": "Grup aç", "صورة واجهة (اختياري)": "Kapak fotoğrafı (isteğe bağlı)", "الغرفة العامة": "Genel oda", "غرفة المجتمع الرئيسية": "Topluluğun ana odası", "لا يوجد مجموعات بعد بهالمجتمع. افتح أول مجموعة": "Bu toplulukta henüz grup yok. İlk grubu aç.", "اكتب رسالتك…": "Mesajını yaz…", "أرسل": "Gönder", "الميكروفون": "Mikrofon", "الكاميرا": "Kamera", "مشاهدة يوتيوب معًا": "Birlikte YouTube izle", "أرسل هدية": "Hediye gönder", "اطلع من الصوت": "Sesten ayrıl", "رصيدك": "Bakiyen", "الهدايا بعملات مدفوعة، وكل شيء آخر مجاني. اشترِ عملات من ملفك": "Hediyeler ücretli jetonla, geri kalan her şey ücretsiz. Profilinden jeton al.", "مثبّت": "Sabitlendi", "حذف": "Sil", "تثبيت": "Sabitle", "بلّغ": "Bildir", "اكتب تعليقك": "Yorumunu yaz", "أرسل التعليق": "Yorumu gönder", "لا يوجد تعليقات، بعد كن أول شخص": "Henüz yorum yok, ilk sen ol.", "سجّل دخولك حتى تعلّق.": "Yorum yapmak için giriş yap.", "منشور جديد": "Yeni gönderi", "المجتمع": "Topluluk", "العنوان": "Başlık", "عنوان المنشور": "Gönderi başlığı", "النص": "Metin", "اكتب منشورك هنا": "Gönderini buraya yaz", "صورة (اختياري)": "Fotoğraf (isteğe bağlı)", "انضم لمجتمع أولًا من الرئيسية، لاحقًا انشر فيه": "Önce bir topluluğa katıl, sonra orada paylaş.", "مالك مجتمعي": "Mujtamaai sahibi", "المستوى": "Seviye", "متابِع": "takipçi", "يتابع": "takip edilen", "مجتمعاته": "Toplulukları", "منشوراته": "Gönderileri", "لم نشر شيء.": "Henüz bir şey paylaşmadı.", "راسله خاص": "Özel mesaj gönder", "اطلب صداقة": "Arkadaşlık isteği gönder", "اقبل الصداقة": "Arkadaşlığı kabul et", "طلب صداقة مرسل": "Arkadaşlık isteği gönderildi", "أصدقاء": "Arkadaşlar", "إلغاء الصداقة": "arkadaşlığı kaldır", "إلغاء الطلب": "isteği iptal et", "المراسلة الخاصة فقط بين الأصدقاء": "Özel mesajlaşma sadece arkadaşlar arasında.", "اطلب صداقته أولًا، وعندما يقبل تستطيعان التراسل في الخاص.": "Önce arkadaşlık isteği gönder; kabul edince özel mesajlaşabilirsiniz.", "غيّر صورة البروفايل": "Profil fotoğrafını değiştir", "ضع صورة بروفايل": "Profil fotoğrafı ekle", "احذف الصورة": "Fotoğrafı sil", "إطارات البروفايل": "Profil çerçeveleri", "سجّل دخولك فوق حتى ترى ملفك.": "Profilini görmek için yukarıdan giriş yap.", "مراسلة خاصة بين الأصدقاء": "Arkadaşlar arası özel sohbet", "فك الحظر": "Engeli kaldır", "حظر": "Engelle", "اكتب رسالتك الخاصة": "Özel mesajını yaz", "ابدأ المراسلة الخاصة": "Özel sohbete başla", "أنت": "Sen", "زائر": "Misafir", "صديق": "arkadaş", "عجبتني": "Beğendim", "احذف القصة": "Hikâyeyi sil", "بتروح بعد ٢٤ ساعة": "24 saat sonra kaybolur", "إخفاء": "Gizle", "تمام، فهمت": "Tamam, anladım", "ثبّت «مجتمعي» مع تطبيقاتك": "Mujtamaai'yi uygulamalarınla yükle", "افتح هالرابط بمتصفح": "Bu bağlantıyı şu tarayıcıda aç:", "اضغط زر": "Şu düğmeye dokun:", "المشاركة": "Paylaş", "تحت": "altta", "اختار": "Seç", "إضافة إلى الشاشة الرئيسية": "Ana Ekrana Ekle", "اضغط": "Dokun", "إضافة": "Ekle", "بيصير أيقونة مع تطبيقاتك": "uygulamaların arasında simge olur", "اضغط زر التثبيت فوق، وإذا ما طلع: قائمة": "Yukarıdaki yükleme düğmesine dokun; görünmezse: menü", "تثبيت التطبيق": "Uygulamayı yükle", "أعضاء": "Üyeler", "عيّنه قائد": "Lider yap", "إزالة قائد": "Liderliği kaldır", "عيّنه منسق": "Koordinatör yap", "إزالة منسق": "Koordinatörlüğü kaldır", "ملفه": "Profil", "طرد": "At", "استطلاع جديد": "Yeni anket", "سؤال الاستطلاع": "Anket sorusu", "كل خيار بسطر": "Her satıra bir seçenek", "انشر الاستطلاع": "Anketi paylaş", "انضم للمجتمع حتى تسوّي استطلاع.": "Anket oluşturmak için topluluğa katıl.", "لا يوجد استطلاعات بعد بهالمجتمع.": "Bu toplulukta henüz anket yok.", "تعديل الويكي": "Vikiyi düzenle", "اكتب تعريف المجتمع وقوانينه": "Topluluğun tanımını ve kurallarını yaz", "حفظ الويكي": "Vikiyi kaydet", "لا يوجد ويكي بعد. القادة والمنسقون يستطيعون يكتبون تعريف المجتمع وقوانينه هنا.": "Henüz viki yok. Liderler ve koordinatörler topluluk tanımını ve kurallarını buraya yazabilir.", "انضم للمجتمع حتى تنشر فيه.": "Orada paylaşmak için topluluğa katıl.", "لا يوجد منشورات بعد بهالمجتمع.": "Bu toplulukta henüz gönderi yok.", "طالب ميكروفون": "mikrofon istiyor", "مكتوم": "sessizde", "اقبل": "Kabul et", "ارفض": "Reddet", "اسحب الميكروفون": "Mikrofonu al", "أعطه ميكروفون": "Mikrofon ver", "فك الكتم": "Sesi aç", "اكتم": "Sessize al", "اطرد": "At", "احظر": "Yasakla", "اطلب ميكروفون وادخل": "Mikrofon iste ve katıl", "جاري الدخول…": "Katılıyor…", "طلبت المايك، بانتظار قبول صاحب المجموعة…": "Mikrofon istedin, grup ev sahibini bekliyorsun…", "مايكك مقفل، اطلبه من صاحب المجموعة بزر": "Mikrofonun kilitli; grup ev sahibinden şu düğmeyle iste:", "أنت وحدك بالصوت، بانتظار الباقي": "Seste yalnızsın, diğerlerini bekliyoruz.", "جاري تحميل الأعضاء…": "Üyeler yükleniyor…", "عملات الهدايا": "Hediye jetonları", "كل شيء مجاني إلا الهدايا وإطارات البروفايل.": "Hediyeler ve profil çerçeveleri dışında her şey ücretsiz.", "اشترِ": "Satın al", "ادفع عبر PayPal إلى": "PayPal ile şuraya öde:", "واكتب رقم الطلب بملاحظة الدفع، والمالك يفعّل عملاتك يدويًا بعد وصول الدفع.": "ve sipariş numarasını ödeme notuna yaz; sahip, ödeme ulaşınca jetonlarını elle etkinleştirir.", "تُشترى بالعملات وتبقى لديك على طول، وتظهر حول صورتك في كل مكان.": "Jetonla alınır, sonsuza kadar senin olur, fotoğrafının çevresinde her yerde görünür.", "إطار": "Çerçeve", "لديك": "Sende var", "ترتديه": "Takıyorsun", "ارتدِ": "Tak", "بلا إطار": "Çerçevesiz", "أزل الإطار": "Çerçeveyi kaldır", "طلباتي": "Siparişlerim", "رقم الطلب:": "Sipariş numarası:", "طلبات الشراء": "Satın alma siparişleri", "فعّل": "Etkinleştir", "رفض": "Reddet", "مفعّل": "Etkinleştirildi", "مرفوض": "Reddedildi", "بانتظار دفعك وتفعيل المالك": "Ödemen ve sahibin etkinleştirmesi bekleniyor", "الاسم": "Ad", "الوصف": "Açıklama", "رسالة ترحيب / قوانين قصيرة": "Hoş geldin mesajı / kısa kurallar", "حفظ التعديل": "Değişiklikleri kaydet", "لا يوجد صورة بعد واجهة.": "Henüz kapak fotoğrafı yok.", "اسأل المساعد عن البرنامج…": "Yardımcıya uygulamayı sor…", "يشرح للجدد عن البرنامج ويساعدهم": "Yenilere uygulamayı anlatır ve yardım eder", "مساعد مجتمعي": "Mujtamaai yardımcısı", "أكتب…": "Yazıyor…", "الآن": "şimdi", "ما وجدنا مجتمع بهالاسم.": "Bu adla topluluk bulunamadı.", "ما وجدنا شخص بهالاسم.": "Bu adla kişi bulunamadı.", "ما وجدنا منشور بهالكلمة.": "Bu kelimeyle gönderi bulunamadı.", "لا يوجد إشعارات بعد. فقط أحد يطلب صداقتك أو يعجبه منشورك يظهر هنا": "Henüz bildirim yok. Arkadaşlık istekleri ve gönderi beğenileri burada görünür.", "انضم لمجتمع أولًا حتى تدردش فيه.": "Sohbet etmek için önce bir topluluğa katıl.", "لا يوجد مراسلات بعد خاصة.": "Henüz özel mesaj yok.", "اطلب صداقة من ملف الشخص، وعندما يقبل راسله خاص.": "Kişinin profilinden arkadaşlık isteği gönder; kabul edince özel mesaj at.", "كل شيء مجاني إلا الهدايا والإطارات والفقاعات": "Hediyeler, çerçeveler ve sohbet balonları dışında her şey ücretsiz", "كل شيء مجاني إلا الهدايا وإطارات البروفايل وفقاعات الدردشة والملصقات المتحركة.": "Hediyeler, profil çerçeveleri ve sohbet balonları dışında her şey ücretsiz.", "فقاعات الدردشة": "Sohbet balonları", "تُشترى بالعملات وتبقى لديك على طول، وتظهر برسائلك في الدردشة.": "Jetonla alınır, sonsuza kadar senin olur, sohbet mesajlarında görünür.", "فقاعة": "Balon", "بلا فقاعة": "Balonsuz", "أزل الفقاعة": "Balonu kaldır", "هكذا تظهر رسائلك": "Mesajların böyle görünür", "الفقاعات المميزة تُشترى بالعملات وتحتاج حسابًا مسجلًا. أنشئ حسابًا مجانًا من الأعلى": "Özel sohbet balonları jetonla alınır ve kayıtlı hesap gerekir. Yukarıdan ücretsiz hesap oluştur", "الدخول بحساب مسجل فقط — أنشئ حسابًا مجاني أو سجّل دخولك، وملكيتك ومنصبك يضلون ثابتين بحسابك.": "Sadece kayıtlı hesapla — ücretsiz hesap oluştur veya giriş yap, sahipliğin ve rütben hesabında güvende kalsın.", "مجتمعات ودردشة كتابية وصوت وكاميرا ومنشورات — كل شيء مجاني إلا الهدايا والإطارات والفقاعات والملصقات المتحركة، والدخول بحساب مسجل فقط حتى تثبت ملكيتك ومنصبك.": "Yazılı sohbet, ses, kamera ve gönderilerle topluluklar — hediyeler, çerçeveler ve balonlar dışında her şey ücretsiz, sahipliğin ve rütben güvende kalsın diye giriş sadece kayıtlı hesapla.", "أنشئ حسابًا مجاني": "Ücretsiz hesap oluştur", "سجّل دخولك أو أنشئ حسابًا مجاني من الأعلى أولًا": "Önce yukarıdan giriş yap veya ücretsiz hesap oluştur", "سجّل دخولك أو أنشئ حسابًا مجاني من الأعلى حتى ترى مجتمعاتك.": "Topluluklarını görmek için yukarıdan giriş yap veya ücretsiz hesap oluştur.", "سجّل دخولك أو أنشئ حسابًا مجاني من الأعلى حتى ترى دردشاتك.": "Sohbetlerini görmek için yukarıdan giriş yap veya ücretsiz hesap oluştur.", "سجّل دخولك أو أنشئ حسابًا مجاني من الأعلى حتى تنشر.": "Paylaşmak için yukarıdan giriş yap veya ücretsiz hesap oluştur.", "سجّل دخولك أو أنشئ حسابًا مجاني من الأعلى حتى تصوّت.": "Oy vermek için yukarıdan giriş yap veya ücretsiz hesap oluştur.", "سجّل دخولك أو أنشئ حسابًا مجاني من الأعلى حتى تحط إعجاب.": "Beğenmek için yukarıdan giriş yap veya ücretsiz hesap oluştur.", "أي عضو يستطيع ينشئ مجموعة مجانًا بحسابه": "Her üye hesabıyla ücretsiz grup açabilir.", "تستطيع إهداء أي شخص في المجموعة مجانًا": "Gruptaki herkese ücretsiz hediye verebilirsin", "حساب زائر قديم": "Eski misafir hesabı", "ادخل بحسابك": "Hesabınla gir"}};
+Object.assign(I18N.en, {'🎬 تشغيل الفيديو للقادة والمنسقين ومضيف المجموعة فقط':'Only leaders, coordinators and the group host can start the video','فقط بين الأصدقاء':'only between friends','تعال حاول مجتمعي 🌟 مجتمعات ودردشة وصوت وكاميرا، كل شيء مجاني، أنشئ حسابًا مجاني وادخل:':'Come try Mujtamaai 🌟 communities, chat, voice and camera — everything free, create a free account and join:','تعال انضم لمجتمع «':'Come join the community «','» في مجتمعي 🌟 دردشة وصوت وكاميرا، كل شيء مجاني، أنشئ حسابًا مجاني وادخل:':'» on Mujtamaai 🌟 chat, voice and camera — everything free, create a free account and join:'});
+Object.assign(I18N.de, {'🎬 تشغيل الفيديو للقادة والمنسقين ومضيف المجموعة فقط':'Nur Leiter, Koordinatoren und der Gruppen-Host können das Video starten','فقط بين الأصدقاء':'nur zwischen Freunden','تعال حاول مجتمعي 🌟 مجتمعات ودردشة وصوت وكاميرا، كل شيء مجاني، أنشئ حسابًا مجاني وادخل:':'Probier Mujtamaai 🌟 Communities, Chat, Sprache und Kamera — alles kostenlos, erstelle ein kostenloses Konto und tritt bei:','تعال انضم لمجتمع «':'Tritt der Community « bei: ','» في مجتمعي 🌟 دردشة وصوت وكاميرا، كل شيء مجاني، أنشئ حسابًا مجاني وادخل:':'» auf Mujtamaai 🌟 Chat, Sprache und Kamera — alles kostenlos, erstelle ein kostenloses Konto und tritt bei:'});
+Object.assign(I18N.tr, {'🎬 تشغيل الفيديو للقادة والمنسقين ومضيف المجموعة فقط':'Videoyu sadece liderler, koordinatörler ve grup sunucusu başlatabilir','فقط بين الأصدقاء':'sadece arkadaşlar arasında','تعال حاول مجتمعي 🌟 مجتمعات ودردشة وصوت وكاميرا، كل شيء مجاني، أنشئ حسابًا مجاني وادخل:':'Mujtamaaiyi dene 🌟 topluluklar, sohbet, ses ve kamera — her şey ücretsiz, ücretsiz hesap oluştur ve katıl:','تعال انضم لمجتمع «':'Şu topluluğa katıl «','» في مجتمعي 🌟 دردشة وصوت وكاميرا، كل شيء مجاني، أنشئ حسابًا مجاني وادخل:':'» Mujtamaai üzerinde 🌟 sohbet, ses ve kamera — her şey ücretsiz, ücretsiz hesap oluştur ve katıl:'});
+Object.assign(I18N.en, {"مشاهدة معًا": "Watch together", "أنت تتحكم": "you control", "التحكم للقادة والمنسقين والمضيف": "Leaders, coordinators and the host control playback", "هالفيديو ما بيشتغل هنا": "This video won't play here", "صاحبه مانع تشغيله خارجًا يوتيوب، ليس ذنبك ولا ذنبنا": "Its owner blocked playback outside YouTube — not your fault or ours", "افتحه على يوتيوب": "Open it on YouTube", "حاول رابط آخر": "Try another link", "رابط يوتيوب": "YouTube link", "شغّل للكل": "Play for everyone", "حاول شخص من هدول، بيشتغلوا هنا أكيد:": "Try one of these, they definitely play here:", "رجوع 10 ثواني": "Back 10 seconds", "تشغيل/إيقاف": "Play/pause", "تقديم 10 ثواني": "Forward 10 seconds", "إغلاق المشاهدة": "Close watch party", "مشاهدة تعمل": "watch party live", "بدأت المشاهدة، الكل يرى معك": "Watch party started, everyone sees it with you", "انغلقت المشاهدة": "Watch party closed", "ضع رابط يوتيوب": "Paste a YouTube link", "القادة والمنسقون والمضيف فقط يقدروا يبدّلوا الفيديو": "Only leaders, coordinators and the host can change the video", "موسيقى هادية": "Calm music", "فيلم كرتون قصير": "Short cartoon film", "أول فيديو بيوتيوب": "First video on YouTube", "شلون أفتح مجتمع؟": "How do I create a community?", "شلون أفتح قروب؟": "How do I open a group?", "شلون أطلب مايك؟": "How do I request the mic?", "شلون أبعت هدية؟": "How do I send a gift?", "شلون أصير صديق حدا؟": "How do I become friends with someone?", "شلون أثبّت البرنامج؟": "How do I install the app?", "أنا مساعد البرنامج داخل مجتمعي، أجاوبك بقواعد جاهزة عن البرنامج —": "I am the in-app assistant, answering with ready rules about the app —", "ليس ربط حي مع زين.": "not a live link to Zain.", "اكتب سؤالك للمساعد": "Write your question for the assistant", "متأكد تحذف هالقصة؟": "Delete this story?", "متأكد تشيل صورة الواجهة؟": "Remove the cover photo?", "متأكد تحذف هذا المجتمع وكل منشوراته؟": "Delete this community and all its posts?", "متأكد تحذف هالمنشور؟": "Delete this post?", "تحذف صورة بروفايلك؟": "Delete your profile photo?", "تحظر هالشخص؟ ما عاد يستطيع يراسلك خاص.": "Block this person? They will no longer be able to message you privately.", "متأكد تحذف مجموعة": "Delete the group", "ودردشته؟": "and its chat?", "من المجتمع؟": "from the community?", "من الصوت؟": "from voice?", "ما يستطيع يرجع.": "They cannot come back.", "تشتري إطار": "Buy the frame", "عملة؟ رصيدك": "coins? Your balance is", "انسخ رابط الدعوة، أرسله لأصحابك": "Invitation link copied, send it to your friends", "انسخ الرابط، أرسله لأصحابك": "Link copied, send it to your friends", "صورة الواجهة جاهزة": "Cover photo ready", "انحطت صورة الواجهة": "Cover photo set", "الصورة جاهزة مع المنشور": "Photo ready with your post", "لم نستطع قراءة الصورة، حاول صورة أخرى.": "We couldn't read that photo, try another one.", "انحطت صورة بروفايلك": "Your profile photo is set", "اكتب عنوان أو نص المنشور.": "Write a post title or text.", "اننشر منشورك": "Your post is published", "انقبل طلبك، مايكك مفتوح الآن": "Request accepted, your mic is open now", "صاحب المجموعة رفض طلب الميكروفون هالمرة": "The group host declined the mic request this time", "صاحب المجموعة سحب الميكروفون": "The group host took the mic back", "كتمك المضيف أو المنسق أو القائد": "The host, coordinator or leader muted you", "انفك الكتم عنك": "You have been unmuted", "كتمك المشرف، بانتظار يفك الكتم عنك": "A moderator muted you; wait for them to unmute you", "الكاميرا ما اشتغلت، دخلت صوت فقط": "Camera didn't work, you joined with voice only", "لازم تسمح بالمايك: اضغط «سماح» أو فعّله من إعدادات المتصفح.": "Allow the microphone: tap Allow or enable it in browser settings.", "ما وجدنا ميكروفون بجهازك.": "No microphone found on your device.", "ألغيت طلب الميكروفون.": "Mic request cancelled.", "تثبّت مجتمعي مع تطبيقاتك": "Mujtamaai is installed with your apps", "مجتمعي مثبّت لديك أصلًا": "Mujtamaai is already installed", "ضع اسمك وادخل": "Enter your name and join", "أهلًا بك": "Welcome", "كل شيء مجاني": "everything is free", "ضع اسمك الجديد": "Enter your new name", "أصبح اسمك": "Your name is now", "اكتب اسم المستخدم وكلمة المرور.": "Enter username and password.", "أصبح لديك حساب، أهلًا بك": "You have an account now, welcome", "ضع اسم المجموعة": "Enter the group name", "انفتح مجموعتك": "Your group is open", "انحذف المجموعة.": "Group deleted.", "اكتب شيء بقصتك أو ضع صورة": "Write something in your story or add a photo", "اننشرت قصتك، بتضل ٢٤ ساعة": "Your story is posted, it stays 24 hours", "انحذفت القصة.": "Story deleted.", "انشالت صورة الواجهة.": "Cover photo removed.", "انحفظ تعديل المجتمع": "Community changes saved", "انحظر العضو": "Member banned", "انطرد العضو": "Member kicked", "وصل بلاغك للمالك، شكرًا": "Your report reached the owner, thank you", "اكتب سؤال وخيارين على الأقل، كل خيار بسطر.": "Write a question and at least two options, one per line.", "اننشر الاستطلاع": "Poll published", "انحفظ الويكي": "Wiki saved", "انضممت للمجتمع": "You joined the community", "تركت المجتمع.": "You left the community.", "أصبح مجتمعك جاهز": "Your community is ready", "انحذف المجتمع.": "Community deleted.", "اكتب تعليقك.": "Write your comment.", "انحذف المنشور.": "Post deleted.", "طلعت من المحادثة الصوتية.": "You left the voice chat.", "متصفحك ما يدعم الموقع.": "Your browser does not support location.", "شفنا القريبين منك بمسافة تقريبية فقط": "We found people near you, approximate distance only", "ما عطيت إذن الموقع، عادي — الميزة اختيارية.": "You didn't allow location, that's fine — it's optional.", "انوقفت الميزة وانحذف موقعك التقريبي.": "Feature turned off and your approximate location deleted.", "ما استطعنا نشوف القريبين.": "We couldn't see nearby people.", "اختر شخصًا تهديه": "Choose someone to gift", "انحذفت صورة البروفايل": "Profile photo deleted", "انقطعت المحادثة الصوتية.": "Voice chat disconnected.", "ما استطعنا نوصل المكالمة، حاول اضغط": "We couldn't connect the call, try tapping", "مرة أخرى.": "again.", "انحظرت من المجموعة": "You were banned from the group", "انطردت من الصوت": "You were kicked from voice", "لازم تسمح بالكاميرا: اضغط «سماح» أو فعّلها من إعدادات المتصفح.": "Allow the camera: tap Allow or enable it in browser settings.", "ما وجدنا كاميرا بجهازك.": "No camera found on your device.", "ما استطعنا نشغّل الكاميرا.": "We couldn't start the camera.", "متصفحك ما يدعم المحادثة الصوتية. حاول Safari أو Chrome محدّث.": "Your browser does not support voice chat. Try updated Safari or Chrome.", "متصفحك ما يدعم الكاميرا.": "Your browser does not support the camera.", "أصبح خطأ، حاول مرة أخرى.": "Something went wrong, try again.", "نقطة": "points", "يوم": "day", "منشور": "posts", "مجتمع": "communities"});
+Object.assign(I18N.de, {"مشاهدة معًا": "Zusammen schauen", "أنت تتحكم": "du steuerst", "التحكم للقادة والمنسقين والمضيف": "Leiter, Koordinatoren und Host steuern die Wiedergabe", "هالفيديو ما بيشتغل هنا": "Dieses Video spielt hier nicht", "صاحبه مانع تشغيله خارجًا يوتيوب، ليس ذنبك ولا ذنبنا": "Der Inhaber hat die Wiedergabe außerhalb von YouTube blockiert — nicht deine oder unsere Schuld", "افتحه على يوتيوب": "Auf YouTube öffnen", "حاول رابط آخر": "Anderen Link versuchen", "رابط يوتيوب": "YouTube-Link", "شغّل للكل": "Für alle abspielen", "حاول شخص من هدول، بيشتغلوا هنا أكيد:": "Probier eins davon, die spielen hier sicher:", "رجوع 10 ثواني": "10 Sekunden zurück", "تشغيل/إيقاف": "Abspielen/Pause", "تقديم 10 ثواني": "10 Sekunden vor", "إغلاق المشاهدة": "Watchparty schließen", "مشاهدة تعمل": "Watchparty läuft", "بدأت المشاهدة، الكل يرى معك": "Watchparty gestartet, alle schauen mit", "انغلقت المشاهدة": "Watchparty geschlossen", "ضع رابط يوتيوب": "Füge einen YouTube-Link ein", "القادة والمنسقون والمضيف فقط يقدروا يبدّلوا الفيديو": "Nur Leiter, Koordinatoren und Host können das Video wechseln", "موسيقى هادية": "Ruhige Musik", "فيلم كرتون قصير": "Kurzer Trickfilm", "أول فيديو بيوتيوب": "Erstes Video auf YouTube", "شلون أفتح مجتمع؟": "Wie erstelle ich eine Community?", "شلون أفتح قروب؟": "Wie eröffne ich eine Gruppe?", "شلون أطلب مايك؟": "Wie frage ich das Mikrofon an?", "شلون أبعت هدية؟": "Wie sende ich ein Geschenk?", "شلون أصير صديق حدا؟": "Wie werde ich mit jemandem befreundet?", "شلون أثبّت البرنامج؟": "Wie installiere ich die App?", "أنا مساعد البرنامج داخل مجتمعي، أجاوبك بقواعد جاهزة عن البرنامج —": "Ich bin der Assistent in der App und antworte mit fertigen Regeln zur App —", "ليس ربط حي مع زين.": "keine Live-Verbindung zu Zain.", "اكتب سؤالك للمساعد": "Schreib deine Frage an den Assistenten", "متأكد تحذف هالقصة؟": "Diese Story löschen?", "متأكد تشيل صورة الواجهة؟": "Titelbild entfernen?", "متأكد تحذف هذا المجتمع وكل منشوراته؟": "Diese Community und alle Beiträge löschen?", "متأكد تحذف هالمنشور؟": "Diesen Beitrag löschen?", "تحذف صورة بروفايلك؟": "Dein Profilbild löschen?", "تحظر هالشخص؟ ما عاد يستطيع يراسلك خاص.": "Diese Person sperren? Sie kann dir dann nicht mehr privat schreiben.", "متأكد تحذف مجموعة": "Die Gruppe löschen", "ودردشته؟": "und ihren Chat?", "من المجتمع؟": "aus der Community?", "من الصوت؟": "aus dem Sprachchat?", "ما يستطيع يرجع.": "Die Person kann nicht zurückkommen.", "تشتري إطار": "Den Rahmen kaufen", "عملة؟ رصيدك": "Münzen? Dein Guthaben ist", "انسخ رابط الدعوة، أرسله لأصحابك": "Einladungslink kopiert, schick ihn deinen Freunden", "انسخ الرابط، أرسله لأصحابك": "Link kopiert, schick ihn deinen Freunden", "صورة الواجهة جاهزة": "Titelbild bereit", "انحطت صورة الواجهة": "Titelbild gesetzt", "الصورة جاهزة مع المنشور": "Foto bereit für deinen Beitrag", "لم نستطع قراءة الصورة، حاول صورة أخرى.": "Wir konnten das Foto nicht lesen, versuch ein anderes.", "انحطت صورة بروفايلك": "Dein Profilbild ist gesetzt", "اكتب عنوان أو نص المنشور.": "Schreib einen Titel oder Text für den Beitrag.", "اننشر منشورك": "Dein Beitrag ist veröffentlicht", "انقبل طلبك، مايكك مفتوح الآن": "Anfrage angenommen, dein Mikrofon ist jetzt offen", "صاحب المجموعة رفض طلب الميكروفون هالمرة": "Der Gruppenhost hat die Mikrofonanfrage diesmal abgelehnt", "صاحب المجموعة سحب الميكروفون": "Der Gruppenhost hat das Mikrofon entzogen", "كتمك المضيف أو المنسق أو القائد": "Host, Koordinator oder Leiter hat dich stummgeschaltet", "انفك الكتم عنك": "Deine Stummschaltung wurde aufgehoben", "كتمك المشرف، بانتظار يفك الكتم عنك": "Ein Moderator hat dich stummgeschaltet; warte, bis er es aufhebt", "الكاميرا ما اشتغلت، دخلت صوت فقط": "Kamera ging nicht, du bist nur mit Sprache drin", "لازم تسمح بالمايك: اضغط «سماح» أو فعّله من إعدادات المتصفح.": "Erlaube das Mikrofon: tippe auf Zulassen oder aktiviere es in den Browsereinstellungen.", "ما وجدنا ميكروفون بجهازك.": "Kein Mikrofon auf deinem Gerät gefunden.", "ألغيت طلب الميكروفون.": "Mikrofonanfrage abgebrochen.", "تثبّت مجتمعي مع تطبيقاتك": "Mujtamaai ist mit deinen Apps installiert", "مجتمعي مثبّت لديك أصلًا": "Mujtamaai ist schon installiert", "ضع اسمك وادخل": "Gib deinen Namen ein und tritt bei", "أهلًا بك": "Willkommen", "كل شيء مجاني": "alles ist kostenlos", "ضع اسمك الجديد": "Gib deinen neuen Namen ein", "أصبح اسمك": "Dein Name ist jetzt", "اكتب اسم المستخدم وكلمة المرور.": "Gib Benutzername und Passwort ein.", "أصبح لديك حساب، أهلًا بك": "Du hast jetzt ein Konto, willkommen", "ضع اسم المجموعة": "Gib den Gruppennamen ein", "انفتح مجموعتك": "Deine Gruppe ist eröffnet", "انحذف المجموعة.": "Gruppe gelöscht.", "اكتب شيء بقصتك أو ضع صورة": "Schreib etwas in deine Story oder füge ein Foto hinzu", "اننشرت قصتك، بتضل ٢٤ ساعة": "Deine Story ist gepostet, sie bleibt 24 Stunden", "انحذفت القصة.": "Story gelöscht.", "انشالت صورة الواجهة.": "Titelbild entfernt.", "انحفظ تعديل المجتمع": "Community-Änderungen gespeichert", "انحظر العضو": "Mitglied gesperrt", "انطرد العضو": "Mitglied rausgeworfen", "وصل بلاغك للمالك، شكرًا": "Deine Meldung erreichte den Inhaber, danke", "اكتب سؤال وخيارين على الأقل، كل خيار بسطر.": "Schreib eine Frage und mindestens zwei Optionen, eine pro Zeile.", "اننشر الاستطلاع": "Umfrage veröffentlicht", "انحفظ الويكي": "Wiki gespeichert", "انضممت للمجتمع": "Du bist der Community beigetreten", "تركت المجتمع.": "Du hast die Community verlassen.", "أصبح مجتمعك جاهز": "Deine Community ist bereit", "انحذف المجتمع.": "Community gelöscht.", "اكتب تعليقك.": "Schreib deinen Kommentar.", "انحذف المنشور.": "Beitrag gelöscht.", "طلعت من المحادثة الصوتية.": "Du hast den Sprachchat verlassen.", "متصفحك ما يدعم الموقع.": "Dein Browser unterstützt keinen Standort.", "شفنا القريبين منك بمسافة تقريبية فقط": "Wir fanden Leute in deiner Nähe, nur ungefähre Entfernung", "ما عطيت إذن الموقع، عادي — الميزة اختيارية.": "Du hast keinen Standort erlaubt, kein Problem — es ist optional.", "انوقفت الميزة وانحذف موقعك التقريبي.": "Funktion ausgeschaltet und dein ungefährer Standort gelöscht.", "ما استطعنا نشوف القريبين.": "Wir konnten keine Leute in der Nähe sehen.", "اختر شخصًا تهديه": "Wähle jemanden für das Geschenk", "انحذفت صورة البروفايل": "Profilbild gelöscht", "انقطعت المحادثة الصوتية.": "Sprachchat getrennt.", "ما استطعنا نوصل المكالمة، حاول اضغط": "Wir konnten den Anruf nicht verbinden, tippe auf", "مرة أخرى.": "noch einmal.", "انحظرت من المجموعة": "Du wurdest aus der Gruppe gesperrt", "انطردت من الصوت": "Du wurdest aus dem Sprachchat geworfen", "لازم تسمح بالكاميرا: اضغط «سماح» أو فعّلها من إعدادات المتصفح.": "Erlaube die Kamera: tippe auf Zulassen oder aktiviere sie in den Browsereinstellungen.", "ما وجدنا كاميرا بجهازك.": "Keine Kamera auf deinem Gerät gefunden.", "ما استطعنا نشغّل الكاميرا.": "Wir konnten die Kamera nicht starten.", "متصفحك ما يدعم المحادثة الصوتية. حاول Safari أو Chrome محدّث.": "Dein Browser unterstützt keinen Sprachchat. Versuch aktuelles Safari oder Chrome.", "متصفحك ما يدعم الكاميرا.": "Dein Browser unterstützt die Kamera nicht.", "أصبح خطأ، حاول مرة أخرى.": "Etwas ist schiefgelaufen, versuch es noch einmal.", "نقطة": "Punkte", "يوم": "Tag", "منشور": "Beiträge", "مجتمع": "Communities"});
+Object.assign(I18N.tr, {"مشاهدة معًا": "Birlikte izle", "أنت تتحكم": "sen kontrol ediyorsun", "التحكم للقادة والمنسقين والمضيف": "Kontrol liderlerde, koordinatörlerde ve ev sahibinde", "هالفيديو ما بيشتغل هنا": "Bu video burada oynamıyor", "صاحبه مانع تشغيله خارجًا يوتيوب، ليس ذنبك ولا ذنبنا": "Sahibi YouTube dışında oynatmayı engellemiş — senin de bizim de suçumuz değil", "افتحه على يوتيوب": "YouTube'da aç", "حاول رابط آخر": "Başka bağlantı dene", "رابط يوتيوب": "YouTube bağlantısı", "شغّل للكل": "Herkes için oynat", "حاول شخص من هدول، بيشتغلوا هنا أكيد:": "Bunlardan birini dene, burada kesin oynarlar:", "رجوع 10 ثواني": "10 saniye geri", "تشغيل/إيقاف": "Oynat/duraklat", "تقديم 10 ثواني": "10 saniye ileri", "إغلاق المشاهدة": "İzlemeyi kapat", "مشاهدة تعمل": "izleme açık", "بدأت المشاهدة، الكل يرى معك": "İzleme başladı, herkes seninle izliyor", "انغلقت المشاهدة": "İzleme kapatıldı", "ضع رابط يوتيوب": "YouTube bağlantısı yapıştır", "القادة والمنسقون والمضيف فقط يقدروا يبدّلوا الفيديو": "Videoyu sadece liderler, koordinatörler ve ev sahibi değiştirebilir", "موسيقى هادية": "Sakin müzik", "فيلم كرتون قصير": "Kısa çizgi film", "أول فيديو بيوتيوب": "YouTube'daki ilk video", "شلون أفتح مجتمع؟": "Nasıl topluluk açarım?", "شلون أفتح قروب؟": "Nasıl grup açarım?", "شلون أطلب مايك؟": "Mikrofonu nasıl isterim?", "شلون أبعت هدية؟": "Nasıl hediye gönderirim?", "شلون أصير صديق حدا؟": "Birisiyle nasıl arkadaş olurum?", "شلون أثبّت البرنامج؟": "Uygulamayı nasıl yüklerim?", "أنا مساعد البرنامج داخل مجتمعي، أجاوبك بقواعد جاهزة عن البرنامج —": "Ben uygulama içi yardımcıyım, hazır kurallarla cevap veririm —", "ليس ربط حي مع زين.": "Zain ile canlı bağlantı değil.", "اكتب سؤالك للمساعد": "Yardımcıya sorunu yaz", "متأكد تحذف هالقصة؟": "Bu hikâye silinsin mi?", "متأكد تشيل صورة الواجهة؟": "Kapak fotoğrafı kaldırılsın mı?", "متأكد تحذف هذا المجتمع وكل منشوراته؟": "Bu topluluk ve tüm gönderileri silinsin mi?", "متأكد تحذف هالمنشور؟": "Bu gönderi silinsin mi?", "تحذف صورة بروفايلك؟": "Profil fotoğrafın silinsin mi?", "تحظر هالشخص؟ ما عاد يستطيع يراسلك خاص.": "Bu kişi engellensin mi? Artık sana özel mesaj atamaz.", "متأكد تحذف مجموعة": "Şu grup silinsin mi:", "ودردشته؟": "ve sohbeti?", "من المجتمع؟": "topluluktan?", "من الصوت؟": "sesten?", "ما يستطيع يرجع.": "Geri gelemez.", "تشتري إطار": "Şu çerçeveyi al:", "عملة؟ رصيدك": "jeton? Bakiyen", "انسخ رابط الدعوة، أرسله لأصحابك": "Davet bağlantısı kopyalandı, arkadaşlarına gönder", "انسخ الرابط، أرسله لأصحابك": "Bağlantı kopyalandı, arkadaşlarına gönder", "صورة الواجهة جاهزة": "Kapak fotoğrafı hazır", "انحطت صورة الواجهة": "Kapak fotoğrafı kondu", "الصورة جاهزة مع المنشور": "Fotoğraf gönderinle hazır", "لم نستطع قراءة الصورة، حاول صورة أخرى.": "Fotoğrafı okuyamadık, başka birini dene.", "انحطت صورة بروفايلك": "Profil fotoğrafın kondu", "اكتب عنوان أو نص المنشور.": "Gönderi başlığı veya metni yaz.", "اننشر منشورك": "Gönderin yayınlandı", "انقبل طلبك، مايكك مفتوح الآن": "İsteğin kabul edildi, mikrofonun şimdi açık", "صاحب المجموعة رفض طلب الميكروفون هالمرة": "Grup ev sahibi mikrofon isteğini bu sefer reddetti", "صاحب المجموعة سحب الميكروفون": "Grup ev sahibi mikrofonu geri aldı", "كتمك المضيف أو المنسق أو القائد": "Ev sahibi, koordinatör veya lider seni sessize aldı", "انفك الكتم عنك": "Sessizin açıldı", "كتمك المشرف، بانتظار يفك الكتم عنك": "Bir yönetici seni sessize aldı; açmasını bekle", "الكاميرا ما اشتغلت، دخلت صوت فقط": "Kamera çalışmadı, sadece sesle girdin", "لازم تسمح بالمايك: اضغط «سماح» أو فعّله من إعدادات المتصفح.": "Mikrofona izin ver: İzin Ver düğmesine dokun veya tarayıcı ayarlarından etkinleştir.", "ما وجدنا ميكروفون بجهازك.": "Cihazında mikrofon bulunamadı.", "ألغيت طلب الميكروفون.": "Mikrofon isteği iptal edildi.", "تثبّت مجتمعي مع تطبيقاتك": "Mujtamaai uygulamalarınla yüklendi", "مجتمعي مثبّت لديك أصلًا": "Mujtamaai zaten yüklü", "ضع اسمك وادخل": "Adını yaz ve gir", "أهلًا بك": "Hoş geldin", "كل شيء مجاني": "her şey ücretsiz", "ضع اسمك الجديد": "Yeni adını yaz", "أصبح اسمك": "Adın artık", "اكتب اسم المستخدم وكلمة المرور.": "Kullanıcı adı ve şifreyi yaz.", "أصبح لديك حساب، أهلًا بك": "Artık hesabın var, hoş geldin", "ضع اسم المجموعة": "Grup adını yaz", "انفتح مجموعتك": "Grubun açıldı", "انحذف المجموعة.": "Grup silindi.", "اكتب شيء بقصتك أو ضع صورة": "Hikâyene bir şey yaz veya fotoğraf ekle", "اننشرت قصتك، بتضل ٢٤ ساعة": "Hikâyen yayınlandı, 24 saat kalır", "انحذفت القصة.": "Hikâye silindi.", "انشالت صورة الواجهة.": "Kapak fotoğrafı kaldırıldı.", "انحفظ تعديل المجتمع": "Topluluk değişiklikleri kaydedildi", "انحظر العضو": "Üye yasaklandı", "انطرد العضو": "Üye atıldı", "وصل بلاغك للمالك، شكرًا": "Bildirimin sahibe ulaştı, teşekkürler", "اكتب سؤال وخيارين على الأقل، كل خيار بسطر.": "Bir soru ve en az iki seçenek yaz, her satıra bir tane.", "اننشر الاستطلاع": "Anket yayınlandı", "انحفظ الويكي": "Viki kaydedildi", "انضممت للمجتمع": "Topluluğa katıldın", "تركت المجتمع.": "Topluluktan ayrıldın.", "أصبح مجتمعك جاهز": "Topluluğun hazır", "انحذف المجتمع.": "Topluluk silindi.", "اكتب تعليقك.": "Yorumunu yaz.", "انحذف المنشور.": "Gönderi silindi.", "طلعت من المحادثة الصوتية.": "Sesli sohbetten ayrıldın.", "متصفحك ما يدعم الموقع.": "Tarayıcın konumu desteklemiyor.", "شفنا القريبين منك بمسافة تقريبية فقط": "Yakınındaki kişileri bulduk, sadece yaklaşık mesafe", "ما عطيت إذن الموقع، عادي — الميزة اختيارية.": "Konuma izin vermedin, sorun değil — isteğe bağlı.", "انوقفت الميزة وانحذف موقعك التقريبي.": "Özellik kapatıldı ve yaklaşık konumun silindi.", "ما استطعنا نشوف القريبين.": "Yakındakileri göremedik.", "اختر شخصًا تهديه": "Hediye verecek birini seç", "انحذفت صورة البروفايل": "Profil fotoğrafı silindi", "انقطعت المحادثة الصوتية.": "Sesli sohbet koptu.", "ما استطعنا نوصل المكالمة، حاول اضغط": "Aramayı bağlayamadık, şuna dokunmayı dene:", "مرة أخرى.": "tekrar.", "انحظرت من المجموعة": "Gruptan yasaklandın", "انطردت من الصوت": "Sesten atıldın", "لازم تسمح بالكاميرا: اضغط «سماح» أو فعّلها من إعدادات المتصفح.": "Kameraya izin ver: İzin Ver düğmesine dokun veya tarayıcı ayarlarından etkinleştir.", "ما وجدنا كاميرا بجهازك.": "Cihazında kamera bulunamadı.", "ما استطعنا نشغّل الكاميرا.": "Kamerayı başlatamadık.", "متصفحك ما يدعم المحادثة الصوتية. حاول Safari أو Chrome محدّث.": "Tarayıcın sesli sohbeti desteklemiyor. Güncel Safari veya Chrome dene.", "متصفحك ما يدعم الكاميرا.": "Tarayıcın kamerayı desteklemiyor.", "أصبح خطأ، حاول مرة أخرى.": "Bir hata oldu, tekrar dene.", "نقطة": "puan", "يوم": "gün", "منشور": "gönderi", "مجتمع": "topluluk"});
 Object.assign(I18N.en, {'تطرد':'Kick','تحظر':'Ban'});
 Object.assign(I18N.de, {'تطرد':'Rauswerfen','تحظر':'Sperren'});
 Object.assign(I18N.tr, {'تطرد':'At','تحظر':'Yasakla'});
-Object.assign(I18N.en, {'اختر صورة أو GIF متحركة':'Choose a photo or animated GIF','صورة واجهة أو GIF':'Cover photo or GIF','حط صورة واجهة أو GIF':'Add a cover photo or GIF','شيل صورة الواجهة':'Remove cover photo','الصورة المتحركة كبيرة، اختر GIF أصغر من 600 كيلوبايت تقريبًا حتى تضل خفيفة.':'That animated image is too big — choose a GIF under about 600 KB so it stays light.'});
-Object.assign(I18N.en, {"كل شي مجاني إلا الهدايا والإطارات والفقاعات والملصقات المتحركة 🎁🖼️💬🎨": "Everything is free except gifts, frames, bubbles and animated stickers 🎁🖼️💬🎨", "🎨 ملصقات متحركة": "🎨 Animated stickers", "ملصقات جاهزة تنشرى بالعملات وتضل عندك للأبد، وتبعثها كبيرة ومتحركة بالمحادثات من زر 🎨 جنب خانة الكتابة.": "Ready stickers you buy with coins and keep forever, sent big and animated in chats from the 🎨 button by the writing box.", "🎨 اصنع ملصقك الخاص": "🎨 Make your own sticker", "🎨 ملصقاتي الخاصة — كبسة وحدة وتنبعث": "🎨 My own stickers — one tap to send", "✨ ملصقات جاهزة متحركة": "✨ Ready animated stickers", "ملصقي ✅": "Mine ✅", "عندك ✅ ابعثه": "You have it ✅ send it", "عندك ✅": "You have it ✅", "🎨 ميزة الصناعة عندك: اصنع ملصقاتك الخاصة من «👤 ملفي» بلا دفع كل مرة.": "🎨 You have the maker feature: make your own stickers from My profile, no paying each time.", "🎨 بدك تصنع ملصقاتك الخاصة من صورك؟ اشتري ميزة صناعة الملصقات مرة وحدة وبعدها الصناعة مجانية.": "🎨 Want to make your own stickers from your photos? Buy the sticker-maker feature once, then making is free.", "اسم الملصق": "Sticker name", "الحركة": "Animation", "🎨 اصنع ملصقي": "🎨 Make my sticker", "📷 اختر صورة أو GIF": "📷 Choose a photo or GIF", "✅ الصورة جاهزة": "✅ Photo ready", "🗑️ احذف": "🗑️ Delete", "🚫 المحظورون": "🚫 Banned members", "محظور من القروب": "Banned from the group", "محظور من المجتمع": "Banned from the community", "🔓 فك الحظر": "🔓 Unban", "انفك الحظر عن": "Unbanned"});
-Object.assign(I18N.de, {"كل شي مجاني إلا الهدايا والإطارات والفقاعات والملصقات المتحركة 🎁🖼️💬🎨": "Alles kostenlos außer Geschenken, Rahmen, Blasen und animierten Stickern 🎁🖼️💬🎨", "🎨 ملصقات متحركة": "🎨 Animierte Sticker", "ملصقات جاهزة تنشرى بالعملات وتضل عندك للأبد، وتبعثها كبيرة ومتحركة بالمحادثات من زر 🎨 جنب خانة الكتابة.": "Fertige Sticker, die du mit Münzen kaufst und für immer behältst, groß und animiert in Chats über den 🎨-Knopf neben dem Schreibfeld.", "🎨 اصنع ملصقك الخاص": "🎨 Erstelle deinen eigenen Sticker", "🎨 ملصقاتي الخاصة — كبسة وحدة وتنبعث": "🎨 Meine eigenen Sticker — ein Tipp zum Senden", "✨ ملصقات جاهزة متحركة": "✨ Fertige animierte Sticker", "ملصقي ✅": "Meiner ✅", "عندك ✅ ابعثه": "Du hast ihn ✅ sende ihn", "عندك ✅": "Du hast ihn ✅", "🎨 ميزة الصناعة عندك: اصنع ملصقاتك الخاصة من «👤 ملفي» بلا دفع كل مرة.": "🎨 Du hast die Maker-Funktion: Erstelle deine eigenen Sticker in deinem Profil, ohne jedes Mal zu zahlen.", "🎨 بدك تصنع ملصقاتك الخاصة من صورك؟ اشتري ميزة صناعة الملصقات مرة وحدة وبعدها الصناعة مجانية.": "🎨 Willst du eigene Sticker aus deinen Fotos machen? Kaufe die Sticker-Maker-Funktion einmal, danach ist Erstellen kostenlos.", "اسم الملصق": "Stickername", "الحركة": "Animation", "🎨 اصنع ملصقي": "🎨 Meinen Sticker erstellen", "📷 اختر صورة أو GIF": "📷 Foto oder GIF wählen", "✅ الصورة جاهزة": "✅ Foto bereit", "🗑️ احذف": "🗑️ Löschen", "🚫 المحظورون": "🚫 Gesperrte Mitglieder", "محظور من القروب": "Aus der Gruppe gesperrt", "محظور من المجتمع": "Aus der Community gesperrt", "🔓 فك الحظر": "🔓 Entsperren", "انفك الحظر عن": "Entsperrt:"});
-Object.assign(I18N.tr, {"كل شي مجاني إلا الهدايا والإطارات والفقاعات والملصقات المتحركة 🎁🖼️💬🎨": "Hediyeler, çerçeveler, baloncuklar ve hareketli çıkartmalar dışında her şey ücretsiz 🎁🖼️💬🎨", "🎨 ملصقات متحركة": "🎨 Hareketli çıkartmalar", "ملصقات جاهزة تنشرى بالعملات وتضل عندك للأبد، وتبعثها كبيرة ومتحركة بالمحادثات من زر 🎨 جنب خانة الكتابة.": "Jetonla alıp sonsuza dek sende kalan hazır çıkartmalar; yazı kutusunun yanındaki 🎨 düğmesiyle sohbetlerde büyük ve hareketli gönderilir.", "🎨 اصنع ملصقك الخاص": "🎨 Kendi çıkartmanı yap", "🎨 ملصقاتي الخاصة — كبسة وحدة وتنبعث": "🎨 Kendi çıkartmalarım — tek dokunuşla gönder", "✨ ملصقات جاهزة متحركة": "✨ Hazır hareketli çıkartmalar", "ملصقي ✅": "Benim ✅", "عندك ✅ ابعثه": "Sende var ✅ gönder", "عندك ✅": "Sende var ✅", "🎨 ميزة الصناعة عندك: اصنع ملصقاتك الخاصة من «👤 ملفي» بلا دفع كل مرة.": "🎨 Yapım özelliği sende: Kendi çıkartmalarını profilinden her seferinde ödemeden yap.", "🎨 بدك تصنع ملصقاتك الخاصة من صورك؟ اشتري ميزة صناعة الملصقات مرة وحدة وبعدها الصناعة مجانية.": "🎨 Fotoğraflarından kendi çıkartmalarını yapmak ister misin? Çıkartma yapım özelliğini bir kez al, sonra yapmak ücretsiz.", "اسم الملصق": "Çıkartma adı", "الحركة": "Hareket", "🎨 اصنع ملصقي": "🎨 Çıkartmamı yap", "📷 اختر صورة أو GIF": "📷 Fotoğraf veya GIF seç", "✅ الصورة جاهزة": "✅ Fotoğraf hazır", "🗑️ احذف": "🗑️ Sil", "🚫 المحظورون": "🚫 Yasaklı üyeler", "محظور من القروب": "Gruptan yasaklı", "محظور من المجتمع": "Topluluktan yasaklı", "🔓 فك الحظر": "🔓 Yasağı kaldır", "انفك الحظر عن": "Yasağı kaldırıldı:"});
-Object.assign(I18N.de, {'اختر صورة أو GIF متحركة':'Foto oder animiertes GIF wählen','صورة واجهة أو GIF':'Titelbild oder GIF','حط صورة واجهة أو GIF':'Titelbild oder GIF hinzufügen','شيل صورة الواجهة':'Titelbild entfernen','الصورة المتحركة كبيرة، اختر GIF أصغر من 600 كيلوبايت تقريبًا حتى تضل خفيفة.':'Das animierte Bild ist zu groß — wähle ein GIF unter ca. 600 KB, damit es leicht bleibt.'});
-Object.assign(I18N.tr, {'اختر صورة أو GIF متحركة':'Fotoğraf veya hareketli GIF seç','صورة واجهة أو GIF':'Kapak fotoğrafı veya GIF','حط صورة واجهة أو GIF':'Kapak fotoğrafı veya GIF ekle','شيل صورة الواجهة':'Kapak fotoğrafını kaldır','الصورة المتحركة كبيرة، اختر GIF أصغر من 600 كيلوبايت تقريبًا حتى تضل خفيفة.':'Hareketli görsel çok büyük — hafif kalması için yaklaşık 600 KB altı bir GIF seç.'});
-Object.assign(I18N.en, {'عيّنه مضيف':'Make host','إزالة مضيف':'Remove host','المضيفون':'Hosts','صار مضيف القروب':'is now a group host','انشالت مضيفيته':'host removed'});
-Object.assign(I18N.de, {'عيّنه مضيف':'Zum Host machen','إزالة مضيف':'Host entfernen','المضيفون':'Hosts','صار مضيف القروب':'ist jetzt Gruppen-Host','انشالت مضيفيته':'Host entfernt'});
-Object.assign(I18N.tr, {'عيّنه مضيف':'Ev sahibi yap','إزالة مضيف':'Ev sahipliğini kaldır','المضيفون':'Ev sahipleri','صار مضيف القروب':'artık grup ev sahibi','انشالت مضيفيته':'ev sahipliği kaldırıldı'});
-Object.assign(I18N.en, {'اكتب اسم أغنية أو أي شي':'Type a song name or anything','ابحث':'Search','عم نبحث':'Searching','ما لقينا شي، جرّب كلمات ثانية':'Nothing found, try other words','اكتب اسم الأغنية أو أي شي بدك ياه':'Type the song name or anything you want','جرّب أغنية ثانية':'Try another song','هداياك مجانًا كمالك':'Your gifts are free as owner','مجانًا':'free','تقدر تهدي أي شخص بالقروب مجانًا، حتى الزائر باسمه':'You can gift anyone in the group for free, even a guest by name'});
-Object.assign(I18N.de, {'اكتب اسم أغنية أو أي شي':'Songname oder irgendetwas eingeben','ابحث':'Suchen','عم نبحث':'Suche läuft','ما لقينا شي، جرّب كلمات ثانية':'Nichts gefunden, versuch andere Wörter','اكتب اسم الأغنية أو أي شي بدك ياه':'Gib den Songnamen oder irgendetwas ein','جرّب أغنية ثانية':'Anderen Song versuchen','هداياك مجانًا كمالك':'Deine Geschenke sind als Inhaber kostenlos','مجانًا':'kostenlos','تقدر تهدي أي شخص بالقروب مجانًا، حتى الزائر باسمه':'Du kannst jedem in der Gruppe kostenlos schenken, auch einem Gast'});
-Object.assign(I18N.tr, {'اكتب اسم أغنية أو أي شي':'Şarkı adı veya herhangi bir şey yaz','ابحث':'Ara','عم نبحث':'Aranıyor','ما لقينا شي، جرّب كلمات ثانية':'Bir şey bulunamadı, başka kelimeler dene','اكتب اسم الأغنية أو أي شي بدك ياه':'Şarkı adını veya istediğin herhangi bir şeyi yaz','جرّب أغنية ثانية':'Başka şarkı dene','هداياك مجانًا كمالك':'Sahip olarak hediyelerin ücretsiz','مجانًا':'ücretsiz','تقدر تهدي أي شخص بالقروب مجانًا، حتى الزائر باسمه':'Gruptaki herkese ücretsiz hediye verebilirsin, misafire bile'});
-Object.assign(I18N.en, {'رش فلوس ورقية':'Paper money shower','بوسة':'Kiss','كيس فلوس':'Money bag','سفينة':'Ship','يخت':'Yacht','طيارة':'Plane','أخطبوط':'Octopus','فراشة':'Butterfly','نسر':'Eagle','نمر':'Tiger','طاووس':'Peacock','وردة حمراء':'Red rose','كركديه':'Hibiscus','كرز':'Cherries','كأس بيرة':'Beer mug','كأس ويسكي':'Whiskey glass','سكوتر':'Scooter','ظرف':'Envelope','رسالة حب':'Love letter','قلب ناري':'Heart on fire','قلب يتعافى':'Mending heart','قلب مكسور':'Broken heart','قلب هدية':'Gift heart','قلب باليدين':'Heart hands','عضّة شفة':'Lip bite','فم':'Mouth','بوسة وردية':'Pink kiss','حضن':'Hug','عروس':'Bride','عريس':'Groom','تنين':'Dragon','سيارة':'Car','حوت':'Whale','أسد':'Lion','متحركة ✨':'Animated ✨','هدية كبيرة متحركة على الشاشة':'Big animated gift across the screen','وردة':'Rose bouquet','قهوة':'Coffee','نجمة':'Star','تاج':'Crown','صاروخ':'Rocket','ابعت الهدية لـ':'Send the gift to','عملة':'coins','مجانًا':'Free'});
-Object.assign(I18N.de, {'رش فلوس ورقية':'Geldscheinregen','بوسة':'Kuss','كيس فلوس':'Geldsack','سفينة':'Schiff','يخت':'Yacht','طيارة':'Flugzeug','أخطبوط':'Oktopus','فراشة':'Schmetterling','نسر':'Adler','نمر':'Tiger','طاووس':'Pfau','وردة حمراء':'Rote Rose','كركديه':'Hibiskus','كرز':'Kirschen','كأس بيرة':'Bierkrug','كأس ويسكي':'Whiskyglas','سكوتر':'Roller','ظرف':'Briefumschlag','رسالة حب':'Liebesbrief','قلب ناري':'Brennendes Herz','قلب يتعافى':'Heilendes Herz','قلب مكسور':'Gebrochenes Herz','قلب هدية':'Geschenkherz','قلب باليدين':'Herzhände','عضّة شفة':'Lippenbiss','فم':'Mund','بوسة وردية':'Rosa Kuss','حضن':'Umarmung','عروس':'Braut','عريس':'Bräutigam','تنين':'Drache','سيارة':'Auto','حوت':'Wal','أسد':'Löwe','متحركة ✨':'Animiert ✨','هدية كبيرة متحركة على الشاشة':'Großes animiertes Geschenk über den Bildschirm','وردة':'Rosenstrauß','قهوة':'Kaffee','نجمة':'Stern','تاج':'Krone','صاروخ':'Rakete','ابعت الهدية لـ':'Geschenk senden an','عملة':'Münzen','مجانًا':'Kostenlos'});
-Object.assign(I18N.tr, {'رش فلوس ورقية':'Kağıt para yağmuru','بوسة':'Öpücük','كيس فلوس':'Para kesesi','سفينة':'Gemi','يخت':'Yat','طيارة':'Uçak','أخطبوط':'Ahtapot','فراشة':'Kelebek','نسر':'Kartal','نمر':'Kaplan','طاووس':'Tavus kuşu','وردة حمراء':'Kırmızı gül','كركديه':'Hibiskus','كرز':'Kiraz','كأس بيرة':'Bira kupası','كأس ويسكي':'Viski bardağı','سكوتر':'Scooter','ظرف':'Zarf','رسالة حب':'Aşk mektubu','قلب ناري':'Alevli kalp','قلب يتعافى':'İyileşen kalp','قلب مكسور':'Kırık kalp','قلب هدية':'Hediye kalp','قلب باليدين':'Kalp eller','عضّة شفة':'Dudak ısırma','فم':'Ağız','بوسة وردية':'Pembe öpücük','حضن':'Sarılma','عروس':'Gelin','عريس':'Damat','تنين':'Ejderha','سيارة':'Araba','حوت':'Balina','أسد':'Aslan','متحركة ✨':'Hareketli ✨','هدية كبيرة متحركة على الشاشة':'Ekranda büyük hareketli hediye','وردة':'Gül buketi','قهوة':'Kahve','نجمة':'Yıldız','تاج':'Taç','صاروخ':'Roket','ابعت الهدية لـ':'Hediyeyi gönder','عملة':'jeton','مجانًا':'Ücretsiz'});
-Object.assign(I18N.en, {'مجتمعك':'Your community','أربعة أربعة يتبدلوا لحالهم حسب تفاعل المجتمع':'Shown four at a time, rotating automatically by community activity','ومجتمعك واللي منضم إلهن يضلوا يبينولك':'and your communities always show for you'});
-Object.assign(I18N.en, {'🛟 غرفة المساعدة':'🛟 Help room','ليان':'Layan','🟢 أونلاين الآن':'🟢 Online now','مساعدة البرنامج الذكية، مو شخص حقيقي':'The app smart assistant, not a real person','🛟 الشكاوي':'🛟 Complaints','✅ انحلت':'✅ Resolved','📨 ارفع شكواي للمالك':'📨 Send my complaint to the owner','عندي مشكلة بالدخول':'I have a login problem','الصوت ما يشتغل':'Voice is not working','اشتريت وما وصلني':'I paid and received nothing','انحظرت':'I was banned','احكي مع ليان…':'Talk to Layan…','🎁 اطلب هدية من ليان':'🎁 Ask Layan for a gift','💬 راسل ليان خاص':'💬 Message Layan privately','🎁 هدايا ليان إليك':'🎁 Layan gifts to you','💬 كلم ليان':'💬 Talk to Layan'});
-Object.assign(I18N.de, {'🛟 غرفة المساعدة':'🛟 Hilferaum','ليان':'Layan','🟢 أونلاين الآن':'🟢 Jetzt online','مساعدة البرنامج الذكية، مو شخص حقيقي':'Die smarte App-Assistentin, keine echte Person','🛟 الشكاوي':'🛟 Beschwerden','✅ انحلت':'✅ Gelöst','📨 ارفع شكواي للمالك':'📨 Beschwerde an den Inhaber','عندي مشكلة بالدخول':'Ich habe ein Login-Problem','الصوت ما يشتغل':'Der Ton funktioniert nicht','اشتريت وما وصلني':'Bezahlt, nichts erhalten','انحظرت':'Ich wurde gesperrt','احكي مع ليان…':'Sprich mit Layan…','🎁 اطلب هدية من ليان':'🎁 Geschenk von Layan','💬 راسل ليان خاص':'💬 Layan privat schreiben','🎁 هدايا ليان إليك':'🎁 Layans Geschenke an dich','💬 كلم ليان':'💬 Mit Layan sprechen'});
-Object.assign(I18N.tr, {'🛟 غرفة المساعدة':'🛟 Yardım odası','ليان':'Layan','🟢 أونلاين الآن':'🟢 Şu an çevrimiçi','مساعدة البرنامج الذكية، مو شخص حقيقي':'Uygulamanın akıllı asistanı, gerçek bir kişi değil','🛟 الشكاوي':'🛟 Şikayetler','✅ انحلت':'✅ Çözüldü','📨 ارفع شكواي للمالك':'📨 Şikayetimi sahibe gönder','عندي مشكلة بالدخول':'Giriş sorunum var','الصوت ما يشتغل':'Ses çalışmıyor','اشتريت وما وصلني':'Ödedim, gelmedi','انحظرت':'Yasaklandım','احكي مع ليان…':'Layan ile konuş…','🎁 اطلب هدية من ليان':'🎁 Layan’dan hediye iste','💬 راسل ليان خاص':'💬 Layan’a özel yaz','🎁 هدايا ليان إليك':'🎁 Layan’ın hediyeleri','💬 كلم ليان':'💬 Layan ile konuş'});
-Object.assign(I18N.en, {'أونلاين بالقروب':'Online in the group','ما في حدا أونلاين هسه':'Nobody is online right now','أونلاين':'Online'});
-Object.assign(I18N.de, {'أونلاين بالقروب':'Online in der Gruppe','ما في حدا أونلاين هسه':'Gerade ist niemand online','أونلاين':'Online'});
-Object.assign(I18N.tr, {'أونلاين بالقروب':'Grupta çevrimiçi','ما في حدا أونلاين هسه':'Şu an kimse çevrimiçi değil','أونلاين':'Çevrimiçi'});
-Object.assign(I18N.en, {'الأعضاء أونلاين الآن':'Members online now','ليان أونلاين، ما في أعضاء ثانيين هسه':'Layan is online, no other members right now','⏸️ موقوفة من صاحب المنصة':'⏸️ Paused by the platform owner','✨ صلاحيات ليان':'✨ Layan permissions','⏸️ وقّف صلاحيات ليان':'⏸️ Pause Layan permissions','▶️ رجّع صلاحيات ليان':'▶️ Restore Layan permissions'});
-Object.assign(I18N.de, {'الأعضاء أونلاين الآن':'Mitglieder jetzt online','ليان أونلاين، ما في أعضاء ثانيين هسه':'Layan ist online, sonst ist gerade niemand da','⏸️ موقوفة من صاحب المنصة':'⏸️ Vom Inhaber pausiert','✨ صلاحيات ليان':'✨ Layans Berechtigungen','⏸️ وقّف صلاحيات ليان':'⏸️ Layans Berechtigungen pausieren','▶️ رجّع صلاحيات ليان':'▶️ Layans Berechtigungen zurück'});
-Object.assign(I18N.tr, {'الأعضاء أونلاين الآن':'Şu an çevrimiçi üyeler','ليان أونلاين، ما في أعضاء ثانيين هسه':'Layan çevrimiçi, başka üye yok','⏸️ موقوفة من صاحب المنصة':'⏸️ Sahip tarafından durduruldu','✨ صلاحيات ليان':'✨ Layan yetkileri','⏸️ وقّف صلاحيات ليان':'⏸️ Layan yetkilerini durdur','▶️ رجّع صلاحيات ليان':'▶️ Layan yetkilerini geri getir'});
-Object.assign(I18N.de, {'مجتمعك':'Deine Community','أربعة أربعة يتبدلوا لحالهم حسب تفاعل المجتمع':'Vier auf einmal, wechseln automatisch nach Community-Aktivität','ومجتمعك واللي منضم إلهن يضلوا يبينولك':'und deine Communities werden dir immer gezeigt'});
-Object.assign(I18N.tr, {'مجتمعك':'Topluluğun','أربعة أربعة يتبدلوا لحالهم حسب تفاعل المجتمع':'Dörder dörder, topluluk etkileşimine göre otomatik değişir','ومجتمعك واللي منضم إلهن يضلوا يبينولك':'ve toplulukların sana hep görünür'});
-Object.assign(I18N.en, {'مشرف عام':'Global moderator','عيّنه مشرف عام':'Make global moderator','إزالة الإشراف العام':'Remove global moderator','المشرفون العامون':'Global moderators','صلاحياته بكل المجتمعات والقروبات':'Powers in all communities and groups','صار مشرف عام':'is now a global moderator','انشال الإشراف العام':'global moderator removed'});
-Object.assign(I18N.de, {'مشرف عام':'Globaler Moderator','عيّنه مشرف عام':'Zum globalen Moderator machen','إزالة الإشراف العام':'Globalen Moderator entfernen','المشرفون العامون':'Globale Moderatoren','صلاحياته بكل المجتمعات والقروبات':'Rechte in allen Communities und Gruppen','صار مشرف عام':'ist jetzt globaler Moderator','انشال الإشراف العام':'globaler Moderator entfernt'});
-Object.assign(I18N.tr, {'مشرف عام':'Genel moderatör','عيّنه مشرف عام':'Genel moderatör yap','إزالة الإشراف العام':'Genel moderatörlüğü kaldır','المشرفون العامون':'Genel moderatörler','صلاحياته بكل المجتمعات والقروبات':'Tüm topluluk ve gruplarda yetkili','صار مشرف عام':'artık genel moderatör','انشال الإشراف العام':'genel moderatörlük kaldırıldı'});
-Object.assign(I18N.en, {'قروبات نشطة ومتفاعلة':'Active, lively groups','مشاهدة شغالة':'Watch party on','متفاعل':'Lively','لسا ما في قروبات نشطة هسه، ادخل مجتمع وافتح قروب وحرّكه':'No active groups yet — join a community, open a group and get it moving','ادخل القروب':'Enter group'});
-Object.assign(I18N.de, {'قروبات نشطة ومتفاعلة':'Aktive Gruppen','مشاهدة شغالة':'Watch-Party läuft','متفاعل':'Aktiv','لسا ما في قروبات نشطة هسه، ادخل مجتمع وافتح قروب وحرّكه':'Noch keine aktiven Gruppen — tritt einer Community bei, öffne eine Gruppe und bring sie in Schwung','ادخل القروب':'Gruppe betreten'});
-Object.assign(I18N.tr, {'قروبات نشطة ومتفاعلة':'Aktif gruplar','مشاهدة شغالة':'Birlikte izleme açık','متفاعل':'Aktif','لسا ما في قروبات نشطة هسه، ادخل مجتمع وافتح قروب وحرّكه':'Henüz aktif grup yok — bir topluluğa katıl, grup aç ve hareketlendir','ادخل القروب':'Gruba gir'});
-Object.assign(I18N.en, {'سهرات جاية':'Upcoming evenings','مسابقة الأسبوع':'Weekly contest','مجتمع الأسبوع':'Community of the week','ذكّرني':'Remind me','بنذكّرك':'Reminder on','ترجم':'Translate','إخفاء الترجمة':'Hide translation','رابط دعوتك':'Your invite link','شارات الإنجاز':'Achievement badges','حققتها':'Earned','جدوِل سهرة':'Schedule evening','انسخ':'Copy','شارك':'Share','تبدأ بعد':'Starts in','دقيقة':'min','ساعة':'h'});
-Object.assign(I18N.de, {'سهرات جاية':'Kommende Abende','مسابقة الأسبوع':'Wochenwettbewerb','مجتمع الأسبوع':'Community der Woche','ذكّرني':'Erinnere mich','بنذكّرك':'Erinnerung an','ترجم':'Übersetzen','إخفاء الترجمة':'Übersetzung ausblenden','رابط دعوتك':'Dein Einladungslink','شارات الإنجاز':'Abzeichen','حققتها':'Erreicht','جدوِل سهرة':'Abend planen','انسخ':'Kopieren','شارك':'Teilen','تبدأ بعد':'Beginnt in','دقيقة':'Min.','ساعة':'Std.'});
-Object.assign(I18N.tr, {'سهرات جاية':'Yaklaşan akşamlar','مسابقة الأسبوع':'Haftanın yarışması','مجتمع الأسبوع':'Haftanın topluluğu','ذكّرني':'Hatırlat','بنذكّرك':'Hatırlatma açık','ترجم':'Çevir','إخفاء الترجمة':'Çeviriyi gizle','رابط دعوتك':'Davet bağlantın','شارات الإنجاز':'Başarı rozetleri','حققتها':'Kazandın','جدوِل سهرة':'Akşam planla','انسخ':'Kopyala','شارك':'Paylaş','تبدأ بعد':'Başlamasına','دقيقة':'dk','ساعة':'sa'});
-Object.assign(I18N.en, {'رسائل أقدم':'Older messages','بداية المحادثة':'Start of conversation','عم نحمّل الأقدم':'Loading older messages','جاري تحميل الدردشة':'Loading chat','جاري فتح المراسلة الخاصة':'Opening private chat','ثبّت «مجتمعي» مع تطبيقاتك':'Install Mujtamaai with your apps','افتح هالرابط بمتصفح':'Open this link in','كبس زر':'Tap the','المشاركة':'Share','اختار':'Choose','إضافة إلى الشاشة الرئيسية':'Add to Home Screen','كبس':'Tap','إضافة':'Add','بيصير أيقونة مع تطبيقاتك':'It becomes an icon with your apps','كبس زر التثبيت فوق، وإذا ما طلع: قائمة ⋮ ←':'Tap the install button above; if it does not appear: menu ⋮ →','تثبيت التطبيق':'Install app','أو':'or','تمام، فهمت':'OK, got it'});
-Object.assign(I18N.de, {'رسائل أقدم':'Ältere Nachrichten','بداية المحادثة':'Anfang des Chats','عم نحمّل الأقدم':'Ältere Nachrichten werden geladen','جاري تحميل الدردشة':'Chat wird geladen','جاري فتح المراسلة الخاصة':'Privater Chat wird geöffnet','ثبّت «مجتمعي» مع تطبيقاتك':'Mujtamaai mit deinen Apps installieren','افتح هالرابط بمتصفح':'Öffne diesen Link in','كبس زر':'Tippe auf','المشاركة':'Teilen','اختار':'Wähle','إضافة إلى الشاشة الرئيسية':'Zum Home-Bildschirm hinzufügen','كبس':'Tippe auf','إضافة':'Hinzufügen','بيصير أيقونة مع تطبيقاتك':'Es wird ein Symbol bei deinen Apps','كبس زر التثبيت فوق، وإذا ما طلع: قائمة ⋮ ←':'Tippe oben auf Installieren; falls es fehlt: Menü ⋮ →','تثبيت التطبيق':'App installieren','أو':'oder','تمام، فهمت':'OK, verstanden'});
-Object.assign(I18N.tr, {'رسائل أقدم':'Daha eski mesajlar','بداية المحادثة':'Sohbetin başlangıcı','عم نحمّل الأقدم':'Eski mesajlar yükleniyor','جاري تحميل الدردشة':'Sohbet yükleniyor','جاري فتح المراسلة الخاصة':'Özel sohbet açılıyor','ثبّت «مجتمعي» مع تطبيقاتك':'Mujtamaaiyi uygulamalarınla kur','افتح هالرابط بمتصفح':'Bu bağlantıyı şurada aç:','كبس زر':'Şuna dokun:','المشاركة':'Paylaş','اختار':'Seç','إضافة إلى الشاشة الرئيسية':'Ana Ekrana Ekle','كبس':'Dokun:','إضافة':'Ekle','بيصير أيقونة مع تطبيقاتك':'Uygulamalarının arasında simge olur','كبس زر التثبيت فوق، وإذا ما طلع: قائمة ⋮ ←':'Yukarıdaki kur düğmesine dokun; görünmezse menü ⋮ →','تثبيت التطبيق':'Uygulamayı kur','أو':'veya','تمام، فهمت':'Tamam, anladım'});
+Object.assign(I18N.en, {'اختر صورة أو GIF متحركة':'Choose a photo or animated GIF','صورة واجهة أو GIF':'Cover photo or GIF','ضع صورة واجهة أو GIF':'Add a cover photo or GIF','أزل صورة الواجهة':'Remove cover photo','الصورة المتحركة كبيرة، اختر GIF أصغر من 600 كيلوبايت تقريبًا حتى تبقى خفيفة.':'That animated image is too big — choose a GIF under about 600 KB so it stays light.'});
+Object.assign(I18N.en, {"كل شيء مجاني إلا الهدايا والإطارات والفقاعات والملصقات المتحركة 🎁🖼️💬🎨": "Everything is free except gifts, frames, bubbles and animated stickers 🎁🖼️💬🎨", "🎨 ملصقات متحركة": "🎨 Animated stickers", "ملصقات جاهزة تُشترى بالعملات وتبقى لديك للأبد، وترسلها كبيرة ومتحركة في المحادثات من زر 🎁 بجانب خانة الكتابة، قسم الملصقات.": "Ready stickers you buy with coins and keep forever, sent big and animated in chats from the 🎨 button by the writing box.", "🎨 اصنع ملصقك الخاص": "🎨 Make your own sticker", "🎨 ملصقاتي الخاصة — ضغطة واحدة وتُرسل": "🎨 My own stickers — one tap to send", "✨ ملصقات جاهزة متحركة": "✨ Ready animated stickers", "ملصقي ✅": "Mine ✅", "لديك ✅ ابعثه": "You have it ✅ send it", "لديك ✅": "You have it ✅", "🎨 ميزة الصناعة لديك: اصنع ملصقاتك الخاصة من «👤 ملفي» بلا دفع كل مرة.": "🎨 You have the maker feature: make your own stickers from My profile, no paying each time.", "🎨 تريد تصنع ملصقاتك الخاصة من صورك؟ اشترِ ميزة صناعة الملصقات مرة واحدة وبعدها الصناعة مجانية.": "🎨 Want to make your own stickers from your photos? Buy the sticker-maker feature once, then making is free.", "اسم الملصق": "Sticker name", "الحركة": "Animation", "🎨 اصنع ملصقي": "🎨 Make my sticker", "📷 اختر صورة أو GIF": "📷 Choose a photo or GIF", "✅ الصورة جاهزة": "✅ Photo ready", "🗑️ احذف": "🗑️ Delete", "🚫 المحظورون": "🚫 Banned members", "محظور من المجموعة": "Banned from the group", "محظور من المجتمع": "Banned from the community", "🔓 فك الحظر": "🔓 Unban", "انفك الحظر عن": "Unbanned"});
+Object.assign(I18N.de, {"كل شيء مجاني إلا الهدايا والإطارات والفقاعات والملصقات المتحركة 🎁🖼️💬🎨": "Alles kostenlos außer Geschenken, Rahmen, Blasen und animierten Stickern 🎁🖼️💬🎨", "🎨 ملصقات متحركة": "🎨 Animierte Sticker", "ملصقات جاهزة تُشترى بالعملات وتبقى لديك للأبد، وترسلها كبيرة ومتحركة في المحادثات من زر 🎁 بجانب خانة الكتابة، قسم الملصقات.": "Fertige Sticker, die du mit Münzen kaufst und für immer behältst, groß und animiert in Chats über den 🎨-Knopf neben dem Schreibfeld.", "🎨 اصنع ملصقك الخاص": "🎨 Erstelle deinen eigenen Sticker", "🎨 ملصقاتي الخاصة — ضغطة واحدة وتُرسل": "🎨 Meine eigenen Sticker — ein Tipp zum Senden", "✨ ملصقات جاهزة متحركة": "✨ Fertige animierte Sticker", "ملصقي ✅": "Meiner ✅", "لديك ✅ ابعثه": "Du hast ihn ✅ sende ihn", "لديك ✅": "Du hast ihn ✅", "🎨 ميزة الصناعة لديك: اصنع ملصقاتك الخاصة من «👤 ملفي» بلا دفع كل مرة.": "🎨 Du hast die Maker-Funktion: Erstelle deine eigenen Sticker in deinem Profil, ohne jedes Mal zu zahlen.", "🎨 تريد تصنع ملصقاتك الخاصة من صورك؟ اشترِ ميزة صناعة الملصقات مرة واحدة وبعدها الصناعة مجانية.": "🎨 Willst du eigene Sticker aus deinen Fotos machen? Kaufe die Sticker-Maker-Funktion einmal, danach ist Erstellen kostenlos.", "اسم الملصق": "Stickername", "الحركة": "Animation", "🎨 اصنع ملصقي": "🎨 Meinen Sticker erstellen", "📷 اختر صورة أو GIF": "📷 Foto oder GIF wählen", "✅ الصورة جاهزة": "✅ Foto bereit", "🗑️ احذف": "🗑️ Löschen", "🚫 المحظورون": "🚫 Gesperrte Mitglieder", "محظور من المجموعة": "Aus der Gruppe gesperrt", "محظور من المجتمع": "Aus der Community gesperrt", "🔓 فك الحظر": "🔓 Entsperren", "انفك الحظر عن": "Entsperrt:"});
+Object.assign(I18N.tr, {"كل شيء مجاني إلا الهدايا والإطارات والفقاعات والملصقات المتحركة 🎁🖼️💬🎨": "Hediyeler, çerçeveler, baloncuklar ve hareketli çıkartmalar dışında her şey ücretsiz 🎁🖼️💬🎨", "🎨 ملصقات متحركة": "🎨 Hareketli çıkartmalar", "ملصقات جاهزة تُشترى بالعملات وتبقى لديك للأبد، وترسلها كبيرة ومتحركة في المحادثات من زر 🎁 بجانب خانة الكتابة، قسم الملصقات.": "Jetonla alıp sonsuza dek sende kalan hazır çıkartmalar; yazı kutusunun yanındaki 🎨 düğmesiyle sohbetlerde büyük ve hareketli gönderilir.", "🎨 اصنع ملصقك الخاص": "🎨 Kendi çıkartmanı yap", "🎨 ملصقاتي الخاصة — ضغطة واحدة وتُرسل": "🎨 Kendi çıkartmalarım — tek dokunuşla gönder", "✨ ملصقات جاهزة متحركة": "✨ Hazır hareketli çıkartmalar", "ملصقي ✅": "Benim ✅", "لديك ✅ ابعثه": "Sende var ✅ gönder", "لديك ✅": "Sende var ✅", "🎨 ميزة الصناعة لديك: اصنع ملصقاتك الخاصة من «👤 ملفي» بلا دفع كل مرة.": "🎨 Yapım özelliği sende: Kendi çıkartmalarını profilinden her seferinde ödemeden yap.", "🎨 تريد تصنع ملصقاتك الخاصة من صورك؟ اشترِ ميزة صناعة الملصقات مرة واحدة وبعدها الصناعة مجانية.": "🎨 Fotoğraflarından kendi çıkartmalarını yapmak ister misin? Çıkartma yapım özelliğini bir kez al, sonra yapmak ücretsiz.", "اسم الملصق": "Çıkartma adı", "الحركة": "Hareket", "🎨 اصنع ملصقي": "🎨 Çıkartmamı yap", "📷 اختر صورة أو GIF": "📷 Fotoğraf veya GIF seç", "✅ الصورة جاهزة": "✅ Fotoğraf hazır", "🗑️ احذف": "🗑️ Sil", "🚫 المحظورون": "🚫 Yasaklı üyeler", "محظور من المجموعة": "Gruptan yasaklı", "محظور من المجتمع": "Topluluktan yasaklı", "🔓 فك الحظر": "🔓 Yasağı kaldır", "انفك الحظر عن": "Yasağı kaldırıldı:"});
+Object.assign(I18N.de, {'اختر صورة أو GIF متحركة':'Foto oder animiertes GIF wählen','صورة واجهة أو GIF':'Titelbild oder GIF','ضع صورة واجهة أو GIF':'Titelbild oder GIF hinzufügen','أزل صورة الواجهة':'Titelbild entfernen','الصورة المتحركة كبيرة، اختر GIF أصغر من 600 كيلوبايت تقريبًا حتى تبقى خفيفة.':'Das animierte Bild ist zu groß — wähle ein GIF unter ca. 600 KB, damit es leicht bleibt.'});
+Object.assign(I18N.tr, {'اختر صورة أو GIF متحركة':'Fotoğraf veya hareketli GIF seç','صورة واجهة أو GIF':'Kapak fotoğrafı veya GIF','ضع صورة واجهة أو GIF':'Kapak fotoğrafı veya GIF ekle','أزل صورة الواجهة':'Kapak fotoğrafını kaldır','الصورة المتحركة كبيرة، اختر GIF أصغر من 600 كيلوبايت تقريبًا حتى تبقى خفيفة.':'Hareketli görsel çok büyük — hafif kalması için yaklaşık 600 KB altı bir GIF seç.'});
+Object.assign(I18N.en, {'عيّنه مضيف':'Make host','إزالة مضيف':'Remove host','المضيفون':'Hosts','أصبح مضيف المجموعة':'is now a group host','انشالت مضيفيته':'host removed'});
+Object.assign(I18N.de, {'عيّنه مضيف':'Zum Host machen','إزالة مضيف':'Host entfernen','المضيفون':'Hosts','أصبح مضيف المجموعة':'ist jetzt Gruppen-Host','انشالت مضيفيته':'Host entfernt'});
+Object.assign(I18N.tr, {'عيّنه مضيف':'Ev sahibi yap','إزالة مضيف':'Ev sahipliğini kaldır','المضيفون':'Ev sahipleri','أصبح مضيف المجموعة':'artık grup ev sahibi','انشالت مضيفيته':'ev sahipliği kaldırıldı'});
+Object.assign(I18N.en, {'اكتب اسم أغنية أو أي شيء':'Type a song name or anything','ابحث':'Search','نبحث':'Searching','ما وجدنا شي، حاول كلمات أخرى':'Nothing found, try other words','اكتب اسم الأغنية أو أي شيء تريده':'Type the song name or anything you want','حاول أغنية أخرى':'Try another song','هداياك مجانًا كمالك':'Your gifts are free as owner','مجانًا':'free','تستطيع إهداء أي شخص في المجموعة مجانًا، حتى الزائر باسمه':'You can gift anyone in the group for free, even a guest by name'});
+Object.assign(I18N.de, {'اكتب اسم أغنية أو أي شيء':'Songname oder irgendetwas eingeben','ابحث':'Suchen','نبحث':'Suche läuft','ما وجدنا شي، حاول كلمات أخرى':'Nichts gefunden, versuch andere Wörter','اكتب اسم الأغنية أو أي شيء تريده':'Gib den Songnamen oder irgendetwas ein','حاول أغنية أخرى':'Anderen Song versuchen','هداياك مجانًا كمالك':'Deine Geschenke sind als Inhaber kostenlos','مجانًا':'kostenlos','تستطيع إهداء أي شخص في المجموعة مجانًا، حتى الزائر باسمه':'Du kannst jedem in der Gruppe kostenlos schenken, auch einem Gast'});
+Object.assign(I18N.tr, {'اكتب اسم أغنية أو أي شيء':'Şarkı adı veya herhangi bir şey yaz','ابحث':'Ara','نبحث':'Aranıyor','ما وجدنا شي، حاول كلمات أخرى':'Bir şey bulunamadı, başka kelimeler dene','اكتب اسم الأغنية أو أي شيء تريده':'Şarkı adını veya istediğin herhangi bir şeyi yaz','حاول أغنية أخرى':'Başka şarkı dene','هداياك مجانًا كمالك':'Sahip olarak hediyelerin ücretsiz','مجانًا':'ücretsiz','تستطيع إهداء أي شخص في المجموعة مجانًا، حتى الزائر باسمه':'Gruptaki herkese ücretsiz hediye verebilirsin, misafire bile'});
+Object.assign(I18N.en, {'رش أموال ورقية':'Paper money shower','بوسة':'Kiss','كيس أموال':'Money bag','سفينة':'Ship','يخت':'Yacht','طيارة':'Plane','أخطبوط':'Octopus','فراشة':'Butterfly','نسر':'Eagle','نمر':'Tiger','طاووس':'Peacock','وردة حمراء':'Red rose','كركديه':'Hibiscus','كرز':'Cherries','كأس بيرة':'Beer mug','كأس ويسكي':'Whiskey glass','سكوتر':'Scooter','ظرف':'Envelope','رسالة حب':'Love letter','قلب ناري':'Heart on fire','قلب يتعافى':'Mending heart','قلب مكسور':'Broken heart','قلب هدية':'Gift heart','قلب باليدين':'Heart hands','عضّة شفة':'Lip bite','فم':'Mouth','بوسة وردية':'Pink kiss','حضن':'Hug','عروس':'Bride','عريس':'Groom','تنين':'Dragon','سيارة':'Car','حوت':'Whale','أسد':'Lion','متحركة ✨':'Animated ✨','هدية كبيرة متحركة على الشاشة':'Big animated gift across the screen','وردة':'Rose bouquet','قهوة':'Coffee','نجمة':'Star','تاج':'Crown','صاروخ':'Rocket','أرسل الهدية لـ':'Send the gift to','عملة':'coins','مجانًا':'Free'});
+Object.assign(I18N.de, {'رش أموال ورقية':'Geldscheinregen','بوسة':'Kuss','كيس أموال':'Geldsack','سفينة':'Schiff','يخت':'Yacht','طيارة':'Flugzeug','أخطبوط':'Oktopus','فراشة':'Schmetterling','نسر':'Adler','نمر':'Tiger','طاووس':'Pfau','وردة حمراء':'Rote Rose','كركديه':'Hibiskus','كرز':'Kirschen','كأس بيرة':'Bierkrug','كأس ويسكي':'Whiskyglas','سكوتر':'Roller','ظرف':'Briefumschlag','رسالة حب':'Liebesbrief','قلب ناري':'Brennendes Herz','قلب يتعافى':'Heilendes Herz','قلب مكسور':'Gebrochenes Herz','قلب هدية':'Geschenkherz','قلب باليدين':'Herzhände','عضّة شفة':'Lippenbiss','فم':'Mund','بوسة وردية':'Rosa Kuss','حضن':'Umarmung','عروس':'Braut','عريس':'Bräutigam','تنين':'Drache','سيارة':'Auto','حوت':'Wal','أسد':'Löwe','متحركة ✨':'Animiert ✨','هدية كبيرة متحركة على الشاشة':'Großes animiertes Geschenk über den Bildschirm','وردة':'Rosenstrauß','قهوة':'Kaffee','نجمة':'Stern','تاج':'Krone','صاروخ':'Rakete','أرسل الهدية لـ':'Geschenk senden an','عملة':'Münzen','مجانًا':'Kostenlos'});
+Object.assign(I18N.tr, {'رش أموال ورقية':'Kağıt para yağmuru','بوسة':'Öpücük','كيس أموال':'Para kesesi','سفينة':'Gemi','يخت':'Yat','طيارة':'Uçak','أخطبوط':'Ahtapot','فراشة':'Kelebek','نسر':'Kartal','نمر':'Kaplan','طاووس':'Tavus kuşu','وردة حمراء':'Kırmızı gül','كركديه':'Hibiskus','كرز':'Kiraz','كأس بيرة':'Bira kupası','كأس ويسكي':'Viski bardağı','سكوتر':'Scooter','ظرف':'Zarf','رسالة حب':'Aşk mektubu','قلب ناري':'Alevli kalp','قلب يتعافى':'İyileşen kalp','قلب مكسور':'Kırık kalp','قلب هدية':'Hediye kalp','قلب باليدين':'Kalp eller','عضّة شفة':'Dudak ısırma','فم':'Ağız','بوسة وردية':'Pembe öpücük','حضن':'Sarılma','عروس':'Gelin','عريس':'Damat','تنين':'Ejderha','سيارة':'Araba','حوت':'Balina','أسد':'Aslan','متحركة ✨':'Hareketli ✨','هدية كبيرة متحركة على الشاشة':'Ekranda büyük hareketli hediye','وردة':'Gül buketi','قهوة':'Kahve','نجمة':'Yıldız','تاج':'Taç','صاروخ':'Roket','أرسل الهدية لـ':'Hediyeyi gönder','عملة':'jeton','مجانًا':'Ücretsiz'});
+Object.assign(I18N.en, {'مجتمعك':'Your community','أربعة أربعة يتبدلوا لحالهم حسب تفاعل المجتمع':'Shown four at a time, rotating automatically by community activity','ومجتمعك والذي منضم لهم يضلوا يبينولك':'and your communities always show for you'});
+Object.assign(I18N.en, {'🛟 غرفة المساعدة':'🛟 Help room','ليان':'Layan','🟢 متصل الآن الآن':'🟢 Online now','مساعدة البرنامج الذكية، ليس شخص حقيقي':'The app smart assistant, not a real person','🛟 الشكاوي':'🛟 Complaints','✅ انحلت':'✅ Resolved','📨 ارفع شكواي للمالك':'📨 Send my complaint to the owner','لدي مشكلة بالدخول':'I have a login problem','الصوت لا يعمل':'Voice is not working','اشتريت ولم يصلني':'I paid and received nothing','انحظرت':'I was banned','تحدث مع ليان…':'Talk to Layan…','🎁 اطلب هدية من ليان':'🎁 Ask Layan for a gift','💬 راسل ليان خاص':'💬 Message Layan privately','🎁 هدايا ليان إليك':'🎁 Layan gifts to you','💬 كلم ليان':'💬 Talk to Layan'});
+Object.assign(I18N.de, {'🛟 غرفة المساعدة':'🛟 Hilferaum','ليان':'Layan','🟢 متصل الآن الآن':'🟢 Jetzt online','مساعدة البرنامج الذكية، ليس شخص حقيقي':'Die smarte App-Assistentin, keine echte Person','🛟 الشكاوي':'🛟 Beschwerden','✅ انحلت':'✅ Gelöst','📨 ارفع شكواي للمالك':'📨 Beschwerde an den Inhaber','لدي مشكلة بالدخول':'Ich habe ein Login-Problem','الصوت لا يعمل':'Der Ton funktioniert nicht','اشتريت ولم يصلني':'Bezahlt, nichts erhalten','انحظرت':'Ich wurde gesperrt','تحدث مع ليان…':'Sprich mit Layan…','🎁 اطلب هدية من ليان':'🎁 Geschenk von Layan','💬 راسل ليان خاص':'💬 Layan privat schreiben','🎁 هدايا ليان إليك':'🎁 Layans Geschenke an dich','💬 كلم ليان':'💬 Mit Layan sprechen'});
+Object.assign(I18N.tr, {'🛟 غرفة المساعدة':'🛟 Yardım odası','ليان':'Layan','🟢 متصل الآن الآن':'🟢 Şu an çevrimiçi','مساعدة البرنامج الذكية، ليس شخص حقيقي':'Uygulamanın akıllı asistanı, gerçek bir kişi değil','🛟 الشكاوي':'🛟 Şikayetler','✅ انحلت':'✅ Çözüldü','📨 ارفع شكواي للمالك':'📨 Şikayetimi sahibe gönder','لدي مشكلة بالدخول':'Giriş sorunum var','الصوت لا يعمل':'Ses çalışmıyor','اشتريت ولم يصلني':'Ödedim, gelmedi','انحظرت':'Yasaklandım','تحدث مع ليان…':'Layan ile konuş…','🎁 اطلب هدية من ليان':'🎁 Layan’dan hediye iste','💬 راسل ليان خاص':'💬 Layan’a özel yaz','🎁 هدايا ليان إليك':'🎁 Layan’ın hediyeleri','💬 كلم ليان':'💬 Layan ile konuş'});
+Object.assign(I18N.en, {'متصل الآن في المجموعة':'Online in the group','لا يوجد أحد متصل الآن الآن':'Nobody is online right now','متصل الآن':'Online'});
+Object.assign(I18N.de, {'متصل الآن في المجموعة':'Online in der Gruppe','لا يوجد أحد متصل الآن الآن':'Gerade ist niemand online','متصل الآن':'Online'});
+Object.assign(I18N.tr, {'متصل الآن في المجموعة':'Grupta çevrimiçi','لا يوجد أحد متصل الآن الآن':'Şu an kimse çevrimiçi değil','متصل الآن':'Çevrimiçi'});
+Object.assign(I18N.en, {'الأعضاء متصل الآن الآن':'Members online now','ليان أونلاين، لا يوجد أعضاء ثانيين الآن':'Layan is online, no other members right now','⏸️ موقوفة من صاحب المنصة':'⏸️ Paused by the platform owner','✨ صلاحيات ليان':'✨ Layan permissions','⏸️ وقّف صلاحيات ليان':'⏸️ Pause Layan permissions','▶️ أعد صلاحيات ليان':'▶️ Restore Layan permissions'});
+Object.assign(I18N.de, {'الأعضاء متصل الآن الآن':'Mitglieder jetzt online','ليان أونلاين، لا يوجد أعضاء ثانيين الآن':'Layan ist online, sonst ist gerade niemand da','⏸️ موقوفة من صاحب المنصة':'⏸️ Vom Inhaber pausiert','✨ صلاحيات ليان':'✨ Layans Berechtigungen','⏸️ وقّف صلاحيات ليان':'⏸️ Layans Berechtigungen pausieren','▶️ أعد صلاحيات ليان':'▶️ Layans Berechtigungen zurück'});
+Object.assign(I18N.tr, {'الأعضاء متصل الآن الآن':'Şu an çevrimiçi üyeler','ليان أونلاين، لا يوجد أعضاء ثانيين الآن':'Layan çevrimiçi, başka üye yok','⏸️ موقوفة من صاحب المنصة':'⏸️ Sahip tarafından durduruldu','✨ صلاحيات ليان':'✨ Layan yetkileri','⏸️ وقّف صلاحيات ليان':'⏸️ Layan yetkilerini durdur','▶️ أعد صلاحيات ليان':'▶️ Layan yetkilerini geri getir'});
+Object.assign(I18N.de, {'مجتمعك':'Deine Community','أربعة أربعة يتبدلوا لحالهم حسب تفاعل المجتمع':'Vier auf einmal, wechseln automatisch nach Community-Aktivität','ومجتمعك والذي منضم لهم يضلوا يبينولك':'und deine Communities werden dir immer gezeigt'});
+Object.assign(I18N.tr, {'مجتمعك':'Topluluğun','أربعة أربعة يتبدلوا لحالهم حسب تفاعل المجتمع':'Dörder dörder, topluluk etkileşimine göre otomatik değişir','ومجتمعك والذي منضم لهم يضلوا يبينولك':'ve toplulukların sana hep görünür'});
+Object.assign(I18N.en, {'مشرف عام':'Global moderator','عيّنه مشرف عام':'Make global moderator','إزالة الإشراف العام':'Remove global moderator','المشرفون العامون':'Global moderators','صلاحياته بكل المجتمعات والمجموعات':'Powers in all communities and groups','أصبح مشرف عام':'is now a global moderator','انشال الإشراف العام':'global moderator removed'});
+Object.assign(I18N.de, {'مشرف عام':'Globaler Moderator','عيّنه مشرف عام':'Zum globalen Moderator machen','إزالة الإشراف العام':'Globalen Moderator entfernen','المشرفون العامون':'Globale Moderatoren','صلاحياته بكل المجتمعات والمجموعات':'Rechte in allen Communities und Gruppen','أصبح مشرف عام':'ist jetzt globaler Moderator','انشال الإشراف العام':'globaler Moderator entfernt'});
+Object.assign(I18N.tr, {'مشرف عام':'Genel moderatör','عيّنه مشرف عام':'Genel moderatör yap','إزالة الإشراف العام':'Genel moderatörlüğü kaldır','المشرفون العامون':'Genel moderatörler','صلاحياته بكل المجتمعات والمجموعات':'Tüm topluluk ve gruplarda yetkili','أصبح مشرف عام':'artık genel moderatör','انشال الإشراف العام':'genel moderatörlük kaldırıldı'});
+Object.assign(I18N.en, {'مجموعات نشطة ومتفاعلة':'Active, lively groups','مشاهدة تعمل':'Watch party on','متفاعل':'Lively','لا يوجد مجموعات بعد نشطة هسه، ادخل مجتمع وافتح مجموعة وحرّكه':'No active groups yet — join a community, open a group and get it moving','ادخل المجموعة':'Enter group'});
+Object.assign(I18N.de, {'مجموعات نشطة ومتفاعلة':'Aktive Gruppen','مشاهدة تعمل':'Watch-Party läuft','متفاعل':'Aktiv','لا يوجد مجموعات بعد نشطة هسه، ادخل مجتمع وافتح مجموعة وحرّكه':'Noch keine aktiven Gruppen — tritt einer Community bei, öffne eine Gruppe und bring sie in Schwung','ادخل المجموعة':'Gruppe betreten'});
+Object.assign(I18N.tr, {'مجموعات نشطة ومتفاعلة':'Aktif gruplar','مشاهدة تعمل':'Birlikte izleme açık','متفاعل':'Aktif','لا يوجد مجموعات بعد نشطة هسه، ادخل مجتمع وافتح مجموعة وحرّكه':'Henüz aktif grup yok — bir topluluğa katıl, grup aç ve hareketlendir','ادخل المجموعة':'Gruba gir'});
+Object.assign(I18N.en, {'أمسيات جاية':'Upcoming evenings','مسابقة الأسبوع':'Weekly contest','مجتمع الأسبوع':'Community of the week','ذكّرني':'Remind me','بنذكّرك':'Reminder on','ترجم':'Translate','إخفاء الترجمة':'Hide translation','رابط دعوتك':'Your invite link','شارات الإنجاز':'Achievement badges','حققتها':'Earned','جدوِل أمسية':'Schedule evening','انسخ':'Copy','شارك':'Share','تبدأ بعد':'Starts in','دقيقة':'min','ساعة':'h'});
+Object.assign(I18N.de, {'أمسيات جاية':'Kommende Abende','مسابقة الأسبوع':'Wochenwettbewerb','مجتمع الأسبوع':'Community der Woche','ذكّرني':'Erinnere mich','بنذكّرك':'Erinnerung an','ترجم':'Übersetzen','إخفاء الترجمة':'Übersetzung ausblenden','رابط دعوتك':'Dein Einladungslink','شارات الإنجاز':'Abzeichen','حققتها':'Erreicht','جدوِل أمسية':'Abend planen','انسخ':'Kopieren','شارك':'Teilen','تبدأ بعد':'Beginnt in','دقيقة':'Min.','ساعة':'Std.'});
+Object.assign(I18N.tr, {'أمسيات جاية':'Yaklaşan akşamlar','مسابقة الأسبوع':'Haftanın yarışması','مجتمع الأسبوع':'Haftanın topluluğu','ذكّرني':'Hatırlat','بنذكّرك':'Hatırlatma açık','ترجم':'Çevir','إخفاء الترجمة':'Çeviriyi gizle','رابط دعوتك':'Davet bağlantın','شارات الإنجاز':'Başarı rozetleri','حققتها':'Kazandın','جدوِل أمسية':'Akşam planla','انسخ':'Kopyala','شارك':'Paylaş','تبدأ بعد':'Başlamasına','دقيقة':'dk','ساعة':'sa'});
+Object.assign(I18N.en, {'رسائل أقدم':'Older messages','بداية المحادثة':'Start of conversation','نحمّل الأقدم':'Loading older messages','جاري تحميل الدردشة':'Loading chat','جاري فتح المراسلة الخاصة':'Opening private chat','ثبّت «مجتمعي» مع تطبيقاتك':'Install Mujtamaai with your apps','افتح هالرابط بمتصفح':'Open this link in','اضغط زر':'Tap the','المشاركة':'Share','اختار':'Choose','إضافة إلى الشاشة الرئيسية':'Add to Home Screen','اضغط':'Tap','إضافة':'Add','بيصير أيقونة مع تطبيقاتك':'It becomes an icon with your apps','اضغط زر التثبيت فوق، وإذا ما طلع: قائمة ⋮ ←':'Tap the install button above; if it does not appear: menu ⋮ →','تثبيت التطبيق':'Install app','أو':'or','تمام، فهمت':'OK, got it'});
+Object.assign(I18N.de, {'رسائل أقدم':'Ältere Nachrichten','بداية المحادثة':'Anfang des Chats','نحمّل الأقدم':'Ältere Nachrichten werden geladen','جاري تحميل الدردشة':'Chat wird geladen','جاري فتح المراسلة الخاصة':'Privater Chat wird geöffnet','ثبّت «مجتمعي» مع تطبيقاتك':'Mujtamaai mit deinen Apps installieren','افتح هالرابط بمتصفح':'Öffne diesen Link in','اضغط زر':'Tippe auf','المشاركة':'Teilen','اختار':'Wähle','إضافة إلى الشاشة الرئيسية':'Zum Home-Bildschirm hinzufügen','اضغط':'Tippe auf','إضافة':'Hinzufügen','بيصير أيقونة مع تطبيقاتك':'Es wird ein Symbol bei deinen Apps','اضغط زر التثبيت فوق، وإذا ما طلع: قائمة ⋮ ←':'Tippe oben auf Installieren; falls es fehlt: Menü ⋮ →','تثبيت التطبيق':'App installieren','أو':'oder','تمام، فهمت':'OK, verstanden'});
+Object.assign(I18N.tr, {'رسائل أقدم':'Daha eski mesajlar','بداية المحادثة':'Sohbetin başlangıcı','نحمّل الأقدم':'Eski mesajlar yükleniyor','جاري تحميل الدردشة':'Sohbet yükleniyor','جاري فتح المراسلة الخاصة':'Özel sohbet açılıyor','ثبّت «مجتمعي» مع تطبيقاتك':'Mujtamaaiyi uygulamalarınla kur','افتح هالرابط بمتصفح':'Bu bağlantıyı şurada aç:','اضغط زر':'Şuna dokun:','المشاركة':'Paylaş','اختار':'Seç','إضافة إلى الشاشة الرئيسية':'Ana Ekrana Ekle','اضغط':'Dokun:','إضافة':'Ekle','بيصير أيقونة مع تطبيقاتك':'Uygulamalarının arasında simge olur','اضغط زر التثبيت فوق، وإذا ما طلع: قائمة ⋮ ←':'Yukarıdaki kur düğmesine dokun; görünmezse menü ⋮ →','تثبيت التطبيق':'Uygulamayı kur','أو':'veya','تمام، فهمت':'Tamam, anladım'});
 const LANGS = ['ar', 'en', 'de', 'tr'];
 let lang = 'ar';
 try {
@@ -125,22 +128,22 @@ for (const l of ['en', 'de', 'tr']) {
 }
 const I18N_PATTERNS = {
   en: [[/قبل (\d+) دقيقة/g, '$1 min ago'], [/قبل (\d+) ساعة/g, '$1 h ago'],
-    [/قبل (\d+) يوم/g, '$1 d ago'], [/(\d+) بالصوت هسه/g, '$1 in voice now'],
-    [/(\d+) بالصوت/g, '$1 in voice'], [/(\d+) عضو/g, '$1 members'],
+    [/قبل (\d+) يوم/g, '$1 d ago'], [/(\d+) في الصوت الآن/g, '$1 in voice now'],
+    [/(\d+) في الصوت/g, '$1 in voice'], [/(\d+) عضو/g, '$1 members'],
     [/(\d+) منشور/g, '$1 posts'], [/(\d+) نقطة/g, '$1 points'],
     [/مستوى (\d+)/g, 'Level $1'], [/(\d+) عملة/g, '$1 coins'],
     [/(\d+) استطلاع/g, '$1 polls'], [/(\d+) صوت/g, '$1 votes'],
     [/(\d+) يوم متتالي/g, '$1 day streak'], [/(\d+) يوم/g, '$1 days']],
   de: [[/قبل (\d+) دقيقة/g, 'vor $1 Min.'], [/قبل (\d+) ساعة/g, 'vor $1 Std.'],
-    [/قبل (\d+) يوم/g, 'vor $1 Tagen'], [/(\d+) بالصوت هسه/g, '$1 jetzt im Sprachchat'],
-    [/(\d+) بالصوت/g, '$1 im Sprachchat'], [/(\d+) عضو/g, '$1 Mitglieder'],
+    [/قبل (\d+) يوم/g, 'vor $1 Tagen'], [/(\d+) في الصوت الآن/g, '$1 jetzt im Sprachchat'],
+    [/(\d+) في الصوت/g, '$1 im Sprachchat'], [/(\d+) عضو/g, '$1 Mitglieder'],
     [/(\d+) منشور/g, '$1 Beiträge'], [/(\d+) نقطة/g, '$1 Punkte'],
     [/مستوى (\d+)/g, 'Level $1'], [/(\d+) عملة/g, '$1 Münzen'],
     [/(\d+) استطلاع/g, '$1 Umfragen'], [/(\d+) صوت/g, '$1 Stimmen'],
     [/(\d+) يوم متتالي/g, '$1 Tage Serie'], [/(\d+) يوم/g, '$1 Tage']],
   tr: [[/قبل (\d+) دقيقة/g, '$1 dk önce'], [/قبل (\d+) ساعة/g, '$1 sa önce'],
-    [/قبل (\d+) يوم/g, '$1 gün önce'], [/(\d+) بالصوت هسه/g, '$1 kişi şimdi seste'],
-    [/(\d+) بالصوت/g, '$1 kişi seste'], [/(\d+) عضو/g, '$1 üye'],
+    [/قبل (\d+) يوم/g, '$1 gün önce'], [/(\d+) في الصوت الآن/g, '$1 kişi şimdi seste'],
+    [/(\d+) في الصوت/g, '$1 kişi seste'], [/(\d+) عضو/g, '$1 üye'],
     [/(\d+) منشور/g, '$1 gönderi'], [/(\d+) نقطة/g, '$1 puan'],
     [/مستوى (\d+)/g, 'Seviye $1'], [/(\d+) عملة/g, '$1 jeton'],
     [/(\d+) استطلاع/g, '$1 anket'], [/(\d+) صوت/g, '$1 oy'],
@@ -213,7 +216,7 @@ function applyLang() {
   const ib = document.getElementById('installBtn');
   if (ib) ib.textContent = trText('📲 تثبيت البرنامج مع التطبيقات');
   const line = document.getElementById('ownerLine');
-  if (line) line.textContent = trText('كل شي مجاني إلا الهدايا والإطارات والفقاعات والملصقات المتحركة 🎁🖼️💬🎨');
+  if (line) line.textContent = trText('كل شيء مجاني إلا الهدايا والإطارات والفقاعات والملصقات المتحركة 🎁🖼️💬🎨');
   const installSteps = document.getElementById('installSteps');
   if (installSteps) {
     if (!installSteps.dataset.arHtml) installSteps.dataset.arHtml = installSteps.innerHTML;
@@ -227,7 +230,7 @@ function rerenderCurrent() {
   if (!data.me) { renderLoginGate(); scheduleTranslate(); return; }
   if (view === 'comm' && commTab === 'room' && watch.active &&
       document.getElementById('watchFrame')) {
-    // إعادة الرسم تدمّر إطار المشاهدة؛ الترجمة بمكانها تكفي والفيديو يضل شغال
+    // إعادة الرسم تدمّر إطار المشاهدة؛ الترجمة بمكانها تكفي والفيديو يبقى يعمل
     scheduleTranslate();
     return;
   }
@@ -270,8 +273,8 @@ function authorColor(name) {
 const FRAME_IDS = ['pink', 'blue', 'neon', 'gold', 'royal', 'diamond'];
 const frameCls = (frame) => FRAME_IDS.includes(frame) ? ' ava-frame frame-' + frame : '';
 const BUBBLE_IDS = ['sunset', 'ocean', 'neon', 'gold', 'royal', 'diamond'];
-/* 🎨 ملصقات متحركة: جاهزة تنشرى بالعملات، وميزة الصناعة تنشرى مرة وحدة
- * وبعدها العضو يصنع ملصقاته الخاصة من صوره ويبعثها بالمحادثات. */
+/* 🎨 ملصقات متحركة: جاهزة تُشترى بالعملات، وميزة الصناعة تُشترى مرة واحدة
+ * وبعدها العضو يصنع ملصقاته الخاصة من صوره ويبعثها في المحادثات. */
 const STICKER_ANIM_LABELS = { pulse: '💓 نبض', bounce: '🏀 قفز', spin: '🌀 دوران',
   shake: '📳 اهتزاز', flame: '🔥 لهب', sway: '🌿 تمايل', float: '🎈 طفو',
   flash: '⚡ وميض', fly: '🚀 طيران', clap: '👏 تصفيق' };
@@ -288,23 +291,28 @@ function stickerMsgHtml(m) {
   return '<div class="stickerMsg">' + stickerVisual(m.sticker, 'stickerBig') +
     '<div class="stickerMsgName">🎨 ' + esc(m.sticker.name || '') + '</div></div>';
 }
-function stickerPanelHtml(sendAct, roomId) {
+function stickerSectionsHtml(sendAct, roomId, which) {
   const owned = (data.me && data.me.myStickers) || [];
   const custom = (data.me && data.me.myCustomStickers) || [];
   const ownerFree = Boolean(data.me && data.me.isOwner);
   const maker = Boolean(data.me && data.me.stickerMaker);
   const makerCost = data.stickerMakerCost || 300;
-  let html = '<div class="giftPanel stickerPanel"><div class="giftHead"><span>' +
-    (ownerFree ? '👑 ملصقاتك مجانًا كمالك' : '🎨 رصيدك ' + (data.balance || 0) + ' عملة') + '</span>' +
-    '<button class="iconBtn" data-act="' + (sendAct === 'sendStickerDm' ? 'dmStickerBox' : 'stickerBox') +
-    '" data-id="' + esc(roomId || '') + '" aria-label="إخفاء">✕</button></div>';
-  if (custom.length) {
-    html += '<div class="stickerSection">🎨 ملصقاتي الخاصة — كبسة وحدة وتنبعث</div><div class="giftGrid">' +
-      custom.map((st) => '<button class="giftBtn stickerBtn" data-act="' + sendAct +
-        '" data-id="' + esc(roomId || '') + '" data-sticker="' + esc(st.id) + '">' +
-        stickerVisual(st, 'stickerPanelIcon') +
-        '<span class="giftName">' + esc(st.name) + '</span>' +
-        '<span class="giftCost">ملصقي ✅</span></button>').join('') + '</div>';
+  let html = '';
+  if (which === 'mine') {
+    html += custom.length
+      ? '<div class="stickerSection">🎨 ملصقاتي الخاصة — ضغطة واحدة وتُرسل</div><div class="giftGrid">' +
+        custom.map((st) => '<button class="giftBtn stickerBtn" data-act="' + sendAct +
+          '" data-id="' + esc(roomId || '') + '" data-sticker="' + esc(st.id) + '">' +
+          stickerVisual(st, 'stickerPanelIcon') +
+          '<span class="giftName">' + esc(st.name) + '</span>' +
+          '<span class="giftCost">ملصقي ✅</span></button>').join('') + '</div>'
+      : '<p class="empty">ليس لديك ملصقات خاصة بعد. اصنع أول ملصق لك من «👤 ملفي».</p>';
+    html += maker
+      ? '<div class="sub giftNote">🎨 ميزة الصناعة لديك: اصنع ملصقاتك الخاصة من «👤 ملفي» بلا دفع كل مرة.</div>'
+      : '<div class="sub giftNote">🎨 هل تريد صنع ملصقاتك الخاصة من صورك؟ اشترِ ميزة صناعة الملصقات مرة واحدة وبعدها الصناعة مجانية.</div>' +
+        '<button class="btn marginBtn" data-act="buyStickerMaker">🎨 اشترِ ميزة الملصقات ' +
+        makerCost + ' 🪙</button>';
+    return html;
   }
   html += '<div class="stickerSection">✨ ملصقات جاهزة متحركة</div><div class="giftGrid">' +
     (data.stickers || []).map((st) => {
@@ -313,52 +321,63 @@ function stickerPanelHtml(sendAct, roomId) {
         '" data-id="' + esc(roomId || '') + '" data-sticker="' + st.id + '">' +
         stickerVisual(st, 'stickerPanelIcon') +
         '<span class="giftName">' + esc(st.name) + '</span>' +
-        '<span class="giftCost">' + (has ? 'عندك ✅ ابعثه' : 'اشتري ' + st.cost + ' 🪙') +
+        '<span class="giftCost">' + (has ? 'لديك ✅ أرسله' : 'اشترِ ' + st.cost + ' 🪙') +
         '</span></button>';
     }).join('') + '</div>';
-  html += maker
-    ? '<div class="sub giftNote">🎨 ميزة الصناعة عندك: اصنع ملصقاتك الخاصة من «👤 ملفي» بلا دفع كل مرة.</div>'
-    : '<div class="sub giftNote">🎨 بدك تصنع ملصقاتك الخاصة من صورك؟ اشتري ميزة صناعة الملصقات مرة وحدة وبعدها الصناعة مجانية.</div>' +
-      '<button class="btn marginBtn" data-act="buyStickerMaker">🎨 اشتري ميزة الملصقات ' +
-      makerCost + ' 🪙</button>';
-  return html + '</div>';
+  return html;
+}
+function giftTabsHtml(tab, act, forLiyan) {
+  const tabs = forLiyan
+    ? [['stickers', '🎨 ملصقات متحركة'], ['mine', '🎨 ملصقاتي']]
+    : [['gifts', '🎁 هدايا'], ['stickers', '🎨 ملصقات متحركة'], ['mine', '🎨 ملصقاتي'], ['coins', '🪙 إرسال عملات']];
+  return '<div class="giftTabs">' + tabs.map(([id, label]) =>
+    '<button type="button" class="giftTab' + (tab === id ? ' on' : '') + '" data-act="' + act +
+    '" data-tab="' + id + '">' + label + '</button>').join('') + '</div>';
 }
 function paintStickerBox(c) {
   const slot = document.getElementById('stickerSlot');
-  if (!slot || !c) return;
-  slot.innerHTML = stickerBoxOpen ? stickerPanelHtml('sendSticker', roomIdOf(c)) : '';
+  if (slot) slot.innerHTML = ''; // الملصقات مدمجة بلوحة الهدايا 🎁
 }
 function paintDmStickerBox() {
   const slot = document.getElementById('dmStickerSlot');
-  if (!slot) return;
-  slot.innerHTML = dmStickerBoxOpen ? stickerPanelHtml('sendStickerDm', currentDm || '') : '';
+  if (slot) slot.innerHTML = ''; // الملصقات مدمجة بلوحة الهدايا 🎁
 }
 function paintDmGiftBox() {
   const slot = document.getElementById('dmGiftSlot');
   if (!slot) return;
   if (!dmGiftBoxOpen) { slot.innerHTML = ''; return; }
   const ownerFree = Boolean(data.me && data.me.isOwner);
+  if (dmOtherIsLiyan && !['stickers', 'mine'].includes(dmGiftTab)) dmGiftTab = 'stickers';
+  let body = '';
+  if (dmGiftTab === 'stickers' || dmGiftTab === 'mine') {
+    body = stickerSectionsHtml('sendStickerDm', currentDm || '', dmGiftTab);
+  } else if (dmGiftTab === 'coins') {
+    body = '<div class="row giftCoinsRow"><input id="dmCoinsAmount" class="growInput" type="number" min="1" max="' +
+      (ownerFree ? '100000' : '5000') + '" inputmode="numeric" placeholder="كم عملة؟ 🪙">' +
+      '<button class="btn small green" data-act="sendCoins" data-source="dm">🪙 إرسال عملات</button></div>' +
+      '<div class="sub giftNote">' + (ownerFree
+        ? 'تستطيع إعطاء عملات لأي شخص من خانة العملات أعلاه 🪙'
+        : 'تستطيع تحويل عملات من رصيدك من خانة العملات أعلاه 🪙') + '</div>';
+  } else {
+    body = '<div class="giftGrid">' +
+      (data.gifts || []).map((g) => {
+        const afford = ownerFree || (data.balance || 0) >= (g.cost || 0);
+        return '<button class="giftBtn giftBtnBig' + (afford ? '' : ' giftCantAfford') +
+          '" data-act="sendDmGift" data-gift="' + g.id + '" title="أرسل هدية في الخاص"' +
+          ' aria-label="' + esc(g.name) + ' ' + (ownerFree ? 'مجانًا' : g.cost + ' عملة') + '"' +
+          '><span class="giftIcon">' + (g.animated ? giftSvg(g.animated, 'dm-panel-' + g.id) : g.icon) + '</span>' +
+          '<span class="giftName">' + esc(g.name) + '</span>' +
+          '<span class="giftAnimated">متحركة ✨</span>' +
+          '<span class="giftCost">' + (ownerFree ? 'مجانًا' : g.cost + ' عملة') + '</span></button>';
+      }).join('') + '</div>' +
+      '<div class="sub giftNote">' + (ownerFree
+        ? 'تستطيع الإهداء في الخاص مجانًا 👑'
+        : 'الهدايا بعملاتك مثل أي عضو، والمستلم يأخذ نصف قيمتها عملات تتجمع في رصيده.') + '</div>';
+  }
   slot.innerHTML = '<div class="giftPanel"><div class="giftHead"><span>' +
-    (ownerFree ? '👑 هداياك مجانًا كمالك' : '🎁 رصيدك ' + (data.balance || 0) + ' عملة') + '</span>' +
+    (ownerFree ? '👑 هداياك وملصقاتك مجانًا كمالك' : '🎁 رصيدك ' + (data.balance || 0) + ' عملة') + '</span>' +
     '<button class="iconBtn" data-act="dmGiftBox" aria-label="إخفاء">✕</button></div>' +
-    '<div class="giftGrid">' +
-    (data.gifts || []).map((g) => {
-      const afford = ownerFree || (data.balance || 0) >= (g.cost || 0);
-      return '<button class="giftBtn giftBtnBig' + (afford ? '' : ' giftCantAfford') +
-        '" data-act="sendDmGift" data-gift="' + g.id + '" title="ابعت هدية بالخاص"' +
-        ' aria-label="' + esc(g.name) + ' ' + (ownerFree ? 'مجانًا' : g.cost + ' عملة') + '"' +
-        '><span class="giftIcon">' + (g.animated ? giftSvg(g.animated, 'dm-panel-' + g.id) : g.icon) + '</span>' +
-        '<span class="giftName">' + esc(g.name) + '</span>' +
-        '<span class="giftAnimated">متحركة ✨</span>' +
-        '<span class="giftCost">' + (ownerFree ? 'مجانًا' : g.cost + ' عملة') + '</span></button>';
-    }).join('') +
-    '</div><div class="row giftCoinsRow"><input id="dmCoinsAmount" class="growInput" type="number" min="1" max="' +
-    (ownerFree ? '100000' : '5000') + '" inputmode="numeric" placeholder="كم عملة؟ 🪙">' +
-    '<button class="btn small green" data-act="sendCoins" data-source="dm">🪙 إرسال عملات</button></div>' +
-    '<div class="sub giftNote">' + (ownerFree
-      ? 'تقدر تهدي بالخاص مجانًا 👑 وتعطي عملات لأي حدا من خانة العملات فوق 🪙'
-      : 'الهدايا بعملاتك مثل أي عضو، والمستلم بياخذ نص قيمتها عملات تتجمع برصيده، وتقدر تحوّل عملات من رصيدك فوق 🪙') +
-    '</div></div>';
+    giftTabsHtml(dmGiftTab, 'dmGiftTab', dmOtherIsLiyan) + body + '</div>';
 }
 function avatarImg(avatar, cls, frame) {
   return avatar ? '<img class="' + (cls || 'avaImg') + frameCls(frame) + '" alt="" src="' + esc(avatar) + '">' : '';
@@ -371,7 +390,7 @@ async function compressAvatar(file) {
     const url = URL.createObjectURL(file);
     const im = new Image();
     im.onload = () => { URL.revokeObjectURL(url); resolve(im); };
-    im.onerror = () => { URL.revokeObjectURL(url); reject(new Error('ما قدرنا نقرأ الصورة، جرّب صورة ثانية.')); };
+    im.onerror = () => { URL.revokeObjectURL(url); reject(new Error('لم نستطع قراءة الصورة، حاول صورة أخرى.')); };
     im.src = url;
   });
   const side = Math.min(img.naturalWidth, img.naturalHeight);
@@ -387,16 +406,16 @@ async function compressCover(file) {
   // 🎞️ GIF متحركة: تنرفع كما هي بلا كانفس حتى ما تموت الحركة، بحد ~590KB
   if (file.type === 'image/gif' || /\.gif$/i.test(file.name || '')) {
     if (file.size > 590000) {
-      throw new Error('الصورة المتحركة كبيرة، اختر GIF أصغر من 600 كيلوبايت تقريبًا حتى تضل خفيفة.');
+      throw new Error('الصورة المتحركة كبيرة، اختر GIF أصغر من 600 كيلوبايت تقريبًا حتى تبقى خفيفة.');
     }
     return await new Promise((resolve, reject) => {
       const r = new FileReader();
       r.onload = () => {
         const out = String(r.result || '');
         if (out.startsWith('data:image/gif;base64,')) resolve(out);
-        else reject(new Error('ما قدرنا نقرأ الصورة، جرّب صورة ثانية.'));
+        else reject(new Error('لم نستطع قراءة الصورة، حاول صورة أخرى.'));
       };
-      r.onerror = () => reject(new Error('ما قدرنا نقرأ الصورة، جرّب صورة ثانية.'));
+      r.onerror = () => reject(new Error('لم نستطع قراءة الصورة، حاول صورة أخرى.'));
       r.readAsDataURL(file);
     });
   }
@@ -404,10 +423,10 @@ async function compressCover(file) {
     const url = URL.createObjectURL(file);
     const im = new Image();
     im.onload = () => { URL.revokeObjectURL(url); resolve(im); };
-    im.onerror = () => { URL.revokeObjectURL(url); reject(new Error('ما قدرنا نقرأ الصورة، جرّب صورة ثانية.')); };
+    im.onerror = () => { URL.revokeObjectURL(url); reject(new Error('لم نستطع قراءة الصورة، حاول صورة أخرى.')); };
     im.src = url;
   });
-  // قصّ عريض 16:9 من الوسط وضغط، حتى تبين حلوة بواجهة المجتمع/القروب
+  // قصّ عريض 16:9 من الوسط وضغط، حتى تظهر جميلة بواجهة المجتمع/المجموعة
   const target = 16 / 9;
   let sw = img.naturalWidth, sh = img.naturalHeight;
   if (sw / sh > target) sw = Math.round(sh * target); else sh = Math.round(sw / target);
@@ -425,7 +444,7 @@ const coverThumb = (cover, icon) => cover
   ? coverImg(cover, 'coverThumb') : '<span class="ava">' + esc(icon) + '</span>';
 const timeAgo = (at) => {
   const m = Math.floor((Date.now() - at) / 60000);
-  if (m < 1) return 'هسه';
+  if (m < 1) return 'الآن';
   if (m < 60) return 'قبل ' + m + ' دقيقة';
   const h = Math.floor(m / 60);
   if (h < 24) return 'قبل ' + h + ' ساعة';
@@ -440,16 +459,16 @@ function toast(msg) {
   toastTimer = setTimeout(() => { t.hidden = true; }, 3200);
 }
 function inviteUrl(commId, groupId) {
-  return location.origin + '/videos.html?v=94&lang=' + lang + (commId ? '&comm=' + encodeURIComponent(commId) : '') +
+  return location.origin + '/videos.html?v=95&lang=' + lang + (commId ? '&comm=' + encodeURIComponent(commId) : '') +
     (groupId ? '&group=' + encodeURIComponent(groupId) : '') +
     (data.me && data.me.handle ? '&ref=@' + encodeURIComponent(data.me.handle) : '');
 }
 function referralUrl(handle) {
-  return location.origin + '/videos.html?v=94&ref=@' + encodeURIComponent(handle || '');
+  return location.origin + '/videos.html?v=95&ref=@' + encodeURIComponent(handle || '');
 }
 function startsInText(startsAt) {
   const ms = startsAt - Date.now();
-  if (ms <= 0) return 'بدأت هسه 🎙️';
+  if (ms <= 0) return 'بدأت الآن 🎙️';
   const mins = Math.round(ms / 60000);
   if (mins < 60) return 'تبدأ بعد ' + mins + ' دقيقة';
   const h = Math.floor(mins / 60);
@@ -463,7 +482,7 @@ function eventRowHtml(e) {
     ' · ' + String(when.getHours()).padStart(2, '0') + ':' + String(when.getMinutes()).padStart(2, '0');
   return '<div class="mrow eventRow"><span class="grow"><b>🌙 ' + esc(e.title) + '</b>' +
     '<div class="sub">' + esc(e.commIcon) + ' ' + esc(e.commName) +
-    (e.groupName ? ' · ' + esc(e.groupIcon) + ' قروب ' + esc(e.groupName) : '') +
+    (e.groupName ? ' · ' + esc(e.groupIcon) + ' مجموعة ' + esc(e.groupName) : '') +
     ' · ' + esc(whenText) + ' · ⏳ ' + startsInText(e.startsAt) +
     (e.remindersCount ? ' · 🔔 ' + e.remindersCount : '') + '</div></span>' +
     '<button class="btn small' + (e.remindMe ? ' green' : ' ghost') + '" data-act="eventRemind" data-id="' + e.id + '">' +
@@ -475,7 +494,7 @@ function eventRowHtml(e) {
 function eventsHtml() {
   const list = (data.events || []).filter((e) => e.startsAt > Date.now());
   if (!list.length) return '';
-  return '<h2 class="section">🌙 سهرات جاية</h2><div class="nearbyBox">' +
+  return '<h2 class="section">🌙 أمسيات جاية</h2><div class="nearbyBox">' +
     list.map(eventRowHtml).join('') + '</div>';
 }
 function weeklyContestHtml() {
@@ -488,10 +507,10 @@ function weeklyContestHtml() {
           esc(r.icon) + ' ' + esc(r.name) + '</button>' +
           (r.isWinner ? ' <span class="badge goldBadge">🏆 مجتمع الأسبوع</span>' : '') +
           '<div class="sub">🔥 ' + r.score + ' نقطة نشاط · 💬 ' + r.messages + ' رسالة · 📰 ' + r.posts +
-          ' منشور · ❤️ ' + r.likes + (r.voice ? ' · 🎙️ ' + r.voice + ' بالصوت هسه' : '') + '</div></span>' +
+          ' منشور · ❤️ ' + r.likes + (r.voice ? ' · 🎙️ ' + r.voice + ' في الصوت الآن' : '') + '</div></span>' +
           '<button class="btn small" data-act="openComm" data-id="' + r.id + '">ادخل</button></div>').join('') +
-        '<p class="sub">الترتيب حسب نشاط آخر ٧ أيام: رسائل ومنشورات وتعليقات ولايكات وصوت. حرّك مجتمعك وخلّيه الأول 🏆</p>'
-      : '<p class="empty">لسا ما في نشاط هالأسبوع 🌟 ادخل مجتمع، اكتب وانشر وافتح صوت، ومجتمعك بيصير 🏆 مجتمع الأسبوع.</p>') +
+        '<p class="sub">الترتيب حسب نشاط آخر ٧ أيام: رسائل ومنشورات وتعليقات وإعجابات وصوت. حرّك مجتمعك وخلّيه الأول 🏆</p>'
+      : '<p class="empty">لا يوجد نشاط بعد هذا الأسبوع 🌟 ادخل مجتمع، اكتب وانشر وافتح صوت، ومجتمعك بيصير 🏆 مجتمع الأسبوع.</p>') +
     '</div>';
 }
 function badgesHtml(p) {
@@ -510,22 +529,22 @@ function referralHtml(p) {
   }
   const url = referralUrl(p.handle);
   return '<div class="reports"><h3>🔗 رابط دعوتك</h3>' +
-    '<p class="sub">ابعته لأصحابك: بس يسجلون منه تاخذ +٥٠ نقطة و+٢٠ عملة، وهم ياخذون ٢٠ عملة ترحيب 🎁</p>' +
+    '<p class="sub">أرسله لأصحابك: عندما يسجلون منه تأخذ +٥٠ نقطة و+٢٠ عملة، وهم ياخذون ٢٠ عملة ترحيب 🎁</p>' +
     '<div class="row"><input class="growInput" dir="ltr" readonly value="' + esc(url) + '">' +
     '<button class="btn small" data-act="copyReferral" data-url="' + esc(url) + '">📋 انسخ</button>' +
     '<button class="btn green small" data-act="shareReferral" data-url="' + esc(url) + '">📤 شارك</button></div>' +
-    '<p class="sub"><b>دعوت ' + (p.invitedCount || 0) + ' شخص</b> لحد هسه 🔗</p></div>';
+    '<p class="sub"><b>دعوت ' + (p.invitedCount || 0) + ' شخص</b> لحد الآن 🔗</p></div>';
 }
 async function shareInvite(commId, name, groupId) {
   const url = inviteUrl(commId, groupId);
   const text = trText(commId
-    ? 'تعال انضم لمجتمع «' + name + '» في مجتمعي 🌟 دردشة وصوت وكاميرا، كل شي مجاني إلا الهدايا والإطارات والفقاعات والملصقات، سوّي حساب مجاني وادخل:'
-    : 'تعال جرّب مجتمعي 🌟 مجتمعات ودردشة وصوت وكاميرا، كل شي مجاني إلا الهدايا والإطارات والفقاعات والملصقات، سوّي حساب مجاني وادخل:');
+    ? 'تعال انضم لمجتمع «' + name + '» في مجتمعي 🌟 دردشة وصوت وكاميرا، كل شيء مجاني إلا الهدايا والإطارات والفقاعات والملصقات، أنشئ حسابًا مجاني وادخل:'
+    : 'تعال حاول مجتمعي 🌟 مجتمعات ودردشة وصوت وكاميرا، كل شيء مجاني إلا الهدايا والإطارات والفقاعات والملصقات، أنشئ حسابًا مجاني وادخل:');
   try {
     if (navigator.share) { await navigator.share({ title: 'مجتمعي 🌟', text, url }); }
     else {
       await navigator.clipboard.writeText(text + ' ' + url);
-      toast('📋 انسخ رابط الدعوة، ابعته لأصحابك');
+      toast('📋 انسخ رابط الدعوة، أرسله لأصحابك');
     }
     try { localStorage.setItem('majtamaiShared', '1'); } catch (e) {}
   } catch (e) { /* المستخدم لغى المشاركة */ }
@@ -534,9 +553,9 @@ async function copyInvite(commId, groupId) {
   const url = inviteUrl(commId, groupId);
   try {
     await navigator.clipboard.writeText(url);
-    toast('📋 انسخ الرابط، ابعته لأصحابك');
+    toast('📋 انسخ الرابط، أرسله لأصحابك');
   } catch (e) {
-    prompt('انسخ رابط القروب:', url);
+    prompt('انسخ رابط المجموعة:', url);
   }
   try { localStorage.setItem('majtamaiShared', '1'); } catch (e) {}
 }
@@ -562,7 +581,7 @@ function paintChatBadge() {
 }
 // الدخول كزائر انلغى: الكل بحساب مسجل حتى تثبت الملكية والمنصب بالحساب.
 function requireLoginUi() {
-  toast('🔐 سجّل دخولك أو سوّي حساب مجاني من فوق أولًا 🌟');
+  toast('🔐 سجّل دخولك أو أنشئ حسابًا مجاني من الأعلى أولًا 🌟');
   window.scrollTo(0, 0);
   const u = document.getElementById('authUser');
   if (u) u.focus();
@@ -576,19 +595,19 @@ async function api(path, body) {
       body: JSON.stringify(body),
     });
   const json = await res.json().catch(() => ({}));
-  if (!res.ok) throw new Error(json.error || 'صار خطأ، جرّب مرة ثانية.');
+  if (!res.ok) throw new Error(json.error || 'أصبح خطأ، حاول مرة أخرى.');
   return json;
 }
 async function load(commId) {
   data = await api('/api/community' + (commId ? '?comm=' + encodeURIComponent(commId) : ''));
   document.getElementById('ownerLine').textContent =
-    trText('كل شي مجاني إلا الهدايا والإطارات والفقاعات والملصقات المتحركة 🎁🖼️💬🎨');
+    trText('كل شيء مجاني إلا الهدايا والإطارات والفقاعات والملصقات المتحركة 🎁🖼️💬🎨');
   renderAuth();
 }
 function accountBoxHtml() {
   return '<div id="accountBox" class="accountBox">' +
     '<input id="authUser" placeholder="اسم المستخدم" autocomplete="username" autocapitalize="none" autocorrect="off" spellcheck="false">' +
-    '<input id="authPass" type="password" placeholder="كلمة السر" autocomplete="current-password" autocapitalize="none" autocorrect="off" spellcheck="false">' +
+    '<input id="authPass" type="password" placeholder="كلمة المرور" autocomplete="current-password" autocapitalize="none" autocorrect="off" spellcheck="false">' +
     '<div class="row"><button class="btn" data-act="login">دخول بحسابي</button>' +
     '<button class="btn green" data-act="register">حساب جديد مجانًا</button></div></div>';
 }
@@ -613,22 +632,22 @@ function renderAuth() {
     authBar.innerHTML = meCardHtml() +
       '<div class="row smallRow meCardLinks"><button class="linkBtn" data-act="logout">تسجيل الخروج</button></div>';
   } else {
-    authBar.innerHTML = '<div class="auth"><p>🔐 الدخول بحساب مسجل بس — سوّي حساب مجاني أو سجّل دخولك، وملكيتك ومنصبك يضلون ثابتين بحسابك.</p>' +
+    authBar.innerHTML = '<div class="auth"><p>🔐 الدخول بحساب مسجل فقط — أنشئ حسابًا مجاني أو سجّل دخولك، وملكيتك ومنصبك يضلون ثابتين بحسابك.</p>' +
       accountBoxHtml() + '</div>';
   }
 }
 function renderLoginGate() {
   view = 'discover'; currentComm = null; setNav();
-  app.innerHTML = '<div class="hero"><h2>🌟 أهلًا بيك في مجتمعي</h2>' +
-    '<p>مجتمعات ودردشة كتابية وصوت وكاميرا ومنشورات — كل شي مجاني إلا الهدايا والإطارات والفقاعات والملصقات المتحركة، والدخول بحساب مسجل بس حتى تثبت ملكيتك ومنصبك.</p>' +
-    '<div class="actions"><button class="btn green" data-act="focusAuth">🔐 سوّي حساب مجاني</button></div></div>';
+  app.innerHTML = '<div class="hero"><h2>🌟 أهلًا بك في مجتمعي</h2>' +
+    '<p>مجتمعات ودردشة كتابية وصوت وكاميرا ومنشورات — كل شيء مجاني إلا الهدايا والإطارات والفقاعات والملصقات المتحركة، والدخول بحساب مسجل فقط حتى تثبت ملكيتك ومنصبك.</p>' +
+    '<div class="actions"><button class="btn green" data-act="focusAuth">🔐 أنشئ حسابًا مجاني</button></div></div>';
   paintChatBadge(); paintNotifBadge();
 }
 function setNav() {
   document.querySelectorAll('.bar button').forEach((b) => {
     b.classList.toggle('active', b.dataset.nav === view);
   });
-  // بقلب الكروب الشاشة للكروب بس: بلا رأس عام ولا زر تثبيت ولا صندوق دخول
+  // داخل المجموعة الشاشة للكروب فقط: بلا رأس عام ولا زر تثبيت ولا صندوق دخول
   document.body.classList.toggle('inComm', view === 'comm');
 }
 function postHtml(p) {
@@ -639,10 +658,10 @@ function postHtml(p) {
       (p.comments.length ? p.comments.map((cm) =>
         '<div class="comment"><button type="button" class="profileName" data-act="profile" data-user="' + esc(cm.author) + '">' + avatarImg(cm.authorAvatar, 'avaImg inlineAva', cm.authorFrame) + '<b>' + esc(cm.author) + '</b>' + handleHtml(cm.authorHandle) + '</button> ' + esc(cm.text) +
         ' <span class="time">' + timeAgo(cm.at) + '</span></div>').join('')
-        : '<p>لسا ما في تعليقات، كن أول واحد 💬</p>') +
+        : '<p>لا يوجد تعليقات، بعد كن أول شخص 💬</p>') +
       (data.me
         ? '<input id="comment-' + p.id + '" placeholder="اكتب تعليقك">' +
-          '<button class="btn small" data-act="comment" data-id="' + p.id + '">ابعت التعليق</button>'
+          '<button class="btn small" data-act="comment" data-id="' + p.id + '">أرسل التعليق</button>'
         : '<p>سجّل دخولك حتى تعلّق.</p>') +
       '</div>'
     : '';
@@ -670,7 +689,7 @@ function commCard(c) {
     '<b>' + esc(c.icon) + ' ' + esc(c.name) + '</b>' +
     '<p>' + esc(c.desc || '') + '</p>' +
     '<span class="meta">👥 ' + c.memberCount + ' عضو · 📝 ' + c.postsCount + ' منشور' +
-    (c.voiceCount ? ' · 🎙️ ' + c.voiceCount + ' بالصوت هسه' : '') +
+    (c.voiceCount ? ' · 🎙️ ' + c.voiceCount + ' في الصوت الآن' : '') +
     (c.activityScore >= 10 ? ' · 🔥 نشط' : '') +
     (discIsOwn(c) ? ' · 👑 مجتمعك' : (c.joined ? ' · انضممت ✅' : '')) + '</span><br>' +
     '<span class="enter">ادخل المجتمع ⬅️</span></button>';
@@ -689,9 +708,9 @@ function renderMine() {
       ? (mine.length
         ? mine.map((c) => commRow(c, '👥 ' + c.memberCount + ' عضو · 📝 ' + c.postsCount +
             ' منشور · 📊 ' + (c.pollsCount || 0) + ' استطلاع')).join('')
-        : '<p class="empty">لسا ما انضممت لأي مجتمع. روح اكتشف وانضم 🌟</p>')
-      : '<p class="empty">سجّل دخولك أو سوّي حساب مجاني من فوق حتى تشوف مجتمعاتك.</p>') +
-    '<h2 class="section">➕ سوّي مجتمعك مجانًا</h2>' + createCommHtml() +
+        : '<p class="empty">لم تنضم بعد لأي مجتمع. اذهب إلى اكتشف وانضم 🌟</p>')
+      : '<p class="empty">سجّل دخولك أو أنشئ حسابًا مجاني من الأعلى حتى ترى مجتمعاتك.</p>') +
+    '<h2 class="section">➕ أنشئ مجتمعك مجانًا</h2>' + createCommHtml() +
     leaderboardHtml();
   bindCreateComm();
 }
@@ -705,7 +724,7 @@ async function renderChats() {
       dmRows = '<h2 class="section">💬 مراسلة خاصة</h2>' +
         '<button type="button" class="mrow" data-act="openLiyanDm">' +
         '<span class="ava ava4">✨</span><span class="grow"><b>ليان</b>' +
-        '<div class="sub">' + esc(liyanStatusText()) + ' · خاصها مفتوح على طول بلا صداقة — راسلها بأي وقت 💬</div></span><span>⬅️</span></button>' +
+        '<div class="sub">' + esc(liyanStatusText()) + ' · خاصها مفتوح دائمًا بلا صداقة — راسلها بأي وقت 💬</div></span><span>⬅️</span></button>' +
         (r.threads.filter((t) => !(t.other && t.other.isLiyan)).length
         ? r.threads.filter((t) => !(t.other && t.other.isLiyan)).map((t) =>
           '<button type="button" class="mrow" data-act="openDm" data-thread="' + t.id + '">' +
@@ -714,7 +733,7 @@ async function renderChats() {
           '<div class="sub">' + (t.unread ? '🔴 ' + t.unread + ' جديد · ' : '') +
           (t.last ? esc(t.last.mine ? 'أنت: ' + t.last.text : t.last.text) + ' · ' + timeAgo(t.last.at) : '') +
           '</div></span><span>⬅️</span></button>').join('')
-        : '<p class="empty">لسا ما في مراسلات خاصة مع أصدقاء. المراسلة الخاصة بين الأصدقاء 🤝 وليان خاصها مفتوح على طول فوق ✨</p>');
+        : '<p class="empty">لا يوجد مراسلات بعد خاصة مع أصدقاء. المراسلة الخاصة بين الأصدقاء 🤝 وليان خاصها مفتوح دائمًا فوق ✨</p>');
     } catch (e) { dmRows = ''; }
     if (view !== 'chats') return;
   }
@@ -726,16 +745,16 @@ async function renderChats() {
       coverThumb(c.cover, c.icon) + '<span class="grow"><b>' + esc(c.name) + '</b>' +
       '<div class="sub">' + ((c.lastChat && c.lastChat.at > (lastSeenMap()[c.id] || 0)) ? '🔴 جديد · ' : '') + (c.lastChat
         ? esc(c.lastChat.author) + ': ' + esc(c.lastChat.text) + ' · ' + timeAgo(c.lastChat.at)
-        : 'لسا ما في رسائل، ابدأ الدردشة') + '</div></span><span>⬅️</span></button>' });
+        : 'لا يوجد رسائل، بعد ابدأ الدردشة') + '</div></span><span>⬅️</span></button>' });
     for (const g of c.groups || []) {
       rows.push({ at: g.lastChat ? g.lastChat.at : g.createdAt, html:
         '<button type="button" class="mrow" data-act="openChat" data-id="' + c.id +
         '" data-group="' + g.id + '">' +
         coverThumb(g.cover, g.icon) + '<span class="grow"><b>' + esc(g.name) + '</b>' +
-        '<div class="sub">قروب بقلب ' + esc(c.name) + ' · ' +
+        '<div class="sub">مجموعة داخل ' + esc(c.name) + ' · ' +
         ((g.lastChat && g.lastChat.at > (lastSeenMap()[g.id] || 0)) ? '🔴 جديد · ' : '') + (g.lastChat
           ? esc(g.lastChat.author) + ': ' + esc(g.lastChat.text) + ' · ' + timeAgo(g.lastChat.at)
-          : 'لسا ما في رسائل، ابدأ الدردشة') + '</div></span><span>⬅️</span></button>' });
+          : 'لا يوجد رسائل، بعد ابدأ الدردشة') + '</div></span><span>⬅️</span></button>' });
     }
   }
   rows.sort((a, b) => b.at - a.at);
@@ -743,12 +762,12 @@ async function renderChats() {
     (data.me
       ? (rows.length ? rows.map((r) => r.html).join('')
         : '<p class="empty">انضم لمجتمع أولًا حتى تدردش فيه.</p>')
-      : '<p class="empty">سجّل دخولك أو سوّي حساب مجاني من فوق حتى تشوف دردشاتك.</p>');
+      : '<p class="empty">سجّل دخولك أو أنشئ حسابًا مجاني من الأعلى حتى ترى دردشاتك.</p>');
 }
 function createCommHtml() {
-  if (!data.me) return '<p class="empty">سجّل دخولك أو سوّي حساب مجاني من فوق أولًا 🌟</p>';
+  if (!data.me) return '<p class="empty">سجّل دخولك أو أنشئ حسابًا مجاني من الأعلى أولًا 🌟</p>';
   return '<label>اسم المجتمع</label><input id="newName" placeholder="مثال: أهل العراق">' +
-    '<label>وصف قصير</label><input id="newDesc" placeholder="عن شو هالمجتمع؟">' +
+    '<label>وصف قصير</label><input id="newDesc" placeholder="عن ماذا هالمجتمع؟">' +
     '<label>أيقونة</label><select id="newIcon">' +
     ['🌟', '🎮', '🎬', '🎵', '⚽', '🌙', '📱', '🍔', '✈️', '📚', '🎨', '🚗']
       .map((i) => '<option>' + i + '</option>').join('') + '</select>' +
@@ -785,8 +804,8 @@ function storiesHtml() {
       '<span class="storyName">' + esc(st.author) + '</span></button>').join('') +
     '</div>' +
     (storyFormOpen
-      ? '<div class="nearbyBox storyBox"><h3>⏳ حط قصة اليوم (تروح بعد ٢٤ ساعة)</h3>' +
-        '<input id="storyText" maxlength="120" placeholder="شو عندك اليوم؟ 🌟">' +
+      ? '<div class="nearbyBox storyBox"><h3>⏳ ضع قصة اليوم (تذهب بعد ٢٤ ساعة)</h3>' +
+        '<input id="storyText" maxlength="120" placeholder="ما لديك اليوم؟ 🌟">' +
         '<div class="row"><select id="storyIcon"><option>🌟</option><option>😂</option><option>❤️</option>' +
         '<option>🎵</option><option>⚽</option><option>☕</option><option>🌙</option><option>🔥</option></select>' +
         '<label class="btn ghost small avatarPick">🖼️ صورة<input type="file" id="storyFile" accept="image/*" hidden></label>' +
@@ -811,7 +830,7 @@ function notifsHtml() {
     (list.length ? list.map((n) =>
       '<div class="mrow nearbyRow"><span class="ava">' + esc(n.icon || '🔔') + '</span>' +
       '<span class="grow">' + esc(n.text) + '<div class="sub">' + timeAgo(n.at) + '</div></span></div>').join('')
-      : '<p class="empty">لسا ما في إشعارات. بس حدا يطلب صداقتك أو يعجبه منشورك بيبين هون 🔔</p>') +
+      : '<p class="empty">لا يوجد إشعارات بعد. فقط أحد يطلب صداقتك أو يعجبه منشورك يظهر هنا 🔔</p>') +
     '</div>';
 }
 function openStoryViewer(st) {
@@ -842,8 +861,8 @@ function paintNotifBadge() {
   const n = data.notifUnread || 0;
   btn.textContent = trText('ملفي') + (n ? ' 🔴' + n : '');
 }
-/* غرفة المساعدة: ليان بتحكي باللهجة مثل الناس وبتروح للقروب نفسه
- * إذا حدا طلب منها مشكلة هناك، وبعدين بترجع لغرفتها وبتخبر الطالب.
+/* غرفة المساعدة: ليان بتحكي باللهجة مثل الناس وبتروح للمجموعة نفسه
+ * إذا أحد طلب منها مشكلة هناك، ثم تعود لغرفتها وتخبر الطالب.
  * اسمها «ليان» بس، وتعريفها الصريح سطر صغير ببطاقتها تحت. */
 let aiMsgs = [];
 try { aiMsgs = JSON.parse(localStorage.getItem('majtamaiAiMsgs') || '[]'); } catch (e) { aiMsgs = []; }
@@ -851,11 +870,11 @@ if (!Array.isArray(aiMsgs)) aiMsgs = [];
 aiMsgs = aiMsgs.filter((m) => m && typeof m.text === 'string').map((m) => ({
   ...m,
   text: m.from === 'ai' && m.text.includes('مساعدة مجتمعي الذكية')
-    ? 'هلا فيك 🌟 أنا ليان، موجودة معك هون على طول. احكيلي شو ببالك، وإذا في شي مضايقك بالبرنامج بنحلّه سوا.'
+    ? 'مرحبًا يمكنك 🌟 أنا ليان، موجودة معك هنا دائمًا. حدّثني ماذا ببالك، وإذا يوجد شيء يزعجك في البرنامج نحلّه معًا.'
     : m.text.replace(/ليان ✨ مساعدة مجتمعي الذكية/g, 'ليان').replace(/ليان ✨/g, 'ليان'),
 }));
 let aiBusy = false;
-let aiContext = null; // القروب/المجتمع اللي ناداها منه العضو
+let aiContext = null; // المجموعة/المجتمع الذي استدعاها منه العضو
 function liyanStatusText() {
   if (data && data.liyanPerms && data.liyanPerms.enabled === false) {
     return '⏸️ موقوفة من صاحب المنصة';
@@ -863,11 +882,11 @@ function liyanStatusText() {
   const st = data && data.liyanStatus;
   if (st && st.state === 'paused') return '⏸️ موقوفة من صاحب المنصة';
   if (st && st.state === 'visiting' && st.roomName) {
-    return 'راحت تشوف المشكلة بقروب «' + st.roomName + '»';
+    return 'ذهبت ترى المشكلة في مجموعة «' + st.roomName + '»';
   }
-  return '🟢 أونلاين الآن بغرفة المساعدة';
+  return '🟢 متصل الآن الآن بغرفة المساعدة';
 }
-const AI_QUICK = ['عندي مشكلة بالدخول', 'الصوت ما يشتغل', 'اشتريت وما وصلني', 'انحظرت', '🎁 اطلب هدية من ليان', '📨 ارفع شكواي للمالك'];
+const AI_QUICK = ['لدي مشكلة بالدخول', 'الصوت لا يعمل', 'اشتريت ولم يصلني', 'انحظرت', '🎁 اطلب هدية من ليان', '📨 ارفع شكواي للمالك'];
 let aiSugg = AI_QUICK; // أزرار جدية بس، ما نرجّع أزرار لعب محفوظة قديمة
 function aiSave() {
   aiMsgs = aiMsgs.slice(-60);
@@ -886,11 +905,11 @@ function onlineStripInner() {
   const liyanChip = '<span class="onlineChip liyanChip"><span class="onlineDot' +
     (paused ? ' pausedDot' : '') + '"></span>' + AI_ICON + '<b>ليان</b></span>';
   if (!members.length) {
-    return '<div class="onlineHead">🟢 الأعضاء أونلاين الآن: 1</div>' +
+    return '<div class="onlineHead">🟢 الأعضاء متصل الآن الآن: 1</div>' +
       '<div class="onlineRow">' + liyanChip +
-      '<span class="onlineEmpty">ليان أونلاين، ما في أعضاء ثانيين هسه</span></div>';
+      '<span class="onlineEmpty">ليان أونلاين، لا يوجد أعضاء ثانيين الآن</span></div>';
   }
-  return '<div class="onlineHead">🟢 الأعضاء أونلاين الآن: ' + (members.length + 1) + '</div>' +
+  return '<div class="onlineHead">🟢 الأعضاء متصل الآن الآن: ' + (members.length + 1) + '</div>' +
     '<div class="onlineRow">' + liyanChip + members.map((m) =>
       '<button type="button" class="onlineChip" data-act="profile" data-user="' + esc(m.username) + '">' +
       '<span class="onlineDot"></span>' + avaHtml(m.avatar, m.isOwner ? '👑' : '👤', m.frame) +
@@ -908,8 +927,8 @@ function aiCardHtml() {
   try { visited = Boolean(localStorage.getItem('majtamaiAiVisited')); } catch (e) {}
   return '<div class="aiCardWrap"><button type="button" class="aiCard" data-act="openAi">' +
     '<span class="aiCardIcon">' + AI_ICON + '</span><span class="aiCardText"><b>🛟 غرفة المساعدة</b>' +
-    '<span>ليان · <span class="liyanStatusText">' + esc(liyanStatusText()) + '</span> — احكي معها عن مشكلتك أو أي شي ببالك<br>' +
-    '<small>مساعدة البرنامج الذكية، مو شخص حقيقي</small></span></span>' +
+    '<span>ليان · <span class="liyanStatusText">' + esc(liyanStatusText()) + '</span> — تحدث معها عن مشكلتك أو أي شيء في بالك<br>' +
+    '<small>مساعدة البرنامج الذكية، ليس شخص حقيقي</small></span></span>' +
     '<span class="aiCardGo">ادخل ⬅️</span></button>' + onlineStripHtml() + '</div>';
 }
 function aiBubble(m) {
@@ -930,8 +949,8 @@ function renderAiRoom() {
     const nm = data.me && data.me.username && data.me.username !== 'زائر'
       ? ' ' + data.me.username : '';
     aiMsgs.push({ from: 'ai', at: Date.now(),
-      text: 'هلا فيك' + nm + ' 🌟 أنا ليان، موجودة معك هون على طول. ' +
-        'احكيلي شو ببالك، وإذا في شي مضايقك بالبرنامج بنحلّه سوا، وإذا احتاج صاحب المنصة أنا بوصلّه إلو.' });
+      text: 'مرحبًا يمكنك' + nm + ' 🌟 أنا ليان، موجودة معك هنا دائمًا. ' +
+        'حدّثني ماذا ببالك، وإذا يوجد شيء يزعجك في البرنامج نحلّه سوا، وإذا احتاج صاحب المنصة أنا بوصلّه له.' });
     aiSave();
   }
   app.innerHTML =
@@ -942,22 +961,22 @@ function renderAiRoom() {
     '<p>ليان · <span class="liyanStatusText">' + esc(liyanStatusText()) + '</span></p></div></div></div>' +
     onlineStripHtml() +
     '<p class="aiNote">' + (aiContext
-      ? 'إنت ناديتني من «' + esc(aiContext.roomName || '') + '» 🌟 احكيلي شو المشكلة هناك وأنا بروحله بنفسي وبعدين برجع بخبرك. '
-      : 'أنا تحت صاحب المنصة مباشرة، وشغلي أساعدك وأحل مشاكلك، وإذا مشكلتك بقروب معين بروحله بنفسي وبرجع بخبرك. ') +
-    'خاصي مفتوح على طول 🟢 وأقدر أعطيك هدية شكر إذا ثبت إنك مشتري وطلبك مفعّل 🎁 ' +
+      ? 'أنت استدعيتني من «' + esc(aiContext.roomName || '') + '» 🌟 حدّثني ما المشكلة هناك وأنا أذهب إليه بنفسي ثم أعود أخبرك. '
+      : 'أنا تحت صاحب المنصة مباشرة، وشغلي أساعدك وأحل مشاكلك، وإذا مشكلتك في مجموعة معين أذهب إليه بنفسي وأعود أخبرك. ') +
+    'خاصي مفتوح دائمًا 🟢 وأقدر أعطيك هدية شكر إذا ثبت إنك مشتري وطلبك مفعّل 🎁 ' +
     '<button type="button" class="aiClear" data-act="openLiyanDm">💬 راسل ليان خاص</button> ' +
     '<button type="button" class="aiClear" data-act="aiClear">🗑️ محادثة جديدة</button></p>' +
     '<div class="chatBox aiBox" id="aiBox">' + aiMsgs.map(aiBubble).join('') +
     (aiBusy ? '<div class="msgRow"><div class="msgAva ava4">' + AI_ICON + '</div>' +
-      '<div class="msgCol"><div class="bubble bub4">عم أكتب… ✍️</div></div></div>' : '') +
+      '<div class="msgCol"><div class="bubble bub4">أكتب… ✍️</div></div></div>' : '') +
     '</div>' +
     '<div class="aiQuick">' + aiSugg.map((q) =>
       '<button type="button" class="chipBtn" data-act="' +
       (q.includes('ارفع شكواي') ? 'aiEscalate' : q.includes('اطلب هدية') ? 'aiGift' : 'aiChip') + '" data-q="' + esc(q) + '">' +
       esc(q) + '</button>').join('') + '</div>' +
     '<div class="composer aiComposer">' +
-    '<input id="aiText" placeholder="احكي مع ليان…" maxlength="500" autocomplete="off" autocapitalize="off" autocorrect="off">' +
-    '<button class="sendBtn" data-act="aiSend">ابعت</button></div>';
+    '<input id="aiText" placeholder="تحدث مع ليان…" maxlength="500" autocomplete="off" autocapitalize="off" autocorrect="off">' +
+    '<button class="sendBtn" data-act="aiSend">إرسال</button></div>';
   const box = document.getElementById('aiBox');
   if (box) box.scrollTop = box.scrollHeight;
   window.scrollTo(0, 0);
@@ -968,7 +987,7 @@ async function aiEscalate() {
     !m.text.includes('ارفع شكواي') && m.text.trim().length >= 3);
   if (!last) {
     aiMsgs.push({ from: 'ai', at: Date.now(),
-      text: 'احكيلي مشكلتك أول بجملة واضحة، وبعدين كبس «📨 ارفع شكواي للمالك» وأنا بوصلها إلو بنفسي 🌟' });
+      text: 'حدّثني مشكلتك أول بجملة واضحة، ثم اضغط «📨 ارفع شكواي للمالك» وأنا بوصلها له بنفسي 🌟' });
     aiSave(); if (view === 'ai') renderAiRoom();
     return;
   }
@@ -1007,9 +1026,9 @@ async function aiPollVisit(visitId) {
       if (r.liyanStatus) data.liyanStatus = r.liyanStatus;
       const v = r.visit;
       if (v && ['done', 'escalated', 'failed'].includes(v.status)) {
-        aiMsgs.push({ from: 'ai', at: Date.now(), text: v.outcomeText || 'رجعت لغرفتي 🟢' });
+        aiMsgs.push({ from: 'ai', at: Date.now(), text: v.outcomeText || 'عادت لغرفتي 🟢' });
         aiSave();
-        if (view === 'ai') renderAiRoom(); else toast('ليان رجعت من القروب 🟢');
+        if (view === 'ai') renderAiRoom(); else toast('ليان عادت من المجموعة 🟢');
         load();
         return;
       }
@@ -1037,16 +1056,16 @@ async function aiAsk(text) {
     }
   } catch (err) {
     aiMsgs.push({ from: 'ai', at: Date.now(),
-      text: 'آسفة، صار خلل وما وصلني كلامك 🙏 جرّب مرة تانية بعد شوي، أنا هون ما رحت لمكان.' });
+      text: 'آسفة، حدث خلل ولم يصلني كلامك 🙏 حاول مرة تانية بعد شوي، أنا هنا ما ذهبت لمكان.' });
   }
   aiBusy = false; aiSave();
   if (view === 'ai') renderAiRoom();
 }
 
-/* 🧭 اكتشف: مو كل المجتمعات تبين مرة وحدة — أربعة أربعة يتبدلوا تلقائيًا،
- * الترتيب حسب تفاعل المجتمع (activityScore)، والظهور المضمون بس
- * لصاحب المجتمع وللي منضم لمجتمعه بكل دفعة. مجتمعات الأساس بملكية مالك المنصة ما تنحجز إلو
- * حتى يشوف مجتمعات الناس كمان؛ إذا انتقلت قيادتها لشخص تنحجز لصاحبها. */
+/* 🧭 اكتشف: ليس كل المجتمعات تظهر مرة واحدة — أربعة أربعة يتبدلوا تلقائيًا،
+ * الترتيب حسب تفاعل المجتمع (activityScore)، والظهور المضمون فقط
+ * لصاحب المجتمع وللي منضم لمجتمعه بكل دفعة. مجتمعات الأساس بملكية مالك المنصة ما تنحجز له
+ * حتى يرى مجتمعات الناس كمان؛ إذا انتقلت قيادتها لشخص تنحجز لصاحبها. */
 const DISC_PAGE_SIZE = 4;
 const DISC_ROTATE_MS = 4000;
 function discIsOwn(c) {
@@ -1067,11 +1086,11 @@ function discBatches() {
   const sorted = discSorted();
   if (sorted.length <= DISC_PAGE_SIZE) return sorted.length ? [sorted] : [];
   const own = sorted.filter(discIsOwn);
-  // الظهور المضمون بس لصاحب المجتمع وللي منضم لمجتمعه: مجتمعه أولًا
-  // ثم اللي منضم إلو، بمكان ثابت واحد بس حتى ثلاثة من الأربعة يتبدلوا
+  // الظهور المضمون فقط لصاحب المجتمع وللي منضم لمجتمعه: مجتمعه أولًا
+  // ثم الذي منضم إلو، بمكان ثابت واحد فقط حتى ثلاثة من الأربعة يتبدلوا
   // بوضوح كل مرة؛ والباقي من مجتمعاته/انضماماته بأولوية التبديل.
-  // غيرهم يشوف المجتمع بالتبديل العادي حسب التفاعل حتى يقدر ينضم إلو.
-  // مجتمعات الأساس ما تنحجز لمالك المنصة حتى يشوف مجتمعات الناس.
+  // غيرهم يرى المجتمع بالتبديل العادي حسب التفاعل حتى يستطيع ينضم له.
+  // مجتمعات الأساس ما تنحجز لمالك المنصة حتى يرى مجتمعات الناس.
   const joined = sorted.filter((c) => c.joined && !discIsOwn(c) &&
     !(c.seed && data.me && data.me.isOwner));
   const candidates = [...own, ...joined];
@@ -1080,8 +1099,8 @@ function discBatches() {
     ...sorted.filter((c) => !candidates.includes(c))];
   const batches = [];
   const slots = DISC_PAGE_SIZE - pinned.length;
-  // نافذة دائرية: كل دفعة تختلف عن اللي قبلها حتى آخر دفعة،
-  // بلا تكرار نفس المجتمعات بشكل يبين كأنو ما تبدّل شي.
+  // نافذة دائرية: كل دفعة تختلف عن الذي قبلها حتى آخر دفعة،
+  // بلا تكرار نفس المجتمعات بشكل يظهر كأنو ما تبدّل شيء.
   for (let i = 0; i < pool.length; i += slots) {
     const batch = [...pinned];
     for (let j = 0; j < slots; j++) batch.push(pool[(i + j) % pool.length]);
@@ -1093,7 +1112,7 @@ function paintDiscGrid() {
   const grid = document.getElementById('discGrid');
   if (!grid) return;
   const batches = discBatches();
-  if (!batches.length) { grid.innerHTML = '<p class="empty">لسا ما في مجتمعات.</p>'; return; }
+  if (!batches.length) { grid.innerHTML = '<p class="empty">لا يوجد مجتمعات بعد.</p>'; return; }
   if (discPage >= batches.length) discPage = 0;
   grid.innerHTML = batches[discPage].map(commCard).join('');
   grid.classList.remove('discSwap'); void grid.offsetWidth; grid.classList.add('discSwap');
@@ -1121,7 +1140,7 @@ function startDiscRotation(force) {
   }, DISC_ROTATE_MS);
 }
 function hotGroupRows() {
-  // 🔥 أي قروب نشط ومتفاعل: صوت هسه ومشاهدة شغالة ودردشة آخر ٢٤ ساعة
+  // 🔥 أي مجموعة نشط ومتفاعل: صوت الآن ومشاهدة تعمل ودردشة آخر ٢٤ ساعة
   // (activityScore من السيرفر)، مرتب من الأكثر تفاعلًا.
   const rows = [];
   for (const c of data.communities || []) {
@@ -1140,8 +1159,8 @@ function hotGroupRows() {
   return rows;
 }
 function hotBatches() {
-  // القروبات كلهم يتبدلوا تلقائيًا مثل المجتمعات (أربعة أربعة)،
-  // ما في قروب ثابت: يصير قروبات ثانية بمطرحهم كل مرة.
+  // المجموعات كلهم يتبدلوا تلقائيًا مثل المجتمعات (أربعة أربعة)،
+  // لا يوجد مجموعة ثابت: يصير مجموعات أخرى بمطرحهم كل مرة.
   const pool = hotGroupRows();
   if (pool.length <= DISC_PAGE_SIZE) return pool.length ? [pool] : [];
   const batches = [];
@@ -1159,12 +1178,12 @@ function hotGroupCard(row, top) {
     '" data-act="openChat" data-id="' + c.id + '" data-group="' + g.id + '">' +
     coverThumb(g.cover, g.icon) + '<span class="grow"><span class="hotName">' + esc(g.name) + '</span>' +
     (top ? ' <span class="badge mod">🔥 الأكثر تفاعلًا</span>' : '') +
-    '<div class="sub hotSub"><span class="hotSubMove">قروب بقلب ' + esc(c.icon) + ' ' + esc(c.name) +
-    (g.voiceCount ? ' · 🎙️ ' + g.voiceCount + ' بالصوت هسه' : '') +
-    (g.watchActive ? ' · 🎬 مشاهدة شغالة' : '') +
+    '<div class="sub hotSub"><span class="hotSubMove">مجموعة داخل ' + esc(c.icon) + ' ' + esc(c.name) +
+    (g.voiceCount ? ' · 🎙️ ' + g.voiceCount + ' في الصوت الآن' : '') +
+    (g.watchActive ? ' · 🎬 مشاهدة تعمل' : '') +
     (!g.voiceCount && !g.watchActive ? ' · 🔥 متفاعل' : '') +
     (g.lastChat ? ' · ' + timeAgo(g.lastChat.at) : '') +
-    '</span></div></span><span class="enter">ادخل القروب ⬅️</span></button>';
+    '</span></div></span><span class="enter">ادخل المجموعة ⬅️</span></button>';
 }
 function paintHotGroups() {
   const box = document.getElementById('hotRotate');
@@ -1196,15 +1215,15 @@ function startHotRotation(force) {
   }, DISC_ROTATE_MS);
 }
 function hotGroupsHtml() {
-  // 🔥 بمطرح ما علّم يونس تحت «اكتشف المجتمعات» مباشرة. كل القروبات
-  // ملوّنة وكتابتها متحركة ويتبدلوا كلهم، ما في ثابت.
+  // 🔥 في مكان ما علّم يونس تحت «اكتشف المجتمعات» مباشرة. كل المجموعات
+  // ملوّنة وكتابتها متحركة ويتبدلوا كلهم، لا يوجد ثابت.
   const rows = hotGroupRows();
-  return '<h3 class="section hotTitle">🔥 قروبات نشطة ومتفاعلة</h3>' +
+  return '<h3 class="section hotTitle">🔥 مجموعات نشطة ومتفاعلة</h3>' +
     (rows.length
       ? (rows.length > DISC_PAGE_SIZE
-          ? '<p class="discHint">🔄 القروبات كلهم يتبدلوا لحالهم حسب التفاعل 🔥</p>' : '') +
+          ? '<p class="discHint">🔄 المجموعات كلهم يتبدلوا لحالهم حسب التفاعل 🔥</p>' : '') +
         '<div id="hotRotate"></div><div class="discDots" id="hotDots"></div>'
-      : '<p class="empty">لسا ما في قروبات نشطة هسه، ادخل مجتمع وافتح قروب وحرّكه 🌟</p>');
+      : '<p class="empty">لا يوجد مجموعات بعد نشطة هسه، ادخل مجتمع وافتح مجموعة وحرّكه 🌟</p>');
 }
 function renderDiscoverHome() {
   view = 'discover'; currentComm = null; setNav();
@@ -1216,10 +1235,10 @@ function renderDiscoverHome() {
     '<h2 class="section">🧭 اكتشف المجتمعات</h2>' + hotGroupsHtml() +
     (data.communities.length > DISC_PAGE_SIZE
       ? '<p class="discHint">🔄 أربعة أربعة يتبدلوا لحالهم حسب تفاعل المجتمع 🔥' +
-        (data.communities.some((c) => discIsOwn(c) || c.joined) ? ' · ومجتمعك واللي منضم إلهن يضلوا يبينولك 👑' : '') + '</p>' : '') +
+        (data.communities.some((c) => discIsOwn(c) || c.joined) ? ' · ومجتمعك والذي منضم لهم يضلوا يبينولك 👑' : '') + '</p>' : '') +
     '<div class="grid" id="discGrid"></div><div class="discDots" id="discDots"></div>' +
     '<div class="ownBox createCommBox"><h2 class="section">➕ إنشاء مجتمع</h2>' +
-    '<p class="discHint">سوّي مجتمعك مجانًا وكن قائده 👑</p>' + createCommHtml() + '</div>' +
+    '<p class="discHint">أنشئ مجتمعك مجانًا وكن قائده 👑</p>' + createCommHtml() + '</div>' +
     (trending.some((c) => c.activityScore > 0)
       ? '<h2 class="section">🔥 نشط الآن</h2><div class="strip">' +
         trending.filter((c) => c.activityScore > 0).map((c) =>
@@ -1231,29 +1250,29 @@ function renderDiscoverHome() {
       mine.map((c) => '<button type="button" class="chip ' + colorClass(c) + '" data-act="openComm" data-id="' + c.id +
         '">' + esc(c.icon) + ' ' + esc(c.name) + '</button>').join('') +
       '</div>' : '') +
-    '<div class="hero"><h2>🌟 أهلًا بيك في مجتمعي</h2>' +
-    '<p>مجتمعات ودردشة كتابية وصوت وكاميرا ومنشورات — كل شي مجاني إلا الهدايا والإطارات والفقاعات والملصقات المتحركة، والدخول بحساب مسجل بس حتى تثبت ملكيتك ومنصبك.</p>' +
-    '<div class="actions"><button class="btn green" data-act="shareApp">📤 ادعُ أصحابك</button>' +
+    '<div class="hero"><h2>🌟 أهلًا بك في مجتمعي</h2>' +
+    '<p>مجتمعات ودردشة كتابية وصوت وكاميرا ومنشورات — كل شيء مجاني إلا الهدايا والإطارات والفقاعات والملصقات المتحركة، والدخول بحساب مسجل فقط حتى تثبت ملكيتك ومنصبك.</p>' +
+    '<div class="actions"><button class="btn green" data-act="shareApp">📤 ادعُ أصدقائك</button>' +
     (data.me ? '<button class="btn ghost" data-act="notifsToggle">🔔 إشعاراتي' +
       (data.notifUnread ? ' 🔴' + data.notifUnread : '') + '</button>' : '') +
     (data.me
       ? '<button class="btn" data-act="checkin">' +
         (xp && xp.checkedInToday ? '✅ سجّلت حضورك اليوم 🔥' + (xp.streak || 0)
           : '🎁 تسجيل حضور اليوم +نقاط') + '</button>'
-      : '<button class="btn" data-act="focusAuth">🔐 سوّي حساب مجاني</button>') +
+      : '<button class="btn" data-act="focusAuth">🔐 أنشئ حسابًا مجاني</button>') +
     '</div></div>' + notifsHtml() + storiesHtml() + challengeHtml() +
-    '<input class="search" id="peopleSearch" placeholder="🔍 دوّر على شخص بالنك نيم @ أو باسمه">' +
+    '<input class="search" id="peopleSearch" placeholder="🔍 ابحث على شخص بالنك نيم @ أو باسمه">' +
     '<div id="peopleResults"></div>' +
-    '<input class="search" id="search" placeholder="🔍 دوّر على مجتمع">' +
+    '<input class="search" id="search" placeholder="🔍 ابحث على مجتمع">' +
     '<h2 class="section">📰 آخر المنشورات</h2><div id="discPosts">' +
     (data.posts.length ? data.posts.map(postHtml).join('')
-      : '<p class="empty">لسا ما في منشورات. انضم لمجتمع وانشر أول منشور 🌟</p>') + '</div>' +
+      : '<p class="empty">لا يوجد منشورات بعد. انضم لمجتمع وانشر أول منشور 🌟</p>') + '</div>' +
     nearbyHtml();
   paintChatBadge(); paintNotifBadge(); bindCreateComm();
   paintDiscGrid(); startDiscRotation(); paintHotGroups(); startHotRotation();
   const discGridEl = document.getElementById('discGrid');
   if (discGridEl) {
-    // بس والإصبع نازل فعليًا؛ أول ما يرفع أو يبدأ التمرير يرجع التبديل.
+    // فقط والإصبع نازل فعليًا؛ أول ما يرفع أو يبدأ التمرير يرجع التبديل.
     // (قبل: كل لمسة/تمرير توقف التبديل ١٥ ثانية، فما كان يتبدل أبدًا.)
     discGridEl.addEventListener('pointerdown', () => { discPointerDown = true; });
     const discRelease = () => {
@@ -1313,7 +1332,7 @@ function renderDiscoverHome() {
               (pp.isGuest ? ' <span class="badge mod">حساب زائر قديم</span>' : '') +
               (pp.isFriend ? ' <span class="badge mod">🤝 صديق</span>' : '') +
               '<div class="sub">⭐ مستوى ' + pp.level + ' · ' + pp.points + ' نقطة</div></span></button>').join('') + '</div>'
-            : '<p class="empty">ما لقينا شخص بهالاسم.</p>';
+            : '<p class="empty">ما وجدنا شخص بهالاسم.</p>';
         } catch (err) { if (seq === peopleSeq) box.innerHTML = '<p class="empty">' + esc(err.message) + '</p>'; }
       }, 350);
     });
@@ -1327,7 +1346,7 @@ function renderDiscoverHome() {
         (c.name || '').includes(q) || (c.desc || '').includes(q)))
         .sort((a, b) => (discIsOwn(b) ? 1 : 0) - (discIsOwn(a) ? 1 : 0));
       document.getElementById('discGrid').innerHTML =
-        list.length ? list.map(commCard).join('') : '<p class="empty">ما لقينا مجتمع بهالاسم.</p>';
+        list.length ? list.map(commCard).join('') : '<p class="empty">ما وجدنا مجتمع بهالاسم.</p>';
       const dots = document.getElementById('discDots');
       if (dots) dots.innerHTML = '';
     }
@@ -1336,7 +1355,7 @@ function renderDiscoverHome() {
       const found = q ? data.posts.filter((p) =>
         (p.title + ' ' + p.body + ' ' + p.author).includes(q)) : data.posts;
       postsEl.innerHTML = found.length ? found.map(postHtml).join('')
-        : '<p class="empty">ما لقينا منشور بهالكلمة.</p>';
+        : '<p class="empty">ما وجدنا منشور بهالكلمة.</p>';
     }
   });
 }
@@ -1363,10 +1382,10 @@ function nearbyHtml() {
         : '<span class="sub">حساب زائر قديم</span>') +
       '</div>').join('')
     : (nearbyState.enabled
-      ? '<p class="empty">لسا ما في حدا قريب مفعّل الميزة. ادعُ أصحابك يجربوا 🌟</p>' : '');
+      ? '<p class="empty">لا يوجد أحد بعد قريب مفعّل الميزة. ادعُ أصدقائك يجربوا 🌟</p>' : '');
   return '<h2 class="section">📍 أصدقاء بالقرب</h2><div class="nearbyBox">' +
-    '<p class="voiceHint">اختياري وبإذنك بس. منشوف منطقة تقريبية ومسافة تقريبية ' +
-    '(مثل ٥–١٥ كم) — موقعك الدقيق ما بيبين لحدا أبدًا، وتقدر توقفها أي وقت.</p>' +
+    '<p class="voiceHint">اختياري وبإذنك فقط. منشوف منطقة تقريبية ومسافة تقريبية ' +
+    '(مثل ٥–١٥ كم) — موقعك الدقيق ما يظهر لأحد أبدًا، وتستطيع توقفها أي وقت.</p>' +
     (nearbyState.enabled
       ? '<div class="actions voiceActions">' +
         '<button class="btn green" data-act="nearbyOn">' + (nearbyState.busy ? 'جاري التحديث…' : '🔄 حدّث القريبين') + '</button>' +
@@ -1381,17 +1400,17 @@ async function enableNearby() {
   nearbyState.busy = true; if (view === 'discover') renderDiscover();
   navigator.geolocation.getCurrentPosition(async (pos) => {
     try {
-      // نرسل إحداثيات مقربة أصلًا من الجهاز (~5كم) مو الموقع الدقيق
+      // نرسل إحداثيات مقربة أصلًا من الجهاز (~5كم) ليس الموقع الدقيق
       const coarse = (n) => Math.round(n * 20) / 20;
       const r = await api('/api/community/nearby', {
         enabled: true,
         lat: coarse(pos.coords.latitude), lng: coarse(pos.coords.longitude),
       });
       nearbyState = { enabled: true, people: r.people || [], busy: false };
-      toast('✅ شفنا القريبين منك بمسافة تقريبية بس');
+      toast('✅ شفنا القريبين منك بمسافة تقريبية فقط');
     } catch (err) {
       nearbyState.busy = false;
-      toast(err.message || 'ما قدرنا نشوف القريبين.');
+      toast(err.message || 'ما استطعنا نشوف القريبين.');
     }
     if (view === 'discover') renderDiscover();
   }, () => {
@@ -1404,8 +1423,8 @@ async function disableNearby() {
   try {
     await api('/api/community/nearby', { enabled: false });
   } catch (e) {
-    // ما ندّعي الحذف إذا الطلب فشل: الميزة تضل مفعّلة حتى ينجح فعلًا
-    toast('ما قدرنا نحذف موقعك هسه، جرّب مرة ثانية 📍');
+    // ما ندّعي الحذف إذا الطلب فشل: الميزة تبقى مفعّلة حتى ينجح فعلًا
+    toast('ما استطعنا نحذف موقعك هسه، حاول مرة أخرى 📍');
     return;
   }
   nearbyState = { enabled: false, people: [], busy: false };
@@ -1416,7 +1435,7 @@ async function disableNearby() {
 function renderDiscover() { renderDiscoverHome(); }
 async function renderComm(id, skipLoad) {
   view = 'comm'; currentComm = id; setNav();
-  // افتح فورًا من البيانات المحمّلة حتى الكبسة تبين شغالة، بعدين حدّث من السيرفر
+  // افتح فورًا من البيانات المحمّلة حتى الضغطة تظهر شغالة، لاحقًا حدّث من السيرفر
   let c = commById(id);
   if (c) paintComm(c);
   const paintedFirst = Boolean(c);
@@ -1428,7 +1447,7 @@ async function renderComm(id, skipLoad) {
     if (currentRoom && !groupById(c, currentRoom)) currentRoom = null;
     if (view === 'comm' && currentComm === id) {
       // رسم ثانٍ كامل يدمّر iframe المشاهدة ويعيد الفيديو من البداية:
-      // إذا الإطار شغال بنفس الغرفة، حدّث المشاهدة/الدردشة بس بلا إعادة بناء
+      // إذا الإطار يعمل بنفس الغرفة، حدّث المشاهدة/الدردشة فقط بلا إعادة بناء
       const frame = document.getElementById('watchFrame');
       if (paintedFirst && commTab === 'room' && watch.active && frame &&
           watch.commId === roomIdOf(c)) {
@@ -1441,7 +1460,7 @@ async function renderComm(id, skipLoad) {
 function paintComm(c) {
   const prevChat = document.getElementById('chatText');
   const prevChatText = prevChat ? prevChat.value : '';
-  // الملكية بالهوية من السيرفر مو بتشابه الاسم: منتحل بنفس الاسم ما يشوف زر الحذف
+  // الملكية بالهوية من السيرفر ليس بتشابه الاسم: منتحل بنفس الاسم ما يرى زر الحذف
   const canDelete = data.me && (data.me.isOwner || c.isLeader);
   const curGroup = groupById(c, currentRoom);
   const rid = roomIdOf(c);
@@ -1451,7 +1470,7 @@ function paintComm(c) {
     '<button class="roomTab' + (commTab === tab ? ' active' : '') +
     '" data-act="tab" data-tab="' + tab + '">' + label + '</button>';
   const canCover = curGroup ? Boolean(curGroup.canCover) : Boolean(c.canCover);
-  // صورة الواجهة تبين برا بس (بطاقات وقوائم)، مو داخل القروب — جوا زر صغير للتغيير بس
+  // صورة الواجهة تظهر خارجًا فقط (بطاقات وقوائم)، ليس داخل المجموعة — داخلًا زر صغير للتغيير فقط
   app.innerHTML =
     '<div class="roomTop">' +
     '<div class="roomHead ' + colorClass(c) + '">' +
@@ -1460,22 +1479,22 @@ function paintComm(c) {
     '<div class="roomHeadIcon">' + esc(curGroup ? curGroup.icon : c.icon) + '</div>' +
     '<div class="roomHeadText"><h2>' + esc(curGroup ? curGroup.name : c.name) + '</h2>' +
     '<p>' + (curGroup
-      ? 'قروب بقلب ' + esc(c.icon) + ' ' + esc(c.name) + ' · 🎤 المضيف ' + esc(curGroup.owner) +
+      ? 'مجموعة داخل ' + esc(c.icon) + ' ' + esc(c.name) + ' · 🎤 المضيف ' + esc(curGroup.owner) +
         ((curGroup.hosts || []).length
           ? ' · 🎤 المضيفون ' + curGroup.hosts.map((h) => esc(h.username)).join('، ') : '')
       : '👥 ' + c.memberCount + ' عضو · 👑 القائد المالك ' + esc(c.owner) +
         ((c.leaders || []).length ? ' · ⭐ القادة ' + c.leaders.map((l) => esc(l.username) + ' (' + l.number + ')').join('، ') : '') +
         ((c.coordinators || []).length ? ' · 🛡️ المنسقون ' + c.coordinators.map((l) => esc(l.username) + ' (' + l.number + ')').join('، ') : '')) +
-    (voiceN ? ' · 🎙️ ' + voiceN + ' بالصوت' : '') +
+    (voiceN ? ' · 🎙️ ' + voiceN + ' في الصوت' : '') +
     (data.liyanStatus && data.liyanStatus.state === 'visiting' && data.liyanStatus.roomId === rid
-      ? ' · ليان هون عم تشوف المشكلة 🟢' : '') + '</p>' +
+      ? ' · ليان هنا ترى المشكلة 🟢' : '') + '</p>' +
     (!curGroup && c.desc ? '<p class="roomDesc">' + esc(c.desc || '') + '</p>' : '') + '</div>' +
     '<button class="iconBtn" data-act="shareComm" data-id="' + c.id + '" data-name="' +
       esc(curGroup ? curGroup.name : c.name) + '" data-group="' + (curGroup ? curGroup.id : '') +
-      '" title="ادعُ أصحابك" aria-label="ادعُ أصحابك">📤</button>' +
+      '" title="ادعُ أصدقائك" aria-label="ادعُ أصدقائك">📤</button>' +
     '<button class="iconBtn" data-act="copyLink" data-id="' + c.id +
       '" data-group="' + (curGroup ? curGroup.id : '') +
-      '" title="انسخ رابط القروب" aria-label="انسخ رابط القروب">🔗</button>' +
+      '" title="انسخ رابط المجموعة" aria-label="انسخ رابط المجموعة">🔗</button>' +
     (canCover
       ? '<label class="iconBtn avatarPick" title="صورة الواجهة" aria-label="صورة الواجهة">🖼️' +
         '<input type="file" class="coverFile" accept="image/jpeg,image/png,image/webp,image/gif" hidden ' +
@@ -1487,11 +1506,11 @@ function paintComm(c) {
         '" title="تعديل المجتمع" aria-label="تعديل المجتمع">✏️</button>' : '') +
     (canDelete
       ? '<button class="iconBtn" data-act="deleteComm" data-id="' + c.id +
-        '" title="سكّر المجتمع" aria-label="سكّر المجتمع">🔒</button>' : '') +
+        '" title="أغلق المجتمع" aria-label="أغلق المجتمع">🔒</button>' : '') +
     '</div>' +
     '<div class="roomTabs">' +
     tabBtn('room', '💬 الغرفة' + (voiceN ? ' 🎙️' + voiceN : '')) +
-    tabBtn('groups', '👥 قروبات' + ((c.groups || []).length ? ' (' + c.groups.length + ')' : '')) +
+    tabBtn('groups', '👥 مجموعات' + ((c.groups || []).length ? ' (' + c.groups.length + ')' : '')) +
     tabBtn('posts', '📰 المنشورات') +
     tabBtn('members', '👥 الأعضاء') +
     tabBtn('polls', '📊 استطلاعات') +
@@ -1504,24 +1523,24 @@ function paintComm(c) {
     (data.me && data.me.isOwner
       ? '<div class="ownerBar"><b>👑 خيارات المالك</b>' +
         '<button class="btn small" data-act="tab" data-tab="members">👥 الأعضاء: حظر/طرد/مشرفين' +
-        (curGroup ? '/نقل القروب' : '') + '</button>' +
-        '<button class="btn small" data-act="tab" data-tab="members">👑 خود المجتمع لحالك أو اعطيه لغيره</button>' +
+        (curGroup ? '/نقل المجموعة' : '') + '</button>' +
+        '<button class="btn small" data-act="tab" data-tab="members">👑 خذ المجتمع لنفسك أو أعطه لغيره</button>' +
         (curGroup
           ? '<button class="btn red small" data-act="deleteGroup" data-id="' + curGroup.id +
-            '" data-name="' + esc(curGroup.name) + '">🔒 سكّر القروب</button>'
+            '" data-name="' + esc(curGroup.name) + '">🔒 أغلق المجموعة</button>'
           : '') +
-        '<button class="btn red small" data-act="deleteComm" data-id="' + c.id + '">🔒 سكّر المجتمع</button>' +
+        '<button class="btn red small" data-act="deleteComm" data-id="' + c.id + '">🔒 أغلق المجتمع</button>' +
         '<span class="sub">من الأعضاء: عيّن 🌐 مشرف عام أو ⭐ قائد أو 🛡️ منسق، اطرد واحظر أي عضو،' +
-        (curGroup ? ' وخود القروب من صاحبه «' + esc(curGroup.owner) + '» واعطيه لمين ما بدك بزر «🎤 خود القروب واعطيه له» عند كل عضو، وخود المجتمع من قائده الحالي «' + esc(c.owner) + '» واعطيها لأي عضو بزر «👑 خود المجتمع واعطيه له» عند كل عضو.' : ' وخود المجتمع من قائده الحالي «' + esc(c.owner) + '» واعطيها لأي عضو بزر «👑 خود المجتمع واعطيه له» عند كل عضو، وتقدر تسكّر المجتمع بزر «🔒 سكّر المجتمع» وترجّعه من المسكّرات بملفك.') +
+        (curGroup ? ' وخذ المجموعة من صاحبه «' + esc(curGroup.owner) + '» وأعطه لمن تريد بزر «🎤 خذ المجموعة وأعطه له» عند كل عضو، وخذ المجتمع من قائده الحالي «' + esc(c.owner) + '» وأعطها لأي عضو بزر «👑 خذ المجتمع وأعطه له» عند كل عضو.' : ' وخذ المجتمع من قائده الحالي «' + esc(c.owner) + '» وأعطها لأي عضو بزر «👑 خذ المجتمع وأعطه له» عند كل عضو، وتستطيع تغلق المجتمع بزر «🔒 أغلق المجتمع» وتعيده من المغلقات في ملفك.') +
         '</span></div>'
       : (curGroup && curGroup.canTransfer
         ? '<div class="ownerBar"><b>🎤 خيارات القادة والمنسقين</b>' +
-          '<button class="btn small" data-act="tab" data-tab="members">🎤 خود القروب من صاحبه واعطيه لغيره</button>' +
-          '<span class="sub">إنت قائد/منسق بهالمجتمع: من الأعضاء، عند كل عضو زر «🎤 خود القروب واعطيه له» حتى تاخذ قروب «' +
-          esc(curGroup.name) + '» من صاحبه «' + esc(curGroup.owner) + '» وتعطيه لمين ما بدك.</span></div>'
+          '<button class="btn small" data-act="tab" data-tab="members">🎤 خذ المجموعة من صاحبه وأعطه لغيره</button>' +
+          '<span class="sub">أنت قائد/منسق بهالمجتمع: من الأعضاء، عند كل عضو زر «🎤 خذ المجموعة وأعطه له» حتى تأخذ مجموعة «' +
+          esc(curGroup.name) + '» من صاحبه «' + esc(curGroup.owner) + '» وتعطيه لمن تريد.</span></div>'
         : '')) +
     (c.welcome ? '<p class="welcomeMsg slim">📌 ' + esc(c.welcome) + '</p>' : '') +
-    (c.banned ? '<p class="welcomeMsg slim">🚫 أنت محظور من هالمجتمع.</p>' : '') +
+    (c.banned ? '<p class="welcomeMsg slim">🚫 أنت محظور من هذا المجتمع.</p>' : '') +
     scheduleEventHtml(c, curGroup) +
     '<div id="commBody"></div>';
   if (commTab === 'edit') renderCommEdit(c);
@@ -1539,15 +1558,15 @@ function scheduleEventHtml(c, curGroup) {
   const canSchedule = data.me && (data.me.isOwner || data.me.isGlobalMod || c.isAnyLeader ||
     c.isCoordinator || (curGroup && curGroup.isHost));
   if (!mine.length && !canSchedule) return '';
-  return '<div class="reports eventBox"><h3>🌙 سهرات ' + esc(curGroup ? curGroup.name : c.name) + '</h3>' +
+  return '<div class="reports eventBox"><h3>🌙 أمسيات ' + esc(curGroup ? curGroup.name : c.name) + '</h3>' +
     (mine.length ? mine.map(eventRowHtml).join('')
-      : '<p class="sub">لسا ما في سهرة مجدولة هون.</p>') +
+      : '<p class="sub">لا يوجد أمسية بعد مجدولة هنا.</p>') +
     (canSchedule
-      ? '<div class="row eventForm"><input id="eventTitle" class="growInput" maxlength="80" placeholder="عنوان السهرة، مثل: سهرة سوالف وضحك 🌙">' +
+      ? '<div class="row eventForm"><input id="eventTitle" class="growInput" maxlength="80" placeholder="عنوان السهرة، مثل: أمسية سوالف وضحك 🌙">' +
         '<input id="eventWhen" type="datetime-local">' +
         '<button class="btn green small" data-act="scheduleEvent" data-id="' + c.id +
-        '" data-group="' + (curGroup ? curGroup.id : '') + '">🌙 جدوِل سهرة</button></div>' +
-        '<p class="sub">السهرة بتبين باكتشف «🌙 سهرات جاية» للكل، واللي يفعّل «🔔 ذكّرني» يوصله إشعار قبلها بساعة.</p>'
+        '" data-group="' + (curGroup ? curGroup.id : '') + '">🌙 جدوِل أمسية</button></div>' +
+        '<p class="sub">الأمسية تظهر في اكتشف «🌙 أمسيات جاية» للكل، والذي يفعّل «🔔 ذكّرني» يصله إشعار قبلها بساعة.</p>'
       : '') + '</div>';
 }
 function bindCoverInputs() {
@@ -1573,10 +1592,10 @@ function renderCommGroups(c) {
   if (!body) return;
   const groups = c.groups || [];
   const row = (g) => {
-    const sub = (g.voiceCount ? '🎙️ ' + g.voiceCount + ' بالصوت · ' : '') +
-      (g.watchActive ? '🎬 مشاهدة شغالة · ' : '') +
+    const sub = (g.voiceCount ? '🎙️ ' + g.voiceCount + ' في الصوت · ' : '') +
+      (g.watchActive ? '🎬 مشاهدة تعمل · ' : '') +
       (g.lastChat ? esc(g.lastChat.author) + ': ' + esc(g.lastChat.text) + ' · ' + timeAgo(g.lastChat.at)
-        : 'لسا ما في رسائل، ابدأ الدردشة');
+        : 'لا يوجد رسائل، بعد ابدأ الدردشة');
     return '<div class="groupRow">' +
       '<button type="button" class="groupMain" data-act="openGroup" data-id="' + g.id + '">' +
       coverThumb(g.cover, g.icon) + '<span class="grow"><b>' + esc(g.name) + '</b>' +
@@ -1584,41 +1603,41 @@ function renderCommGroups(c) {
       ((g.hosts || []).length ? ' · 🎤 المضيفون ' + g.hosts.map((h) => esc(h.username)).join('، ') : '') +
       ' · ' + sub + '</div></span><span>⬅️</span></button>' +
       '<button class="iconBtn" data-act="shareComm" data-id="' + c.id + '" data-name="' + esc(g.name) +
-        '" data-group="' + g.id + '" title="شارك رابط القروب" aria-label="شارك رابط القروب">📤</button>' +
+        '" data-group="' + g.id + '" title="شارك رابط المجموعة" aria-label="شارك رابط المجموعة">📤</button>' +
       '<button class="iconBtn" data-act="copyLink" data-id="' + c.id + '" data-group="' + g.id +
-        '" title="انسخ رابط القروب" aria-label="انسخ رابط القروب">🔗</button>' +
+        '" title="انسخ رابط المجموعة" aria-label="انسخ رابط المجموعة">🔗</button>' +
       (g.canCover
-        ? '<label class="iconBtn avatarPick" title="صورة واجهة القروب" aria-label="صورة واجهة القروب">🖼️' +
+        ? '<label class="iconBtn avatarPick" title="صورة واجهة المجموعة" aria-label="صورة واجهة المجموعة">🖼️' +
           '<input type="file" class="coverFile" accept="image/jpeg,image/png,image/webp,image/gif" hidden data-kind="group" data-id="' + g.id + '"></label>'
         : '') +
       (g.canCover && g.cover
         ? '<button class="iconBtn dangerBtn" data-act="coverDelete" data-kind="group" data-id="' + g.id +
-          '" title="شيل صورة الواجهة" aria-label="شيل صورة الواجهة">🚫</button>'
+          '" title="أزل صورة الواجهة" aria-label="أزل صورة الواجهة">🚫</button>'
         : '') +
       (g.canDelete
         ? '<button class="iconBtn dangerBtn" data-act="deleteGroup" data-id="' + g.id +
-          '" data-name="' + esc(g.name) + '" title="سكّر القروب" aria-label="سكّر القروب">🔒</button>'
+          '" data-name="' + esc(g.name) + '" title="أغلق المجموعة" aria-label="أغلق المجموعة">🔒</button>'
         : '') + '</div>';
   };
   body.innerHTML =
     '<div class="groupCreate">' +
-    '<input id="groupName" placeholder="اسم القروب الجديد" maxlength="40" aria-label="اسم القروب الجديد">' +
-    '<select id="groupIcon" aria-label="أيقونة القروب">' +
+    '<input id="groupName" placeholder="اسم المجموعة الجديد" maxlength="40" aria-label="اسم المجموعة الجديد">' +
+    '<select id="groupIcon" aria-label="أيقونة المجموعة">' +
     ['💬', '🎙️', '🎮', '🎬', '🎵', '⚽', '🌙', '📱', '🍔', '✈️', '📚', '🎨', '🚗', '🌟']
       .map((i) => '<option>' + i + '</option>').join('') + '</select>' +
     '<label class="btn ghost small avatarPick groupCoverPick">🖼️ صورة واجهة أو GIF (اختياري)' +
     '<input type="file" id="groupCoverFile" accept="image/jpeg,image/png,image/webp,image/gif" hidden></label>' +
-    '<button type="button" id="createGroupBtn" class="btn green createGroupBtn" data-act="createGroup" data-id="' + c.id + '">➕ افتح قروب</button>' +
+    '<button type="button" id="createGroupBtn" class="btn green createGroupBtn" data-act="createGroup" data-id="' + c.id + '">➕ أنشئ مجموعة</button>' +
     '<span id="groupCoverState" class="sub">' + (pendingGroupCover ? '✅ الصورة جاهزة' : '') + '</span></div>' +
     (pendingGroupCover ? coverImg(pendingGroupCover, 'coverPreview') : '') +
-    '<p class="voiceStatus">أي عضو يقدر يفتح قروب مجانًا بحسابه 🌟</p>' +
+    '<p class="voiceStatus">أي عضو يستطيع ينشئ مجموعة مجانًا بحسابه 🌟</p>' +
     '<button type="button" class="mrow" data-act="openGroup" data-id="">' +
     coverThumb(c.cover, '🏠') + '<span class="grow"><b>الغرفة العامة</b>' +
-    '<div class="sub">' + (c.voiceCount ? '🎙️ ' + c.voiceCount + ' بالصوت · ' : '') +
+    '<div class="sub">' + (c.voiceCount ? '🎙️ ' + c.voiceCount + ' في الصوت · ' : '') +
     (c.lastChat ? esc(c.lastChat.author) + ': ' + esc(c.lastChat.text)
       : 'غرفة المجتمع الرئيسية') + '</div></span><span>⬅️</span></button>' +
     (groups.length ? groups.map(row).join('')
-      : '<p class="empty">لسا ما في قروبات بهالمجتمع. افتح أول قروب ➕</p>');
+      : '<p class="empty">لا يوجد مجموعات بعد بهالمجتمع. افتح أول مجموعة ➕</p>');
   const gn = document.getElementById('groupName');
   if (gn) gn.addEventListener('keydown', (e) => {
     if (e.key !== 'Enter' || e.isComposing) return;
@@ -1650,11 +1669,11 @@ function renderCommEdit(c) {
     ['🌟', '🎮', '🎬', '🎵', '⚽', '🌙', '📱', '🍔', '✈️', '📚', '🎨', '🚗']
       .map((i) => '<option' + (i === c.icon ? ' selected' : '') + '>' + i + '</option>').join('') + '</select>' +
     '<label>🖼️ صورة واجهة المجتمع</label>' +
-    (c.cover ? coverImg(c.cover, 'coverPreview') : '<p class="empty">لسا ما في صورة واجهة.</p>') +
+    (c.cover ? coverImg(c.cover, 'coverPreview') : '<p class="empty">لا يوجد صورة بعد واجهة.</p>') +
     '<div class="coverPickRow"><label class="btn ghost small avatarPick">📷 ' +
-    (c.cover ? 'غيّر صورة الواجهة' : 'حط صورة واجهة أو GIF') +
+    (c.cover ? 'غيّر صورة الواجهة' : 'ضع صورة واجهة أو GIF') +
     '<input type="file" class="coverFile" accept="image/jpeg,image/png,image/webp,image/gif" hidden data-kind="comm" data-id="' + c.id + '"></label>' +
-    (c.cover ? '<button type="button" class="btn red small" data-act="coverDelete" data-kind="comm" data-id="' + c.id + '">🗑️ شيل الصورة</button>' : '') +
+    (c.cover ? '<button type="button" class="btn red small" data-act="coverDelete" data-kind="comm" data-id="' + c.id + '">🗑️ أزل الصورة</button>' : '') +
     '</div>' +
     '<button class="btn marginBtn" data-act="saveEdit" data-id="' + c.id + '">حفظ التعديل</button>';
   bindCoverInputs();
@@ -1662,7 +1681,7 @@ function renderCommEdit(c) {
 function renderCommRoom(c, prevChatText) {
   const body = document.getElementById('commBody');
   if (!body) return;
-  // شاشة وحدة مثل أمينو: مشاهدة فوق إن شغالة، شريط صوت صغير، فقاعات، وكتابة ثابتة تحت
+  // شاشة واحدة مثل أمينو: مشاهدة فوق إن شغالة، شريط صوت صغير، فقاعات، وكتابة ثابتة تحت
   body.innerHTML = '<div class="roomScreen"><div id="watchSlot"></div>' +
     '<div id="roomOnlineSlot"></div>' +
     '<div id="voiceSlot"></div><div id="chatSlot" class="roomChat"></div><div id="giftSlot"></div><div id="stickerSlot"></div>' +
@@ -1681,18 +1700,18 @@ function paintComposer(c, prevText) {
   const mine = voiceActive() && voice.commId === rid;
   if (c.banned) {
     slot.innerHTML = '<div class="composer joinBar"><span class="presenceText">' +
-      '🚫 أنت محظور من هالمجتمع.</span></div>';
+      '🚫 أنت محظور من هذا المجتمع.</span></div>';
     return;
   }
-  // الكتابة والصوت والكاميرا والمشاهدة دايمًا بجنب بعض، وأول مشاركة تضمّك مجانًا
+  // الكتابة والصوت والكاميرا والمشاهدة دايمًا بجانب بعض، وأول مشاركة تضمّك مجانًا
   slot.innerHTML = '<div class="composer">' +
     '<button type="button" class="iconBtn micBtn' + (mine ? (voice.canMic && !voice.muted ? ' on' : ' danger') : '') + '" data-act="' +
       (mine ? 'voiceMute' : 'voiceJoin') + '" data-id="' + rid + '" title="' +
-      (mine ? (voice.modMuted ? 'كتمك المشرف، ناطر يفك الكتم عنك'
+      (mine ? (voice.modMuted ? 'كتمك المشرف، بانتظار يفك الكتم عنك'
         : !voice.canMic
-        ? (voice.micRequested ? 'طلبت المايك، ناطر قبول صاحب القروب — كبس للإلغاء' : 'اطلب المايك من صاحب القروب')
-        : (voice.muted ? 'افتح المايك' : 'اكتم المايك')) : 'اطلب المايك وادخل الصوت') +
-      '" aria-label="المايك">' + (mine && !voice.canMic ? (voice.micRequested ? '✋' : '🔇') : (mine && voice.muted ? '🔇' : '🎙️')) + '</button>' +
+        ? (voice.micRequested ? 'طلبت المايك، بانتظار قبول صاحب المجموعة — اضغط للإلغاء' : 'اطلب الميكروفون من صاحب المجموعة')
+        : (voice.muted ? 'افتح الميكروفون' : 'اكتم الميكروفون')) : 'اطلب الميكروفون وادخل الصوت') +
+      '" aria-label="الميكروفون">' + (mine && !voice.canMic ? (voice.micRequested ? '✋' : '🔇') : (mine && voice.muted ? '🔇' : '🎙️')) + '</button>' +
     '<button type="button" class="iconBtn camBtn' + (mine && voice.camOn ? ' on' : '') + '" data-act="' +
       (mine ? 'voiceCamera' : 'voiceJoinCam') + '" data-id="' + rid +
       '" title="الكاميرا" aria-label="الكاميرا">📷</button>' +
@@ -1700,14 +1719,9 @@ function paintComposer(c, prevText) {
       '" data-act="watchBox" data-id="' + rid +
       '" title="مشاهدة يوتيوب معًا" aria-label="مشاهدة يوتيوب معًا">🎬</button>' +
     '<button class="iconBtn' + (giftBoxOpen ? ' on' : '') + '" data-act="giftBox" data-id="' + rid +
-      '" title="ابعت هدية" aria-label="ابعت هدية">🎁</button>' +
-    '<button class="iconBtn' + (stickerBoxOpen ? ' on' : '') + '" data-act="stickerBox" data-id="' + rid +
-      '" title="ملصقات متحركة" aria-label="ملصقات متحركة">🎨</button>' +
-    '<button type="button" class="iconBtn" data-act="callLiyan" data-id="' + rid +
-      '" data-name="' + esc((groupById(c, currentRoom) || c).name) +
-      '" title="نادي ليان تحل مشكلة هون" aria-label="نادي ليان">🛟</button>' +
+      '" title="هدايا وملصقات متحركة" aria-label="هدايا وملصقات متحركة">🎁</button>' +
     '<input id="chatText" placeholder="اكتب رسالتك…" autocomplete="off" maxlength="1000">' +
-    '<button class="sendBtn" data-act="sendChat" data-id="' + rid + '">ابعت</button>' +
+    '<button class="sendBtn" data-act="sendChat" data-id="' + rid + '">إرسال</button>' +
     (mine ? '<button class="iconBtn danger" data-act="voiceLeave" ' +
       'title="اطلع من الصوت" aria-label="اطلع من الصوت">📴</button>' : '') +
     '</div>';
@@ -1725,9 +1739,9 @@ function paintComposer(c, prevText) {
   paintGiftBox(c);
   paintStickerBox(c);
 }
-/* 🎁 هدايا كبيرة مثل تيك توك: رش فلوس ورقية/سيارة/حوت/أسد تفقع فقع بالنص مثل الألعاب النارية
- * (ما تروح يمين ولا يسار)، مع صوت كل هدية مولّد بالمتصفح بلا ملفات خارجية.
- * المرسل يشوفها ويسمعها فورًا، وكل اللي بالقروب بس توصل رسالة الهدية بالتحديث
+/* 🎁 هدايا كبيرة مثل تيك توك: رش أموال ورقية/سيارة/حوت/أسد تفقع فقع بالنص مثل الألعاب النارية
+ * (ما تذهب يمين ولا يسار)، مع صوت كل هدية مولّد بالمتصفح بلا ملفات خارجية.
+ * المرسل يشوفها ويسمعها فورًا، وكل الذي في المجموعة فقط توصل رسالة الهدية بالتحديث
  * (الصوت عندهم يحتاج يكونوا لمسوا الشاشة قبل، قاعدة المتصفحات). */
 const ANIMATED_GIFT_KINDS = ['rose', 'coffee', 'star', 'crown', 'rocket', 'envelope', 'hibiscus', 'redrose', 'cherry', 'loveletter', 'kiss', 'beer', 'heartbreak', 'whiskey', 'butterfly', 'heartmend', 'coins', 'heartfire', 'scooter', 'bag', 'heartgift', 'mouth', 'lipbite', 'pinkkiss', 'hearthands', 'hug', 'car', 'octopus', 'whale', 'peacock', 'tiger', 'lion', 'eagle', 'bride', 'groom', 'ship', 'yacht', 'dragon', 'plane'];
 const seenGiftFx = new Set();
@@ -1739,7 +1753,7 @@ function giftAudio() {
     const AC = window.AudioContext || window.webkitAudioContext;
     if (!AC) return null;
     if (!giftAudioCtx) giftAudioCtx = new AC();
-    // آيفون: وضع التشغيل حتى صوت الهدية ما ينكتم مع وضع الصامت (بلا كسر المايك)
+    // آيفون: وضع التشغيل حتى صوت الهدية ما ينكتم مع وضع الصامت (بلا كسر الميكروفون)
     try {
       if (navigator.audioSession && navigator.audioSession.type !== 'play-and-record') {
         navigator.audioSession.type = 'playback';
@@ -1749,9 +1763,9 @@ function giftAudio() {
     return giftAudioCtx;
   } catch (e) { return null; }
 }
-/* فتح صوت الهدايا بأول لمسة/كبسة: المتصفحات (خصوصًا آيفون) ما تشغّل صوت
- * بلا تفاعل، فأي لمسة بالبرنامج تفتح الصوت حتى المرسل واللي بالقروب يسمعون
- * صوت كل هدية بس تنبعث. */
+/* فتح صوت الهدايا بأول لمسة/ضغطة: المتصفحات (خصوصًا آيفون) ما تشغّل صوت
+ * بلا تفاعل، فأي لمسة في البرنامج تفتح الصوت حتى المرسل والذي في المجموعة يسمعون
+ * صوت كل هدية فقط تُرسل. */
 function unlockGiftAudio() { giftAudio(); }
 if (typeof document !== 'undefined') {
   document.addEventListener('pointerdown', unlockGiftAudio, { passive: true });
@@ -1817,7 +1831,7 @@ function playGiftSound(kind) {
         giftTone(ctx, master, 'square', 466, 466, at, 0.28, 0.10);
       }
     } else if (kind === 'lion') {
-      // 🦁 زئير: صوت منخفض خشن يهتز ويعلا وبعدين ينزل
+      // 🦁 زئير: صوت منخفض خشن يهتز ويعلا ثم ينزل
       const roar = giftTone(ctx, master, 'sawtooth', 85, 85, t + 0.08, 1.9, 0.34);
       const f = roar.frequency;
       f.setValueAtTime(85, t + 0.08);
@@ -1855,7 +1869,7 @@ function playGiftSound(kind) {
         giftTone(ctx, master, 'triangle', 980, 520, at + 0.03, 0.16, 0.10);
       }
     } else if (kind === 'bag') {
-      // 💰 كيس فلوس: ضربة كيس ثقيلة + حفيف أوراق ولمعة
+      // 💰 كيس أموال: ضربة كيس ثقيلة + حفيف أوراق ولمعة
       giftTone(ctx, master, 'sine', 150, 48, t + 0.08, 0.55, 0.62);
       giftTone(ctx, master, 'sine', 120, 44, t + 0.72, 0.5, 0.5);
       for (let i = 0; i < 12; i++) {
@@ -1941,7 +1955,7 @@ function playGiftSound(kind) {
       [1, 1.25, 1.5, 2].forEach((m, i) => giftTone(ctx, master, 'sine', base * m, base * m, t + 0.14 + i * 0.24, 0.42, 0.11));
       for (let i = 0; i < 6; i++) giftNoise(ctx, master, t + 0.12 + i * 0.2, 0.12, 0.035, 'bandpass', 2800, 1800);
     } else if (kind === 'cherry') {
-      // 🍒 كرز: فرقعات حلوة صغيرة
+      // 🍒 كرز: فرقعات جميلة صغيرة
       for (const at of [t + 0.15, t + 0.55, t + 0.95, t + 1.4]) {
         giftTone(ctx, master, 'sine', 760, 1420, at, 0.16, 0.18);
         giftNoise(ctx, master, at, 0.07, 0.1, 'bandpass', 2200, 1000);
@@ -2062,7 +2076,7 @@ function playGiftSound(kind) {
       giftNoise(ctx, master, t + 0.65, 1.55, 0.13, 'highpass', 1700, 5200);
       giftTone(ctx, master, 'sine', 1568, 2637, t + 1.75, 0.55, 0.07);
     } else if (kind === 'coins') {
-      // 💵 رش فلوس ورقية: حفيف ورق متتابع ورفرفة أوراق، بلا رنين معدن
+      // 💵 رش أموال ورقية: حفيف ورق متتابع ورفرفة أوراق، بلا رنين معدن
       for (let i = 0; i < 18; i++) {
         const at = t + 0.06 + i * 0.085 + Math.random() * 0.035;
         giftNoise(ctx, master, at, 0.16, 0.16, 'bandpass', 1800 + Math.random() * 1600, 900);
@@ -2072,7 +2086,7 @@ function playGiftSound(kind) {
     }
   } catch (e) { /* الصوت اختياري، الحركة تكمل */ }
 }
-/* 🎨 كل هدية كبيرة رسم SVG كامل كوحدة وحدة: الأسد بجسمه ولبدته وفكه المتصل،
+/* 🎨 كل هدية كبيرة رسم SVG كامل كوحدة واحدة: الأسد بجسمه ولبدته وفكه المتصل،
  * الحوت بجسمه وذيله، السيارة بجسمها وكفراتها ودخانها، ورش العملات بصندوقه —
  * بلا إيموجي وبلا أجزاء منفصلة مبينة فوقه. uid يفرّق تدرّجات كل نسخة. */
 function giftSvg(kind, uid) {
@@ -2202,7 +2216,7 @@ function giftSvg(kind, uid) {
     </svg>`;
   }
   if (kind === 'bag') {
-    return `<svg class="giftSvg giftSvg-bag" viewBox="0 0 640 600" role="img" aria-label="كيس فلوس متحرك">
+    return `<svg class="giftSvg giftSvg-bag" viewBox="0 0 640 600" role="img" aria-label="كيس أموال متحرك">
       <defs><linearGradient id="bagBill-${u}" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#bbf7d0"/><stop offset=".55" stop-color="#4ade80"/><stop offset="1" stop-color="#16a34a"/></linearGradient><radialGradient id="moneyBag-${u}" cx=".42" cy=".32" r=".9"><stop offset="0" stop-color="#fef08a"/><stop offset=".55" stop-color="#facc15"/><stop offset="1" stop-color="#b45309"/></radialGradient></defs>
       <ellipse cx="320" cy="552" rx="255" ry="24" fill="rgba(0,0,0,.4)"/>
       <g class="bagWhole">
@@ -2811,7 +2825,7 @@ function giftSvg(kind, uid) {
       </g>${sparkle(92,120,0.8)}${sparkle(548,105,0.7,'#bae6fd')}${sparkle(540,330,0.6)}${sparkle(100,330,0.55,'#fbcfe8')}
     </svg>`;
   }
-  return `<svg class="giftSvg giftSvg-coins" viewBox="0 0 640 600" role="img" aria-label="رشاش يرش فلوس ورقية">
+  return `<svg class="giftSvg giftSvg-coins" viewBox="0 0 640 600" role="img" aria-label="رشاش يرش أموال ورقية">
     <defs>
       <linearGradient id="bill-${u}" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#bbf7d0"/><stop offset=".55" stop-color="#4ade80"/><stop offset="1" stop-color="#16a34a"/></linearGradient>
       <linearGradient id="moneyGun-${u}" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#fde68a"/><stop offset=".5" stop-color="#f59e0b"/><stop offset="1" stop-color="#b45309"/></linearGradient>
@@ -2878,7 +2892,7 @@ function nextGiftAnimation() {
     }
   }
   if (item.gift.animated === 'coins') {
-    // 💵 رشاش فلوس ورقية: أوراق تنزل من فوق الشاشة كلها
+    // 💵 رشاش أموال ورقية: أوراق تنزل من الأعلى الشاشة كلها
     const bills = ['💵', '💶', '💸', '💴'];
     for (let i = 0; i < 30; i++) {
       const b = document.createElement('span');
@@ -2896,10 +2910,10 @@ function nextGiftAnimation() {
   playGiftSound(item.gift.animated);
   setTimeout(() => { fx.remove(); nextGiftAnimation(); }, 4700);
 }
-let giftToSel = ''; // اختيار المُهدى إليه يضل محفوظ عبر إعادة الرسم
-let lastChatAuthors = []; // آخر مين كتب بالغرفة، يطلع أول بقائمة الهدايا
+let giftToSel = ''; // اختيار المُهدى إليه يبقى محفوظ عبر إعادة الرسم
+let lastChatAuthors = []; // آخر من كتب بالغرفة، يطلع أول بقائمة الهدايا
 let giftRefreshBusy = false;
-// عضو جديد انضم بعد ما فتحت الصفحة ما كان يبين بالهدايا لأن القائمة من
+// عضو جديد انضم بعد ما فتحت الصفحة ما كان يظهر بالهدايا لأن القائمة من
 // بيانات قديمة؛ نجيب الأعضاء طازجين من السيرفر كل ما تنفتح لوحة الهدايا
 async function refreshGiftRecipients(c) {
   if (!c || giftRefreshBusy) return;
@@ -2914,7 +2928,7 @@ async function refreshGiftRecipients(c) {
       fresh.memberCount = r.members.length;
       if (giftBoxOpen && view === 'comm' && currentComm === c.id) paintGiftBox(fresh);
     }
-  } catch (e) { /* القائمة القديمة تضل */ } finally { giftRefreshBusy = false; }
+  } catch (e) { /* القائمة القديمة تبقى */ } finally { giftRefreshBusy = false; }
 }
 function paintGiftBox(c) {
   const slot = document.getElementById('giftSlot');
@@ -2931,31 +2945,41 @@ function paintGiftBox(c) {
     return !data.me || k !== data.me.username.toLowerCase();
   });
   const ownerFree = Boolean(data.me && data.me.isOwner);
-  slot.innerHTML = '<div class="giftPanel"><div class="giftHead"><span>' +
-    (ownerFree ? '👑 هداياك مجانًا كمالك' : '🎁 رصيدك ' + (data.balance || 0) + ' عملة') + '</span>' +
-    '<button class="iconBtn" data-act="giftBox" data-id="' + rid + '" aria-label="إخفاء">✕</button></div>' +
-    '<label class="giftToLabel" for="giftTo">ابعت الهدية لـ</label>' +
+  const toSel = '<label class="giftToLabel" for="giftTo">أرسل الهدية إلى</label>' +
     '<select id="giftTo" class="giftTo">' + others.map((m) => '<option value="' + esc(m) + '"' +
-      (m === giftToSel ? ' selected' : '') + '>' + esc(m) + '</option>').join('') + '</select>' +
-    '<div class="giftGrid">' +
-    (data.gifts || []).map((g) => {
-      const afford = ownerFree || (data.balance || 0) >= (g.cost || 0);
-      return '<button class="giftBtn giftBtnBig' + (afford ? '' : ' giftCantAfford') +
-        '" data-act="sendGift" data-id="' + rid +
-        '" data-gift="' + g.id + '" title="هدية كبيرة متحركة على الشاشة"' +
-        ' aria-label="' + esc(g.name) + ' ' + (ownerFree ? 'مجانًا' : g.cost + ' عملة') + '"' +
-        '><span class="giftIcon">' + (g.animated ? giftSvg(g.animated, 'panel-' + g.id) : g.icon) + '</span>' +
-        '<span class="giftName">' + esc(g.name) + '</span>' +
-        '<span class="giftAnimated">متحركة ✨</span>' +
-        '<span class="giftCost">' + (ownerFree ? 'مجانًا' : g.cost + ' عملة') + '</span></button>';
-    }).join('') +
-    '</div>' +
-    '<div class="row giftCoinsRow"><input id="giftCoinsAmount" class="growInput" type="number" min="1" max="' +
-    (ownerFree ? '100000' : '5000') + '" inputmode="numeric" placeholder="كم عملة؟ 🪙">' +
-    '<button class="btn small green" data-act="sendCoins" data-source="panel">🪙 إرسال عملات</button></div>' +
-    '<div class="sub giftNote">' + (ownerFree
-      ? 'تقدر تهدي أي شخص بالقروب مجانًا 👑 وتعطي عملات لأي حدا من خانة العملات فوق 🪙'
-      : 'الهدايا بعملات مدفوعة، والمستلم بياخذ نص قيمتها عملات تتجمع برصيده. وتقدر تحوّل عملات من رصيدك من خانة العملات فوق 🪙') + '</div></div>';
+      (m === giftToSel ? ' selected' : '') + '>' + esc(m) + '</option>').join('') + '</select>';
+  let body = '';
+  if (giftTab === 'stickers' || giftTab === 'mine') {
+    body = stickerSectionsHtml('sendSticker', rid, giftTab);
+  } else if (giftTab === 'coins') {
+    body = toSel +
+      '<div class="row giftCoinsRow"><input id="giftCoinsAmount" class="growInput" type="number" min="1" max="' +
+      (ownerFree ? '100000' : '5000') + '" inputmode="numeric" placeholder="كم عملة؟ 🪙">' +
+      '<button class="btn small green" data-act="sendCoins" data-source="panel">🪙 إرسال عملات</button></div>' +
+      '<div class="sub giftNote">' + (ownerFree
+        ? 'تستطيع إعطاء عملات لأي شخص من خانة العملات أعلاه 🪙'
+        : 'تستطيع تحويل عملات من رصيدك من خانة العملات أعلاه 🪙') + '</div>';
+  } else {
+    body = toSel + '<div class="giftGrid">' +
+      (data.gifts || []).map((g) => {
+        const afford = ownerFree || (data.balance || 0) >= (g.cost || 0);
+        return '<button class="giftBtn giftBtnBig' + (afford ? '' : ' giftCantAfford') +
+          '" data-act="sendGift" data-id="' + rid +
+          '" data-gift="' + g.id + '" title="هدية كبيرة متحركة على الشاشة"' +
+          ' aria-label="' + esc(g.name) + ' ' + (ownerFree ? 'مجانًا' : g.cost + ' عملة') + '"' +
+          '><span class="giftIcon">' + (g.animated ? giftSvg(g.animated, 'panel-' + g.id) : g.icon) + '</span>' +
+          '<span class="giftName">' + esc(g.name) + '</span>' +
+          '<span class="giftAnimated">متحركة ✨</span>' +
+          '<span class="giftCost">' + (ownerFree ? 'مجانًا' : g.cost + ' عملة') + '</span></button>';
+      }).join('') + '</div>' +
+      '<div class="sub giftNote">' + (ownerFree
+        ? 'تستطيع إهداء أي شخص في المجموعة مجانًا 👑'
+        : 'الهدايا بعملات مدفوعة، والمستلم يأخذ نصف قيمتها عملات تتجمع في رصيده.') + '</div>';
+  }
+  slot.innerHTML = '<div class="giftPanel"><div class="giftHead"><span>' +
+    (ownerFree ? '👑 هداياك وملصقاتك مجانًا كمالك' : '🎁 رصيدك ' + (data.balance || 0) + ' عملة') + '</span>' +
+    '<button class="iconBtn" data-act="giftBox" data-id="' + rid + '" aria-label="إخفاء">✕</button></div>' +
+    giftTabsHtml(giftTab, 'giftTab', false) + body + '</div>';
   const sel = document.getElementById('giftTo');
   if (sel) sel.addEventListener('change', () => { giftToSel = sel.value; });
 }
@@ -2972,22 +2996,22 @@ const WATCH_SUGGESTIONS = [
   { id: 'jNQXAC9IVRw', label: '🐘 أول فيديو بيوتيوب' },
 ];
 function watchSuggestionsHtml(rid) {
-  return '<div class="watchSuggest"><span>جرّب واحد من هدول، بيشتغلوا هنا أكيد:</span>' +
+  return '<div class="watchSuggest"><span>حاول شخص من هدول، بيشتغلوا هنا أكيد:</span>' +
     WATCH_SUGGESTIONS.map((s) => '<button class="chipBtn" data-act="watchSuggest" data-id="' +
       rid + '" data-vid="' + s.id + '">' + s.label + '</button>').join('') + '</div>';
 }
-/* 🔍 بحث بالاسم: يكتب اسم أغنية/أي شي وتطلعله نتائج، كبسة وحدة تشغّل للكل */
+/* 🔍 بحث بالاسم: يكتب اسم أغنية/أي شيء وتطلعله نتائج، ضغطة واحدة تشغّل للكل */
 const watchSearch = { q: '', results: null, busy: false, error: '', wantFocus: false };
 function watchSearchReset() {
   watchSearch.q = ''; watchSearch.results = null;
   watchSearch.busy = false; watchSearch.error = '';
 }
 function watchResultsHtml(rid) {
-  if (watchSearch.busy) return '<div class="watchSuggest"><span>🔍 عم نبحث…</span></div>';
+  if (watchSearch.busy) return '<div class="watchSuggest"><span>🔍 نبحث…</span></div>';
   if (watchSearch.error) return '<div class="watchSuggest"><span>' + esc(watchSearch.error) + '</span></div>';
   if (!watchSearch.results) return '';
   if (!watchSearch.results.length) {
-    return '<div class="watchSuggest"><span>ما لقينا شي، جرّب كلمات ثانية 🎬</span></div>';
+    return '<div class="watchSuggest"><span>ما وجدنا شي، حاول كلمات أخرى 🎬</span></div>';
   }
   return '<div class="watchResults">' + watchSearch.results.map((r) =>
     '<button class="watchResult" data-act="watchSuggest" data-id="' + rid +
@@ -3004,9 +3028,9 @@ function canWatchControl(c) {
   if (!data.me) return false;
   if (data.me.isOwner || c.isAnyLeader || c.isCoordinator) return true;
   const g = currentRoom ? (c.groups || []).find((x) => x.id === currentRoom) : null;
-  return Boolean(g && g.isHost); // صاحب القروب والمضيفون اللي عيّنهم
+  return Boolean(g && g.isHost); // صاحب المجموعة والمضيفون الذي عيّنهم
 }
-// يوتيوب يبلّغنا إذا منع التضمين (101/150) أو صار خطأ بالمشغّل (153 وغيره)
+// يوتيوب يبلّغنا إذا منع التضمين (101/150) أو حدث خطأ بالمشغّل (153 وغيره)
 window.addEventListener('message', (e) => {
   if (e.origin !== 'https://www.youtube-nocookie.com') return;
   let msg = e.data;
@@ -3057,7 +3081,7 @@ function paintWatch(c) {
     const oldEl = document.getElementById('watchSearch');
     const oldVal = oldEl ? oldEl.value : watchSearch.q;
     slot.innerHTML = (watchBoxOpen && control)
-      ? '<div class="watchRow"><input id="watchSearch" placeholder="اكتب اسم أغنية أو أي شي 🎬">' +
+      ? '<div class="watchRow"><input id="watchSearch" placeholder="اكتب اسم أغنية أو أي شيء 🎬">' +
         '<button class="btn small" data-act="watchSearch" data-id="' + rid + '">🔍 ابحث</button>' +
         '<button class="iconBtn" data-act="watchBox" data-id="' + rid +
         '" title="إخفاء" aria-label="إخفاء">✕</button></div>' +
@@ -3072,11 +3096,11 @@ function paintWatch(c) {
     return;
   }
   const blocked = watch.embedErrorFor === watch.videoId;
-  // control برا مفتاح إعادة البناء: تغيّر الصلاحية يحدّث الأزرار بس، ما يطفّي الفيديو
+  // control خارجًا مفتاح إعادة البناء: تغيّر الصلاحية يحدّث الأزرار بس، ما يطفّي الفيديو
   const key = 'on:' + rid + ':' + watch.videoId + ':' + (blocked ? 'blocked' : 'play');
   if (watch.paintedKey === key && document.getElementById(blocked ? 'watchBlockedBox' : 'watchFrame')) {
     // ما نلمس المشغّل أبدًا بالاستطلاع: نقل/إعادة بناء الإطار يطفّي الفيديو.
-    // نحدّث بس نص المشاهدين وأيقونة التشغيل وأزرار التحكم بمكانها.
+    // نحدّث فقط نص المشاهدين وأيقونة التشغيل وأزرار التحكم بمكانها.
     const meta = document.getElementById('watchMeta');
     if (meta) meta.textContent = watch.hostName + (control ? ' (أنت تتحكم)' : '') +
       ' · 👁️ ' + watch.viewers;
@@ -3089,19 +3113,19 @@ function paintWatch(c) {
     if (tog) tog.textContent = watch.playing ? '⏸️' : '▶️';
     if (!blocked) { updateBackgroundPlayback(); return; }
     if (watch.paintedControl === control) return;
-    // محظور التضمين: ما في فيديو شغال ينطفئ، إعادة الرسم آمنة لعرض أزرار التحكم
+    // محظور التضمين: لا يوجد فيديو يعمل ينطفئ، إعادة الرسم آمنة لعرض أزرار التحكم
   }
   watch.paintedControl = control;
   watch.paintedKey = key;
   const frameHtml = blocked
     ? '<div class="watchBlocked" id="watchBlockedBox"><div class="watchBlockedIcon">🎬</div>' +
-      '<p><b>هالفيديو ما بيشتغل هنا</b><br>صاحبه مانع تشغيله برا يوتيوب، مو ذنبك ولا ذنبنا 🙂</p>' +
+      '<p><b>هالفيديو ما بيشتغل هنا</b><br>صاحبه مانع تشغيله خارجًا يوتيوب، ليس ذنبك ولا ذنبنا 🙂</p>' +
       '<div class="watchBlockedBtns">' +
       '<a class="btn small" target="_blank" rel="noopener" href="https://www.youtube.com/watch?v=' +
         encodeURIComponent(watch.videoId) + '">▶️ افتحه على يوتيوب</a>' +
       (control
         ? '<button class="btn small ghost" data-act="watchRetry" data-id="' + rid +
-          '">🔄 جرّب أغنية ثانية</button>' +
+          '">🔄 حاول أغنية أخرى</button>' +
           '<button class="watchCloseBtn" data-act="watchStop" data-id="' + rid +
           '" aria-label="إغلاق المشاهدة">✕ إغلاق المشاهدة</button></div>' + watchSuggestionsHtml(rid)
         : '</div>') + '</div>'
@@ -3175,9 +3199,9 @@ async function refreshWatch(c, first) {
     if (newVideo || drift > 3) { watch.basePos = serverPos; watch.baseAt = Date.now(); }
     paintWatch(c);
     if (!newVideo) {
-      // المزامنة ما تطفّي الفيديو: تصحيح بس عند انحراف واضح (أقل من خطوة 10 ثواني)،
+      // المزامنة ما تطفّي الفيديو: تصحيح فقط عند انحراف واضح (أقل من خطوة 10 ثواني)،
       // والـseek يوصل للمشاهدين حتى والفيديو موقوف،
-      // وتشغيل/إيقاف بس إذا المشرف غيّر الحالة فعليًا من آخر استطلاع.
+      // وتشغيل/إيقاف فقط إذا المشرف غيّر الحالة فعليًا من آخر استطلاع.
       if (drift > 3) {
         watchCmd('seekTo', [serverPos, true]);
         if (!watch.playing) watchCmd('pauseVideo');
@@ -3226,17 +3250,17 @@ async function renderCommMembers(c) {
     const iAmCoordinator = Boolean(c.isCoordinator);
     const rankBtns = (m) => {
       if (!data.me) return '';
-      // مالك المنصة نفسه: زر ياخذ المجتمع لحاله من قائده الحالي (كان مخفيًا فما لقاه)
+      // مالك المنصة نفسه: زر يأخذ المجتمع لحاله من قائده الحالي (كان مخفيًا فما لقاه)
       if (m.isOwner) {
         if (!data.me.isOwner) return '';
         return m.isLeaderOwner
-          ? '<button class="btn gold small" disabled>👑 المجتمع إلك أصلًا</button>'
+          ? '<button class="btn gold small" disabled>👑 المجتمع لك أصلًا</button>'
           : '<button class="btn gold small" data-act="toggleMod" data-rank="owner" data-id="' + c.id +
             '" data-ref="" data-user="' + esc(data.me.username) +
-            '" data-from="' + esc(c.owner) + '">👑 خود المجتمع لحالك</button>';
+            '" data-from="' + esc(c.owner) + '">👑 خذ المجتمع لنفسك</button>';
       }
       let out = '';
-      // صاحب القروب يعيّن مضيف ثاني بقروبه ويشيله، من الأعضاء وهو داخل القروب
+      // صاحب المجموعة يعيّن مضيف آخر بقروبه ويشيله، من الأعضاء وهو داخل المجموعة
       if (curGroup && curGroup.canAppointHost && !m.isGroupOwner && (!m.isGuest || m.isGroupHost)) {
         out += m.isGroupHost
           ? '<button class="btn ghost small" data-act="toggleGroupHost" data-id="' + curGroup.id +
@@ -3247,18 +3271,18 @@ async function renderCommMembers(c) {
       if (curGroup && curGroup.canTransfer && !m.isGroupOwner && !m.isGuest) {
         out += '<button class="btn gold small" data-act="transferGroup" data-id="' + curGroup.id +
           '" data-ref="' + esc(m.memberRef || '') + '" data-user="' + esc(m.username) +
-          '" data-from="' + esc(curGroup.owner) + '">🎤 خود القروب واعطيه له</button>';
+          '" data-from="' + esc(curGroup.owner) + '">🎤 خذ المجموعة وأعطه له</button>';
       }
       if (data.me.isOwner && (m.isLeaderOwner || m.isLeader)) {
-        // عند القائد الحالي نفسه: خود المجتمع منه لحالك، حتى الزر يبين بمطرح ما يدور عليه
+        // عند القائد الحالي نفسه: خذ المجتمع منه لحالك، حتى الزر يظهر في مكان ما يبحث عليه
         out += '<button class="btn gold small" data-act="toggleMod" data-rank="owner" data-id="' + c.id +
           '" data-ref="" data-user="' + esc(data.me.username) +
-          '" data-from="' + esc(c.owner) + '">👑 خود المجتمع منه لحالك</button>';
+          '" data-from="' + esc(c.owner) + '">👑 خذ المجتمع منه لنفسك</button>';
       } else if (data.me.isOwner) {
-        // عند كل عضو ثاني: خود المجتمع من قائده الحالي واعطيه لهالعضو
+        // عند كل عضو آخر: خذ المجتمع من قائده الحالي وأعطه لهالعضو
         out += '<button class="btn gold small" data-act="toggleMod" data-rank="owner" data-id="' + c.id +
           '" data-ref="' + esc(m.memberRef || '') + '" data-user="' + esc(m.username) +
-          '" data-from="' + esc(c.owner) + '">👑 خود المجتمع واعطيه له</button>';
+          '" data-from="' + esc(c.owner) + '">👑 خذ المجتمع وأعطه له</button>';
       }
       if (data.me.isOwner && !m.isGuest) {
         out += m.isGlobalMod
@@ -3290,9 +3314,9 @@ async function renderCommMembers(c) {
     };
     const memberRow = (m) =>
         '<div class="mrow"><button type="button" class="memberTap" data-act="profile" data-user="' + esc(m.username) + '" aria-label="ملف ' + esc(m.username) + '">' + avaHtml(m.avatar, m.rankTier === 'leaderOwner' || m.isOwner ? '👑' : m.rankTier === 'leader' ? '⭐' : m.rankTier === 'coordinator' ? '🛡️' : '👤', m.frame) + '</button>' +
-        '<span class="grow">' + (m.online ? '<span class="onlineDot inlineDot" title="أونلاين"></span> ' : '') +
+        '<span class="grow">' + (m.online ? '<span class="onlineDot inlineDot" title="متصل الآن"></span> ' : '') +
         '<button type="button" class="profileName" data-act="profile" data-user="' + esc(m.username) + '"><b>' + esc(m.username) + (m.isMe ? ' (أنت)' : '') + '</b>' + handleHtml(m.handle) + '</button> ' +
-        (m.online ? '<span class="badge lvl">🟢 أونلاين</span> ' : '') +
+        (m.online ? '<span class="badge lvl">🟢 متصل الآن</span> ' : '') +
         (m.isGuest ? '<span class="badge mod">حساب زائر قديم</span> ' : '') +
         (m.rankLabel ? '<span class="badge' + (m.rankTier === 'coordinator' ? ' mod' : '') + '">' + esc(m.rankLabel) + '</span> ' : '') +
         ((m.isGroupOwner || m.isGroupHost) && m.groupRankLabel && m.groupRankLabel !== m.rankLabel
@@ -3325,24 +3349,24 @@ async function renderCommMembers(c) {
       : m.isGlobalMod ? 'global' : 'members';
     const sections = [
       ['platform', '👑 مالك المنصة', ''],
-      ['leaderOwner', '👑 قائد المجتمع', 'لسا ما في قائد مجتمع.'],
+      ['leaderOwner', '👑 قائد المجتمع', 'لا يوجد قائد بعد مجتمع.'],
       ['global', '🌐 المشرفون العامون', ''],
-      ['leaders', '⭐ القادة الثانين', 'لسا ما في قادة ثانين. عيّن قائد من عند اسم العضو تحت بزر «⭐ عيّنه قائد».'],
-      ['coords', '🛡️ المنسقين', 'لسا ما في منسقين. عيّن منسق من عند اسم العضو تحت بزر «🛡️ عيّنه منسق».'],
-      ['members', '👥 باقي الأعضاء', 'ما في أعضاء ثانين لسا.'],
+      ['leaders', '⭐ القادة الثانين', 'لا يوجد قادة بعد آخرين. عيّن قائد من عند اسم العضو تحت بزر «⭐ عيّنه قائد».'],
+      ['coords', '🛡️ المنسقين', 'لا يوجد منسقين بعد. عيّن منسق من عند اسم العضو تحت بزر «🛡️ عيّنه منسق».'],
+      ['members', '👥 باقي الأعضاء', 'لا يوجد أعضاء آخرين ما يزال.'],
     ];
     body.innerHTML = '<h2 class="section">👥 أعضاء ' + esc(c.name) + '</h2>' +
       roomOnlineHtml(r.onlineInRoom) +
       '<input class="search" id="memberSearch" dir="ltr" autocomplete="off" placeholder="🔍 @ابحث عن عضو بالنك نيم">' +
       '<div id="memberSearchResults"></div>' +
-      '<p class="voiceStatus">👑 صاحب المنصة فوق الكل · ليان تحته مباشرة · ' + esc(liyanStatusText()) + ' · 👑 قائد المجتمع بعدها · ⭐ القادة الثانين · 🛡️ المنسقين · 🌐 مشرف عام يعيّنه مالك المنصة وصلاحياته بكل المجتمعات والقروبات · 🎤 مضيف القروب' +
+      '<p class="voiceStatus">👑 صاحب المنصة فوق الكل · ليان تحته مباشرة · ' + esc(liyanStatusText()) + ' · 👑 قائد المجتمع بعدها · ⭐ القادة الثانين · 🛡️ المنسقين · 🌐 مشرف عام يعيّنه مالك المنصة وصلاحياته بكل المجتمعات والمجموعات · 🎤 مضيف المجموعة' +
       (data.me && data.me.isOwner
-        ? ' — إنت مالك المنصة: عند اسمك زر «👑 خود المجتمع لحالك»، وعند القائد الحالي «' + esc(c.owner) + '» زر «👑 خود المجتمع منه لحالك»، وعند كل عضو ثاني زر «👑 خود المجتمع واعطيه له» حتى تعطي المجتمع لشخص ثاني.'
+        ? ' — أنت مالك المنصة: بجانب اسمك زر «👑 خذ المجتمع لنفسك»، وعند القائد الحالي «' + esc(c.owner) + '» زر «👑 خذ المجتمع منه لنفسك»، وعند كل عضو آخر زر «👑 خذ المجتمع وأعطه له» حتى تعطي المجتمع لشخص آخر.'
         : '') +
-      (curGroup ? ' — إنت بقروب «' + esc(curGroup.name) + '» وصاحبه «' + esc(curGroup.owner) + '»' +
-        (curGroup.canAppointHost ? '، عيّن مضيف ثاني من عند اسمه 🎤' : '') +
+      (curGroup ? ' — أنت في مجموعة «' + esc(curGroup.name) + '» وصاحبه «' + esc(curGroup.owner) + '»' +
+        (curGroup.canAppointHost ? '، عيّن مضيف آخر من عند اسمه 🎤' : '') +
         (curGroup.canTransfer
-          ? '، وعند كل عضو زر «🎤 خود القروب واعطيه له» حتى تاخذ القروب من صاحبه وتعطيه لمين ما بدك.' : '') : '') + '</p>' +
+          ? '، وعند كل عضو زر «🎤 خذ المجموعة وأعطه له» حتى تأخذ المجموعة من صاحبه وتعطيه لمن تريد.' : '') : '') + '</p>' +
       sections.map(([key, title, emptyText]) => {
         const list = r.members.filter((m) => sectionOf(m) === key);
         const layanHtml = key === 'platform'
@@ -3363,7 +3387,7 @@ async function renderCommMembers(c) {
         ? '<h3 class="memberSection">🚫 المحظورون <span class="memberCount">(' + r.banned.length + ')</span></h3>' +
           r.banned.map((b) => '<div class="mrow"><span class="grow"><b>' + esc(b.username) + '</b>' +
             handleHtml(b.handle) + ' <span class="badge mod">' +
-            (b.scope === 'group' ? 'محظور من القروب' : 'محظور من المجتمع') + '</span></span>' +
+            (b.scope === 'group' ? 'محظور من المجموعة' : 'محظور من المجتمع') + '</span></span>' +
             '<button class="btn green small" data-act="unbanMember" data-id="' + c.id +
             '" data-group="' + (b.scope === 'group' && curGroup ? curGroup.id : '') +
             '" data-user="' + esc(b.username) + '">🔓 فك الحظر</button></div>').join('')
@@ -3378,7 +3402,7 @@ async function renderCommMembers(c) {
           if (!box) return;
           const q = memberSearch.value.trim().replace(/^@+/, '').toLowerCase();
           if (!q) { box.innerHTML = ''; return; }
-          // أعضاء هالمجتمع أولًا، وبعدهم أي شخص بالبرنامج بنفس النك نيم
+          // أعضاء هذا المجتمع أولًا، وبعدهم أي شخص في البرنامج بنفس اسم المستخدم
           const local = r.members.filter((m) =>
             (m.handle || '').toLowerCase().includes(q) || m.username.toLowerCase().includes(q));
           let extra = [];
@@ -3398,7 +3422,7 @@ async function renderCommMembers(c) {
                 '<span class="grow"><button type="button" class="profileName" data-act="profile" data-user="' + esc(pp.username) + '"><b>' + esc(pp.username) + '</b>' + handleHtml(pp.handle) + '</button>' +
                 '<span class="badge lvl">⭐ مستوى ' + pp.level + ' · ' + (pp.points || 0) + ' نقطة</span></span>' +
                 '<button class="btn small" data-act="profile" data-user="' + esc(pp.username) + '">👤 ملفه</button></div>').join('')
-            : '<p class="empty">ما لقينا عضو بهالنك نيم. تأكد من الحروف بعد @.</p>';
+            : '<p class="empty">ما وجدنا عضو بهالنك نيم. تأكد من الحروف بعد @.</p>';
         }, 300);
       });
     }
@@ -3429,7 +3453,7 @@ function renderCommPolls(c) {
         '<textarea id="pollOpts" placeholder="كل خيار بسطر"></textarea>' +
         '<button class="btn marginBtn" data-act="createPoll" data-id="' + c.id + '">انشر الاستطلاع</button>'
       : '<p class="empty">' + (data.me ? 'انضم للمجتمع حتى تسوّي استطلاع.' : 'سجّل دخولك وانضم حتى تصوّت وتسوّي استطلاعات.') + '</p>') +
-    (polls.length ? polls.map(pollHtml).join('') : '<p class="empty">لسا ما في استطلاعات بهالمجتمع.</p>');
+    (polls.length ? polls.map(pollHtml).join('') : '<p class="empty">لا يوجد استطلاعات بعد بهالمجتمع.</p>');
   applyPollBars();
 }
 function renderCommWiki(c) {
@@ -3437,7 +3461,7 @@ function renderCommWiki(c) {
   const canEdit = data.me && (data.me.isOwner || c.isAnyLeader || c.isCoordinator);
   body.innerHTML = '<h2 class="section">📚 ويكي ' + esc(c.name) + '</h2>' +
     '<div class="wiki">' + (c.wiki ? esc(c.wiki)
-      : 'لسا ما في ويكي. القادة والمنسقون يقدرون يكتبون تعريف المجتمع وقوانينه هنا.') + '</div>' +
+      : 'لا يوجد ويكي بعد. القادة والمنسقون يستطيعون يكتبون تعريف المجتمع وقوانينه هنا.') + '</div>' +
     (canEdit
       ? '<label>تعديل الويكي</label><textarea id="wikiText" placeholder="اكتب تعريف المجتمع وقوانينه">' +
         esc(c.wiki || '') + '</textarea>' +
@@ -3456,7 +3480,7 @@ function renderCommPosts(c) {
         '<button class="btn marginBtn" data-act="publishHere" data-id="' + c.id + '">انشر</button>'
       : '<p class="empty">' + (data.me ? 'انضم للمجتمع حتى تنشر فيه.' : 'سجّل دخولك وانضم حتى تنشر.') + '</p>') +
     (data.posts.length ? data.posts.map(postHtml).join('')
-      : '<p class="empty">لسا ما في منشورات بهالمجتمع.</p>');
+      : '<p class="empty">لا يوجد منشورات بعد بهالمجتمع.</p>');
   const file = document.getElementById('postImage');
   if (file) file.addEventListener('change', () => compressImage(file.files[0]));
 }
@@ -3474,7 +3498,7 @@ function compressImage(file) {
     if (pendingImage.length > 480000) pendingImage = canvas.toDataURL('image/jpeg', 0.45);
     toast('📷 الصورة جاهزة مع المنشور');
   };
-  img.onerror = () => { pendingImage = ''; toast('ما قدرنا نقرأ الصورة، جرّب صورة ثانية.'); };
+  img.onerror = () => { pendingImage = ''; toast('لم نستطع قراءة الصورة، حاول صورة أخرى.'); };
   img.src = URL.createObjectURL(file);
 }
 async function renderCommChat(c, prevChatText) {
@@ -3505,7 +3529,7 @@ function chatMsgHtml(m, id) {
           const hh0 = String(d0.getHours()).padStart(2, '0') + ':' + String(d0.getMinutes()).padStart(2, '0');
           return '<div class="msgRow"><div class="msgAva ava4">' + AI_ICON + '</div>' +
             '<div class="msgCol"><div class="msgName">ليان' +
-            (m.authorOnline ? ' <span class="onlineDot inlineDot" title="أونلاين"></span>' : '') + '</div>' +
+            (m.authorOnline ? ' <span class="onlineDot inlineDot" title="متصل الآن"></span>' : '') + '</div>' +
             '<div class="bubble bub4">' + esc(m.text).replace(/\n/g, '<br>') + '</div>' +
             '<div class="msgMeta"><span class="time">' + hh0 + ' · ' + timeAgo(m.at) + '</span></div></div></div>';
         }
@@ -3516,7 +3540,7 @@ function chatMsgHtml(m, id) {
         return '<div class="msgRow' + (mine ? ' mine' : '') + '">' +
           '<button type="button" class="msgAva ava' + ci + frameCls(m.authorFrame) + ' profileTap" data-act="profile" data-user="' + esc(m.author) + '" aria-label="ملف ' + esc(m.author) + '">' + (m.authorAvatar ? avatarImg(m.authorAvatar, 'msgAvaImg') : (m.author === data.owner ? '👑' : esc(String(m.author || '؟').trim().charAt(0) || '؟'))) + '</button>' +
           '<div class="msgCol"><div class="msgName">' +
-          (m.authorOnline ? '<span class="onlineDot inlineDot" title="أونلاين"></span> ' : '') +
+          (m.authorOnline ? '<span class="onlineDot inlineDot" title="متصل الآن"></span> ' : '') +
           '<button type="button" class="profileName" data-act="profile" data-user="' + esc(m.author) + '">' + esc(m.author) + handleHtml(m.authorHandle) + '</button>' +
           (m.authorRankLabel ? ' <span class="badge mod">' + esc(m.authorRankLabel) + '</span>' : '') + '</div>' +
           (m.sticker ? stickerMsgHtml(m)
@@ -3541,7 +3565,7 @@ async function loadOlderChat(id) {
   h.loading = true;
   const box0 = document.getElementById('chatBox');
   const btn0 = box0 ? box0.querySelector('.olderBtn') : null;
-  if (btn0) { btn0.disabled = true; btn0.textContent = trText('⏳ عم نحمّل الأقدم…'); }
+  if (btn0) { btn0.disabled = true; btn0.textContent = trText('⏳ نحمّل الأقدم…'); }
   try {
     const r = await api('/api/community/chat?comm=' + encodeURIComponent(id) +
       '&before=' + encodeURIComponent(h.oldestId) + '&limit=50');
@@ -3560,7 +3584,7 @@ async function loadOlderChat(id) {
       if (html) box.querySelector('.olderWrap').insertAdjacentHTML('afterend', html);
     } else if (html) box.insertAdjacentHTML('afterbegin', html);
     box.scrollTop = oldTop + (box.scrollHeight - oldH);
-  } catch (err) { /* صامت، الزر يضل للمحاولة */ }
+  } catch (err) { /* صامت، الزر يبقى للمحاولة */ }
   finally { h.loading = false; }
 }
 async function loadOlderDm() {
@@ -3569,7 +3593,7 @@ async function loadOlderDm() {
   h.loading = true;
   const box0 = document.getElementById('dmBox');
   const btn0 = box0 ? box0.querySelector('.olderBtn') : null;
-  if (btn0) { btn0.disabled = true; btn0.textContent = trText('⏳ عم نحمّل الأقدم…'); }
+  if (btn0) { btn0.disabled = true; btn0.textContent = trText('⏳ نحمّل الأقدم…'); }
   try {
     const r = await api('/api/community/dm?thread=' + encodeURIComponent(currentDm) +
       '&before=' + encodeURIComponent(h.oldestId) + '&limit=50');
@@ -3593,14 +3617,14 @@ async function loadOlderDm() {
 }
 function roomOnlineHtml(list) {
   const members = Array.isArray(list) ? list : [];
-  return '<div class="onlineStrip roomOnline"><div class="onlineHead">🟢 أونلاين بالقروب: ' +
+  return '<div class="onlineStrip roomOnline"><div class="onlineHead">🟢 متصل الآن في المجموعة: ' +
     members.length + '</div><div class="onlineRow">' +
     (members.length ? members.map((m) => m.isLiyan
       ? '<span class="onlineChip liyanChip"><span class="onlineDot"></span>' + AI_ICON + '<b>ليان</b></span>'
       : '<button type="button" class="onlineChip" data-act="profile" data-user="' + esc(m.username) + '">' +
         '<span class="onlineDot"></span>' + avaHtml(m.avatar, m.isOwner ? '👑' : '👤', m.frame) +
         '<b>' + esc(m.username) + '</b>' + handleHtml(m.handle) + '</button>').join('')
-      : '<span class="onlineEmpty">ما في حدا أونلاين هسه</span>') +
+      : '<span class="onlineEmpty">لا يوجد أحد متصل الآن الآن</span>') +
     '</div></div>';
 }
 async function refreshChat(id) {
@@ -3631,7 +3655,7 @@ async function refreshChat(id) {
     box.innerHTML = allMsgs.length
       ? olderBtnHtml(chatHistory.hasMore, 'loadOlderChat', id) +
         allMsgs.map((mm) => chatMsgHtml(mm, id)).join('')
-      : '<p class="empty">لسا ما في رسائل، ابدأ الدردشة 💬</p>';
+      : '<p class="empty">لا يوجد رسائل، بعد ابدأ الدردشة 💬</p>';
     box.scrollTop = nearBottom ? box.scrollHeight : savedTop;
     for (const m of r.messages) {
       if (m.giftAnimated && m.id && !seenGiftFx.has(m.id)) {
@@ -3716,7 +3740,7 @@ async function refreshDm() {
     });
     box.innerHTML = allDm.length
       ? olderBtnHtml(dmHistory.hasMore, 'loadOlderDm', '') + allDm.map(dmBubble).join('')
-      : '<p class="empty">' + (o.isLiyan ? 'هلا، أنا ليان 🌟 احكيلي شو ببالك' : 'ابدأ المراسلة الخاصة 💬') + '</p>';
+      : '<p class="empty">' + (o.isLiyan ? 'مرحبًا، أنا ليان 🌟 حدّثني ما الذي في بالك' : 'ابدأ المراسلة الخاصة 💬') + '</p>';
     box.scrollTop = nearBottom ? box.scrollHeight : savedTop;
     data.dmUnread = r.dmUnread || 0; paintChatBadge();
   } catch (err) { /* تحديث صامت */ }
@@ -3724,7 +3748,7 @@ async function refreshDm() {
 async function renderDm(ref, username, threadId, liyan) {
   if (!data.me) { requireLoginUi(); return; }
   view = 'dm'; currentComm = null; setNav();
-  dmGiftBoxOpen = false;
+  dmGiftBoxOpen = false; dmGiftTab = 'gifts';
   const dmSeq = ++dmRenderSeq;
   app.innerHTML = '<p class="loading">جاري فتح المراسلة الخاصة…</p>';
   try {
@@ -3734,6 +3758,7 @@ async function renderDm(ref, username, threadId, liyan) {
     const r = await api('/api/community/dm' + q);
     if (dmSeq !== dmRenderSeq || view !== 'dm') return;
     currentDm = r.thread.id;
+    dmOtherIsLiyan = Boolean(r.thread.other && r.thread.other.isLiyan);
     data.dmUnread = r.dmUnread || 0; paintChatBadge();
     const o = r.thread.other;
     app.innerHTML =
@@ -3742,7 +3767,7 @@ async function renderDm(ref, username, threadId, liyan) {
         ? '<b>💬 ' + esc(o.username) + '</b>'
         : '<button type="button" class="profileName" data-act="profile" data-user="' + esc(o.username) + '"><b>💬 ' + esc(o.username) + '</b></button>') +
       '<div class="sub">' + (o.isLiyan
-        ? esc(liyanStatusText()) + ' · خاص مفتوح على طول بلا صداقة · تحت صاحب المنصة مباشرة'
+        ? esc(liyanStatusText()) + ' · خاص مفتوح دائمًا بلا صداقة · تحت صاحب المنصة مباشرة'
         : 'مراسلة خاصة بين الأصدقاء 🤝 · اكبس اسمه لملفه') + '</div></span>' +
       '<button class="btn ghost small" data-act="backChats">رجوع</button>' +
       (o.isLiyan ? '' :
@@ -3758,14 +3783,11 @@ async function renderDm(ref, username, threadId, liyan) {
       '<div id="dmGiftSlot"></div>' +
       '<div id="dmStickerSlot"></div>' +
       '<div class="row dmComposer">' +
-      (o.isLiyan ? '' :
       '<button type="button" class="iconBtn' + (dmGiftBoxOpen ? ' on' : '') +
-      '" data-act="dmGiftBox" title="ابعت هدية" aria-label="ابعت هدية">🎁</button>') +
-      '<button type="button" class="iconBtn' + (dmStickerBoxOpen ? ' on' : '') +
-      '" data-act="dmStickerBox" title="ملصقات متحركة" aria-label="ملصقات متحركة">🎨</button>' +
+      '" data-act="dmGiftBox" title="هدايا وملصقات متحركة" aria-label="هدايا وملصقات متحركة">🎁</button>' +
       '<input id="dmText" class="growInput" placeholder="اكتب رسالتك الخاصة" maxlength="1000">' +
-      '<button class="btn green" data-act="dmSend" data-thread="' + r.thread.id + '">ابعت</button></div>';
-    paintDmStickerBox(); paintDmGiftBox();
+      '<button class="sendBtn" data-act="dmSend" data-thread="' + r.thread.id + '">إرسال</button></div>';
+    paintDmGiftBox();
     dmHistory = { thread: r.thread.id, older: [], hasMore: Boolean(r.hasMore),
       loading: false, oldestId: r.messages.length ? r.messages[0].id : '' };
     const box = document.getElementById('dmBox');
@@ -3793,12 +3815,12 @@ function renderPublish() {
   pendingImage = '';
   view = 'publish'; currentComm = null; setNav();
   if (!data.me) {
-    app.innerHTML = '<p class="empty">سجّل دخولك أو سوّي حساب مجاني من فوق حتى تنشر.</p>';
+    app.innerHTML = '<p class="empty">سجّل دخولك أو أنشئ حسابًا مجاني من الأعلى حتى تنشر.</p>';
     return;
   }
   const mine = data.communities.filter((c) => c.joined);
   if (!mine.length) {
-    app.innerHTML = '<p class="empty">انضم لمجتمع أولًا من الرئيسية، بعدين انشر فيه 🌟</p>';
+    app.innerHTML = '<p class="empty">انضم لمجتمع أولًا من الرئيسية، لاحقًا انشر فيه 🌟</p>';
     return;
   }
   app.innerHTML = '<h2 class="section">➕ منشور جديد</h2>' +
@@ -3821,47 +3843,47 @@ function coinsBoxHtml(p) {
     data.me.username.toLowerCase() === p.username.toLowerCase();
   if (!mine && !(data.me && data.me.isOwner && p.isOwner)) return '';
   let html = '<div class="reports"><h3>🎁 عملات الهدايا</h3>' +
-    '<p>رصيدك: <b>' + (data.balance || 0) + ' عملة</b> · كل شي مجاني إلا الهدايا وإطارات البروفايل وفقاعات الدردشة والملصقات المتحركة.</p>';
+    '<p>رصيدك: <b>' + (data.balance || 0) + ' عملة</b> · كل شيء مجاني إلا الهدايا وإطارات البروفايل وفقاعات الدردشة والملصقات المتحركة.</p>';
   if (mine) {
     html += (data.coinPlans || []).map((pl) =>
       '<div class="row"><span class="growInput">' + esc(pl.label) + ' — ' + moneyText(pl.priceCents) + '</span>' +
-      '<button class="btn small" data-act="buyCoins" data-plan="' + pl.id + '">اشتري</button></div>').join('') +
-      '<p class="sub">اختر باقة فينشأ طلب برقم، وبعدين كلّم ليان خاص وهي تعطيك حساب الدفع بينك وبينها بس. ⚠️ الدفع بس للحساب يلي تعطيه ليان داخل البرنامج، ولا حدا يطلب كلمة سرك أو أي كود.</p>' +
+      '<button class="btn small" data-act="buyCoins" data-plan="' + pl.id + '">اشترِ</button></div>').join('') +
+      '<p class="sub">اختر باقة فينشأ طلب برقم، ثم كلّم ليان خاص وهي تعطيك حساب الدفع بينك وبينها فقط. ⚠️ الدفع فقط للحساب الذي تعطيه ليان داخل البرنامج، ولا أحد يطلب كلمة سرك أو أي كود.</p>' +
       '<div class="row"><button class="btn small" data-act="openLiyanDm">💬 كلم ليان للدفع</button></div>';
     if ((data.frames || []).length) {
       const owned = (data.me && data.me.myFrames) || p.ownedFrames || [];
       const wearing = (data.me && data.me.frame) || p.frame || 'none';
       html += '<h4>🖼️ إطارات البروفايل</h4>' +
-        '<p class="sub">تنشرى بالعملات وتضل عندك على طول، وبتبين حول صورتك بكل مكان.</p>' +
+        '<p class="sub">تُشترى بالعملات وتبقى لديك على طول، وتظهر حول صورتك في كل مكان.</p>' +
         data.frames.map((fr) => {
           const has = owned.includes(fr.id) || (data.me && data.me.isOwner);
           const on = wearing === fr.id;
           return '<div class="row"><span class="framePreview ava-frame frame-' + fr.id + '">' + fr.icon + '</span>' +
-            '<span class="growInput">إطار ' + esc(fr.name) + (has ? ' · عندك ✅' : ' · ' + fr.cost + ' عملة') + '</span>' +
+            '<span class="growInput">إطار ' + esc(fr.name) + (has ? ' · لديك ✅' : ' · ' + fr.cost + ' عملة') + '</span>' +
             '<button class="btn small" data-act="' + (has ? 'equipFrame' : 'buyFrame') + '" data-frame="' + fr.id + '">' +
-            (on ? 'لابسه ✅' : has ? 'البس' : 'اشتري ' + fr.cost + ' 🪙') + '</button></div>';
+            (on ? 'ترتديه ✅' : has ? 'ارتدِ' : 'اشترِ ' + fr.cost + ' 🪙') + '</button></div>';
         }).join('') +
         (wearing !== 'none'
           ? '<div class="row"><span class="growInput">بلا إطار</span>' +
-            '<button class="btn ghost small" data-act="equipFrame" data-frame="none">شيل الإطار</button></div>' : '');
+            '<button class="btn ghost small" data-act="equipFrame" data-frame="none">أزل الإطار</button></div>' : '');
     }
     if ((data.bubbles || []).length) {
       const ownedB = (data.me && data.me.myBubbles) || p.ownedBubbles || [];
       const wearingB = (data.me && data.me.bubble) || p.bubble || 'none';
       html += '<h4>💬 فقاعات الدردشة</h4>' +
-        '<p class="sub">تنشرى بالعملات وتضل عندك على طول، وبتبين برسائلك بالدردشة.</p>' +
+        '<p class="sub">تُشترى بالعملات وتبقى لديك على طول، وتظهر برسائلك في الدردشة.</p>' +
         data.bubbles.map((bb) => {
           const has = ownedB.includes(bb.id) || (data.me && data.me.isOwner);
           const on = wearingB === bb.id;
           return '<div class="row"><span class="bubble bubblePreview cbub-' + bb.id + '">' +
-            bb.icon + ' هيك تبين رسائلك</span>' +
-            '<span class="growInput">فقاعة ' + esc(bb.name) + (has ? ' · عندك ✅' : ' · ' + bb.cost + ' عملة') + '</span>' +
+            bb.icon + ' هكذا تظهر رسائلك</span>' +
+            '<span class="growInput">فقاعة ' + esc(bb.name) + (has ? ' · لديك ✅' : ' · ' + bb.cost + ' عملة') + '</span>' +
             '<button class="btn small" data-act="' + (has ? 'equipBubble' : 'buyBubble') + '" data-bubble="' + bb.id + '">' +
-            (on ? 'لابسها ✅' : has ? 'البس' : 'اشتري ' + bb.cost + ' 🪙') + '</button></div>';
+            (on ? 'ترتديها ✅' : has ? 'ارتدِ' : 'اشترِ ' + bb.cost + ' 🪙') + '</button></div>';
         }).join('') +
         (wearingB !== 'none'
           ? '<div class="row"><span class="growInput">بلا فقاعة</span>' +
-            '<button class="btn ghost small" data-act="equipBubble" data-bubble="none">شيل الفقاعة</button></div>' : '');
+            '<button class="btn ghost small" data-act="equipBubble" data-bubble="none">أزل الفقاعة</button></div>' : '');
     }
     if ((data.stickers || []).length) {
       const ownedS = (data.me && data.me.myStickers) || p.ownedStickers || [];
@@ -3870,19 +3892,19 @@ function coinsBoxHtml(p) {
       const makerCost = data.stickerMakerCost || 300;
       const limit = data.customStickerLimit || 20;
       html += '<h4>🎨 ملصقات متحركة</h4>' +
-        '<p class="sub">ملصقات جاهزة تنشرى بالعملات وتضل عندك للأبد، وتبعثها كبيرة ومتحركة بالمحادثات من زر 🎨 جنب خانة الكتابة.</p>' +
+        '<p class="sub">ملصقات جاهزة تُشترى بالعملات وتبقى لديك للأبد، وترسلها كبيرة ومتحركة في المحادثات من زر 🎁 بجانب خانة الكتابة، قسم الملصقات.</p>' +
         '<div class="giftGrid stickerStoreGrid">' +
         data.stickers.map((st) => {
           const has = ownedS.includes(st.id) || (data.me && data.me.isOwner);
           return '<div class="giftBtn stickerBtn">' + stickerVisual(st, 'stickerPanelIcon') +
             '<span class="giftName">' + esc(st.name) + '</span>' +
-            (has ? '<span class="giftCost">عندك ✅</span>'
+            (has ? '<span class="giftCost">لديك ✅</span>'
               : '<button class="btn small" data-act="buySticker" data-sticker="' + st.id +
-                '">اشتري ' + st.cost + ' 🪙</button>') + '</div>';
+                '">اشترِ ' + st.cost + ' 🪙</button>') + '</div>';
         }).join('') + '</div>' +
         '<h4>🎨 اصنع ملصقك الخاص</h4>' +
         (maker
-          ? '<p class="sub">ميزة الصناعة عندك ✅ ارفع صورة أو GIF من تلفونك، سمِّ ملصقك، اختر حركته، وصنعه بلا دفع. عندك ' +
+          ? '<p class="sub">ميزة الصناعة لديك ✅ ارفع صورة أو GIF من تلفونك، سمِّ ملصقك، اختر حركته، وصنعه بلا دفع. لديك ' +
             customS.length + ' من ' + limit + ' ملصق خاص.</p>' +
             '<div class="row"><label class="btn ghost small avatarPick">📷 اختر صورة أو GIF' +
             '<input type="file" id="stickerFile" accept="image/jpeg,image/png,image/webp,image/gif" hidden></label>' +
@@ -3902,10 +3924,10 @@ function coinsBoxHtml(p) {
                   '<span class="giftName">' + esc(st.name) + '</span>' +
                   '<button class="btn red small" data-act="deleteSticker" data-sticker="' +
                   esc(st.id) + '">🗑️ احذف</button></div>').join('') + '</div>'
-              : '<p class="sub">لسا ما صنعت ملصقات خاصة.</p>')
-          : '<p class="sub">اشتري ميزة صناعة الملصقات مرة وحدة بـ' + makerCost +
+              : '<p class="sub">لم صنعت ملصقات خاصة.</p>')
+          : '<p class="sub">اشترِ ميزة صناعة الملصقات مرة واحدة بـ' + makerCost +
             ' عملة، وبعدها تصنع ملصقاتك الخاصة من صورك بلا دفع كل مرة (لحد ' + limit + ' ملصق).</p>' +
-            '<button class="btn marginBtn" data-act="buyStickerMaker">🎨 اشتري ميزة الملصقات ' +
+            '<button class="btn marginBtn" data-act="buyStickerMaker">🎨 اشترِ ميزة الملصقات ' +
             makerCost + ' 🪙</button>');
     }
     if (data.myOrders && data.myOrders.length) {
@@ -3931,7 +3953,7 @@ async function renderProfile(username) {
   currentProfileUser = username || (data.me ? data.me.username : null);
   const reqProfileUser = currentProfileUser;
   if (!username && !data.me) {
-    app.innerHTML = '<p class="empty">سجّل دخولك فوق حتى تشوف ملفك.</p>';
+    app.innerHTML = '<p class="empty">سجّل دخولك فوق حتى ترى ملفك.</p>';
     return;
   }
   try {
@@ -3948,7 +3970,7 @@ async function renderProfile(username) {
       (p.avatar ? avatarImg(p.avatar, 'profileAvaImg', p.frame) : '<span class="framePreview' + frameCls(p.frame) + '">' + (p.isOwner ? '👑' : '👤') + '</span>') + '</div>' +
       (data.me && data.me.username.toLowerCase() === p.username.toLowerCase()
         ? '<div class="row avatarRow"><label class="btn small avatarPick">📷 ' +
-          (p.avatar ? 'غيّر صورة البروفايل' : 'حط صورة بروفايل') +
+          (p.avatar ? 'غيّر صورة البروفايل' : 'ضع صورة بروفايل') +
           '<input type="file" id="avatarFile" accept="image/*" hidden></label>' +
           (p.avatar ? '<button class="btn red small" data-act="avatarDelete">🗑️ احذف الصورة</button>' : '') +
           '</div>'
@@ -3959,13 +3981,13 @@ async function renderProfile(username) {
       (p.handle ? '<p class="handleBig" dir="ltr">@' + esc(p.handle) + '</p>' : '') +
       (data.me && data.me.username.toLowerCase() === p.username.toLowerCase() && !p.isGuest
         ? (data.me.isOwner
-          ? '<div class="reports"><h3>🏷️ النك نيم تبعك</h3>' +
-            '<p class="sub">نك نيمك فريد مثل التيك توك، ما يتكرر عند حدا ثاني. الأعضاء نك نيمهم ثابت ما يتغير، وإنت المالك تقدر تغيّر نك نيمك.</p>' +
+          ? '<div class="reports"><h3>🏷️ اسم المستخدم الخاص بك</h3>' +
+            '<p class="sub">اسم مستخدمك فريد مثل التيك توك، ما يتكرر عند أحد آخر. الأعضاء اسم مستخدمهم ثابت ما يتغير، وأنت المالك تستطيع تغيّر اسم مستخدمك.</p>' +
             '<div class="row"><input id="handleInput" class="growInput" dir="ltr" maxlength="24" value="' +
             esc(p.handle || '') + '" placeholder="gjkl509">' +
-            '<button class="btn small" data-act="changeHandle">غيّر النك نيم</button></div></div>'
-          : '<div class="reports"><h3>🏷️ النك نيم تبعك 🔒</h3>' +
-            '<p class="sub">نك نيمك <b dir="ltr">@' + esc(p.handle || '') + '</b> ثابت وما يتغير بعد الدخول، وما يتكرر عند حدا ثاني. أي حدا يقدر يلقاك من خانة بحث الأعضاء بس يكتب نك نيمك.</p></div>')
+            '<button class="btn small" data-act="changeHandle">غيّر اسم المستخدم</button></div></div>'
+          : '<div class="reports"><h3>🏷️ اسم المستخدم الخاص بك 🔒</h3>' +
+            '<p class="sub">اسم مستخدمك <b dir="ltr">@' + esc(p.handle || '') + '</b> ثابت وما يتغير بعد الدخول، وما يتكرر عند أحد آخر. أي أحد يستطيع يجدك من خانة بحث الأعضاء فقط يكتب اسم مستخدمك.</p></div>')
         : '') +
       referralHtml(p) + badgesHtml(p) +
       '<p>' + esc(p.bio || '') + '</p><p>⭐ المستوى ' + p.level +
@@ -3982,12 +4004,12 @@ async function renderProfile(username) {
             : p.followsMe && !p.iFollow ? '✅ اقبل الصداقة'
             : p.iFollow ? '⏳ طلب صداقة مرسل — إلغاء الطلب'
             : '🤝 اطلب صداقة / اربطه') + '</button></div>' +
-          (p.isFriend ? '' : '<p class="sub">المراسلة الخاصة بس بين الأصدقاء 🤝 اطلب صداقته أولًا، وبس يقبل تقدرون تتراسلون خاص.</p>')
+          (p.isFriend ? '' : '<p class="sub">المراسلة الخاصة فقط بين الأصدقاء 🤝 اطلب صداقته أولًا، وعندما يقبل تستطيعان التراسل في الخاص.</p>')
         : '') +
       (data.me && !p.isGuest && !p.isOwner && data.me.username.toLowerCase() !== p.username.toLowerCase()
         ? '<div class="reports"><h3>🪙 إرسال عملات</h3>' +
           '<p class="sub">' + (data.me.isOwner
-            ? 'إنت المالك 👑 تقدر تعطي عملات لأي حدا، وبتتجمع برصيده ويشتري فيها هدايا وإطارات وفقاعات وملصقات.'
+            ? 'أنت المالك 👑 تستطيع تعطي عملات لأي حدا، وبتتجمع برصيده ويشتري فيها هدايا وإطارات وفقاعات وملصقات.'
             : 'حوّل عملات من رصيدك (' + (data.balance || 0) + ' عملة) لهالعضو، وبتتجمع برصيده ويشتري فيها هدايا وغيرها.') + '</p>' +
           '<div class="row"><input id="profileCoinsAmount" class="growInput" type="number" min="1" max="' +
           (data.me.isOwner ? '100000' : '5000') + '" inputmode="numeric" placeholder="كم عملة؟ 🪙">' +
@@ -3998,33 +4020,33 @@ async function renderProfile(username) {
         ? '<div class="row"><button class="btn' + (p.isGlobalMod ? ' ghost' : '') + '" data-act="toggleGlobalMod" data-ref="' +
           esc(p.dmRef || '') + '" data-user="' + esc(p.username) + '">' +
           (p.isGlobalMod ? 'إزالة الإشراف العام' : '🌐 عيّنه مشرف عام') + '</button></div>' +
-          '<p class="sub">🌐 المشرف العام إشراف بكل المجتمعات والقروبات، ويقدر يعطي هدايا بعملاته مثل أي عضو أو مشرف، بس ما يقدر يبيع ولا يفعّل طلبات شراء ولا يهدي مجانًا، وإنت تقدر تشيله بأي وقت.</p>'
+          '<p class="sub">🌐 المشرف العام إشراف بكل المجتمعات والقروبات، ويستطيع يعطي هدايا بعملاته مثل أي عضو أو مشرف، فقط ما يستطيع يبيع ولا يفعّل طلبات شراء ولا يهدي مجانًا، وأنت تستطيع تزيله بأي وقت.</p>'
         : '') +
       (data.me && data.me.isOwner && p.isOwner
         ? (() => { const lp = data.liyanPerms || { enabled: true, gifts: data.liyanGiftsEnabled !== false, visits: true, replies: true };
             const permBtn = (key, label) => '<button class="btn small ' + (lp[key] ? 'red' : 'green') +
               '" data-act="liyanPerm" data-key="' + key + '">' + label + ': ' +
-              (lp[key] ? 'شغالة ✅ وقّفها' : 'موقوفة ⏸️ رجّعها') + '</button>';
+              (lp[key] ? 'تعمل ✅ وقّفها' : 'موقوفة ⏸️ أعدها') + '</button>';
             return '<div class="reports"><h3>✨ صلاحيات ليان</h3>' +
               '<p class="sub">' + (lp.enabled
-                ? 'ليان شغالة · ' + esc(liyanStatusText())
-                : '⏸️ ليان موقوفة منك هسه: ما تعطي هدايا ولا تروح قروبات ولا تحل شكاوي.') +
-              ' خاصها مفتوح إلك دائمًا، وتبعثلك تقارير الشكاوي والدفع وهداياها وتحركاتها بكلام طبيعي بخاصك، وإذا طلبت منها شي بصلاحياتها تنفذه وتخبرك.</p>' +
+                ? 'ليان تعمل · ' + esc(liyanStatusText())
+                : '⏸️ ليان موقوفة منك الآن: ما تعطي هدايا ولا تذهب مجموعات ولا تحل شكاوي.') +
+              ' خاصها مفتوح لك دائمًا، وتبعثلك تقارير الشكاوي والدفع وهداياها وتحركاتها بكلام طبيعي بخاصك، وإذا طلبت منها شيء بصلاحياتها تنفذه وتخبرك.</p>' +
               '<div class="row"><button class="btn green" data-act="openLiyanDm">💬 كلم ليان</button></div>' +
               '<div class="row"><button class="btn ' + (lp.enabled ? 'red' : 'green') +
               '" data-act="liyanPerm" data-key="enabled">' +
-              (lp.enabled ? '⏸️ وقّف صلاحيات ليان' : '▶️ رجّع صلاحيات ليان') + '</button></div>' +
+              (lp.enabled ? '⏸️ وقّف صلاحيات ليان' : '▶️ أعد صلاحيات ليان') + '</button></div>' +
               '<div class="row">' + permBtn('gifts', '🎁 الهدايا') + permBtn('visits', '🧭 الذهاب للقروبات') +
               permBtn('replies', '💬 الرد بالمساعدة/الخاص') + '</div></div>';
           })() +
         '<div class="reports"><h3>💳 حساب الدفع</h3>' +
-        '<p class="sub">هالحساب ما بينعرض عامًا أبدًا، ليان تعطيه للعضو خاصًا بس بعد ما ينشأ طلبه. إنت تفعّل الطلب بس بعد ما تشوف الفلوس وصلت حسابك فعلًا.</p>' +
+        '<p class="sub">هالحساب ما بينعرض عامًا أبدًا، ليان تعطيه للعضو خاصًا بعد أن ينشأ طلبه. أنت تفعّل الطلب بعد أن ترى الأموال وصلت حسابك فعلًا.</p>' +
         '<div class="row"><input id="paypalEmailInput" class="growInput" dir="ltr" value="' +
         esc(data.paypalEmail || '') + '" placeholder="حساب الدفع">' +
         '<button class="btn small" data-act="savePaypalEmail">💾 احفظ</button></div></div>' +
         '<div class="reports"><h3>🛟 الشكاوي (' +
           ((data.complaints || []).filter((x) => x.status !== 'resolved').length) + ' مفتوحة)</h3>' +
-          '<p class="sub">الشكاوي اللي وصلتها ليان إلك · ' + esc(liyanStatusText()) + '.</p>' +
+          '<p class="sub">الشكاوي الذي وصلتها ليان لك · ' + esc(liyanStatusText()) + '.</p>' +
           ((data.complaints || []).length
             ? data.complaints.map((x) => '<div class="row"><span class="growInput"><b>' + esc(x.by) + '</b> — ' +
               esc(x.text) + '<br><span class="sub">' + timeAgo(x.at) + ' · ' +
@@ -4032,24 +4054,24 @@ async function renderProfile(username) {
               (x.status !== 'resolved'
                 ? '<button class="btn green small" data-act="complaintResolve" data-id="' + x.id + '">✅ انحلت</button>'
                 : '') + '</div>').join('')
-            : '<p class="sub">ما في شكاوي هسه 🛟</p>') + '</div>' +
+            : '<p class="sub">لا يوجد شكاوي الآن 🛟</p>') + '</div>' +
         '<div class="reports"><h3>🧭 تحركات ليان (' + ((data.liyanVisits || []).length) + ')</h3>' +
-        '<p class="sub">' + esc(liyanStatusText()) + ' · كل مرة راحت فيها لقروب أو مجتمع تحل مشكلة وبعدين رجعت.</p>' +
+        '<p class="sub">' + esc(liyanStatusText()) + ' · كل مرة ذهبت فيها لقروب أو مجتمع تحل مشكلة ثم عادت.</p>' +
         ((data.liyanVisits || []).length
           ? data.liyanVisits.map((x) => '<div class="row"><span class="growInput">' +
             '<b>' + esc(x.roomName) + '</b> · طلبها ' + esc(x.by) +
             '<br><span class="sub">' + timeAgo(x.startedAt || x.returnedAt) + ' · ' +
-            (x.status === 'visiting' ? 'راحت تشوف المشكلة هسه'
-              : x.status === 'queued' ? 'ناطرة ترجع من مشوارها وبتروح'
-              : x.status === 'escalated' ? 'رجعت ورفعتها شكوى للمالك'
-              : x.status === 'failed' ? 'رجعت وما لقت الغرفة'
-              : 'رجعت وكتبت الحل بالغرفة') +
+            (x.status === 'visiting' ? 'ذهبت ترى المشكلة الآن'
+              : x.status === 'queued' ? 'تنتظر ترجع من مهمتها وبتروح'
+              : x.status === 'escalated' ? 'عادت ورفعتها شكوى للمالك'
+              : x.status === 'failed' ? 'عادت وما لقت الغرفة'
+              : 'عادت وكتبت الحل في الغرفة') +
             (x.outcome ? ' · ' + esc(x.outcome) : '') + '</span>' +
             '<br><span class="sub">' + esc(x.problem) + '</span></span></div>').join('')
-          : '<p class="sub">لسا ما راحت على أي قروب 🧭</p>') + '</div>' +
+          : '<p class="sub">لم ذهبت على أي مجموعة 🧭</p>') + '</div>' +
         '<div class="reports"><h3>🎁 هدايا ليان (' + ((data.liyanGifts || []).length) + ')</h3>' +
-        '<p class="sub">ليان تعطي هدية شكر بس بإثبات شراء مفعّل، مرة وحدة لكل طلب. ' +
-        (data.liyanGiftsEnabled === false ? 'الصلاحية موقوفة هسه ⛔' : 'الصلاحية شغالة ✅') + '</p>' +
+        '<p class="sub">ليان تعطي هدية شكر فقط بإثبات شراء مفعّل، مرة واحدة لكل طلب. ' +
+        (data.liyanGiftsEnabled === false ? 'الصلاحية موقوفة الآن ⛔' : 'الصلاحية تعمل ✅') + '</p>' +
         '<div class="row"><button class="btn ' + (data.liyanGiftsEnabled === false ? 'green' : 'red') +
         ' small" data-act="liyanGiftsToggle">' +
         (data.liyanGiftsEnabled === false ? '🎁 شغّل هدايا ليان' : '⛔ أوقف هدايا ليان') + '</button></div>' +
@@ -4057,7 +4079,7 @@ async function renderProfile(username) {
           ? data.liyanGifts.map((x) => '<div class="row"><span class="growInput">' +
             esc(x.giftIcon) + ' ' + esc(x.giftName) + ' ← <b>' + esc(x.to) + '</b>' +
             '<br><span class="sub">' + timeAgo(x.at) + ' · عن طلب شراء مفعّل</span></span></div>').join('')
-          : '<p class="sub">لسا ما أعطت هدايا 🎁</p>') + '</div>'
+          : '<p class="sub">لم أعطت هدايا 🎁</p>') + '</div>'
         : '') +
       (data.me && (data.myLiyanGifts || []).length &&
         data.me.username.toLowerCase() === p.username.toLowerCase()
@@ -4071,64 +4093,64 @@ async function renderProfile(username) {
           ((data.globalMods || []).length
             ? data.globalMods.map((g) => '<div class="row"><span class="growInput">🌐 ' + esc(g.username) + '</span>' +
               '<button class="btn ghost small" data-act="toggleGlobalMod" data-user="' + esc(g.username) + '">إزالة الإشراف العام</button></div>').join('')
-            : '<p class="sub">لسا ما عيّنت مشرف عام. افتح ملف أي شخص أو أعضاء أي مجتمع وكبس «🌐 عيّنه مشرف عام».</p>') + '</div>'
+            : '<p class="sub">لم عيّنت مشرف عام. افتح ملف أي شخص أو أعضاء أي مجتمع واضغط «🌐 عيّنه مشرف عام».</p>') + '</div>'
         : '') +
       (data.me && data.me.isOwner && p.isOwner
-        ? '<div class="reports"><h3>🔒 المسكّرات (' + ((data.closedItems || []).length) + ')</h3>' +
-          '<p class="sub">القروبات والمجتمعات المسكّرة تنحفظ هون كاملة، وإنت بس تقدر ترجّعها أو تحذفها نهائيًا.</p>' +
+        ? '<div class="reports"><h3>🔒 المغلقات (' + ((data.closedItems || []).length) + ')</h3>' +
+          '<p class="sub">المجموعات والمجتمعات المسكّرة تنحفظ هنا كاملة، وأنت فقط تستطيع ترجّعها أو تحذفها نهائيًا.</p>' +
           ((data.closedItems || []).length
             ? data.closedItems.map((x) => '<div class="row"><span class="growInput">' +
               esc(x.icon) + ' ' + esc(x.name) +
               ' <span class="sub">' + (x.kind === 'community'
-                ? 'مجتمع · ' + x.members + ' عضو' + (x.groups ? ' · ' + x.groups + ' قروب' : '')
-                : 'قروب بقلب ' + esc(x.commName || '')) +
+                ? 'مجتمع · ' + x.members + ' عضو' + (x.groups ? ' · ' + x.groups + ' مجموعة' : '')
+                : 'مجموعة داخل ' + esc(x.commName || '')) +
               (x.closedBy ? ' · سكّره ' + esc(x.closedBy) : '') +
               (x.closedAt ? ' · ' + timeAgo(x.closedAt) : '') + '</span></span>' +
               '<button class="btn green small" data-act="restoreClosed" data-kind="' + x.kind +
-              '" data-id="' + x.id + '" data-name="' + esc(x.name) + '">🔓 رجّعه</button>' +
+              '" data-id="' + x.id + '" data-name="' + esc(x.name) + '">🔓 أعده</button>' +
               '<button class="btn red small" data-act="deleteClosed" data-kind="' + x.kind +
               '" data-id="' + x.id + '" data-name="' + esc(x.name) + '">🗑️ احذفه نهائيًا</button></div>').join('')
-            : '<p class="sub">ما في شي مسكّر هسه. بس تسكّر قروب أو مجتمع يبين هون حتى ترجّعه متى ما بدك.</p>') + '</div>'
+            : '<p class="sub">ما يوجد شيء مغلق الآن. فقط تغلق مجموعة أو مجتمع يظهر هنا حتى تعيده متى ما تريد.</p>') + '</div>'
         : '') +
       (data.me && data.me.isOwner && !p.isOwner && !p.isGuest && (data.frames || []).length
-        ? '<div class="reports"><h3>🖼️ اعطيه إطار مجانًا 👑</h3>' +
-          '<p class="sub">إنت المالك، تقدر تعطي ' + esc(p.username) + ' أي إطار مجانًا ويلبسه فورًا.</p>' +
+        ? '<div class="reports"><h3>🖼️ أعطه إطار مجانًا 👑</h3>' +
+          '<p class="sub">أنت المالك، تستطيع تعطي ' + esc(p.username) + ' أي إطار مجانًا ويلبسه فورًا.</p>' +
           data.frames.map((fr) => {
             const has = (p.ownedFrames || []).includes(fr.id);
             const on = p.frame === fr.id;
             return '<div class="row"><span class="framePreview ava-frame frame-' + fr.id + '">' + fr.icon + '</span>' +
-              '<span class="growInput">إطار ' + esc(fr.name) + (on ? ' · لابسه ✅' : has ? ' · عنده ✅' : '') + '</span>' +
+              '<span class="growInput">إطار ' + esc(fr.name) + (on ? ' · ترتديه ✅' : has ? ' · لديه ✅' : '') + '</span>' +
               '<button class="btn small" data-act="giveFrame" data-frame="' + fr.id +
-              '" data-user="' + esc(p.username) + '">' + (on ? 'لابسه ✅' : 'اعطيه 🖼️') + '</button></div>';
+              '" data-user="' + esc(p.username) + '">' + (on ? 'ترتديه ✅' : 'أعطه 🖼️') + '</button></div>';
           }).join('') + '</div>'
         : '') +
       (data.me && data.me.isOwner && !p.isOwner && !p.isGuest && (data.bubbles || []).length
-        ? '<div class="reports"><h3>💬 اعطيه فقاعة محادثة مجانًا 👑</h3>' +
-          '<p class="sub">إنت المالك، تقدر تعطي ' + esc(p.username) + ' أي فقاعة محادثة مجانًا ويلبسها فورًا برسائله.</p>' +
+        ? '<div class="reports"><h3>💬 أعطه فقاعة محادثة مجانًا 👑</h3>' +
+          '<p class="sub">أنت المالك، تستطيع تعطي ' + esc(p.username) + ' أي فقاعة محادثة مجانًا ويلبسها فورًا برسائله.</p>' +
           data.bubbles.map((bb) => {
             const has = (p.ownedBubbles || []).includes(bb.id);
             const on = p.bubble === bb.id;
             return '<div class="row"><span class="bubble bubblePreview cbub-' + bb.id + '">' +
-              bb.icon + ' هيك تبين رسائله</span>' +
-              '<span class="growInput">فقاعة ' + esc(bb.name) + (on ? ' · لابسها ✅' : has ? ' · عنده ✅' : '') + '</span>' +
+              bb.icon + ' هكذا تظهر رسائله</span>' +
+              '<span class="growInput">فقاعة ' + esc(bb.name) + (on ? ' · ترتديها ✅' : has ? ' · لديه ✅' : '') + '</span>' +
               '<button class="btn small" data-act="giveBubble" data-bubble="' + bb.id +
-              '" data-user="' + esc(p.username) + '">' + (on ? 'لابسها ✅' : 'اعطيه 💬') + '</button></div>';
+              '" data-user="' + esc(p.username) + '">' + (on ? 'ترتديها ✅' : 'أعطه 💬') + '</button></div>';
           }).join('') + '</div>'
         : '') +
       (data.me && data.me.isOwner && !p.isOwner && !p.isGuest && (data.stickers || []).length
-        ? '<div class="reports"><h3>🎨 اعطيه ملصقًا أو ميزة الصناعة مجانًا 👑</h3>' +
-          '<p class="sub">إنت المالك، تقدر تعطي ' + esc(p.username) + ' أي ملصق جاهز مجانًا، أو ميزة صناعة الملصقات حتى يصنع ملصقاته الخاصة.</p>' +
+        ? '<div class="reports"><h3>🎨 أعطه ملصقًا أو ميزة الصناعة مجانًا 👑</h3>' +
+          '<p class="sub">أنت المالك، تستطيع تعطي ' + esc(p.username) + ' أي ملصق جاهز مجانًا، أو ميزة صناعة الملصقات حتى يصنع ملصقاته الخاصة.</p>' +
           (p.stickerMaker
-            ? '<p class="sub">ميزة الصناعة عنده ✅</p>'
+            ? '<p class="sub">ميزة الصناعة لديه ✅</p>'
             : '<div class="row"><span class="growInput">🎨 ميزة صناعة الملصقات</span>' +
               '<button class="btn small" data-act="giveStickerMaker" data-user="' + esc(p.username) +
-              '">اعطيه الميزة 🎨</button></div>') +
+              '">أعطه الميزة 🎨</button></div>') +
           data.stickers.map((st) => {
             const has = (p.ownedStickers || []).includes(st.id);
             return '<div class="row">' + stickerVisual(st, 'stickerGiveIcon') +
-              '<span class="growInput">ملصق ' + esc(st.name) + (has ? ' · عنده ✅' : '') + '</span>' +
+              '<span class="growInput">ملصق ' + esc(st.name) + (has ? ' · لديه ✅' : '') + '</span>' +
               '<button class="btn small" data-act="giveSticker" data-sticker="' + st.id +
-              '" data-user="' + esc(p.username) + '">' + (has ? 'عنده ✅' : 'اعطيه 🎨') + '</button></div>';
+              '" data-user="' + esc(p.username) + '">' + (has ? 'لديه ✅' : 'أعطه 🎨') + '</button></div>';
           }).join('') + '</div>'
         : '') +
       (data.me && (data.me.isOwner || data.me.isGlobalMod) && !p.isOwner && !p.isGuest && joined.length
@@ -4156,7 +4178,7 @@ async function renderProfile(username) {
           '">' + esc(c.icon) + ' ' + esc(c.name) + '</button>').join('') +
         '</div>' : '') +
       '<h2 class="section">منشوراته</h2>' +
-      (p.posts.length ? p.posts.map(postHtml).join('') : '<p class="empty">لسا ما نشر شي.</p>');
+      (p.posts.length ? p.posts.map(postHtml).join('') : '<p class="empty">لم نشر شيء.</p>');
     const stickerFile = document.getElementById('stickerFile');
     if (stickerFile) stickerFile.addEventListener('change', async () => {
       const file = stickerFile.files && stickerFile.files[0];
@@ -4165,7 +4187,7 @@ async function renderProfile(username) {
         pendingStickerImage = await compressCover(file);
         const st = document.getElementById('stickerFileState');
         if (st) st.textContent = '✅ الصورة جاهزة';
-        toast('🎨 الصورة جاهزة، سمِّ ملصقك واختر حركته وكبس «اصنع ملصقي»');
+        toast('🎨 الصورة جاهزة، سمِّ ملصقك واختر حركته واضغط «اصنع ملصقي»');
         await renderProfile();
       } catch (err) { toast(err.message); }
     });
@@ -4209,10 +4231,10 @@ async function publishPost(commId) {
 }
 
 
-/* -------- 🔊 الخلفية وشاشة القفل (مايك + يوتيوب) --------
- * حدود صريحة: صفحة ويب ما عندها صلاحية تطبيق أصلي. آيفون/Safari يقدر يعلّق
- * المايك أو فيديو يوتيوب المضمّن عند قفل الشاشة رغم كل هالطرق، ويوتيوب نفسه
- * يتحكم بمشغّله. اللي نقدر نسويه: جلسة صوت صحيحة، مشغّل شاشة قفل بعنوان وصورة
+/* -------- 🔊 الخلفية وشاشة القفل (ميكروفون + يوتيوب) --------
+ * حدود صريحة: صفحة ويب ما لديها صلاحية تطبيق أصلي. آيفون/Safari يستطيع يعلّق
+ * الميكروفون أو فيديو يوتيوب المضمّن عند قفل الشاشة رغم كل هالطرق، ويوتيوب نفسه
+ * يتحكم بمشغّله. الذي نقدر نسويه: جلسة صوت صحيحة، مشغّل شاشة قفل بعنوان وصورة
  * وأزرار، إبقاء الشاشة صاحية وهي مفتوحة (Wake Lock)، عنصر <audio> حي حتى ما
  * تنام الصفحة بسرعة، واستئناف/رجوع تلقائي للمايك والمشاهدة عند فتح الهاتف. */
 function bgVoiceOn() {
@@ -4229,8 +4251,8 @@ function bgRoomNames() {
 }
 function bgKeepAliveSrc() {
   if (bgPlayback.keepAliveSrc) return bgPlayback.keepAliveSrc;
-  // WAV قصير جدًا بتردد منخفض وسعة صغيرة: عنصر صوت حقيقي يضل «شغال» بلا ما
-  // يزعج السامع، حتى المتصفح يعامل الصفحة كمشغّل صوت مو صفحة نايمة.
+  // WAV قصير جدًا بتردد منخفض وسعة صغيرة: عنصر صوت حقيقي يبقى «يعمل» بلا ما
+  // يزعج السامع، حتى المتصفح يعامل الصفحة كمشغّل صوت ليس صفحة نايمة.
   const rate = 8000, seconds = 2, n = rate * seconds;
   const bytes = new Uint8Array(44 + n * 2);
   const view = new DataView(bytes.buffer);
@@ -4264,7 +4286,7 @@ function bgKeepAliveEl() {
   au.style.display = 'none';
   au.addEventListener('play', () => updateBackgroundPlayback(false));
   au.addEventListener('pause', () => {
-    // إذا النظام وقّفه عند القفل وما كان إيقاف من المستخدم، نحاول مرة وحدة
+    // إذا النظام وقّفه عند القفل وما كان إيقاف من المستخدم، نحاول مرة واحدة
     // بعد لحظة؛ وإذا رفض المتصفح ما نضل نطارده بحلقة.
     if (bgAnyOn() && !bgPlayback.userPaused && document.hidden) {
       setTimeout(() => {
@@ -4342,7 +4364,7 @@ function bgMetadata() {
   }
   const peers = (voice.peers || []).filter((p) => p.id !== voice.selfId)
     .map((p) => p.username).filter(Boolean).slice(0, 4).join('، ');
-  const mic = voice.canMic && !voice.muted ? 'المايك مفتوح 🎙️' : 'المايك مكتوم 🔇';
+  const mic = voice.canMic && !voice.muted ? 'الميكروفون مفتوح 🎙️' : 'الميكروفون مكتوم 🔇';
   return {
     title: 'محادثة صوتية 🎙️ ' + where,
     artist: (peers ? peers + ' · ' : '') + mic,
@@ -4410,7 +4432,7 @@ async function bgPlayFromLockScreen() {
       au.muted = !(peer && peer.canMic);
       const p = au.play(); if (p && p.catch) p.catch(() => {});
     }
-    // زر التشغيل يرجّع السمع، ويرجّع المايك بس إذا كان مفتوح قبل إيقاف شاشة القفل
+    // زر التشغيل يرجّع السمع، ويرجّع الميكروفون فقط إذا كان مفتوح قبل إيقاف شاشة القفل
     if (bgPlayback.micWasOpen && voice.canMic && voice.muted && !voice.modMuted) {
       toggleVoiceMute();
     }
@@ -4557,7 +4579,7 @@ async function bgResumeAfterReturn() {
       watchCmd('playVideo');
     }
   }
-  // إذا آيفون قطع المايك/الاتصال وهو مقفل، نرجع لنفس القروب عند الفتح
+  // إذا آيفون قطع الميكروفون/الاتصال وهو مقفل، نرجع لنفس المجموعة عند الفتح
   if (bgPlayback.desiredVoiceId && !bgVoiceOn() && !voice.joining &&
       !bgPlayback.rejoinBusy && data.me) {
     bgPlayback.rejoinBusy = true;
@@ -4571,7 +4593,7 @@ async function bgResumeAfterReturn() {
       }
     } finally { bgPlayback.rejoinBusy = false; }
   } else if (bgVoiceOn() && bgPlayback.desiredCam && !voice.camOn && !voice.camBusy) {
-    // الكاميرا تنطفي بالخلفية عادة؛ نرجعها عند فتح الهاتف إذا كانت شغالة
+    // الكاميرا تنطفي بالخلفية عادة؛ نرجعها عند فتح الهاتف إذا كانت تعمل
     toggleVoiceCamera();
   }
   if (bgWatchOn()) {
@@ -4598,7 +4620,7 @@ document.addEventListener('visibilitychange', () => {
   }
 });
 window.addEventListener('pagehide', () => {
-  // ما نطلع من الصوت هون: قفل الشاشة/تبديل التطبيق مو خروج من القروب
+  // ما نطلع من الصوت هنا: قفل الشاشة/تبديل التطبيق ليس خروج من المجموعة
   updateBackgroundPlayback();
   if (!bgPlayback.userPaused) bgStartKeepAlive();
 });
@@ -4608,7 +4630,7 @@ window.addEventListener('online', () => { bgResumeAfterReturn(); });
 document.addEventListener('freeze', () => { updateBackgroundPlayback(); });
 document.addEventListener('resume', () => { bgResumeAfterReturn(); });
 document.addEventListener('pointerdown', () => {
-  // كبسة المستخدم تفتح إذن الصوت بالمتصفحات الصارمة
+  // ضغطة المستخدم تفتح إذن الصوت بالمتصفحات الصارمة
   if (bgAnyOn() && !bgPlayback.userPaused) bgStartKeepAlive();
 }, true);
 
@@ -4638,20 +4660,20 @@ function renderCommVoice(c) {
     body.innerHTML = '<div id="voicePeers"></div>' +
       (!voice.canMic
         ? '<p class="voiceStatus">' + (voice.micRequested
-          ? '✋ طلبت المايك، ناطر قبول صاحب القروب…'
-          : '🔇 مايكك مقفل، اطلبه من صاحب القروب بزر ✋') + '</p>'
+          ? '✋ طلبت المايك، بانتظار قبول صاحب المجموعة…'
+          : '🔇 مايكك مقفل، اطلبه من صاحب المجموعة بزر ✋') + '</p>'
         : (voice.approver && waiting.length
-          ? '<p class="voiceStatus">✋ ' + waiting.length + ' طالب مايك — اقبل أو ارفض من عند اسمه</p>' : '')) +
+          ? '<p class="voiceStatus">✋ ' + waiting.length + ' طالب ميكروفون — اقبل أو ارفض من عند اسمه</p>' : '')) +
       (voice.status && voice.status.indexOf('متصل') !== 0 && voice.canMic
         ? '<p class="voiceStatus">' + esc(voice.status) + '</p>' : '');
     paintVoicePeers();
   } else if (count) {
     body.innerHTML = '<div class="presenceStrip"><span class="presenceDot"></span>' +
-      '<span class="presenceText">🎙️ ' + count + ' بالصوت هسه' +
+      '<span class="presenceText">🎙️ ' + count + ' في الصوت الآن' +
       (speakers && speakers.length
         ? ': ' + speakers.map(esc).join('، ') : '') + '</span>' +
       '<button class="btn green small" data-act="voiceJoin" data-id="' + rid + '">' +
-      (voice.joining ? 'جاري الدخول…' : '✋ اطلب مايك وادخل') + '</button></div>';
+      (voice.joining ? 'جاري الدخول…' : '✋ اطلب ميكروفون وادخل') + '</button></div>';
   } else {
     body.innerHTML = '';
   }
@@ -4669,23 +4691,23 @@ function paintVoicePeers() {
           // muted دائمًا: الصوت يوصل بعنصر audio منفصل، حتى ما يتضاعف أو يفلت من كتم المشرف
           '" autoplay playsinline muted' + (cam ? '' : ' hidden') + '></video>' +
         (cam ? '' : '<div class="videoAvatar">' + (p.avatar ? avatarImg(p.avatar, 'videoAvaImg', p.frame) : (p.isOwner ? '👑' : '🎙️')) + '</div>') +
-        '<div class="videoName"><span class="onlineDot inlineDot" title="أونلاين"></span> <button type="button" class="profileName" data-act="profile" data-user="' + esc(p.username) + '"><b>' + esc(p.username) + '</b></button>' +
+        '<div class="videoName"><span class="onlineDot inlineDot" title="متصل الآن"></span> <button type="button" class="profileName" data-act="profile" data-user="' + esc(p.username) + '"><b>' + esc(p.username) + '</b></button>' +
         (self ? ' (أنت)' : '') +
         (p.rankLabel ? ' <span class="badge">' + esc(p.rankLabel) + '</span>' : '') +
         (p.isGuest ? ' <span class="badge mod">حساب زائر قديم</span>' : '') +
-        (p.micRequested ? ' <span class="badge mod">✋ طالب مايك</span>' : '') +
+        (p.micRequested ? ' <span class="badge mod">✋ طالب ميكروفون</span>' : '') +
         (p.modMuted ? ' <span class="badge mod">🔇 مكتوم</span>' : '') +
         ' <span class="voiceMic">' + (p.canMic && !p.muted ? '🎤' : '🔇') + (cam ? ' 📷' : '') + '</span>' +
         (voice.approver && !self && p.micRequested
           ? '<span class="micBtns"><button type="button" class="btn green small" data-act="micApprove" data-id="' + esc(p.id) + '">✅ اقبل</button>' +
             '<button type="button" class="btn red small" data-act="micReject" data-id="' + esc(p.id) + '">❌ ارفض</button></span>'
           : (voice.approver && !self && p.canMic && !p.approver
-            ? '<span class="micBtns"><button type="button" class="btn ghost small" data-act="micRevoke" data-id="' + esc(p.id) + '">🔇 اسحب المايك</button></span>'
+            ? '<span class="micBtns"><button type="button" class="btn ghost small" data-act="micRevoke" data-id="' + esc(p.id) + '">🔇 اسحب الميكروفون</button></span>'
             : '')) +
         (voice.approver && !self && !p.isOwner
           ? '<span class="micBtns">' +
             (!p.canMic && !p.micRequested
-              ? '<button type="button" class="btn green small" data-act="micApprove" data-id="' + esc(p.id) + '">🎤 أعطه مايك</button>' : '') +
+              ? '<button type="button" class="btn green small" data-act="micApprove" data-id="' + esc(p.id) + '">🎤 أعطه ميكروفون</button>' : '') +
             (p.modMuted
               ? '<button type="button" class="btn green small" data-act="modUnmute" data-id="' + esc(p.id) + '">🔊 فك الكتم</button>'
               : '<button type="button" class="btn ghost small" data-act="modMute" data-id="' + esc(p.id) + '">🔇 اكتم</button>') +
@@ -4695,7 +4717,7 @@ function paintVoicePeers() {
           : '') +
         '</div></div>';
     }).join('') + '</div>'
-    : '<p class="voiceStatus">أنت لحالك بالصوت، ناطرين الباقي 🎙️</p>';
+    : '<p class="voiceStatus">أنت وحدك بالصوت، بانتظار الباقي 🎙️</p>';
   // إعادة ربط البثوث بعد إعادة الرسم
   for (const p of voice.peers) {
     const el = box.querySelector('video[data-video="' + p.id + '"]');
@@ -4804,7 +4826,7 @@ function makePeer(peer, initiator, iceServers) {
     au.muted = !(senderPeer && senderPeer.canMic);
     const p = au.play();
     if (p && p.catch) p.catch(() => {
-      voice.status = 'إذا ما سمعت صوت، كبس أي زر بالصفحة مرة.';
+      voice.status = 'إذا ما سمعت صوت، اضغط أي زر بالصفحة مرة.';
       refreshVoiceUi();
     });
     watchSpeaking(peer.id, e.streams[0]);
@@ -4813,7 +4835,7 @@ function makePeer(peer, initiator, iceServers) {
   pc.onconnectionstatechange = () => {
     if (['failed', 'disconnected', 'closed'].includes(pc.connectionState)) {
       if (pc.connectionState === 'failed') {
-        voice.status = 'ضعف اتصال مع ' + peer.username + ' — جرّب تطلع وتدخل.';
+        voice.status = 'ضعف اتصال مع ' + peer.username + ' — حاول تطلع وتدخل.';
         refreshVoiceUi();
       }
     }
@@ -4875,7 +4897,7 @@ async function joinVoice(commId, withCam) {
   if (voiceActive()) leaveVoice();
   if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia ||
       typeof RTCPeerConnection === 'undefined') {
-    toast('متصفحك ما يدعم المحادثة الصوتية. جرّب Safari أو Chrome محدّث.');
+    toast('متصفحك ما يدعم المحادثة الصوتية. حاول Safari أو Chrome محدّث.');
     return;
   }
   voice.joining = true;
@@ -4891,7 +4913,7 @@ async function joinVoice(commId, withCam) {
   bgStartKeepAlive();
   refreshVoiceUi();
   try {
-    // المايك والكاميرا بطلب إذن واحد إذا كبس 📷 — أثبت على آيفون من طلبين ورا بعض
+    // الميكروفون والكاميرا بطلب إذن واحد إذا اضغط 📷 — أثبت على آيفون من طلبين ورا بعض
     const audioConstraints = { echoCancellation: true, noiseSuppression: true, autoGainControl: true };
     let media;
     try {
@@ -4902,11 +4924,11 @@ async function joinVoice(commId, withCam) {
       });
     } catch (mediaErr) {
       if (!withCam) throw mediaErr;
-      // رفض/غياب الكاميرا ما يطيّح الدخول كله: نرجع صوت بس
+      // رفض/غياب الكاميرا ما يطيّح الدخول كله: نرجع صوت فقط
       media = await navigator.mediaDevices.getUserMedia({ audio: audioConstraints, video: false });
-      toast('📷 الكاميرا ما اشتغلت، دخلت صوت بس');
+      toast('📷 الكاميرا ما اشتغلت، دخلت صوت فقط');
     }
-    if (cancelled()) { // تنقّل/طلع أثناء إذن المايك: ما ندخل شبح
+    if (cancelled()) { // تنقّل/طلع أثناء إذن الميكروفون: ما ندخل شبح
       for (const track of media.getTracks()) track.stop();
       return false;
     }
@@ -4919,7 +4941,7 @@ async function joinVoice(commId, withCam) {
     }
     const grant = await api('/api/community/voice-token', { commId });
     if (cancelled() || !voice.stream) return false; // طلع أثناء جلب التوكن
-    // العضو مايكه مقفل حتى يقبل المضيف/المنسق/القائد، وهم مايكهم مباشر
+    // العضو ميكروفونه مقفل حتى يقبل المضيف/المنسق/القائد، وهم مايكهم مباشر
     voice.canMic = Boolean(grant.micDirect);
     voice.approver = Boolean(grant.micDirect);
     voice.micRequested = !grant.micDirect;
@@ -4953,8 +4975,8 @@ async function joinVoice(commId, withCam) {
           isGuest: msg.isGuest, isOwner: msg.role === 'owner', muted: voice.muted, camera: voice.camOn,
           canMic: voice.canMic, micRequested: voice.micRequested, approver: voice.approver,
         }]);
-        voice.status = voice.canMic ? 'متصل ✅ المايك مفتوح'
-          : '✋ طلبت المايك، ناطر قبول صاحب القروب…';
+        voice.status = voice.canMic ? 'متصل ✅ الميكروفون مفتوح'
+          : '✋ طلبت المايك، بانتظار قبول صاحب المجموعة…';
         if (voice.stream) watchSpeaking(msg.selfId, voice.stream);
         for (const peer of msg.peers) makePeer(peer, true, msg.iceServers);
         if (voice.camOn) voiceSend({ type: 'voiceCamera', camera: true });
@@ -4988,21 +5010,21 @@ async function joinVoice(commId, withCam) {
       } else if (msg.type === 'voiceMicApproved') {
         voice.canMic = true; voice.micRequested = false; voice.muted = voice.modMuted;
         for (const track of (voice.stream ? voice.stream.getAudioTracks() : [])) track.enabled = !voice.modMuted;
-        voice.status = 'متصل ✅ المايك مفتوح';
-        toast('🎙️ انقبل طلبك، مايكك مفتوح هسه');
+        voice.status = 'متصل ✅ الميكروفون مفتوح';
+        toast('🎙️ انقبل طلبك، مايكك مفتوح الآن');
         bgPlayback.desiredMuted = voice.muted;
         refreshVoiceUi();
         updateBackgroundPlayback();
       } else if (msg.type === 'voiceMicRejected') {
         voice.micRequested = false; voice.muted = true;
-        voice.status = 'انرفض طلب المايك هالمرة';
-        toast('❌ صاحب القروب رفض طلب المايك هالمرة');
+        voice.status = 'انرفض طلب الميكروفون هالمرة';
+        toast('❌ صاحب المجموعة رفض طلب الميكروفون هالمرة');
         refreshVoiceUi();
       } else if (msg.type === 'voiceMicRevoked') {
         voice.canMic = false; voice.micRequested = false; voice.muted = true;
         for (const track of (voice.stream ? voice.stream.getAudioTracks() : [])) track.enabled = false;
-        voice.status = 'انسحب المايك';
-        toast('🔇 صاحب القروب سحب المايك');
+        voice.status = 'انسحب الميكروفون';
+        toast('🔇 صاحب المجموعة سحب الميكروفون');
         bgPlayback.desiredMuted = true;
         refreshVoiceUi();
         updateBackgroundPlayback();
@@ -5024,7 +5046,7 @@ async function joinVoice(commId, withCam) {
         refreshVoiceUi();
         updateBackgroundPlayback();
       } else if (msg.type === 'voiceKicked' || msg.type === 'voiceBanned') {
-        toast(msg.type === 'voiceBanned' ? '🚫 انحظرت من القروب' : '👢 انطردت من الصوت');
+        toast(msg.type === 'voiceBanned' ? '🚫 انحظرت من المجموعة' : '👢 انطردت من الصوت');
         bgPlayback.desiredVoiceId = null;
         bgPlayback.desiredCam = false;
         const kickedWs = voice.ws;
@@ -5037,14 +5059,14 @@ async function joinVoice(commId, withCam) {
     };
     ws.onclose = () => {
       clearTimeout(helloTimer);
-      helloReject(new Error('voice-closed')); // حتى لو الخروج صفّر voice.ws قبلها، ما نعلّق ١٢ ثانية
+      helloReject(new Error('voice-closed')); // حتى لو الخروج صفّر voice.ws قبلها، ما نعلّق ١٢ أخرى
       if (voice.ws === ws) {
         const wasIn = Boolean(voice.selfId);
         const willRejoin = Boolean(wasIn && bgPlayback.desiredVoiceId && document.hidden);
         cleanupVoice();
         if (!willRejoin) {
           toast(wasIn ? 'انقطعت المحادثة الصوتية.'
-            : 'ما قدرنا نوصل المكالمة، جرّب كبس 🎙️ مرة ثانية.');
+            : 'ما استطعنا نوصل المكالمة، حاول اضغط 🎙️ مرة أخرى.');
         }
         refreshVoiceUi();
         updateBackgroundPlayback();
@@ -5052,7 +5074,7 @@ async function joinVoice(commId, withCam) {
     };
     ws.onerror = () => {
       if (voice.ws !== ws) return;
-      voice.status = 'صار خطأ بالاتصال الصوتي.';
+      voice.status = 'حدث خطأ بالاتصال الصوتي.';
       try { ws.close(); } catch (e) {} // الفشل يغلق الـws فورًا، بلا نظير شبح
       refreshVoiceUi();
     };
@@ -5070,12 +5092,12 @@ async function joinVoice(commId, withCam) {
     bgPlayback.desiredCam = false;
     updateBackgroundPlayback();
     if (err && (err.name === 'NotAllowedError' || err.name === 'SecurityError')) {
-      toast('لازم تسمح بالمايك: كبس «سماح» أو فعّله من إعدادات المتصفح.');
+      toast('لازم تسمح بالمايك: اضغط «سماح» أو فعّله من إعدادات المتصفح.');
     } else if (err && err.name === 'NotFoundError') {
-      toast('ما لقينا مايك بجهازك.');
+      toast('ما وجدنا ميكروفون بجهازك.');
     } else {
       if (!err || !String(err.message || '').startsWith('voice-'))
-        toast((err && err.message) || 'ما قدرنا ندخل المحادثة الصوتية.');
+        toast((err && err.message) || 'ما استطعنا ندخل المحادثة الصوتية.');
     }
     refreshVoiceUi();
     return false;
@@ -5104,7 +5126,7 @@ function cleanupVoice() {
   updateBackgroundPlayback();
 }
 function leaveVoice() {
-  voice.joinSeq++; // إلغاء أي دخول لساته بالطريق (إذن مايك/توكن/اتصال)
+  voice.joinSeq++; // إلغاء أي دخول لساته بالطريق (إذن ميكروفون/توكن/اتصال)
   voice.joining = false;
   voice.joiningId = null;
   bgPlayback.desiredVoiceId = null;
@@ -5120,10 +5142,10 @@ function leaveVoice() {
 function toggleVoiceMute() {
   if (!voice.stream) return;
   if (voice.modMuted) {
-    // كتم المشرف/المضيف ما ينفك من عندك، بس هو يقدر يفكه
+    // كتم المشرف/المضيف ما ينفك من عندك، فقط هو يستطيع يفكه
     voice.muted = true;
     for (const track of voice.stream.getAudioTracks()) track.enabled = false;
-    toast('🔇 كتمك المشرف، ناطر يفك الكتم عنك');
+    toast('🔇 كتمك المشرف، بانتظار يفك الكتم عنك');
     refreshVoiceUi();
     return;
   }
@@ -5131,11 +5153,11 @@ function toggleVoiceMute() {
     if (voice.micRequested) {
       voice.micRequested = false;
       voiceSend({ type: 'voiceMicCancel' });
-      toast('ألغيت طلب المايك.');
+      toast('ألغيت طلب الميكروفون.');
     } else {
       voice.micRequested = true;
       voiceSend({ type: 'voiceMicRequest' });
-      toast('✋ طلبت المايك، ناطر قبول صاحب القروب…');
+      toast('✋ طلبت المايك، بانتظار قبول صاحب المجموعة…');
     }
     refreshVoiceUi();
     return;
@@ -5182,7 +5204,7 @@ async function toggleVoiceCamera() {
         if (sender) {
           try { await sender.replaceTrack(track); } catch (e) {}
         } else {
-          // احتياط: ما في قناة جاهزة، ضيف وعدّي عرض جديد
+          // احتياط: لا يوجد قناة جاهزة، ضيف وعدّي عرض جديد
           try {
             voice.videoSenders[peerId] = pc.addTrack(track, voice.camStream);
             const offer = await pc.createOffer();
@@ -5194,7 +5216,7 @@ async function toggleVoiceCamera() {
       }
       voice.camOn = true;
       bgPlayback.desiredCam = true;
-      voice.status = 'الكاميرا شغالة 📷✅';
+      voice.status = 'الكاميرا تعمل 📷✅';
     }
     const me = voice.peers.find((p) => p.id === voice.selfId);
     if (me) me.camera = voice.camOn;
@@ -5205,11 +5227,11 @@ async function toggleVoiceCamera() {
       voice.camStream = null;
     }
     if (err && (err.name === 'NotAllowedError' || err.name === 'SecurityError')) {
-      toast('لازم تسمح بالكاميرا: كبس «سماح» أو فعّلها من إعدادات المتصفح.');
+      toast('لازم تسمح بالكاميرا: اضغط «سماح» أو فعّلها من إعدادات المتصفح.');
     } else if (err && err.name === 'NotFoundError') {
-      toast('ما لقينا كاميرا بجهازك.');
+      toast('ما وجدنا كاميرا بجهازك.');
     } else {
-      toast((err && err.message) || 'ما قدرنا نشغّل الكاميرا.');
+      toast((err && err.message) || 'ما استطعنا نشغّل الكاميرا.');
     }
   } finally {
     voice.camBusy = false;
@@ -5261,7 +5283,7 @@ function paintInstallBtn() {
   if (d) d.hidden = btn.hidden;
 }
 async function installApp() {
-  if (isStandalone()) { toast('مجتمعي مثبّت عندك أصلًا ✅'); return; }
+  if (isStandalone()) { toast('مجتمعي مثبّت لديك أصلًا ✅'); return; }
   if (deferredInstall) {
     deferredInstall.prompt();
     try { await deferredInstall.userChoice; } catch (e) {}
@@ -5322,7 +5344,7 @@ document.addEventListener('click', async (e) => {
     } else if (act === 'login' || act === 'register') {
       const username = document.getElementById('authUser').value.trim();
       const password = document.getElementById('authPass').value;
-      if (!username || !password) { toast('اكتب اسم المستخدم وكلمة السر.'); return; }
+      if (!username || !password) { toast('اكتب اسم المستخدم وكلمة المرور.'); return; }
       let savedRef = '';
       try { savedRef = localStorage.getItem('majtamaiRef') || ''; } catch (e) {}
       const authRes = await api(act === 'login' ? '/api/login' : '/api/register',
@@ -5331,7 +5353,7 @@ document.addEventListener('click', async (e) => {
         try { localStorage.removeItem('majtamaiRef'); } catch (e) {}
         if (authRes && authRes.referral) toast('🎁 أخذت ٢٠ عملة ترحيب من دعوة صديقك');
       }
-      toast(act === 'login' ? '✅ أهلًا بيك' : '✅ صار عندك حساب، أهلًا بيك');
+      toast(act === 'login' ? '✅ أهلًا بك' : '✅ أصبح لديك حساب، أهلًا بك');
       await load();
       const deep = new URLSearchParams(location.search).get('comm');
       const deepGroup = new URLSearchParams(location.search).get('group');
@@ -5378,7 +5400,7 @@ document.addEventListener('click', async (e) => {
       const gname = nameEl ? nameEl.value.trim() : '';
       const gicon = (document.getElementById('groupIcon') || {}).value || '💬';
       if (gname.length < 2) {
-        toast('حط اسم القروب 🌟');
+        toast('ضع اسم المجموعة 🌟');
         if (nameEl) nameEl.focus();
         return;
       }
@@ -5389,16 +5411,16 @@ document.addEventListener('click', async (e) => {
         cover: pendingGroupCover || '',
       });
       pendingGroupCover = '';
-      toast('✅ انفتح قروبك «' + gr.group.name + '»');
+      toast('✅ انفتح مجموعتك «' + gr.group.name + '»');
       currentRoom = gr.group.id; watchBoxOpen = false;
       commTab = 'room';
       await renderComm(t.dataset.id);
     } else if (act === 'deleteGroup') {
-      if (!confirm(trText('متأكد تسكّر قروب «' + (t.dataset.name || '') + '»؟ ما ينحذف نهائيًا، مالك المنصة يقدر يرجّعه من قائمة المسكّرات بملفه.'))) return;
+      if (!confirm(trText('متأكد تغلق مجموعة «' + (t.dataset.name || '') + '»؟ ما ينحذف نهائيًا، مالك المنصة يستطيع يرجّعه من قائمة المغلقات في ملفه.'))) return;
       await api('/api/community/group-delete', { id: t.dataset.id });
       if ((voice.commId || voice.joiningId) === t.dataset.id) leaveVoice();
       if (currentRoom === t.dataset.id) { currentRoom = null; }
-      toast('🔒 تسكّر القروب، ومالك المنصة يقدر يرجّعه من ملفه.');
+      toast('🔒 تغلق القروب، ومالك المنصة يستطيع يرجّعه من ملفه.');
       commTab = 'groups';
       await renderComm(currentComm);
     } else if (act === 'shareApp') {
@@ -5424,7 +5446,7 @@ document.addEventListener('click', async (e) => {
     } else if (act === 'storyPublish') {
       const text = document.getElementById('storyText').value.trim();
       const icon = document.getElementById('storyIcon').value;
-      if (!text && !storyImage) { toast('اكتب شي بقصتك أو حط صورة ⏳'); return; }
+      if (!text && !storyImage) { toast('اكتب شيء بقصتك أو ضع صورة ⏳'); return; }
       const r = await api('/api/community/story', { text, icon, image: storyImage });
       data.stories = r.stories; storyImage = ''; storyFormOpen = false;
       toast('⏳ اننشرت قصتك، بتضل ٢٤ ساعة');
@@ -5502,12 +5524,12 @@ document.addEventListener('click', async (e) => {
       const whenEl = document.getElementById('eventWhen');
       const title = titleEl ? titleEl.value.trim() : '';
       const startsAt = whenEl && whenEl.value ? new Date(whenEl.value).getTime() : 0;
-      if (title.length < 2) { toast('اكتب عنوان السهرة 🌙'); if (titleEl) titleEl.focus(); return; }
-      if (!startsAt || startsAt <= Date.now()) { toast('اختر وقت سهرة جاي 🌙'); if (whenEl) whenEl.focus(); return; }
+      if (title.length < 2) { toast('اكتب عنوان الأمسية 🌙'); if (titleEl) titleEl.focus(); return; }
+      if (!startsAt || startsAt <= Date.now()) { toast('اختر وقت أمسية جاي 🌙'); if (whenEl) whenEl.focus(); return; }
       const er = await api('/api/community/event',
         { commId: t.dataset.id, groupId: t.dataset.group || '', title, startsAt });
       data.events = er.events || data.events;
-      toast(er.message || '🌙 انجدولت السهرة');
+      toast(er.message || '🌙 انجدولت الأمسية');
       await renderComm(t.dataset.id);
     } else if (act === 'eventRemind') {
       if (!data.me) { requireLoginUi(); return; }
@@ -5520,22 +5542,22 @@ document.addEventListener('click', async (e) => {
       if (!confirm('تحذف هالسهرة المجدولة؟')) return;
       const er = await api('/api/community/event-delete', { id: t.dataset.id });
       data.events = er.events || data.events;
-      toast(er.message || 'انحذفت السهرة');
+      toast(er.message || 'انحذفت الأمسية');
       if (view === 'comm' && currentComm) await renderComm(currentComm, true);
       else renderDiscover();
     } else if (act === 'copyReferral') {
       try {
         await navigator.clipboard.writeText(t.dataset.url || '');
-        toast('📋 انسخ رابط دعوتك، ابعته لأصحابك 🔗');
+        toast('📋 انسخ رابط دعوتك، أرسله لأصحابك 🔗');
       } catch (e) { prompt('انسخ رابط دعوتك:', t.dataset.url || ''); }
     } else if (act === 'shareReferral') {
       const url = t.dataset.url || '';
-      const text = 'تعال جرّب مجتمعي 🌟 مجتمعات ودردشة وصوت وكاميرا، كل شي مجاني إلا الهدايا والإطارات والفقاعات والملصقات، سوّي حساب مجاني من رابطي وخذ ٢٠ عملة ترحيب:';
+      const text = 'تعال حاول مجتمعي 🌟 مجتمعات ودردشة وصوت وكاميرا، كل شيء مجاني إلا الهدايا والإطارات والفقاعات والملصقات، أنشئ حسابًا مجاني من رابطي وخذ ٢٠ عملة ترحيب:';
       try {
         if (navigator.share) await navigator.share({ title: 'مجتمعي 🌟', text, url });
         else {
           await navigator.clipboard.writeText(text + ' ' + url);
-          toast('📋 انسخ رابط دعوتك، ابعته لأصحابك 🔗');
+          toast('📋 انسخ رابط دعوتك، أرسله لأصحابك 🔗');
         }
       } catch (e) { /* المستخدم لغى المشاركة */ }
     } else if (act === 'translateMsg') {
@@ -5543,7 +5565,7 @@ document.addEventListener('click', async (e) => {
       if (msgTranslations[msgId]) {
         delete msgTranslations[msgId];
       } else {
-        t.disabled = true; t.textContent = '🌍 عم نترجم…';
+        t.disabled = true; t.textContent = '🌍  نترجم…';
         try {
           const tr = await api('/api/community/translate', { text: t.dataset.text || '', lang });
           msgTranslations[msgId] = tr.same ? 'الرسالة أصلًا بلغتك 🌍' : tr.translated;
@@ -5554,34 +5576,34 @@ document.addEventListener('click', async (e) => {
     } else if (act === 'toggleGroupHost') {
       const rr = await api('/api/community/group-host', { id: t.dataset.id,
         memberRef: t.dataset.ref, username: t.dataset.user });
-      toast(rr.removed ? '✅ انشالت مضيفيته' : '🎉 صار مضيف القروب 🎤');
+      toast(rr.removed ? '✅ انشالت مضيفيته' : '🎉 أصبح مضيف المجموعة 🎤');
       commTab = 'members';
       await renderComm(currentComm);
     } else if (act === 'transferGroup') {
-      if (!confirm('تاخذ القروب من «' + (t.dataset.from || 'صاحبه الحالي') + '» وتعطيه لـ«' + (t.dataset.user || '') + '» ويصير صاحبه ومضيفه، والصاحب القديم يصير عضو عادي؟')) return;
+      if (!confirm('تأخذ المجموعة من «' + (t.dataset.from || 'صاحبه الحالي') + '» وتعطيه لـ«' + (t.dataset.user || '') + '» ويصير صاحبه ومضيفه، والصاحب القديم يصير عضو عادي؟')) return;
       await api('/api/community/group-transfer', { id: t.dataset.id,
         memberRef: t.dataset.ref, username: t.dataset.user });
-      toast('🎤 أخذت القروب وأعطيته لـ«' + (t.dataset.user || '') + '»');
+      toast('🎤 أخذت المجموعة وأعطيته لـ«' + (t.dataset.user || '') + '»');
       commTab = 'members';
       await renderComm(currentComm);
     } else if (act === 'toggleGlobalMod') {
       const rr = await api('/api/community/global-mod', { memberRef: t.dataset.ref || '',
         username: t.dataset.user });
       toast(rr.removed ? '✅ انشال الإشراف العام عن «' + (t.dataset.user || '') + '»'
-        : '🌐 صار «' + (t.dataset.user || '') + '» مشرف عام بكل المجتمعات والقروبات 🎉');
+        : '🌐 أصبح «' + (t.dataset.user || '') + '» مشرف عام بكل المجتمعات والمجموعات 🎉');
       await load();
       if (view === 'comm' && currentComm) { commTab = 'members'; await renderComm(currentComm); }
       else if (view === 'profile') await renderProfile(currentProfileUser || undefined);
     } else if (act === 'toggleMod') {
       if (t.dataset.rank === 'owner' &&
-          !confirm('تاخذ قيادة المجتمع من «' + (t.dataset.from || 'القائد الحالي') +
+          !confirm('تأخذ قيادة المجتمع من «' + (t.dataset.from || 'القائد الحالي') +
             '» وتعطيها لـ«' + (t.dataset.user || '') + '» ويصير القائد المالك، والقائد القديم يصير عضو عادي؟')) return;
       const rr = await api('/api/community/mod', { id: t.dataset.id, memberRef: t.dataset.ref,
         username: t.dataset.user, rank: t.dataset.rank || 'coordinator' });
       toast(rr.transferred ? (data.me && t.dataset.user === data.me.username
-          ? '👑 أخذت المجتمع من «' + (rr.previousOwner || t.dataset.from || '') + '» وصار إلك'
+          ? '👑 أخذت المجتمع من «' + (rr.previousOwner || t.dataset.from || '') + '» وأصبح لك'
           : '👑 أخذت القيادة من «' + (rr.previousOwner || t.dataset.from || '') + '» وأعطيتها لـ«' + (t.dataset.user || '') + '»')
-        : rr.removed ? '✅ انشالت الرتبة' : '🎉 صار ' + (rr.rankLabel || 'برتبة جديدة'));
+        : rr.removed ? '✅ انشالت الرتبة' : '🎉 أصبح ' + (rr.rankLabel || 'برتبة جديدة'));
       await renderComm(t.dataset.id);
     } else if (act === 'createPoll') {
       const question = document.getElementById('pollQ').value.trim();
@@ -5592,7 +5614,7 @@ document.addEventListener('click', async (e) => {
       toast('✅ اننشر الاستطلاع');
       await renderComm(t.dataset.id);
     } else if (act === 'pollVote') {
-      if (!data.me) { toast('سجّل دخولك أو سوّي حساب مجاني من فوق حتى تصوّت.'); return; }
+      if (!data.me) { toast('سجّل دخولك أو أنشئ حسابًا مجاني من الأعلى حتى تصوّت.'); return; }
       await api('/api/community/poll-vote', { pollId: t.dataset.id, option: Number(t.dataset.opt) });
       await renderComm(currentComm);
     } else if (act === 'saveWiki') {
@@ -5629,13 +5651,13 @@ document.addEventListener('click', async (e) => {
         cover: pendingCommCover || '',
       });
       pendingCommCover = '';
-      toast('✅ صار مجتمعك جاهز');
+      toast('✅ أصبح مجتمعك جاهز');
       currentRoom = null; watchBoxOpen = false;
       commTab = 'room';
       await renderComm(r.community.id);
     } else if (act === 'restoreClosed') {
       const r = await api('/api/community/restore', { kind: t.dataset.kind, id: t.dataset.id });
-      toast('🔓 رجع «' + (t.dataset.name || '') + '» مثل ما كان');
+      toast('🔓 عاد «' + (t.dataset.name || '') + '» مثل ما كان');
       await load(); renderProfile();
     } else if (act === 'deleteClosed') {
       if (!confirm(trText('متأكد تحذف «' + (t.dataset.name || '') + '» نهائيًا؟ هالمرة ما يرجع أبدًا.'))) return;
@@ -5643,18 +5665,18 @@ document.addEventListener('click', async (e) => {
       toast('🗑️ انحذف نهائيًا.');
       await load(); renderProfile();
     } else if (act === 'deleteComm') {
-      if (!confirm(trText('متأكد تسكّر هالمجتمع؟ ما ينحذف نهائيًا، مالك المنصة يقدر يرجّعه من قائمة المسكّرات بملفه.'))) return;
+      if (!confirm(trText('متأكد تغلق هالمجتمع؟ ما ينحذف نهائيًا، مالك المنصة يستطيع يرجّعه من قائمة المغلقات في ملفه.'))) return;
       if (parentCommOf(voice.commId || voice.joiningId) &&
           parentCommOf(voice.commId || voice.joiningId).id === t.dataset.id) leaveVoice();
       await api('/api/community/delete', { id: t.dataset.id });
-      toast('🔒 تسكّر المجتمع، ومالك المنصة يقدر يرجّعه من ملفه.');
+      toast('🔒 تغلق المجتمع، ومالك المنصة يستطيع يرجّعه من ملفه.');
       await load(); renderDiscover();
     } else if (act === 'publishHere') {
       await publishPost(t.dataset.id);
     } else if (act === 'publishPick') {
       await publishPost(document.getElementById('pubComm').value);
     } else if (act === 'like') {
-      if (!data.me) { toast('سجّل دخولك أو سوّي حساب مجاني من فوق حتى تحط لايك.'); return; }
+      if (!data.me) { toast('سجّل دخولك أو أنشئ حسابًا مجاني من الأعلى حتى تحط إعجاب.'); return; }
       const y = window.scrollY;
       await api('/api/community/like', { postId: t.dataset.id });
       await refreshAndRender();
@@ -5702,7 +5724,7 @@ document.addEventListener('click', async (e) => {
       if (!confirm(trText('تطرد ' + (t.dataset.name || '') + ' من الصوت؟'))) return;
       voiceSend({ type: 'voiceModKick', peerId: t.dataset.id });
     } else if (act === 'modBan') {
-      if (!confirm(trText('تحظر ' + (t.dataset.name || '') + '؟ ما يقدر يرجع.'))) return;
+      if (!confirm(trText('تحظر ' + (t.dataset.name || '') + '؟ ما يستطيع يرجع.'))) return;
       voiceSend({ type: 'voiceModBan', peerId: t.dataset.id });
     } else if (act === 'voiceCamera') {
       await toggleVoiceCamera();
@@ -5715,7 +5737,7 @@ document.addEventListener('click', async (e) => {
         const slotEl = document.getElementById('watchSlot');
         if (slotEl) slotEl.scrollIntoView({ behavior: 'smooth', block: 'start' });
       } else if (cw && !canWatchControl(cw) && !watch.canControl) {
-        toast('🎬 تشغيل الفيديو للقادة والمنسقين ومضيف القروب بس');
+        toast('🎬 تشغيل الفيديو للقادة والمنسقين ومضيف المجموعة فقط');
       } else {
         watchBoxOpen = !watchBoxOpen;
         if (watchBoxOpen) { giftBoxOpen = false; stickerBoxOpen = false; watchSearch.wantFocus = true; }
@@ -5741,15 +5763,15 @@ document.addEventListener('click', async (e) => {
       if (!data.me) { requireLoginUi(); return; }
       const searchEl = document.getElementById('watchSearch');
       const q = searchEl ? searchEl.value.trim() : '';
-      if (!q) { toast('اكتب اسم الأغنية أو أي شي بدك ياه 🎬'); if (searchEl) searchEl.focus(); return; }
+      if (!q) { toast('اكتب اسم الأغنية أو أي شيء تريده 🎬'); if (searchEl) searchEl.focus(); return; }
       const c1 = parentCommOf(t.dataset.id);
-      // إذا لصق رابط يوتيوب بنفس الخانة يشتغل فورًا، بلا بحث
+      // إذا لصق رابط يوتيوب بنفس الخانة يعمل فورًا، بلا بحث
       const pasted = q.match(/(?:youtube\.com\/(?:watch\?[^#]*v=|shorts\/|live\/|embed\/)|youtu\.be\/)([A-Za-z0-9_-]{11})/);
       if (pasted) {
         bgPlayback.userPaused = false; bgSetAudioSession(); bgStartKeepAlive();
         await api('/api/community/watch/start', { commId: t.dataset.id, url: q });
         watchBoxOpen = false; watchSearchReset();
-        toast('🎬 بدأت المشاهدة، الكل يشوف معك');
+        toast('🎬 بدأت المشاهدة، الكل يرى معك');
         if (c1) await refreshWatch(c1, true);
         return;
       }
@@ -5761,7 +5783,7 @@ document.addEventListener('click', async (e) => {
         const r = await api('/api/community/watch/search', { commId: t.dataset.id, q });
         watchSearch.results = r.results || [];
       } catch (err) {
-        watchSearch.error = err.message || 'البحث ما اشتغل هسه 🎬';
+        watchSearch.error = err.message || 'البحث ما اعمل الآن 🎬';
       }
       watchSearch.busy = false;
       if (c1 && watchBoxOpen && !watch.active) paintWatch(c1);
@@ -5769,7 +5791,7 @@ document.addEventListener('click', async (e) => {
       if (!data.me) { requireLoginUi(); return; }
       if (watch.active) {
         try { await api('/api/community/watch/stop', { commId: t.dataset.id }); }
-        catch (err) { toast('القادة والمنسقون والمضيف بس يقدروا يبدّلوا الفيديو 🎬'); return; }
+        catch (err) { toast('القادة والمنسقون والمضيف فقط يقدروا يبدّلوا الفيديو 🎬'); return; }
         watch.active = false; watch.videoId = null; watch.embedErrorFor = null;
       }
       const cRetry = parentCommOf(t.dataset.id);
@@ -5780,7 +5802,7 @@ document.addEventListener('click', async (e) => {
             title: t.dataset.title || '', channel: t.dataset.channel || '',
             duration: t.dataset.duration || '' });
         watchBoxOpen = false; watchSearchReset();
-        toast('🎬 بدأت المشاهدة، الكل يشوف معك');
+        toast('🎬 بدأت المشاهدة، الكل يرى معك');
         if (cRetry) await refreshWatch(cRetry, true);
       } else {
         watchBoxOpen = true; watchSearchReset(); watchSearch.wantFocus = true;
@@ -5821,7 +5843,7 @@ document.addEventListener('click', async (e) => {
       const toUsername = toEl ? toEl.value : '';
       if (!toUsername) { toast('اختر شخصًا تهديه 🎁'); return; }
       giftAudio(); // لمسة الدعم تفتح الصوت حتى يسمع هدية الألعاب النارية
-      giftBoxOpen = false; // لائحة الدعم تروح فورًا بس يدعم، حتى يشوف الهدية على الشاشة
+      giftBoxOpen = false; // لائحة الدعم تذهب فورًا فقط يدعم، حتى يرى الهدية على الشاشة
       const cg0 = parentCommOf(t.dataset.id);
       if (cg0) paintComposer(cg0);
       let r;
@@ -5829,9 +5851,9 @@ document.addEventListener('click', async (e) => {
         r = await api('/api/community/gift',
           { commId: t.dataset.id, giftId: t.dataset.gift, toUsername });
       } catch (err) {
-        giftBoxOpen = true; // فشل الدعم: ترجع اللائحة حتى يجرّب ثاني
+        giftBoxOpen = true; // فشل الدعم: ترجع اللائحة حتى يجرّب آخر
         if (cg0) paintComposer(cg0);
-        toast(err.message || 'الهدية ما انبعتت، جرّب ثاني 🎁');
+        toast(err.message || 'الهدية ما انبعتت، حاول آخر 🎁');
         return;
       }
       data.balance = r.balance;
@@ -5845,7 +5867,7 @@ document.addEventListener('click', async (e) => {
     } else if (act === 'changeHandle') {
       const input = document.getElementById('handleInput');
       const handle = input ? input.value.trim() : '';
-      if (!handle) { toast('اكتب نك نيم مثل gjkl509'); return; }
+      if (!handle) { toast('اكتب اسم مستخدم مثل gjkl509'); return; }
       const r = await api('/api/community/handle', { handle });
       toast(r.message);
       await load(); await renderProfile();
@@ -5859,15 +5881,21 @@ document.addEventListener('click', async (e) => {
         { bubbleId: t.dataset.bubble, action: 'give', toUsername: t.dataset.user });
       toast(r.message);
       await load(); await renderProfile(t.dataset.user);
+    } else if (act === 'giftTab') {
+      giftTab = t.dataset.tab || 'gifts';
+      const cg = commById(currentComm);
+      if (cg) paintGiftBox(cg);
+    } else if (act === 'dmGiftTab') {
+      dmGiftTab = t.dataset.tab || 'gifts';
+      paintDmGiftBox();
     } else if (act === 'stickerBox') {
-      stickerBoxOpen = !stickerBoxOpen;
-      if (stickerBoxOpen) { giftBoxOpen = false; watchBoxOpen = false; }
+      giftBoxOpen = true; giftTab = 'stickers'; watchBoxOpen = false;
       const cg = parentCommOf(t.dataset.id) || commById(currentComm);
       if (cg) paintComposer(cg);
     } else if (act === 'dmGiftBox') {
       dmGiftBoxOpen = !dmGiftBoxOpen;
       if (dmGiftBoxOpen) dmStickerBoxOpen = false;
-      paintDmGiftBox(); paintDmStickerBox();
+      paintDmGiftBox();
     } else if (act === 'sendDmGift') {
       giftAudio();
       dmGiftBoxOpen = false; paintDmGiftBox();
@@ -5876,7 +5904,7 @@ document.addEventListener('click', async (e) => {
         r = await api('/api/community/dm-gift', { threadId: currentDm, giftId: t.dataset.gift });
       } catch (err) {
         dmGiftBoxOpen = true; paintDmGiftBox();
-        toast(err.message || 'الهدية ما انبعتت، جرّب ثاني 🎁');
+        toast(err.message || 'الهدية ما انبعتت، حاول آخر 🎁');
         return;
       }
       data.balance = r.balance;
@@ -5896,12 +5924,12 @@ document.addEventListener('click', async (e) => {
         const toEl = document.getElementById('giftTo');
         toUsername = toEl ? toEl.value : '';
       }
-      if (!amount || amount < 1) { toast('اكتب كم عملة بدك تبعث 🪙'); return; }
+      if (!amount || amount < 1) { toast('اكتب كم عملة تريد ترسل 🪙'); return; }
       if (source !== 'dm' && !toUsername) { toast('اختر شخصًا تبعثله عملات 🪙'); return; }
       const ownerFree = Boolean(data.me && data.me.isOwner);
       if (!confirm(trText(ownerFree
         ? 'تعطي ' + amount + ' عملة' + (toUsername ? ' لـ' + toUsername : '') + '؟'
-        : 'تبعث ' + amount + ' عملة من رصيدك (' + (data.balance || 0) + ')' +
+        : 'ترسل ' + amount + ' عملة من رصيدك (' + (data.balance || 0) + ')' +
           (toUsername ? ' لـ' + toUsername : '') + '؟'))) return;
       const r = await api('/api/community/send-coins',
         source === 'dm' ? { threadId: currentDm, amount } : { toUsername, amount });
@@ -5912,19 +5940,18 @@ document.addEventListener('click', async (e) => {
       if (source === 'dm') paintDmGiftBox();
       if (source === 'profile') await renderProfile(toUsername);
     } else if (act === 'dmStickerBox') {
-      dmStickerBoxOpen = !dmStickerBoxOpen;
-      if (dmStickerBoxOpen) dmGiftBoxOpen = false;
-      paintDmStickerBox(); paintDmGiftBox();
+      dmGiftBoxOpen = true; dmGiftTab = 'stickers';
+      paintDmGiftBox();
     } else if (act === 'sendSticker') {
       await api('/api/community/chat', { commId: t.dataset.id, stickerId: t.dataset.sticker });
-      stickerBoxOpen = false;
+      stickerBoxOpen = false; giftBoxOpen = false;
       const cg = parentCommOf(t.dataset.id) || commById(currentComm);
       if (cg) paintComposer(cg);
       await refreshChat(t.dataset.id);
     } else if (act === 'sendStickerDm') {
       await api('/api/community/dm', { threadId: currentDm, stickerId: t.dataset.sticker });
-      dmStickerBoxOpen = false;
-      paintDmStickerBox();
+      dmStickerBoxOpen = false; dmGiftBoxOpen = false;
+      paintDmGiftBox();
       await refreshDm();
     } else if (act === 'buySticker') {
       const st = (data.stickers || []).find((x) => x.id === t.dataset.sticker);
@@ -5935,7 +5962,7 @@ document.addEventListener('click', async (e) => {
       toast(r.message);
       await load();
       if (view === 'profile') await renderProfile();
-      else if (view === 'dm') paintDmStickerBox();
+      else if (view === 'dm') paintDmGiftBox();
       else { const cg = commById(currentComm); if (cg) paintComposer(cg); }
     } else if (act === 'buyStickerMaker') {
       const cost = data.stickerMakerCost || 300;
@@ -5946,7 +5973,7 @@ document.addEventListener('click', async (e) => {
       toast(r.message);
       await load();
       if (view === 'profile') await renderProfile();
-      else if (view === 'dm') paintDmStickerBox();
+      else if (view === 'dm') paintDmGiftBox();
       else { const cg = commById(currentComm); if (cg) paintComposer(cg); }
     } else if (act === 'createSticker') {
       const nameEl = document.getElementById('stickerName');
@@ -6029,7 +6056,7 @@ document.addEventListener('click', async (e) => {
     } else if (act === 'aiSend') {
       const input = document.getElementById('aiText');
       const text = input ? input.value.trim() : '';
-      if (!text) { toast('احكيلي شو ببالك 🌟'); return; }
+      if (!text) { toast('حدّثني ما الذي في بالك 🌟'); return; }
       if (input) input.value = '';
       await aiAsk(text);
     } else if (act === 'aiChip') {
@@ -6088,7 +6115,7 @@ document.addEventListener('click', async (e) => {
       await refreshDm();
     } else if (act === 'dmBlock') {
       const block = !t.dataset.blocked;
-      if (block && !confirm(trText('تحظر هالشخص؟ ما عاد يقدر يراسلك خاص.'))) return;
+      if (block && !confirm(trText('تحظر هالشخص؟ ما عاد يستطيع يراسلك خاص.'))) return;
       const r = await api('/api/community/dm-block', { threadId: t.dataset.thread, block });
       toast(r.message);
       if (block) { clearInterval(dmTimer); currentDm = null; await load(); renderChats(); }
@@ -6154,6 +6181,6 @@ if (dismissBtn) dismissBtn.addEventListener('click', () => {
     paintChatBadge();
   }
   catch (err) {
-    app.innerHTML = '<p class="empty">ما قدرنا نحمّل مجتمعي. حدّث الصفحة وجرّب مرة ثانية.</p>';
+    app.innerHTML = '<p class="empty">لم نستطع تحميل مجتمعي. حدّث الصفحة وحاول مرة أخرى.</p>';
   }
 })();

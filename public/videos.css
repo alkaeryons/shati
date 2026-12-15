@@ -940,3 +940,24 @@ span.onlineChip{cursor:default}
 
 .inlineDot{display:inline-block;vertical-align:middle}
 .roomOnline{margin:6px 0}
+
+/* v95: خانة كتابة كبيرة وزر إرسال بجانبها دائمًا، ولوحة هدايا وملصقات واحدة */
+.composer{flex-wrap:nowrap}
+.composer input{flex:1 1 auto;min-width:84px;padding:15px 18px;font-size:19px}
+.composer .sendBtn{flex:0 0 auto;padding:14px 18px;font-size:18px}
+.dmComposer{flex-wrap:nowrap;align-items:center}
+.dmComposer input{flex:1 1 auto;min-width:84px;padding:15px 18px;font-size:19px;border-radius:999px}
+.dmComposer .sendBtn{flex:0 0 auto;padding:14px 18px;font-size:18px}
+.aiComposer input{padding:15px 18px;font-size:19px}
+.giftTabs{display:flex;gap:6px;flex-wrap:wrap;margin:4px 0 10px}
+.giftTab{flex:1 1 auto;border:1px solid #355078;background:#1d2939;color:#e2e8f0;border-radius:999px;padding:10px 8px;font:inherit;font-size:15px;font-weight:bold;cursor:pointer;touch-action:manipulation}
+.giftTab.on{background:#7c3aed;border-color:#7c3aed;color:#fff}
+@media (max-width:430px){
+  .composer{gap:5px;padding:7px 8px}
+  .composer .iconBtn{flex:0 0 37px;width:37px;height:40px;font-size:18px}
+  .composer input{flex:1 1 auto;min-width:76px;padding:14px 15px;font-size:18px}
+  .composer .sendBtn{padding:13px 15px;font-size:17px}
+  .dmComposer input{min-width:76px;padding:14px 15px;font-size:18px}
+  .dmComposer .sendBtn{padding:13px 15px;font-size:17px}
+  .giftTab{font-size:14px;padding:9px 5px}
+}

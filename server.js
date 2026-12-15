@@ -98,7 +98,7 @@ function makeRoom({ name, ownerUsername, category = 'general', topic = '', capac
 }
 const SEED_ROOMS = [
   { name: 'المجلس العام', category: 'general', topic: 'ملتقى عام للدردشة الصوتية والكتابة', featured: true, capacity: 300 },
-  { name: 'سهرة عربية', category: 'general', topic: 'سهرة وسوالف عربية', featured: true, capacity: 200 },
+  { name: 'سهرة عربية', category: 'general', topic: 'سهرة وأحاديث عربية', featured: true, capacity: 200 },
   { name: 'العراق', category: 'countries', topic: 'غرفة أهل العراق', capacity: 200 },
   { name: 'سوريا', category: 'countries', topic: 'غرفة أهل سوريا', capacity: 200 },
   { name: 'مصر', category: 'countries', topic: 'غرفة أهل مصر', capacity: 200 },
@@ -182,7 +182,7 @@ function defaultCommerce() {
         { id: 'heartgift', name: 'قلب هدية', icon: '💝', cost: 400, animated: 'heartgift' },
         { id: 'mouth', name: 'فم', icon: '👄', cost: 140, animated: 'mouth' },
         { id: 'lipbite', name: 'عضّة شفة', icon: '🫦', cost: 160, animated: 'lipbite' },
-        { id: 'pinkkiss', name: 'بوسة وردية', icon: '💋', cost: 170, animated: 'pinkkiss' },
+        { id: 'pinkkiss', name: 'قبلة وردية', icon: '💋', cost: 170, animated: 'pinkkiss' },
         { id: 'hearthands', name: 'قلب باليدين', icon: '🫶🏻', cost: 180, animated: 'hearthands' },
         { id: 'hug', name: 'حضن', icon: '🫂', cost: 260, animated: 'hug' },
         { id: 'bride', name: 'عروس', icon: '👰🏻', cost: 2800, animated: 'bride' },
@@ -191,10 +191,10 @@ function defaultCommerce() {
         { id: 'star', name: 'نجمة', icon: '⭐', cost: 50, animated: 'star' },
         { id: 'crown', name: 'تاج', icon: '👑', cost: 100, animated: 'crown' },
         { id: 'rocket', name: 'صاروخ', icon: '🚀', cost: 200, animated: 'rocket' },
-        { id: 'kiss', name: 'بوسة', icon: '💋', cost: 150, animated: 'kiss' },
+        { id: 'kiss', name: 'قبلة', icon: '💋', cost: 150, animated: 'kiss' },
         { id: 'butterfly', name: 'فراشة', icon: '🦋', cost: 250, animated: 'butterfly' },
-        { id: 'coins', name: 'رش فلوس ورقية', icon: '💵', cost: 300, animated: 'coins' },
-        { id: 'bag', name: 'كيس فلوس', icon: '💰', cost: 400, animated: 'bag' },
+        { id: 'coins', name: 'رش أموال ورقية', icon: '💵', cost: 300, animated: 'coins' },
+        { id: 'bag', name: 'كيس أموال', icon: '💰', cost: 400, animated: 'bag' },
         { id: 'car', name: 'سيارة', icon: '🚗', cost: 500, animated: 'car' },
         { id: 'octopus', name: 'أخطبوط', icon: '🐙', cost: 700, animated: 'octopus' },
         { id: 'whale', name: 'حوت', icon: '🐋', cost: 1000, animated: 'whale' },
@@ -205,12 +205,12 @@ function defaultCommerce() {
         { id: 'ship', name: 'سفينة', icon: '🛳️', cost: 3000, animated: 'ship' },
         { id: 'dragon', name: 'تنين', icon: '🐉', cost: 4500, animated: 'dragon' },
         { id: 'yacht', name: 'يخت', icon: '🛥️', cost: 5000, animated: 'yacht' },
-        { id: 'plane', name: 'طيارة', icon: '✈️', cost: 8000, animated: 'plane' },
+        { id: 'plane', name: 'طائرة', icon: '✈️', cost: 8000, animated: 'plane' },
       ],
       ads: [], creatorSharePercent: 70,
       paypalEmail: process.env.PAYPAL_EMAIL || '', // حساب الدفع خاص بالمالك، ما ينعرض عامًا أبدًا
-      terms: 'كل شيء مجاني: الغرف والمجتمعات والقروبات. الهدايا وإطارات البروفايل وفقاعات الدردشة والملصقات بس بعملات مدفوعة: اختر باقة عملات فينشأ طلب برقم، وبعدين كلّم ليان خاص وهي تعطيك حساب الدفع بينك وبينها بس. الدفع بس للحساب يلي تعطيه ليان داخل البرنامج، ولا حدا يطلب كلمة سرك أو أي كود. صاحب المنصة يفعّل طلبك بعد ما يتأكد إن الفلوس وصلت حسابه فعلًا.',
-      refund: 'العملات والهدايا والإطارات وفقاعات الدردشة المستعملة لا تُسترد. أي مشكلة بالدفع راجع المالك.',
+      terms: 'كل شيء مجاني: الغرف والمجتمعات والمجموعات. الهدايا وإطارات الملف الشخصي وفقاعات الدردشة والملصقات بالعملات المدفوعة فقط: اختر باقة عملات فينشأ طلب برقم، ثم حدّث ليان على الخاص وهي تعطيك حساب الدفع بينك وبينها فقط. الدفع فقط للحساب الذي تعطيك إياه ليان داخل البرنامج، ولا أحد يطلب كلمة سرك أو أي رمز. ويفعّل صاحب المنصة طلبك بعد أن يتأكد أن المال وصل إلى حسابه فعلًا.',
+      refund: 'العملات والهدايا والإطارات وفقاعات الدردشة المستعملة لا تُسترد. وعند أي مشكلة في الدفع راجع المالك.',
     },
     orders: {}, transactions: [], audit: [], payoutRequests: {},
   };
@@ -234,7 +234,9 @@ function normalizeCommerce(input) {
   for (const bg of base.settings.gifts) {
     const existing = settings.gifts.find((g) => g.id === bg.id);
     if (!existing) settings.gifts.push({ ...bg });
-    else { if (bg.animated && !existing.animated) existing.animated = bg.animated; if (bg.id === 'coins') { existing.name = bg.name; existing.icon = bg.icon; } }
+    else { if (bg.animated && !existing.animated) existing.animated = bg.animated; if (bg.id === 'coins') { existing.name = bg.name; existing.icon = bg.icon; }
+      // أسماء هدايا افتراضية قديمة بالعامية تُستبدل بأسماء الفصحى، وتخصيص المالك يبقى
+      if (['بوسة', 'بوسة وردية', 'رش فلوس ورقية', 'كيس فلوس', 'طيارة'].includes(existing.name)) existing.name = bg.name; }
   }
   settings.gifts.sort((a, b) => (a.cost || 0) - (b.cost || 0)); // الهدايا مرتبة من الأرخص للأغلى
   settings.frames = FRAME_CATALOG.map((f) => ({ ...f })); // أسعار الإطارات ثابتة بالعملات
@@ -249,6 +251,13 @@ function normalizeCommerce(input) {
   if (typeof settings.paypalEmail !== 'string') settings.paypalEmail = base.settings.paypalEmail;
   if (typeof settings.terms === 'string' && settings.terms.includes('ادفع عبر PayPal للمالك')) {
     settings.terms = base.settings.terms; // شروط قديمة فيها حساب دفع عام، تتبدل بصيغة الشراء عبر ليان
+  }
+  if (typeof settings.terms === 'string' && settings.terms.includes('القروبات') &&
+      settings.terms.includes('كلّم ليان خاص')) {
+    settings.terms = base.settings.terms; // الشروط الافتراضية القديمة بالعامية تُستبدل بصيغة الفصحى
+  }
+  if (typeof settings.refund === 'string' && settings.refund.includes('أي مشكلة بالدفع راجع المالك')) {
+    settings.refund = settings.refund.replace('أي مشكلة بالدفع راجع المالك', 'وعند أي مشكلة في الدفع راجع المالك');
   }
   // شروط/استرداد/نسبة المبدع المضبوطة من المالك تبقى كما هي، لا تُصفَّر عند التحميل
   if (typeof settings.terms !== 'string' || !settings.terms) settings.terms = base.settings.terms;
@@ -432,11 +441,12 @@ function normalizeRoom(room) {
   room.callParticipants = Array.isArray(room.callParticipants)
     ? [...new Set(room.callParticipants.map((x) => lowerEarly(x)).filter(Boolean))].slice(0, 4) : [];
   if (!room.callRoom && lowerEarly(room.ownerUsername) === lowerEarly(OWNER_USERNAME) &&
-      room.expiresAt && ['📹 مكالمة عشوائية', '🎙️ مكالمة صوت عشوائية', '📹 مكالمة قريبين'].includes(room.name)) {
+      room.expiresAt && ['📹 مكالمة عشوائية', '🎙️ مكالمة صوت عشوائية', '📹 مكالمة قريبين', '📹 مكالمة القريبين'].includes(room.name)) {
     room.callRoom = true;
     if (!room.callParticipants.length) room.callParticipants = Object.keys(room.mods || {});
   }
   room.callRoom = Boolean(room.callRoom);
+  if (room.name === 'سهرة عربية' && room.topic === 'سهرة وسوالف عربية') room.topic = 'سهرة وأحاديث عربية';
   if (room.callRoom) {
     // طرفا المكالمة مشاركان بس، مو مشرفين: ما يثبّتون/يقفلون الخاص/يحذفون
     room.mods = {}; room.modRanks = {}; room.privateEnabled = true; room.capacity = 2;
@@ -1085,7 +1095,7 @@ function buyFrameFor(username, frameId, isOwnerFlag) {
     state.ownerFrame = frame.id; saveState();
     return { ok: true, charged: 0, balance: 0, frame: frame.id,
       ownedFrames: FRAME_CATALOG.map((f) => f.id),
-      message: `🖼️ لبست إطار ${frame.icon} ${frame.name} — للمالك كل الإطارات مجانية 👑` };
+      message: `🖼️ ارتديت إطار ${frame.icon} ${frame.name} — للمالك كل الإطارات مجانية 👑` };
   }
   const user = ensureUserFields(userRecord(username));
   if (!user) return { status: 401, error: 'الإطارات تحتاج حسابًا مسجلًا وعملات 🖼️ سجّل مجانًا أولًا.' };
@@ -1093,11 +1103,11 @@ function buyFrameFor(username, frameId, isOwnerFlag) {
     user.frame = frame.id; saveState();
     return { ok: true, charged: 0, balance: user.coins, frame: frame.id,
       ownedFrames: [...user.ownedFrames],
-      message: `🖼️ إطار ${frame.icon} ${frame.name} عندك أصلًا، لبسته هسه.` };
+      message: `🖼️ إطار ${frame.icon} ${frame.name} عندك أصلًا، وقد ارتديته الآن.` };
   }
   const cost = Math.max(0, Math.floor(frame.cost || 0));
   if (Math.floor(user.coins || 0) < cost) {
-    return { status: 402, error: `رصيدك غير كافٍ: إطار ${frame.icon} ${frame.name} ${cost} عملة ورصيدك ${Math.floor(user.coins || 0)}. اشتري عملات من ملفك 🎁` };
+    return { status: 402, error: `رصيدك غير كافٍ: إطار ${frame.icon} ${frame.name} ${cost} عملة ورصيدك ${Math.floor(user.coins || 0)}. اشترِ عملات من ملفك 🎁` };
   }
   user.coins = Math.floor(user.coins) - cost;
   user.ownedFrames.push(frame.id);
@@ -1108,7 +1118,7 @@ function buyFrameFor(username, frameId, isOwnerFlag) {
   saveState();
   return { ok: true, charged: cost, balance: user.coins, frame: frame.id,
     ownedFrames: [...user.ownedFrames],
-    message: `🖼️ مبروك! اشتريت ولبست إطار ${frame.icon} ${frame.name} بـ${cost} عملة. رصيدك ${user.coins}.` };
+    message: `🖼️ مبارك! اشتريت وارتديت إطار ${frame.icon} ${frame.name} بـ${cost} عملة. رصيدك ${user.coins}.` };
 }
 function equipFrameFor(username, frameId, isOwnerFlag) {
   const id = String(frameId || 'none');
@@ -1117,18 +1127,18 @@ function equipFrameFor(username, frameId, isOwnerFlag) {
     state.ownerFrame = id; saveState();
     return { ok: true, charged: 0, balance: 0, frame: id,
       ownedFrames: FRAME_CATALOG.map((f) => f.id),
-      message: id === 'none' ? '🖼️ شلت الإطار.' : '🖼️ انلبس الإطار.' };
+      message: id === 'none' ? '🖼️ أزلت الإطار.' : '🖼️ أصبح الإطار ظاهرًا عليك.' };
   }
   const user = ensureUserFields(userRecord(username));
   if (!user) return { status: 401, error: 'الإطارات تحتاج حسابًا مسجلًا 🖼️' };
   if (id !== 'none' && !user.ownedFrames.includes(id)) {
     const frame = FRAME_CATALOG.find((f) => f.id === id);
-    return { status: 403, error: `إطار ${frame.icon} ${frame.name} مو عندك بعد، اشتريه بـ${frame.cost} عملة 🖼️` };
+    return { status: 403, error: `إطار ${frame.icon} ${frame.name} ليس عندك بعد، اشترِه بـ${frame.cost} عملة 🖼️` };
   }
   user.frame = id; saveState();
   return { ok: true, charged: 0, balance: user.coins, frame: id,
     ownedFrames: [...user.ownedFrames],
-    message: id === 'none' ? '🖼️ شلت الإطار.' : '🖼️ انلبس الإطار.' };
+    message: id === 'none' ? '🖼️ أزلت الإطار.' : '🖼️ أصبح الإطار ظاهرًا عليك.' };
 }
 function buyBubbleFor(username, bubbleId, isOwnerFlag) {
   const bubble = BUBBLE_CATALOG.find((b) => b.id === String(bubbleId || ''));
@@ -1137,7 +1147,7 @@ function buyBubbleFor(username, bubbleId, isOwnerFlag) {
     state.ownerBubble = bubble.id; saveState();
     return { ok: true, charged: 0, balance: 0, bubble: bubble.id,
       ownedBubbles: BUBBLE_CATALOG.map((b) => b.id),
-      message: `💬 لبست فقاعة ${bubble.icon} ${bubble.name} — للمالك كل الفقاعات مجانية، جرّبهن كلهن 👑` };
+      message: `💬 ارتديت فقاعة ${bubble.icon} ${bubble.name} — للمالك كل الفقاعات مجانية، جرّبها كلها 👑` };
   }
   const user = ensureUserFields(userRecord(username));
   if (!user) return { status: 401, error: 'فقاعات الدردشة تحتاج حسابًا مسجلًا وعملات 💬 سجّل مجانًا أولًا.' };
@@ -1145,11 +1155,11 @@ function buyBubbleFor(username, bubbleId, isOwnerFlag) {
     user.bubble = bubble.id; saveState();
     return { ok: true, charged: 0, balance: user.coins, bubble: bubble.id,
       ownedBubbles: [...user.ownedBubbles],
-      message: `💬 فقاعة ${bubble.icon} ${bubble.name} عندك أصلًا، لبستها هسه.` };
+      message: `💬 فقاعة ${bubble.icon} ${bubble.name} عندك أصلًا، وقد ارتديتها الآن.` };
   }
   const cost = Math.max(0, Math.floor(bubble.cost || 0));
   if (Math.floor(user.coins || 0) < cost) {
-    return { status: 402, error: `رصيدك غير كافٍ: فقاعة ${bubble.icon} ${bubble.name} ${cost} عملة ورصيدك ${Math.floor(user.coins || 0)}. اشتري عملات من ملفك 🎁` };
+    return { status: 402, error: `رصيدك غير كافٍ: فقاعة ${bubble.icon} ${bubble.name} ${cost} عملة ورصيدك ${Math.floor(user.coins || 0)}. اشترِ عملات من ملفك 🎁` };
   }
   user.coins = Math.floor(user.coins) - cost;
   user.ownedBubbles.push(bubble.id);
@@ -1160,7 +1170,7 @@ function buyBubbleFor(username, bubbleId, isOwnerFlag) {
   saveState();
   return { ok: true, charged: cost, balance: user.coins, bubble: bubble.id,
     ownedBubbles: [...user.ownedBubbles],
-    message: `💬 مبروك! اشتريت ولبست فقاعة ${bubble.icon} ${bubble.name} بـ${cost} عملة. رصيدك ${user.coins}.` };
+    message: `💬 مبارك! اشتريت وارتديت فقاعة ${bubble.icon} ${bubble.name} بـ${cost} عملة. رصيدك ${user.coins}.` };
 }
 function equipBubbleFor(username, bubbleId, isOwnerFlag) {
   const id = String(bubbleId || 'none');
@@ -1169,18 +1179,18 @@ function equipBubbleFor(username, bubbleId, isOwnerFlag) {
     state.ownerBubble = id; saveState();
     return { ok: true, charged: 0, balance: 0, bubble: id,
       ownedBubbles: BUBBLE_CATALOG.map((b) => b.id),
-      message: id === 'none' ? '💬 شلت الفقاعة.' : '💬 انلبست الفقاعة، جرّب غيرها متى ما بدك 👑' };
+      message: id === 'none' ? '💬 أزلت الفقاعة.' : '💬 أصبحت الفقاعة ظاهرة عليك، وجرّب غيرها متى شئت 👑' };
   }
   const user = ensureUserFields(userRecord(username));
   if (!user) return { status: 401, error: 'فقاعات الدردشة تحتاج حسابًا مسجلًا 💬' };
   if (id !== 'none' && !user.ownedBubbles.includes(id)) {
     const bubble = BUBBLE_CATALOG.find((b) => b.id === id);
-    return { status: 403, error: `فقاعة ${bubble.icon} ${bubble.name} مو عندك بعد، اشتريها بـ${bubble.cost} عملة 💬` };
+    return { status: 403, error: `فقاعة ${bubble.icon} ${bubble.name} ليست عندك بعد، اشترِها بـ${bubble.cost} عملة 💬` };
   }
   user.bubble = id; saveState();
   return { ok: true, charged: 0, balance: user.coins, bubble: id,
     ownedBubbles: [...user.ownedBubbles],
-    message: id === 'none' ? '💬 شلت الفقاعة.' : '💬 انلبست الفقاعة.' };
+    message: id === 'none' ? '💬 أزلت الفقاعة.' : '💬 أصبحت الفقاعة ظاهرة عليك.' };
 }
 function buyStickerFor(username, stickerId, isOwnerFlag) {
   const sticker = STICKER_CATALOG.find((x) => x.id === String(stickerId || ''));
@@ -1195,11 +1205,11 @@ function buyStickerFor(username, stickerId, isOwnerFlag) {
   if (user.ownedStickers.includes(sticker.id)) {
     return { ok: true, charged: 0, balance: user.coins, sticker: sticker.id,
       ownedStickers: [...user.ownedStickers],
-      message: `🎨 ملصق ${sticker.icon} ${sticker.name} عندك أصلًا، ابعثه من زر الملصقات بالمحادثة.` };
+      message: `🎨 ملصق ${sticker.icon} ${sticker.name} عندك أصلًا، أرسله من زر الملصقات في المحادثة.` };
   }
   const cost = Math.max(0, Math.floor(sticker.cost || 0));
   if (Math.floor(user.coins || 0) < cost) {
-    return { status: 402, error: `رصيدك غير كافٍ: ملصق ${sticker.icon} ${sticker.name} ${cost} عملة ورصيدك ${Math.floor(user.coins || 0)}. اشتري عملات من ملفك 🎁` };
+    return { status: 402, error: `رصيدك غير كافٍ: ملصق ${sticker.icon} ${sticker.name} ${cost} عملة ورصيدك ${Math.floor(user.coins || 0)}. اشترِ عملات من ملفك 🎁` };
   }
   user.coins = Math.floor(user.coins) - cost;
   user.ownedStickers.push(sticker.id);
@@ -1209,7 +1219,7 @@ function buyStickerFor(username, stickerId, isOwnerFlag) {
   saveState();
   return { ok: true, charged: cost, balance: user.coins, sticker: sticker.id,
     ownedStickers: [...user.ownedStickers],
-    message: `🎨 مبروك! اشتريت ملصق ${sticker.icon} ${sticker.name} بـ${cost} عملة ويضل عندك للأبد. رصيدك ${user.coins}.` };
+    message: `🎨 مبارك! اشتريت ملصق ${sticker.icon} ${sticker.name} بـ${cost} عملة وسيبقى عندك دائمًا. رصيدك ${user.coins}.` };
 }
 function buyStickerMakerFor(username, isOwnerFlag) {
   if (isOwnerFlag || lower(username) === lower(OWNER_USERNAME)) {
@@ -1223,7 +1233,7 @@ function buyStickerMakerFor(username, isOwnerFlag) {
       message: '🎨 ميزة صناعة الملصقات عندك أصلًا، اصنع ملصقاتك من ملفك بلا دفع.' };
   }
   if (Math.floor(user.coins || 0) < STICKER_MAKER_COST) {
-    return { status: 402, error: `رصيدك غير كافٍ: ميزة صناعة الملصقات ${STICKER_MAKER_COST} عملة مرة وحدة ورصيدك ${Math.floor(user.coins || 0)}. اشتري عملات من ملفك 🎁` };
+    return { status: 402, error: `رصيدك غير كافٍ: ميزة صناعة الملصقات ${STICKER_MAKER_COST} عملة مرة واحدة ورصيدك ${Math.floor(user.coins || 0)}. اشترِ عملات من ملفك 🎁` };
   }
   user.coins = Math.floor(user.coins) - STICKER_MAKER_COST;
   user.stickerMaker = true;
@@ -1232,14 +1242,14 @@ function buyStickerMakerFor(username, isOwnerFlag) {
   audit(user.username, 'stickerMaker.purchased', { cost: STICKER_MAKER_COST });
   saveState();
   return { ok: true, charged: STICKER_MAKER_COST, balance: user.coins, stickerMaker: true,
-    message: `🎨 مبروك! فتحت ميزة صناعة الملصقات بـ${STICKER_MAKER_COST} عملة مرة وحدة، وهسه تصنع ملصقاتك الخاصة من ملفك بلا دفع كل مرة. رصيدك ${user.coins}.` };
+    message: `🎨 مبارك! فتحت ميزة صناعة الملصقات بـ${STICKER_MAKER_COST} عملة مرة واحدة، والآن تصنع ملصقاتك الخاصة من ملفك من دون دفع في كل مرة. رصيدك ${user.coins}.` };
 }
 function createCustomStickerFor(username, body, isOwnerFlag) {
   const owner = isOwnerFlag || lower(username) === lower(OWNER_USERNAME);
   const user = owner ? null : ensureUserFields(userRecord(username));
   if (!owner && !user) return { status: 401, error: 'صناعة الملصقات تحتاج حسابًا مسجلًا 🎨' };
   if (!owner && !user.stickerMaker) {
-    return { status: 403, error: `لازم تشتري ميزة صناعة الملصقات أولًا بـ${STICKER_MAKER_COST} عملة مرة وحدة من ملفك 🎨` };
+    return { status: 403, error: `يجب أن تشتري ميزة صناعة الملصقات أولًا بـ${STICKER_MAKER_COST} عملة مرة واحدة من ملفك 🎨` };
   }
   const name = cleanText(body && body.name, 30);
   if (!name) return { status: 400, error: 'سمِّ ملصقك اسمًا 🎨' };
@@ -1250,7 +1260,7 @@ function createCustomStickerFor(username, body, isOwnerFlag) {
   const anim = STICKER_ANIMS.includes(body.anim) ? body.anim : 'pulse';
   const list = customStickersOf(lower(username));
   if (list.length >= CUSTOM_STICKER_LIMIT) {
-    return { status: 400, error: `وصلت حد ملصقاتك الخاصة (${CUSTOM_STICKER_LIMIT}). احذف ملصقًا قديمًا من ملفك حتى تصنع جديدًا 🎨` };
+    return { status: 400, error: `بلغت حد ملصقاتك الخاصة (${CUSTOM_STICKER_LIMIT}). احذف ملصقًا قديمًا من ملفك حتى تصنع جديدًا 🎨` };
   }
   const sticker = { id: 'custom-' + newId(), name, image, anim, at: Date.now() };
   list.push(sticker);
@@ -1259,13 +1269,13 @@ function createCustomStickerFor(username, body, isOwnerFlag) {
   saveState();
   return { ok: true, charged: 0, balance: user ? user.coins : 0, sticker,
     myCustomStickers: list,
-    message: `🎨 صار عندك ملصقك «${name}»! ابعثه من زر الملصقات بالمحادثات.` };
+    message: `🎨 أصبح عندك ملصقك «${name}»! أرسله من زر الملصقات في المحادثات.` };
 }
 function deleteCustomStickerFor(username, stickerId, isOwnerFlag) {
   const owner = isOwnerFlag || lower(username) === lower(OWNER_USERNAME);
   const list = customStickersOf(lower(username));
   const idx = list.findIndex((x) => x.id === String(stickerId || ''));
-  if (idx < 0) return { status: 404, error: 'هالملصق مو عندك.' };
+  if (idx < 0) return { status: 404, error: 'هذا الملصق ليس عندك.' };
   const [removed] = list.splice(idx, 1);
   if (owner) state.ownerStickers = list;
   const comm = ensureCommunity();
@@ -1276,7 +1286,7 @@ function deleteCustomStickerFor(username, stickerId, isOwnerFlag) {
   }
   saveState();
   return { ok: true, myCustomStickers: list,
-    message: `🗑️ انحذف ملصقك «${removed.name}».` };
+    message: `🗑️ حُذف ملصقك «${removed.name}».` };
 }
 /* تحقق ملكية الملصق قبل الإرسال: جاهز مشترى، أو خاص صنعه بنفسه، والمالك الكل مجانًا */
 function resolveStickerForSend(username, stickerId, isOwnerFlag) {
@@ -1287,14 +1297,14 @@ function resolveStickerForSend(username, stickerId, isOwnerFlag) {
       return { ok: true, sticker: { id: ready.id, name: ready.name, icon: ready.icon,
         image: '', anim: ready.anim, custom: false } };
     }
-    return { status: 403, error: `ملصق ${ready.icon} ${ready.name} مو عندك بعد، اشتريه بـ${ready.cost} عملة من لوحة الملصقات أو ملفك 🎨` };
+    return { status: 403, error: `ملصق ${ready.icon} ${ready.name} ليس عندك بعد، اشترِه بـ${ready.cost} عملة من لوحة الملصقات أو ملفك 🎨` };
   }
   const own = customStickersOf(lower(username)).find((x) => x.id === id);
   if (own) {
     return { ok: true, sticker: { id: own.id, name: own.name, icon: '',
       image: '', ownerKey: lower(username), anim: own.anim, custom: true } };
   }
-  return { status: 403, error: 'هالملصق مو عندك، ما تقدر تبعثه 🎨' };
+  return { status: 403, error: 'هذا الملصق ليس عندك، فلا تستطيع إرساله 🎨' };
 }
 function stickerPublic(sticker) {
   if (!sticker || typeof sticker !== 'object') return null;
@@ -1362,7 +1372,7 @@ function activateOrder(order, actor, provider) {
   // ليان تخبر صاحب المنصة بكلام طبيعي بخاصه، مو بس إشعار جامد
   liyanReportToOwner('يونس، تفعّل طلب شراء ' + order.username + ' رقم ' + order.id +
     ' بقيمة ' + (order.amountCents / 100).toFixed(2) + ' ' + order.currency +
-    ' ✅ صار عنده إثبات دفع مفعّل، فإذا طلب هدية الشكر مني بعطيه ياها مرة وحدة عن هالطلب 🎁');
+    ' ✅ أصبح عنده إثبات دفع مفعّل، فإن طلب هدية الشكر مني أعطيه إياها مرة واحدة عن هذا الطلب 🎁');
   return order;
 }
 function commerceDashboard() {
@@ -1447,7 +1457,7 @@ function communitySeeds() { return [
   { id: 'anime', icon: '🎬', name: 'الأنمي', desc: 'أنمي ومانغا ونقاشات الحلقات', color: '#db2777' },
   { id: 'music', icon: '🎵', name: 'الموسيقى', desc: 'أغاني وطرب ومشاركة ذوقك', color: '#0891b2' },
   { id: 'sport', icon: '⚽', name: 'الرياضة', desc: 'كرة قدم ورياضة وتوقعات المباريات', color: '#16a34a' },
-  { id: 'arab', icon: '🌙', name: 'سوالف عربية', desc: 'سوالف وضحك وأجواء عربية', color: '#d97706' },
+  { id: 'arab', icon: '🌙', name: 'أحاديث عربية', desc: 'أحاديث وضحك وأجواء عربية', color: '#d97706' },
   { id: 'tech', icon: '📱', name: 'تقنية', desc: 'هواتف وتطبيقات وأخبار التقنية', color: '#2563eb' },
   // 🌍 مجتمعات بداية بلغات ثانية حتى ينتشر البرنامج لكل مكان مو بس عرب
   { id: 'global-en', icon: '🌍', name: 'Global Friends', desc: 'Chat, voice and meet people from everywhere — free, create your free account', color: '#0891b2' },
@@ -1496,6 +1506,8 @@ function normalizeCommunity(input, users) {
     c.icon = cleanText(c.icon, 8) || '🌟';
     c.name = cleanText(c.name, 40);
     c.desc = cleanText(c.desc, 200);
+    if (c.id === 'arab' && c.name === 'سوالف عربية') c.name = 'أحاديث عربية';
+    if (c.id === 'arab' && c.desc === 'سوالف وضحك وأجواء عربية') c.desc = 'أحاديث وضحك وأجواء عربية';
     c.color = /^#[0-9a-f]{6}$/i.test(c.color || '') ? c.color : '#7c3aed';
     c.owner = cleanText(c.owner, 24) || OWNER_USERNAME;
     c.members = Array.isArray(c.members) ? [...new Set(c.members.map((m) => lowerEarly(m)).filter(Boolean))].slice(0, 5000) : [];
@@ -1863,9 +1875,10 @@ function commRateLimited(username, kind, max, windowMs) {
   list.push(now); commRate.set(key, list);
   return false;
 }
-/* ليان: تحكي باللهجة مثل الناس (assistant.js)، تحت صاحب المنصة مباشرة.
- * بلا مفتاح خارجي يعمل بعقله المحلي بلا إنترنت. إذا حط المالك AI_API_KEY
- * (خدمة متوافقة مع OpenAI) يستخدمها السيرفر، ويرجع للمحلي عند أي عطل. */
+/* ليان: تتحدث بالعربية الفصحى الواضحة الدافئة (assistant.js)، وتفهم
+ * كلام العضو بالعامية أو الفصحى، وهي تحت صاحب المنصة مباشرة.
+ * بلا مفتاح خارجي تعمل بعقلها المحلي بلا إنترنت. إذا وضع المالك AI_API_KEY
+ * (خدمة متوافقة مع OpenAI) يستخدمها الخادم، ويرجع إلى المحلي عند أي عطل. */
 const { commAiReply, COMM_AI_SUGGESTIONS, COMM_AI_SYSTEM, aiNormalize } = require('./assistant');
 const AI_API_KEY = process.env.AI_API_KEY || '';
 const AI_API_URL = process.env.AI_API_URL || 'https://api.openai.com/v1/chat/completions';
@@ -1911,18 +1924,18 @@ function commIsLeader(c, actorKey) {
   return Boolean(actorKey) && (c.ownerKey || lower(c.owner)) === actorKey;
 }
 /* رتب مجتمعي مثل ما طلب يونس:
- * 👑 قائد مالك (صاحب المجتمع) > ⭐ قائد ٢، قائد ٣… > 🛡️ منسق ١، منسق ٢… > 🎤 مضيف (صاحب القروب) > عضو.
+ * 👑 القائد المالك (صاحب المجتمع) > ⭐ قائد ٢، قائد ٣… > 🛡️ منسق ١، منسق ٢… > 🎤 مضيف (صاحب القروب) > عضو.
  * القائد يعيّن قادة ثانين ومنسقين، والمنسق يعيّن منسقين بعده، والمضيف صلاحياته بقروبه بس.
  * مالك المنصة فوق الكل. الرقم الأصغر أقدم وأعلى داخل نفس الرتبة. */
 function commRankInfo(c, group, key) {
   if (!c || !key) return { tier: 'member', score: 0, number: 0, label: '' };
   if (key === lower(OWNER_USERNAME)) {
     return commIsLeader(c, key)
-      ? { tier: 'leaderOwner', score: 600, number: 1, label: '👑 قائد مالك' }
+      ? { tier: 'leaderOwner', score: 600, number: 1, label: '👑 القائد المالك' }
       : { tier: 'platformOwner', score: 600, number: 0, label: '👑 مالك المنصة' };
   }
   if (commIsGlobalMod(key)) return { tier: 'globalMod', score: 550, number: 0, label: '🌐 مشرف عام' };
-  if (commIsLeader(c, key)) return { tier: 'leaderOwner', score: 500, number: 1, label: '👑 قائد مالك' };
+  if (commIsLeader(c, key)) return { tier: 'leaderOwner', score: 500, number: 1, label: '👑 القائد المالك' };
   // رتبة محفوظة بعد ترك المجتمع: ما تعطي صلاحية إلا بس يرجع عضوًا، وبعدها ترجع فورًا.
   const isMember = (c.members || []).includes(key);
   const li = isMember ? (c.leaders || []).indexOf(key) : -1;
@@ -1994,7 +2007,7 @@ function commNotify(key, icon, text) {
  * طلب شراء مفعّل (order status=activated) بسجلات البرنامج، مرة وحدة
  * لكل طلب حتى ما تنزرع. ما تاخذ عملات من حدا وما تبيع شي، وصاحب
  * المنصة يقدر يوقف الصلاحية ويشوف السجل بملفه. */
-const LIYAN_PAUSED_TEXT = '⏸️ أنا موقوفة من صاحب المنصة هسه، ما بقدر أساعدك بهاللحظة. بس يرجّعني برجعلك على طول 🌟';
+const LIYAN_PAUSED_TEXT = '⏸️ أنا موقوفة من صاحب المنصة الآن، فلا أستطيع مساعدتك في هذه اللحظة. وحين يعيدني سأعود إليك فورًا 🌟';
 function liyanPermsOf() {
   const comm = ensureCommunity();
   if (!comm.liyanPerms || typeof comm.liyanPerms !== 'object') {
@@ -2017,12 +2030,12 @@ function liyanGiftClaim(username, opts) {
     { id: LIYAN_GIFT_ID, name: 'رسالة حب', icon: '💌', animated: 'loveletter' };
   if (key === lower(OWNER_USERNAME)) {
     return { ok: false, status: 403,
-      reply: 'إنت صاحب المنصة 👑، وهدايا الشكر مني للمشترين اللي طلبهم مفعّل بس. إنت أصلًا تقدر تهدي مين ما بدك مجانًا بنفسك.' };
+      reply: 'أنت صاحب المنصة 👑، وهدايا الشكر مني للمشترين الذين فُعّلت طلباتهم فقط. وأنت أصلًا تستطيع أن تهدي من تشاء مجانًا بنفسك.' };
   }
   if (!liyanCan('gifts')) {
     return { ok: false, status: 403,
       reply: liyanPermsOf().enabled
-        ? 'حاليًا صاحب المنصة موقّف هدايا الشكر مني 🎁 إذا عندك مشكلة بشراء أو عملات، احكيلي وأنا بوصلها إلو وبضل متابعتها معك.'
+        ? 'حاليًا أوقف صاحب المنصة هدايا الشكر مني 🎁 إن كانت عندك مشكلة في شراء أو عملات، فحدّثني وسأوصلها إليه وأواصل متابعتها معك.'
         : LIYAN_PAUSED_TEXT };
   }
   const activated = Object.values(state.commerce.orders || {})
@@ -2030,13 +2043,13 @@ function liyanGiftClaim(username, opts) {
     .sort((a, b) => (a.activatedAt || a.createdAt || 0) - (b.activatedAt || b.createdAt || 0));
   if (!activated.length) {
     return { ok: false, status: 403,
-      reply: 'والله ودي أهديك 🎁 بس ما بقدر إلا إذا تأكدت إنك دفعت فعلًا وطلبك مفعّل، ودورت وما لقيت عندك طلب مفعّل لسا. اختر باقة عملات من «👤 ملفي» فينشأ طلب برقم، وبعدين تعال كلّمني هون وأنا بعطيك حساب الدفع بيني وبينك بس. بس صاحب المنصة يتأكد إن الفلوس وصلت ويفعّل طلبك، تعال اطلب هديتك مني على طول.' };
+      reply: 'أودّ حقًا أن أهديك 🎁 لكنني لا أستطيع إلا إذا تأكدت أنك دفعت فعلًا وأن طلبك مفعّل، وقد بحثت ولم أجد عندك طلبًا مفعّلًا بعد. اختر باقة عملات من «👤 ملفي» فينشأ طلب برقم، ثم تعال وحدّثني هنا وسأعطيك حساب الدفع بيني وبينك فقط. وحين يتأكد صاحب المنصة أن المال وصل ويفعّل طلبك، تعال واطلب هديتك مني فورًا.' };
   }
   const used = new Set((comm.liyanGifts || []).map((x) => x.orderId));
   const order = activated.find((o) => !used.has(o.id));
   if (!order) {
     return { ok: false, status: 409,
-      reply: 'هديتك عن هالطلب وصلتك مني من قبل يا ' + username + ' 🎁 هي مرة وحدة لكل طلب شراء مفعّل، فإذا اشتريت طلب جديد وتفعّل تعال وخد وحدة تانية.' };
+      reply: 'هديتك عن هذا الطلب وصلتك مني من قبل يا ' + username + ' 🎁 فهي مرة واحدة لكل طلب شراء مفعّل، فإن اشتريت طلبًا جديدًا وفُعّل فتعال وخذ واحدة أخرى.' };
   }
   const entry = { id: newId(), to: username, toKey: key, orderId: order.id,
     giftId: giftDef.id, giftName: giftDef.name, giftIcon: giftDef.icon, at: Date.now() };
@@ -2047,19 +2060,20 @@ function liyanGiftClaim(username, opts) {
     'ليان أعطت ' + giftDef.icon + ' ' + giftDef.name + ' لـ' + username + ' عن طلب شراء مفعّل');
   if (!opts || !opts.noReport) {
     liyanReportToOwner('يونس، أعطيت ' + giftDef.icon + ' ' + giftDef.name + ' لـ' + username +
-      ' 🎁 تأكدت أول إن طلبو رقم ' + order.id + ' مفعّل ومدفوع، وهي مرة وحدة عن هالطلب مثل ما طلبت مني.');
+      ' 🎁 تأكدت أولًا أن طلبه رقم ' + order.id + ' مفعّل ومدفوع، وهي مرة واحدة عن هذا الطلب كما طلبت مني.');
   }
   audit('liyan', 'liyan.gift', { to: username, orderId: order.id, giftId: giftDef.id });
   saveState();
   return { ok: true, status: 200, gift: entry,
-    reply: 'شفت طلبك المفعّل، وخلاص هديتك صارت عندك يا ' + username + ' ' + giftDef.icon + ' ' + giftDef.name +
-      ' 🎁 شكرًا لدعمك مجتمعي 🌟 بتلقاها بملفك بقسم «🎁 هدايا ليان إليك».' };
+    reply: 'رأيت طلبك المفعّل، وأصبحت هديتك عندك يا ' + username + ' ' + giftDef.icon + ' ' + giftDef.name +
+      ' 🎁 شكرًا لدعمك مجتمعي 🌟 ستجدها في ملفك في قسم «🎁 هدايا ليان إليك».' };
 }
 function isLiyanGiftRequest(text) {
   const norm = String(text || '').toLowerCase()
     .replace(/[إأآٱ]/g, 'ا').replace(/ة/g, 'ه').replace(/ى/g, 'ي').replace(/ء/g, '');
   return ['اطلب هديه', 'بدي هديه', 'ابغى هديه', 'اعطيني هديه', 'عطيني هديه',
-    'هديه من ليان', 'هديتي من ليان', 'وين هديتي', 'اطلب هديتي']
+    'هديه من ليان', 'هديتي من ليان', 'وين هديتي', 'اطلب هديتي',
+    'اريد هديه', 'اعطني هديه', 'اين هديتي', 'اطلب هديه من ليان']
     .some((w) => norm.includes(w));
 }
 function liyanComplaintCreate(username, text, opts) {
@@ -2073,12 +2087,12 @@ function liyanComplaintCreate(username, text, opts) {
   // ليان تكلم صاحب المنصة بخاصه بكلام طبيعي عن كل شكوى/تنبيه دفع جديد
   if ((!opts || !opts.noReport) && lower(username) !== lower(OWNER_USERNAME)) {
     if (complaint.text.startsWith('تنبيه دفع:')) {
-      liyanReportToOwner('يونس، ' + username + ' قال إنه دفع وعم يستنى التفعيل 💳 ' +
+      liyanReportToOwner('يونس، ' + username + ' قال إنه دفع وينتظر التفعيل 💳 ' +
         complaint.text.replace(/^تنبيه دفع:\s*/, '') +
-        ' أنا ما أعطيته هدية لسا، ناطرة تتأكد إنت إن الفلوس وصلت وتفعّل الطلب، وبعدها بعطيه ياها على طول.');
+        ' أنا لم أعطه هدية بعد، وأنتظر أن تتأكد أنت أن المال وصل وتفعّل الطلب، وبعدها أعطيه إياها فورًا.');
     } else {
       liyanReportToOwner('يونس، وصلتني شكوى جديدة من ' + username + ' 🛟 قال: «' +
-        complaint.text.slice(0, 300) + '» أنا وصلتها إلك ومتابعتها معه، وبس تنحل قلّي أو كبس «✅ انحلت» بملفك وأنا بخبره.');
+        complaint.text.slice(0, 300) + '» أنا أوصلتها إليك وأتابعها معه، وحين تُحل قل لي أو اضغط «✅ تم الحل» في ملفك وسأخبره.');
     }
   }
   saveState();
@@ -2097,7 +2111,9 @@ function isLiyanPaymentText(text) {
   const norm = liyanNormText(text);
   return ['حساب الدفع', 'وين ادفع', 'كيف ادفع', 'شلون ادفع', 'بدي اشتري', 'اشتري عملات',
     'شراء عملات', 'باي بال', 'paypal', 'حساب الباي', 'اعطيني الحساب', 'عطيني الحساب',
-    'دفعت', 'حولت', 'اشتريت وما وصلني', 'عملات ما وصلت', 'ما وصلتني العملات']
+    'دفعت', 'حولت', 'اشتريت وما وصلني', 'عملات ما وصلت', 'ما وصلتني العملات',
+    'اين ادفع', 'اريد ان اشتري', 'اعطني الحساب', 'اشتريت ولم يصلني',
+    'لم تصل العملات', 'لم تصلني العملات']
     .some((w) => norm.includes(w));
 }
 function liyanPaymentReply(username, text) {
@@ -2105,20 +2121,21 @@ function liyanPaymentReply(username, text) {
   const norm = liyanNormText(text);
   const key = lower(username);
   if (key === lower(OWNER_USERNAME)) {
-    return { reply: 'إنت صاحب المنصة 👑 حساب الدفع تبعك محفوظ عندي وما بينعرض عامًا، وتقدر تغيّره من ملفك بقسم «💳 حساب الدفع». الأعضاء بياخذونه مني خاص بس بعد ما ينشأ طلبهم.' };
+    return { reply: 'أنت صاحب المنصة 👑 وحساب الدفع الخاص بك محفوظ عندي ولا يُعرض علنًا، وتستطيع تغييره من ملفك في قسم «💳 حساب الدفع». والأعضاء يأخذونه مني على الخاص فقط بعد أن ينشأ طلبهم.' };
   }
   const orders = Object.values(state.commerce.orders || {})
     .filter((o) => o && lower(o.username) === key)
     .sort((a, b) => (b.createdAt || 0) - (a.createdAt || 0));
   const pending = orders.find((o) => String(o.status || '').startsWith('pending'));
   const activated = orders.find((o) => o.status === 'activated');
-  const paidClaim = ['دفعت', 'حولت', 'اشتريت وما وصلني', 'عملات ما وصلت', 'ما وصلتني العملات', 'paid']
+  const paidClaim = ['دفعت', 'حولت', 'اشتريت وما وصلني', 'عملات ما وصلت', 'ما وصلتني العملات', 'paid',
+    'اشتريت ولم يصلني', 'لم تصل العملات', 'لم تصلني العملات']
     .some((w) => norm.includes(w));
-  const antiScam = '\n⚠️ انتبه من النصب: الدفع بس للحساب يلي بعطيك ياه أنا هون داخل البرنامج، ولا أنا ولا صاحب المنصة منطلب كلمة سرك أو أي كود أبدًا.';
+  const antiScam = '\n⚠️ انتبه من الاحتيال: الدفع فقط للحساب الذي أعطيك إياه أنا هنا داخل البرنامج، ولا أنا ولا صاحب المنصة نطلب كلمة سرك أو أي رمز أبدًا.';
   if (paidClaim) {
     if (!pending && activated) {
       const claim = liyanGiftClaim(username);
-      return { reply: 'شفت طلبك مفعّل، يعني صاحب المنصة تأكد إن فلوسك وصلت ✅ ' + claim.reply };
+      return { reply: 'رأيت طلبك مفعّلًا، أي إن صاحب المنصة تأكد أن مالك وصل ✅ ' + claim.reply };
     }
     if (pending) {
       const comm = ensureCommunity();
@@ -2127,27 +2144,27 @@ function liyanPaymentReply(username, text) {
       if (!already) {
         liyanComplaintCreate(username, 'تنبيه دفع: ' + username + ' قال إنه دفع طلب رقم ' +
           pending.id + ' (' + (pending.amountCents / 100).toFixed(2) + ' ' + pending.currency +
-          ')، بانتظار تأكيدك إن الفلوس وصلت حسابك حتى تفعّل الطلب.');
+          ')، بانتظار تأكيدك أن المال وصل إلى حسابك حتى تفعّل الطلب.');
       }
-      return { reply: 'تمام، سجلتها عندي ورفعت تنبيه لصاحب المنصة برقم طلبك ' + pending.id +
-        ' 📨 أنا ما بقدر شوف حساب الدفع مباشرة، فالتفعيل بيصير بس بعد ما صاحب المنصة يشوف الفلوس وصلت حسابه فعلًا ويفعّل طلبك. لا تدفع مرة تانية لنفس الطلب أبدًا، وبس يتفعّل تعال اطلب هديتك مني وبعطيك ياها على طول 🎁' + antiScam };
+      return { reply: 'حسنًا، سجلتها عندي ورفعت تنبيهًا إلى صاحب المنصة برقم طلبك ' + pending.id +
+        ' 📨 أنا لا أستطيع رؤية حساب الدفع مباشرة، فالتفعيل يحدث فقط بعد أن يرى صاحب المنصة أن المال وصل إلى حسابه فعلًا ويفعّل طلبك. لا تدفع مرة أخرى للطلب نفسه أبدًا، وحين يُفعَّل تعال واطلب هديتك مني وسأعطيك إياها فورًا 🎁' + antiScam };
     }
-    return { reply: 'دورت على طلباتك وما لقيت عندك طلب شراء أصلًا 🪙 أول شي اختر باقة عملات من «👤 ملفي» حتى ينشأ طلب برقم، وبعدين تعال كلّمني هون وأنا بعطيك حساب الدفع بيني وبينك بس. لا تبعت فلوس لأي حدا قبل ما ينشأ طلبك.' + antiScam };
+    return { reply: 'بحثت في طلباتك ولم أجد عندك طلب شراء أصلًا 🪙 أولًا اختر باقة عملات من «👤 ملفي» حتى ينشأ طلب برقم، ثم تعال وحدّثني هنا وسأعطيك حساب الدفع بيني وبينك فقط. لا ترسل مالًا إلى أي أحد قبل أن ينشأ طلبك.' + antiScam };
   }
   if (pending) {
     const email = String(state.commerce.settings.paypalEmail || '').trim();
     if (!email) {
-      return { reply: 'طلبك رقم ' + pending.id + ' موجود عندي ✅ بس حساب الدفع لسا مو مضبوط عند صاحب المنصة، رفعتله تنبيه وبرجعلك أول ما يجهز. لا تدفع لأي حساب تاني.' + antiScam };
+      return { reply: 'طلبك رقم ' + pending.id + ' موجود عندي ✅ لكن حساب الدفع غير مضبوط بعد عند صاحب المنصة، وقد رفعت له تنبيهًا وسأعود إليك حين يجهز. لا تدفع لأي حساب آخر.' + antiScam };
     }
-    return { reply: 'تمام، طلبك جاهز وأنا معك خطوة بخطوة 🌟\n١) ادفع ' +
+    return { reply: 'حسنًا، طلبك جاهز وأنا معك خطوة خطوة 🌟\n١) ادفع ' +
       (pending.amountCents / 100).toFixed(2) + ' ' + pending.currency +
-      ' عبر PayPal إلى هالحساب، بيني وبينك بس: ' + email +
-      '\n٢) اكتب رقم طلبك ' + pending.id + ' بملاحظة الدفع، هيك صاحب المنصة بيعرف الدفعة إلك.\n٣) بس تخلص تعال قلّي «دفعت»، وأنا برفع تنبيه لصاحب المنصة حتى يفحص حسابه، وبس يتأكد إن الفلوس وصلت ويفعّل طلبك بعطيك هدية شكر مني 🎁' + antiScam };
+      ' عبر PayPal إلى هذا الحساب، بيني وبينك فقط: ' + email +
+      '\n٢) اكتب رقم طلبك ' + pending.id + ' في ملاحظة الدفع، فهكذا يعرف صاحب المنصة أن الدفعة لك.\n٣) حين تنتهي تعال وقل لي «دفعت»، وسأرفع تنبيهًا إلى صاحب المنصة حتى يفحص حسابه، وحين يتأكد أن المال وصل ويفعّل طلبك أعطيك هدية شكر مني 🎁' + antiScam };
   }
   if (activated) {
-    return { reply: 'طلبك الأخير مفعّل أصلًا ✅ إذا بدك تشتري من جديد، اختر باقة تانية من «👤 ملفي» فينشأ طلب جديد برقم، وبعدين تعال كلّمني وبعطيك حساب الدفع خاصًا مثل قبل. وإذا لسا ما أخذت هدية الشكر عن طلبك المفعّل، كبس زر «🎁 اطلب هدية من ليان».' + antiScam };
+    return { reply: 'طلبك الأخير مفعّل أصلًا ✅ إن أردت الشراء من جديد، فاختر باقة أخرى من «👤 ملفي» فينشأ طلب جديد برقم، ثم تعال وحدّثني وسأعطيك حساب الدفع على الخاص كما من قبل. وإن لم تأخذ هدية الشكر عن طلبك المفعّل بعد، فاضغط زر «🎁 اطلب هدية من ليان».' + antiScam };
   }
-  return { reply: 'أهلًا بيك، أنا بساعدك بالشراء بنفسي 🌟 أول شي روح «👤 ملفي» واختر باقة العملات يلي بدك ياها، فينشأ طلب برقم. بعدين تعال كلّمني هون خاص، وأنا بعطيك حساب الدفع بيني وبينك بس مع رقم طلبك، وبضل معك لين يتفعّل. حساب الدفع ما بينعرض عامًا حماية إلك من النصب.' + antiScam };
+  return { reply: 'أهلًا بك، أنا أساعدك في الشراء بنفسي 🌟 أولًا اذهب إلى «👤 ملفي» واختر باقة العملات التي تريدها، فينشأ طلب برقم. ثم تعال وحدّثني هنا على الخاص، وسأعطيك حساب الدفع بيني وبينك فقط مع رقم طلبك، وأبقى معك حتى يُفعَّل. وحساب الدفع لا يُعرض علنًا حماية لك من الاحتيال.' + antiScam };
 }
 /* ليان بتروح للقروب أو المجتمع بنفسها إذا حدا طلب منها مشكلة هناك:
  * حالتها تبين «راحت تشوف المشكلة بقروب X»، بتكتب بالقروب وبتعالج
@@ -2165,10 +2182,10 @@ function liyanStatusPublic() {
     return { state: 'visiting', visitId: st.visitId || '', roomId: st.roomId || '',
       roomName: st.roomName || '', commName: st.commName || '', by: st.by || '',
       since: Number(st.since) || 0,
-      text: 'راحت تشوف المشكلة بقروب «' + (st.roomName || '') + '»' };
+      text: 'ذهبت لتنظر في المشكلة في مجموعة «' + (st.roomName || '') + '»' };
   }
   return { state: 'help', visitId: '', roomId: '', roomName: '', commName: '', by: '', since: 0,
-    text: '🟢 أونلاين الآن بغرفة المساعدة' };
+    text: '🟢 متصلة الآن في غرفة المساعدة' };
 }
 function liyanVisitPublic(v) {
   return v ? { id: v.id, by: v.by, source: v.source, problem: v.problem,
@@ -2188,7 +2205,7 @@ function commRoomById(id) {
   return parent ? { c: parent, roomId: group.id, group } : null;
 }
 function liyanRoomLabel(room) {
-  return room.group ? 'قروب «' + room.group.name + '»' : 'مجتمع «' + room.c.name + '»';
+  return room.group ? 'مجموعة «' + room.group.name + '»' : 'مجتمع «' + room.c.name + '»';
 }
 function liyanPostChat(roomId, text) {
   const comm = ensureCommunity();
@@ -2215,7 +2232,7 @@ function liyanDmTo(key, text) {
 function liyanReportToOwner(text) {
   try {
     liyanDmTo(lower(OWNER_USERNAME), text);
-    commNotify(lower(OWNER_USERNAME), '💬', 'ليان بعتتلك كلام بخاصها، افتح «💬 دردشات» وشوف شو قالت');
+    commNotify(lower(OWNER_USERNAME), '💬', 'أرسلت لك ليان كلامًا في رسائلها الخاصة، افتح «💬 الدردشات» وانظر ماذا قالت');
     saveState();
   } catch (err) { /* تقرير ليان ما يوقع العملية الأصلية */ }
 }
@@ -2228,21 +2245,21 @@ function liyanOwnerStatusText() {
   const lastGift = (comm.liyanGifts || [])[(comm.liyanGifts || []).length - 1];
   const lastVisit = (comm.liyanVisits || [])[(comm.liyanVisits || []).length - 1];
   const p = liyanPermsOf();
-  let out = 'أنا هون يونس، وعم تابع البرنامج 🌟 ';
+  let out = 'أنا هنا يا يونس، وأتابع البرنامج 🌟 ';
   out += open.length
-    ? 'عندك ' + open.length + ' شكوى مفتوحة، آخر وحدة من ' + open[open.length - 1].by + '. '
-    : 'ما في شكاوي مفتوحة هسه. ';
+    ? 'عندك ' + open.length + ' شكوى مفتوحة، آخر واحدة من ' + open[open.length - 1].by + '. '
+    : 'لا توجد شكاوى مفتوحة الآن. ';
   out += pending.length
-    ? 'وفي ' + pending.length + ' طلب دفع ناطر تأكيدك وتفعيلك، آخره من ' +
+    ? 'وفي ' + pending.length + ' طلب دفع بانتظار تأكيدك وتفعيلك، آخره من ' +
       pending[pending.length - 1].username + ' رقم ' + pending[pending.length - 1].id + '. '
-    : 'وما في طلبات دفع ناطرة. ';
+    : 'ولا توجد طلبات دفع بانتظار التأكيد. ';
   out += online.length
-    ? 'الأعضاء الأونلاين هسه ' + online.length + ': ' +
+    ? 'الأعضاء المتصلون الآن ' + online.length + ': ' +
       online.slice(0, 8).map((m) => m.username).join('، ') + '. '
-    : 'وما في أعضاء أونلاين هسه غيري. ';
+    : 'ولا يوجد أعضاء متصلون الآن غيري. ';
   if (lastGift) out += 'آخر هدية أعطيتها ' + lastGift.giftIcon + ' ' + lastGift.giftName + ' لـ' + lastGift.to + '. ';
-  if (lastVisit) out += 'وآخر مشوار إلي كان على قروب «' + lastVisit.roomName + '» بطلب ' + lastVisit.by + '. ';
-  out += p.enabled ? 'صلاحياتي شغالة وأنا أونلاين بغرفتي 🟢' : 'أنا موقوفة منك هسه ⏸️ قلّي «رجعي صلاحياتك» وبرجع فورًا.';
+  if (lastVisit) out += 'وآخر زيارة لي كانت إلى مجموعة «' + lastVisit.roomName + '» بطلب ' + lastVisit.by + '. ';
+  out += p.enabled ? 'صلاحياتي مفعّلة وأنا متصلة في غرفتي 🟢' : 'أنا موقوفة منك الآن ⏸️ قل لي «أعيدي صلاحياتك» وسأعود فورًا.';
   return out;
 }
 function liyanOwnerReply(username, text) {
@@ -2250,14 +2267,14 @@ function liyanOwnerReply(username, text) {
   const has = (...words) => words.some((w) => norm.includes(liyanNormText(w)));
   const comm = ensureCommunity();
   // وقف/رجوع صلاحياتها بكلامه، حتى وهي موقوفة
-  const stop = has('وقفي', 'اوقفي', 'سكري صلاحياتك', 'وقف صلاحياتك', 'اوقف صلاحياتك');
-  const start = has('رجعي', 'شغلي', 'فعلي', 'ارجعي اشتغلي', 'رجع صلاحياتك', 'شغل صلاحياتك');
+  const stop = has('وقفي', 'اوقفي', 'سكري صلاحياتك', 'وقف صلاحياتك', 'اوقف صلاحياتك', 'أوقفي', 'أغلقي صلاحياتك', 'أوقف صلاحياتك');
+  const start = has('رجعي', 'شغلي', 'فعلي', 'ارجعي اشتغلي', 'رجع صلاحياتك', 'شغل صلاحياتك', 'أعيدي', 'شغّلي', 'فعّلي', 'أعيدي صلاحياتك', 'شغّل صلاحياتك');
   if (stop || start) {
     const perms = liyanPermsOf();
     const kind = has('الهدايا', 'هداياك') ? 'gifts'
-      : has('القروبات', 'روحاتك', 'مشاويرك', 'تحركاتك') ? 'visits'
-      : has('الردود', 'ردك', 'الكلام مع الاعضاء') ? 'replies' : 'enabled';
-    const label = { enabled: 'صلاحياتي كلها', gifts: 'هداياي 🎁', visits: 'روحاتي عالقروبات 🧭', replies: 'ردودي عالأعضاء 💬' }[kind];
+      : has('القروبات', 'روحاتك', 'مشاويرك', 'تحركاتك', 'المجموعات', 'زياراتك', 'جولاتك') ? 'visits'
+      : has('الردود', 'ردك', 'الكلام مع الاعضاء', 'الكلام مع الأعضاء') ? 'replies' : 'enabled';
+    const label = { enabled: 'صلاحياتي كلها', gifts: 'هداياي 🎁', visits: 'زياراتي إلى المجموعات 🧭', replies: 'ردودي على الأعضاء 💬' }[kind];
     perms[kind] = Boolean(start);
     if (kind === 'enabled' && start) { perms.gifts = true; perms.visits = true; perms.replies = true; }
     comm.liyanGiftsEnabled = perms.gifts;
@@ -2265,50 +2282,51 @@ function liyanOwnerReply(username, text) {
     audit(username, 'liyan.perms', { ...perms, via: 'owner-chat' });
     saveState();
     return { reply: start
-      ? 'تمام يونس، رجّعت ' + label + ' وصرت شغالة فورًا ▶️ أنا أونلاين بغرفتي وخاصي مفتوح إلك وللأعضاء 🟢'
-      : 'تمام يونس، وقّفت ' + label + ' ⏸️ ما بتحرك فيها لين تقلّي رجعيها، وأنا هون بخاصك بس تطلبني.' };
+      ? 'حسنًا يا يونس، أعدت ' + label + ' وأصبحت أعمل فورًا ▶️ أنا متصلة في غرفتي ورسائلي الخاصة مفتوحة لك وللأعضاء 🟢'
+      : 'حسنًا يا يونس، أوقفت ' + label + ' ⏸️ لن أتحرك فيها حتى تقول لي أعيديها، وأنا هنا في رسائلك الخاصة حين تطلبني.' };
   }
   // حل الشكاوي بأمره
-  if (has('حلي الشكاوي', 'سكري الشكاوي', 'الشكاوي انحلت', 'انحلت الشكاوي', 'حل الشكاوي')) {
+  if (has('حلي الشكاوي', 'سكري الشكاوي', 'الشكاوي انحلت', 'انحلت الشكاوي', 'حل الشكاوي', 'حلي الشكاوى', 'أغلقي الشكاوى', 'حلت الشكاوى', 'حل الشكاوى')) {
     const open = (comm.complaints || []).filter((x) => x.status !== 'resolved');
-    if (!open.length) return { reply: 'ما في شكاوي مفتوحة أصلًا يونس 🌟 كل شي محلول، وأنا متابعة إذا وصل شي جديد بخبرك بخاصك.' };
+    if (!open.length) return { reply: 'لا توجد شكاوى مفتوحة أصلًا يا يونس 🌟 كل شيء محلول، وأنا أتابع، فإن وصل شيء جديد أخبرتك في رسائلك الخاصة.' };
     for (const c of open) {
       c.status = 'resolved'; c.resolvedAt = Date.now();
-      commNotify(c.byKey, '✅', 'انحلت شكواك 🌟 شكرًا إنك حكيتلي عنها، وأنا هون إذا احتجت شي تاني');
-      liyanDmTo(c.byKey, 'هلا ' + c.by + ' 🌟 خبر حلو: شكواك انحلت، صاحب المنصة تابعها وخلصها. إذا صار معك شي تاني احكيلي هون، خاصي مفتوح إلك على طول.');
+      commNotify(c.byKey, '✅', 'حُلّت شكواك 🌟 شكرًا لأنك حدثتني عنها، وأنا هنا إن احتجت إلى شيء آخر');
+      liyanDmTo(c.byKey, 'أهلًا ' + c.by + ' 🌟 خبر سعيد: حُلّت شكواك، فقد تابعها صاحب المنصة وأنهاها. إن حدث معك شيء آخر فحدّثني هنا، فرسائلي الخاصة مفتوحة لك دائمًا.');
     }
     audit(username, 'liyan.complaints-resolved', { count: open.length, via: 'owner-chat' });
     saveState();
-    return { reply: 'تمام يونس، سكّرت ' + open.length + ' شكوى مفتوحة ✅ وبعتت لكل واحد منهم بخاصه إن شكواه انحلت، حتى ما يضلوا ناطرين.' };
+    return { reply: 'حسنًا يا يونس، أغلقت ' + open.length + ' شكوى مفتوحة ✅ وأرسلت إلى كل واحد منهم في رسائله الخاصة أن شكواه حُلّت، حتى لا يبقوا بانتظار.' };
   }
   // هدية لعضو بأمره، بس بإثبات دفع مفعّل مثل دائمًا
-  const giftMatch = String(text || '').match(/(?:اعطي|أعطي|اهدي|أهدي|عطي)\s+([^\s،,.!؟?]{2,24})\s+هدي[ةه]/);
+  const giftMatch = String(text || '').match(/(?:اعطي|أعطي|اهدي|أهدي|عطي|امنحي|امنح)\s+([^\s،,.!؟?]{2,24})\s+هدي[ةه]/);
   if (giftMatch) {
     const targetName = giftMatch[1];
     const rec = userRecord(targetName);
-    if (!rec) return { reply: 'دورت على «' + targetName + '» وما لقيت حساب بهالاسم يونس 🎁 قلّي اسمه مثل ما مسجل بالضبط وأنا بعطيه إذا طلبو مفعّل.' };
+    if (!rec) return { reply: 'بحثت عن «' + targetName + '» ولم أجد حسابًا بهذا الاسم يا يونس 🎁 قل لي اسمه كما هو مسجل تمامًا وسأعطيه إن كان طلبه مفعّلًا.' };
     const claim = liyanGiftClaim(rec.username, { noReport: true });
     return { reply: claim.ok
-      ? 'تمام يونس، نفذت 🎁 تأكدت إن طلب ' + rec.username + ' مفعّل ومدفوع، وأعطيته ' +
-        claim.gift.giftIcon + ' ' + claim.gift.giftName + ' وبعثتله إشعار فيها.'
-      : 'ما قدرت أعطيه يونس، وسببها واضح: ' + claim.reply };
+      ? 'حسنًا يا يونس، نفّذت 🎁 تأكدت أن طلب ' + rec.username + ' مفعّل ومدفوع، وأعطيته ' +
+        claim.gift.giftIcon + ' ' + claim.gift.giftName + ' وأرسلت له إشعارًا بها.'
+      : 'لم أستطع إعطاءه يا يونس، والسبب واضح: ' + claim.reply };
   }
   // تقرير/أخبار/مين أونلاين
   if (has('شو صار', 'شو الاخبار', 'تقرير', 'وضع البرنامج', 'كم شكوى', 'شكاوي مفتوحه',
-      'طلبات الدفع', 'مين اونلاين', 'الاعضاء اونلاين', 'شو عندك', 'اخبار البرنامج')) {
+      'طلبات الدفع', 'مين اونلاين', 'الاعضاء اونلاين', 'شو عندك', 'اخبار البرنامج',
+      'ما الذي حدث', 'ما الاخبار', 'كم شكوى مفتوحه', 'من المتصل', 'الاعضاء المتصلون', 'ما عندك', 'اخبار البرنامج')) {
     return { reply: liyanOwnerStatusText() };
   }
   // سلام صاحب المنصة
-  if (has('هلا', 'مرحبا', 'السلام عليكم', 'صباح الخير', 'مساء الخير', 'الو') && norm.length < 40) {
-    return { reply: 'هلا يونس 👑 أنا ليان، خاصي مفتوح إلك دائمًا وأرد عليك فورًا. ' +
+  if (has('هلا', 'مرحبا', 'السلام عليكم', 'صباح الخير', 'مساء الخير', 'الو', 'أهلا', 'ألو') && norm.length < 40) {
+    return { reply: 'أهلًا يا يونس 👑 أنا ليان، رسائلي الخاصة مفتوحة لك دائمًا وأرد عليك فورًا. ' +
       liyanOwnerStatusText() +
-      '\nوإذا بدك مني شي قلّي: «شو صار» للتقرير، «حلي الشكاوي»، «اعطي فلان هدية»، أو «وقفي/رجعي صلاحياتك».' };
+      '\nوإن أردت مني شيئًا فقل لي: «ما الذي حدث؟» للتقرير، أو «حلي الشكاوى»، أو «أعطي فلانًا هدية»، أو «أوقفي صلاحياتك» و«أعيدي صلاحياتك».' };
   }
-  if (has('شو بتقدري', 'شو تقدرين', 'شو تسوين لي', 'ساعديني باداره', 'اوامر')) {
-    return { reply: 'أنا تحتك مباشرة يونس 👑 وبخبرك بخاصك عن كل شكوى جديدة وطلب دفع وهدية أعطيها ومشوار أروحه، بكلامي مو بس إشعارات. ' +
-      'وإذا طلبت مني بنفذ بصلاحياتي: قلّي «شو صار» أعطيك تقرير، «حلي الشكاوي» أسكرها وأخبر أصحابها، ' +
-      '«اعطي فلان هدية» أعطيه بس إذا طلبو مفعّل ومدفوع، «روحي شوفي قروب كذا» بروح وبرجع أخبرك، ' +
-      'و«وقفي صلاحياتك» أو «رجعي صلاحياتك» بأي وقت. شو بدك مني هسه؟' };
+  if (has('شو بتقدري', 'شو تقدرين', 'شو تسوين لي', 'ساعديني باداره', 'اوامر', 'ماذا تستطيعين', 'ماذا تقدرين', 'ساعديني في الاداره', 'الاوامر')) {
+    return { reply: 'أنا تحتك مباشرة يا يونس 👑 وسأخبرك في رسائلك الخاصة عن كل شكوى جديدة وطلب دفع وهدية أعطيها وزيارة أذهب فيها، بكلامي لا بإشعارات فقط. ' +
+      'وإن طلبت مني نفّذت بصلاحياتي: قل لي «ما الذي حدث؟» أعطك تقريرًا، و«حلي الشكاوى» أغلقها وأخبر أصحابها، ' +
+      'و«أعطي فلانًا هدية» أعطيه فقط إن كان طلبه مفعّلًا ومدفوعًا، و«اذهبي وانظري في مجموعة كذا» أذهب وأعود فأخبرك، ' +
+      'و«أوقفي صلاحياتك» أو «أعيدي صلاحياتك» في أي وقت. ماذا تريد مني الآن؟' };
   }
   return null;
 }
@@ -2319,7 +2337,10 @@ function liyanNeedsAuthority(text) {
     'اقبل المايك', 'اعطيني مايك', 'عطيني مايك', 'فعل طلبي', 'تفعيل طلبي',
     'دفعت وما وصلني', 'اشتريت وما وصلني', 'استرجع فلوسي', 'رجعلي فلوسي',
     'حدا يسب', 'عم يسبني', 'يهددني', 'يتحرش', 'يزعجني', 'انحظرت', 'حظروني',
-    'طردوني', 'بدي اشتكي على'].some((w) => norm.includes(aiNormalize(w)));
+    'طردوني', 'بدي اشتكي على', 'احذف المجموعة', 'أغلق المجموعة', 'خذ المجموعة',
+    'اقبل الميكروفون', 'أعطني الميكروفون', 'فعل طلبي', 'دفعت ولم يصلني',
+    'اشتريت ولم يصلني', 'أريد استرجاع مالي', 'أحد يسب', 'يسبني', 'تم حظري',
+    'أريد أن أشتكي على'].some((w) => norm.includes(aiNormalize(w)));
 }
 function liyanFindRoomRequest(username, isOwner, text, contextRoomId) {
   const comm = ensureCommunity();
@@ -2327,7 +2348,9 @@ function liyanFindRoomRequest(username, isOwner, text, contextRoomId) {
   const norm = aiNormalize(text);
   const intent = ['مشكله', 'ما يشتغل', 'مايشتغل', 'روحي', 'روح', 'شوفي', 'شوف',
     'تعالي', 'ساعديني', 'ساعدني', 'حلي', 'حل المشكله', 'في حدا', 'انحظرت',
-    'ما اقدر', 'عطل', 'خطا', 'شكوى', 'اشتكي', 'نادي ليان', 'ليان تعالي']
+    'ما اقدر', 'عطل', 'خطا', 'شكوى', 'اشتكي', 'نادي ليان', 'ليان تعالي',
+    'مشكلة', 'لا يعمل', 'اذهبي', 'انظري', 'حل المشكلة', 'يوجد أحد', 'تم حظري',
+    'لا أستطيع', 'اذهبي وانظري']
     .some((w) => norm.includes(aiNormalize(w)));
   let room = null;
   if (contextRoomId && (intent || norm.length >= 8)) room = commRoomById(contextRoomId);
@@ -2364,13 +2387,13 @@ function liyanBeginVisit(visit) {
   const room = commRoomById(visit.roomId);
   if (!room) {
     visit.status = 'failed'; visit.returnedAt = Date.now();
-    visit.outcomeText = 'رجعت لغرفتي 🟢 رحت أدور على ' + visit.roomName +
-      ' وما لقيته، يمكن انسكر أو تغيّر اسمه. احكيلي اسمه بالضبط وأنا برجع بشوفه.';
+    visit.outcomeText = 'عدت إلى غرفتي 🟢 ذهبت أبحث عن ' + visit.roomName +
+      ' ولم أجده، فربما أُغلق أو تغيّر اسمه. حدّثني باسمه تمامًا وسأعود لأنظر فيه.';
     comm.liyanStatus = { state: 'help', visitId: '', roomId: '', roomName: '', commName: '', by: '', since: 0 };
     commNotify(visit.byKey, '🛟', visit.outcomeText);
     if (visit.byKey !== lower(OWNER_USERNAME)) {
-      liyanReportToOwner('يونس، ' + visit.by + ' ناداني على قروب «' + visit.roomName +
-        '» ورحت أدور عليه وما لقيته 🧭 رجعت لغرفتي وخبرته يقلّي الاسم بالضبط.');
+      liyanReportToOwner('يونس، ' + visit.by + ' ناداني إلى مجموعة «' + visit.roomName +
+        '» وذهبت أبحث عنها ولم أجدها 🧭 عدت إلى غرفتي وأخبرته أن يقول لي الاسم تمامًا.');
     }
     saveState();
     return;
@@ -2378,12 +2401,12 @@ function liyanBeginVisit(visit) {
   visit.status = 'visiting'; visit.startedAt = Date.now();
   comm.liyanStatus = { state: 'visiting', visitId: visit.id, roomId: visit.roomId,
     roomName: visit.roomName, commName: visit.commName, by: visit.by, since: visit.startedAt };
-  liyanPostChat(visit.roomId, 'هلا يا جماعة، أنا ليان 👋 جيت أشوف مشكلة حكالي عنها ' +
-    visit.by + ' هون. لحظة عليّ، عم شوف شو صاير وبرجعلكم بالحل.');
+  liyanPostChat(visit.roomId, 'أهلًا يا جماعة، أنا ليان 👋 جئت لأنظر في مشكلة حدثني عنها ' +
+    visit.by + ' هنا. لحظة من فضلكم، أنظر الآن فيما يحدث وسأعود إليكم بالحل.');
   if (visit.byKey !== lower(OWNER_USERNAME)) {
-    liyanReportToOwner('يونس، رايحة هسه على ' + liyanRoomLabel(room) + ' أشوف مشكلة حكالي عنها ' +
+    liyanReportToOwner('يونس، أنا ذاهبة الآن إلى ' + liyanRoomLabel(room) + ' لأنظر في مشكلة حدثني عنها ' +
       visit.by + ' 🧭 قال: «' + String(visit.problem || '').slice(0, 200) +
-      '» بس أرجع لغرفتي بخبرك شو صار.');
+      '» وحين أعود إلى غرفتي سأخبرك بما حدث.');
   }
   audit('liyan', 'liyan.visit.start', { visitId: visit.id, roomId: visit.roomId, by: visit.by });
   saveState();
@@ -2399,16 +2422,16 @@ function liyanFinishVisit(visitId) {
   const visit = (comm.liyanVisits || []).find((x) => x.id === visitId);
   if (!visit || visit.status !== 'visiting') return;
   const room = commRoomById(visit.roomId);
-  const label = room ? liyanRoomLabel(room) : 'قروب «' + visit.roomName + '»';
+  const label = room ? liyanRoomLabel(room) : 'مجموعة «' + visit.roomName + '»';
   let groupText = '';
   if (!room) {
     visit.status = 'failed';
-    visit.outcome = 'الغرفة ما عادت موجودة وقت الوصول.';
-    visit.outcomeText = 'رجعت لغرفتي 🟢 رحت على ' + label +
-      ' وما لقيته، يمكن انسكر أو تغيّر اسمه. احكيلي اسمه بالضبط وأنا برجع بشوفه.';
+    visit.outcome = 'الغرفة لم تعد موجودة وقت الوصول.';
+    visit.outcomeText = 'عدت إلى غرفتي 🟢 ذهبت إلى ' + label +
+      ' ولم أجده، فربما أُغلق أو تغيّر اسمه. حدّثني باسمه تمامًا وسأعود لأنظر فيه.';
   } else if (liyanNeedsAuthority(visit.problem)) {
     const complaint = liyanComplaintCreate(visit.by,
-      'مشكلة ب' + label + ' بمجتمع «' + room.c.name + '»: ' + visit.problem, { noReport: true });
+      'مشكلة في ' + label + ' في مجتمع «' + room.c.name + '»: ' + visit.problem, { noReport: true });
     visit.complaintId = complaint.id;
     visit.status = 'escalated';
     const staff = new Set([lower(OWNER_USERNAME), room.c.ownerKey,
@@ -2416,29 +2439,29 @@ function liyanFinishVisit(visitId) {
       ...(room.c.leaders || []), ...(room.c.mods || [])]);
     for (const key of staff) {
       if (key && key !== visit.byKey) {
-        commNotify(key, '🛟', 'ليان رفعت مشكلة ب' + label + ' من ' + visit.by + ': ' + visit.problem.slice(0, 120));
+        commNotify(key, '🛟', 'رفعت ليان مشكلة في ' + label + ' من ' + visit.by + ': ' + visit.problem.slice(0, 120));
       }
     }
-    groupText = 'رجعتلكم يا جماعة 🌟 شفت المشكلة، وهاي بدها صلاحية قائد أو صاحب المنصة، ' +
-      'فرفعتها إلهم بنفسي وما رح أتركها معلقة. يا ' + visit.by +
-      '، بس تنحل بيوصلك إشعار، وإذا صار معك شي جديد احكيلي هون أو بغرفتي.';
-    visit.outcome = 'رفعتها شكوى لصاحب المنصة ونبّهت مسؤولي الغرفة.';
-    visit.outcomeText = 'رجعت لغرفتي 🟢 رحت على ' + label +
-      ' وشفت المشكلة بنفسي. هاي بدها صلاحية قائد أو صاحب المنصة، فرفعتها شكوى للمالك ونبّهت مسؤولي الغرفة. بس تنحل بيوصلك إشعار، وأنا متابعتها معك.';
+    groupText = 'عدت إليكم يا جماعة 🌟 رأيت المشكلة، وهي تحتاج إلى صلاحية قائد أو صاحب المنصة، ' +
+      'فرفعتها إليهم بنفسي ولن أتركها معلّقة. يا ' + visit.by +
+      '، وحين تُحل سيصلك إشعار، وإن حدث معك شيء جديد فحدّثني هنا أو في غرفتي.';
+    visit.outcome = 'رفعتها شكوى إلى صاحب المنصة ونبّهت مسؤولي الغرفة.';
+    visit.outcomeText = 'عدت إلى غرفتي 🟢 ذهبت إلى ' + label +
+      ' ورأيت المشكلة بنفسي. وهي تحتاج إلى صلاحية قائد أو صاحب المنصة، فرفعتها شكوى إلى المالك ونبّهت مسؤولي الغرفة. وحين تُحل سيصلك إشعار، وأنا أتابعها معك.';
   } else {
     const answer = commAiReply(visit.problem, { username: visit.by }, []);
     const recent = (comm.chats[visit.roomId] || []).slice(-20);
     const voiceN = commVoicePeers(visit.roomId).length;
     const watchOn = Boolean(comm.watch[visit.roomId]);
-    const seen = voiceN ? 'شفت في ' + voiceN + ' بالصوت هسه. '
-      : (watchOn ? 'شفت المشاهدة شغالة عندكم هسه. '
-        : (recent.length ? 'قريت آخر كلامكم هون وشفت وين واقفة الشغلة. ' : ''));
-    groupText = 'رجعتلكم يا جماعة 🌟 ' + seen + answer.reply +
-      '\nيا ' + visit.by + '، جرّب وقولّي هون إذا مشي الحال معك، وإذا لسا واقفة أنا برفعها لصاحب المنصة.';
+    const seen = voiceN ? 'رأيت أن هناك ' + voiceN + ' في الصوت الآن. '
+      : (watchOn ? 'رأيت أن المشاهدة تعمل عندكم الآن. '
+        : (recent.length ? 'قرأت آخر كلامكم هنا ورأيت أين توقف الأمر. ' : ''));
+    groupText = 'عدت إليكم يا جماعة 🌟 ' + seen + answer.reply +
+      '\nيا ' + visit.by + '، جرّب وقل لي هنا إن نجح الأمر معك، وإن بقيت المشكلة قائمة فسأرفعها إلى صاحب المنصة.';
     visit.status = 'done';
-    visit.outcome = 'كتبت الحل والمتابعة بالغرفة.';
-    visit.outcomeText = 'رجعت لغرفتي 🟢 رحت على ' + label +
-      ' وكتبت الحل هناك وطلبت منك تجرّب وتخبرني. إذا مشي الحال قولّي، وإذا لسا واقفة معك احكيلي شو صار وأنا برفعها لصاحب المنصة.';
+    visit.outcome = 'كتبت الحل والمتابعة في الغرفة.';
+    visit.outcomeText = 'عدت إلى غرفتي 🟢 ذهبت إلى ' + label +
+      ' وكتبت الحل هناك وطلبت منك أن تجرّب وتخبرني. إن نجح الأمر فقل لي، وإن بقيت المشكلة قائمة معك فحدّثني بما حدث وسأرفعها إلى صاحب المنصة.';
   }
   if (room && groupText) {
     const msg = liyanPostChat(visit.roomId, groupText);
@@ -2449,12 +2472,12 @@ function liyanFinishVisit(visitId) {
   commNotify(visit.byKey, '🛟', visit.outcomeText);
   if (visit.source === 'dm' || visit.source === 'group') liyanDmTo(visit.byKey, visit.outcomeText);
   if (visit.byKey !== lower(OWNER_USERNAME)) {
-    liyanReportToOwner('يونس، رجعت لغرفتي من ' + label + ' 🟢 ' +
+    liyanReportToOwner('يونس، عدت إلى غرفتي من ' + label + ' 🟢 ' +
       (visit.status === 'escalated'
-        ? 'شفت مشكلة ' + visit.by + ' بنفسي، وهاي بدها صلاحيتك فرفعتها شكوى إلك ونبّهت مسؤولي الغرفة، وخبرته إني متابعتها معه.'
+        ? 'رأيت مشكلة ' + visit.by + ' بنفسي، وهي تحتاج إلى صلاحيتك فرفعتها شكوى إليك ونبّهت مسؤولي الغرفة، وأخبرته أنني أتابعها معه.'
         : visit.status === 'failed'
-          ? 'ما قدرت أكمل مشوار ' + visit.by + ' لأن الغرفة ما عادت موجودة، وخبرته يقلّي الاسم بالضبط.'
-          : 'كتبت الحل هناك لـ' + visit.by + ' وطلبت منه يجرّب ويخبرني، وإذا لسا واقفة معه برفعها إلك.'));
+          ? 'لم أستطع إكمال زيارة ' + visit.by + ' لأن الغرفة لم تعد موجودة، وأخبرته أن يقول لي الاسم تمامًا.'
+          : 'كتبت الحل هناك لـ' + visit.by + ' وطلبت منه أن يجرّب ويخبرني، وإن بقيت المشكلة قائمة معه فسأرفعها إليك.'));
   }
   audit('liyan', 'liyan.visit.return', { visitId: visit.id, roomId: visit.roomId, status: visit.status });
   saveState();
@@ -2483,38 +2506,38 @@ function liyanMaybeVisit(username, isOwner, text, source, contextRoomId) {
   if (!liyanCan('visits')) {
     return { handled: true, visit: null,
       reply: liyanPermsOf().enabled
-        ? 'صاحب المنصة موقّف روحتي عالقروبات هسه ⏸️ احكيلي مشكلتك هون وأنا بحاول أساعدك من غرفتي.'
+        ? 'أوقف صاحب المنصة ذهابي إلى المجموعات الآن ⏸️ حدّثني عن مشكلتك هنا وسأحاول مساعدتك من غرفتي.'
         : LIYAN_PAUSED_TEXT };
   }
   const found = liyanFindRoomRequest(username, isOwner, text, contextRoomId);
   if (!found) return null;
   if (found.ambiguous) {
-    const names = found.ambiguous.map((r) => liyanRoomLabel(r) + ' بمجتمع «' + r.c.name + '»').join('، ولا ');
+    const names = found.ambiguous.map((r) => liyanRoomLabel(r) + ' في مجتمع «' + r.c.name + '»').join('، أم ');
     return { handled: true, visit: null,
-      reply: 'في أكتر من مكان بنفس الاسم، وما بدي أروح على الغلط 🌟 قصدك ' + names + '؟ قلّي أي واحد وأنا بروحله فورًا.' };
+      reply: 'يوجد أكثر من مكان بالاسم نفسه، ولا أريد أن أذهب إلى المكان الخطأ 🌟 هل تقصد ' + names + '؟ قل لي أيّ واحد وسأذهب إليه فورًا.' };
   }
   const room = found.room || found.notJoined || found.blocked;
   const label = liyanRoomLabel(room);
   if (found.notJoined) {
     return { handled: true, visit: null,
-      reply: 'ودي أروح أشوفها بنفسي، بس إنت مو منضم ل' + label + ' لسا 🌟 انضم إلو أول، وبعدين احكيلي المشكلة وأنا بروحله فورًا.' };
+      reply: 'أودّ أن أذهب لأنظر فيها بنفسي، لكنك لست منضمًا إلى ' + label + ' بعد 🌟 انضم إليه أولًا، ثم حدّثني عن المشكلة وسأذهب إليه فورًا.' };
   }
   if (found.blocked) {
     const complaint = liyanComplaintCreate(username,
-      'مشكلة ب' + label + ' بمجتمع «' + room.c.name + '» والطالب محظور هناك: ' + text);
+      'مشكلة في ' + label + ' في مجتمع «' + room.c.name + '» والطالب محظور هناك: ' + text);
     return { handled: true, visit: null, complaintId: complaint.id,
-      reply: 'فهمت عليك، وإنت محظور من ' + label + ' فما بقدر أعالجها من جوا القروب 🚫 بس ما تركتك: رفعت الموضوع لصاحب المنصة بنفسي، وبس ينحل بيوصلك إشعار.' };
+      reply: 'فهمت عليك، وأنت محظور من ' + label + ' فلا أستطيع معالجتها من داخل المجموعة 🚫 لكنني لم أتركك: فقد رفعت الموضوع إلى صاحب المنصة بنفسي، وحين يُحل سيصلك إشعار.' };
   }
   if (commRateLimited(lower(username), 'liyan-visit', 6, 60 * 60 * 1000)) {
     return { handled: true, visit: null,
-      reply: 'أنا رحت ورجعت كتير هالساعة يا ' + username + ' 🌟 استنى عليّ شوي، وإذا المشكلة مستعجلة ارفعها شكوى للمالك وأنا بوصلها.' };
+      reply: 'أنا ذهبت وعدت كثيرًا في هذه الساعة يا ' + username + ' 🌟 انتظرني قليلًا، وإن كانت المشكلة مستعجلة فارفعها شكوى إلى المالك وسأوصلها.' };
   }
   const active = (comm.liyanVisits || []).find((x) =>
     (x.status === 'visiting' || x.status === 'queued') &&
     x.byKey === lower(username) && x.roomId === room.roomId && x.problem === cleanText(text, 500));
   if (active) {
     return { handled: true, visit: liyanVisitPublic(active),
-      reply: 'أنا أصلًا على موضوعك ب' + label + ' يا ' + username + ' 🌟 بس أرجع بخبرك شو صار، لا تشيل هم.' };
+      reply: 'أنا أصلًا أتابع موضوعك في ' + label + ' يا ' + username + ' 🌟 وحين أعود سأخبرك بما حدث، فلا تقلق.' };
   }
   const visit = { id: newId(), by: username, byKey: lower(username), source: source || 'help',
     problem: cleanText(text, 500), commId: room.c.id,
@@ -2528,8 +2551,8 @@ function liyanMaybeVisit(username, isOwner, text, source, contextRoomId) {
   if (!busy) liyanBeginVisit(visit); else saveState();
   return { handled: true, visit: liyanVisitPublic(visit),
     reply: busy
-      ? 'أنا هسه عم شوف مشكلة بقروب «' + comm.liyanStatus.roomName + '» 🌟 بس أرجع لغرفتي بروح على ' + label + ' فورًا وبخبرك شو صار.'
-      : 'تمام يا ' + username + '، رايحة هسه أشوف المشكلة ب' + label + ' بنفسي 🌟 بس أرجع لغرفتي بخبرك شو صار وشو انحل، لحظة عليّ.' };
+      ? 'أنا الآن أنظر في مشكلة في مجموعة «' + comm.liyanStatus.roomName + '» 🌟 وحين أعود إلى غرفتي سأذهب إلى ' + label + ' فورًا وسأخبرك بما حدث.'
+      : 'حسنًا يا ' + username + '، ذاهبة الآن لأنظر في المشكلة في ' + label + ' بنفسي 🌟 وحين أعود إلى غرفتي سأخبرك بما حدث وبما حُلّ، لحظة من فضلك.' };
 }
 /* 🔗 دعوة الأصدقاء + 🎖️ شارات + 🌙 سهرات + 🏆 مسابقة الأسبوع + 🌍 ترجمة */
 function commReferralCount(key) {
@@ -2549,13 +2572,13 @@ function commBadges(key, name) {
   const isLeader = comm.communities.some((c) => (c.ownerKey || lower(c.owner)) === key && !c.seed);
   const invited = commReferralCount(key);
   const defs = [
-    ['firstPost', '📰', 'أول منشور', 'انشر أول منشور بأي مجتمع', posts >= 1],
-    ['firstGift', '🎁', 'أول هدية', 'ابعت أول هدية لشخص بالقروب', giftsSent >= 1],
-    ['streak7', '🔥', '٧ أيام ورا بعض', 'سجّل حضورك ٧ أيام متتالية', bestStreak >= 7],
-    ['level10', '⭐', 'مستوى ١٠', 'اوصل للمستوى ١٠ بالنقاط والتفاعل', level >= 10],
+    ['firstPost', '📰', 'أول منشور', 'انشر أول منشور في أي مجتمع', posts >= 1],
+    ['firstGift', '🎁', 'أول هدية', 'أرسل أول هدية إلى شخص في مجموعة', giftsSent >= 1],
+    ['streak7', '🔥', '٧ أيام متتالية', 'سجّل حضورك ٧ أيام متتالية', bestStreak >= 7],
+    ['level10', '⭐', 'مستوى ١٠', 'اصل إلى المستوى ١٠ بالنقاط والتفاعل', level >= 10],
     ['leader', '👑', 'قائد مجتمع', 'افتح مجتمعك وكن قائده', isLeader],
     ['points500', '💎', '٥٠٠ نقطة', 'اجمع ٥٠٠ نقطة', xp.points >= 500],
-    ['invite3', '🔗', 'دعا ٣ أصدقاء', 'ادعُ ٣ أصدقاء برابط دعوتك ويسجلون', invited >= 3],
+    ['invite3', '🔗', 'دعا ٣ أصدقاء', 'ادعُ ٣ أصدقاء برابط دعوتك ليتسجلوا', invited >= 3],
   ];
   return defs.map(([id, icon, label, desc, earned]) => ({ id, icon, label, desc, earned: Boolean(earned) }));
 }
@@ -2592,7 +2615,7 @@ function commCheckEventReminders() {
       if (e.reminded.includes(key)) continue;
       e.reminded.push(key); changed = true;
       const mins = Math.max(1, Math.round((e.startsAt - now) / 60000));
-      commNotify(key, '🌙', 'سهرة «' + e.title + '» تبدأ بعد ' + mins + ' دقيقة، جهّز حالك 🎙️');
+      commNotify(key, '🌙', 'سهرة «' + e.title + '» تبدأ بعد ' + mins + ' دقيقة، جهّز نفسك 🎙️');
     }
   }
   if (changed) saveState();
@@ -2668,11 +2691,11 @@ async function commTranslate(text, target) {
   throw lastErr || new Error('translate failed');
 }
 const COMM_CHALLENGES = [
-  { kind: 'post', goal: 1, icon: '📰', label: 'انشر منشور واحد بأي مجتمع' },
+  { kind: 'post', goal: 1, icon: '📰', label: 'انشر منشورًا واحدًا في أي مجتمع' },
   { kind: 'comment', goal: 2, icon: '💬', label: 'علّق على منشورين' },
-  { kind: 'chat', goal: 3, icon: '🗣️', label: 'اكتب ٣ رسائل بدردشة أي قروب' },
-  { kind: 'story', goal: 1, icon: '⏳', label: 'حط قصة اليوم' },
-  { kind: 'pollVote', goal: 1, icon: '📊', label: 'صوّت باستطلاع واحد' },
+  { kind: 'chat', goal: 3, icon: '🗣️', label: 'اكتب ٣ رسائل في دردشة أي مجموعة' },
+  { kind: 'story', goal: 1, icon: '⏳', label: 'ضع قصة اليوم' },
+  { kind: 'pollVote', goal: 1, icon: '📊', label: 'صوّت في استطلاع واحد' },
   { kind: 'follow', goal: 1, icon: '🤝', label: 'اطلب صداقة شخص جديد' },
   { kind: 'checkin', goal: 1, icon: '🎁', label: 'سجّل حضورك اليوم' },
 ];
@@ -2700,7 +2723,7 @@ function commChallengeBump(key, name, kind) {
     if (rec.count >= ch.goal) {
       rec.done = true;
       commAward(key, name, 15);
-      commNotify(key, '🏆', 'خلّصت تحدي اليوم وأخذت +15 نقطة 🎉');
+      commNotify(key, '🏆', 'أنهيت تحدي اليوم وحصلت على +15 نقطة 🎉');
     }
   }
   comm.challenges[key] = rec;
@@ -3180,7 +3203,7 @@ function commProfile(username, meLower) {
     return {
       username: cleanText(username, 24), isOwner: false, isGuest: true,
       avatar: avatarOf(Object.keys(comm0.guests).find((k) => lower(comm0.guests[k]) === key) || ''), frame: 'none',
-      bio: 'حساب زائر قديم — الدخول صار بحساب مسجل بس 🌟', level: 1,
+      bio: 'حساب زائر قديم — أصبح الدخول بحساب مسجل فقط 🌟', level: 1,
       joined: comm0.communities.filter((cc) => cc.members.some((m) =>
         commMemberPublic(cc, m).username.toLowerCase() === key)).map((cc) => cc.id),
       joinedCommunities: comm0.communities.filter((cc) => cc.members.some((m) =>
@@ -3246,7 +3269,7 @@ async function handleCommunityApi(req, res, url) {
   const meLower = me ? me.key : '';
   const isOwner = Boolean(me && me.role === 'owner');
   if (me) commTouchPresence(meLower);
-  const needLogin = () => sendJson(res, 401, { error: 'الدخول بحساب مسجل بس 🔐 سوّي حساب مجاني أو سجّل دخولك حتى تكمل — ما في دخول كزائر.' });
+  const needLogin = () => sendJson(res, 401, { error: 'الدخول بحساب مسجل فقط 🔐 أنشئ حسابًا مجانيًا أو سجّل دخولك لتكمل — لا يوجد دخول كزائر.' });
   const findComm = (id) => comm.communities.find((c) => c.id === String(id || ''));
   // الغرفة: مجتمع نفسه أو قروب داخله — الدردشة والصوت والمشاهدة بنفس المفتاح
   const resolveRoom = (id) => {
@@ -3359,7 +3382,7 @@ async function handleCommunityApi(req, res, url) {
     const room = resolveRoom(url.searchParams.get('comm'));
     if (!room) return sendJson(res, 404, { error: 'المجتمع غير موجود.' });
     if (commBanned(room.c, meLower) || commGroupBanned(room.group, meLower)) {
-      return sendJson(res, 403, { error: 'أنت محظور من هالمجتمع/القروب 🚫' });
+      return sendJson(res, 403, { error: 'أنت محظور من هذا المجتمع أو هذه المجموعة 🚫' });
     }
     commTouchRoom(room.roomId, meLower);
     const onlineInRoom = commRoomOnline(room);
@@ -3395,7 +3418,7 @@ async function handleCommunityApi(req, res, url) {
     const room = resolveRoom(url.searchParams.get('comm'));
     if (!room) return sendJson(res, 404, { error: 'المجتمع غير موجود.' });
     if (commBanned(room.c, meLower) || commGroupBanned(room.group, meLower)) {
-      return sendJson(res, 403, { error: 'أنت محظور من هالمجتمع/القروب 🚫' });
+      return sendJson(res, 403, { error: 'أنت محظور من هذا المجتمع أو هذه المجموعة 🚫' });
     }
     if (meLower) {
       if (!commWatchViewers.has(room.roomId)) commWatchViewers.set(room.roomId, new Map());
@@ -3409,7 +3432,7 @@ async function handleCommunityApi(req, res, url) {
     const grp = comm.groups.find((g) => g.id === String(url.searchParams.get('group') || '') &&
       g.commId === c.id) || null;
     if (commBanned(c, meLower) || commGroupBanned(grp, meLower)) {
-      return sendJson(res, 403, { error: 'أنت محظور من هالمجتمع/القروب 🚫' });
+      return sendJson(res, 403, { error: 'أنت محظور من هذا المجتمع أو هذه المجموعة 🚫' });
     }
     const memberKeys = c.members.slice(-500);
     // مالك المنصة يبين دائمًا بالأعضاء حتى لو ما انضم، حتى يلقى زر «خود المجتمع لحالك» عند اسمه
@@ -3483,19 +3506,19 @@ async function handleCommunityApi(req, res, url) {
       // الحظر يمنع قراءة المحادثة بمعرفها أيضًا، مو بس الإرسال (ليان مستثناة: خاصها مفتوح دائمًا)
       const otherKey = comm.dms[tid].a === meLower ? comm.dms[tid].b : comm.dms[tid].a;
       if (otherKey !== LIYAN_KEY && commDmBlocked(meLower, otherKey)) {
-        return sendJson(res, 403, { error: '🚫 المراسلة محظورة بينكم.' });
+        return sendJson(res, 403, { error: '🚫 المراسلة محظورة بينكما.' });
       }
       thread = comm.dms[tid];
     } else {
       const targetKey = commResolvePerson(url.searchParams.get('ref'), url.searchParams.get('u'));
       if (!targetKey) return sendJson(res, 404, { error: 'الشخص غير موجود.' });
-      if (targetKey === meLower) return sendJson(res, 400, { error: 'ما تقدر تراسل نفسك.' });
+      if (targetKey === meLower) return sendJson(res, 400, { error: 'لا تستطيع مراسلة نفسك.' });
       if (!commAreFriends(meLower, targetKey)) {
-        return sendJson(res, 403, { error: 'المراسلة الخاصة بس بين الأصدقاء 🤝 اطلب صداقته أولًا، وبس يقبل تقدرون تتراسلون خاص.',
+        return sendJson(res, 403, { error: 'المراسلة الخاصة بين الأصدقاء فقط 🤝 اطلب صداقته أولًا، وحين يقبل تستطيعان التراسل على الخاص.',
           notFriend: true, username: commNameOf(targetKey) });
       }
       if (commDmBlocked(meLower, targetKey)) {
-        return sendJson(res, 403, { error: '🚫 المراسلة محظورة بينكم.' });
+        return sendJson(res, 403, { error: '🚫 المراسلة محظورة بينكما.' });
       }
       thread = commDmGet(meLower, targetKey, false) ||
         { id: '', a: meLower, b: targetKey, messages: [], read: {}, updatedAt: 0 };
@@ -3523,19 +3546,19 @@ async function handleCommunityApi(req, res, url) {
     const room = resolveRoom(body.commId || body.id);
     if (!room) return sendJson(res, 404, { error: 'المجتمع غير موجود.' });
     const c = room.c;
-    if (!commAutoJoin(c, me, meLower)) return sendJson(res, 403, { error: 'أنت محظور من هالمجتمع.' });
-    if (commGroupBanned(room.group, meLower)) return sendJson(res, 403, { error: 'أنت محظور من هالقروب 🚫' });
+    if (!commAutoJoin(c, me, meLower)) return sendJson(res, 403, { error: 'أنت محظور من هذا المجتمع.' });
+    if (commGroupBanned(room.group, meLower)) return sendJson(res, 403, { error: 'أنت محظور من هذه المجموعة 🚫' });
     if (!commCanWatch(c, room.group, meLower)) {
-      return sendJson(res, 403, { error: 'المشاهدة يبداها القادة والمنسقون ومضيف القروب بس 🎬' });
+      return sendJson(res, 403, { error: 'المشاهدة يبدأها القادة والمنسقون ومضيف المجموعة فقط 🎬' });
     }
     const q = cleanText(body.q, 80);
-    if (q.length < 2) return sendJson(res, 400, { error: 'اكتب اسم الأغنية أو أي شي بدك ياه 🎬' });
+    if (q.length < 2) return sendJson(res, 400, { error: 'اكتب اسم الأغنية أو أي شيء تريده 🎬' });
     if (commRateLimited(meLower, 'ytsearch', 20, 60 * 1000)) {
-      return sendJson(res, 429, { error: 'بحث كثير بسرعة، انتظر شوي.' });
+      return sendJson(res, 429, { error: 'عمليات بحث كثيرة بسرعة، انتظر قليلًا.' });
     }
     const results = await commYoutubeSearch(q);
     if (!results) {
-      return sendJson(res, 502, { error: 'البحث ما اشتغل هسه 🎬 جرّب بعد شوي، أو الصق رابط يوتيوب بنفس الخانة.' });
+      return sendJson(res, 502, { error: 'البحث لم يعمل الآن 🎬 جرّب بعد قليل، أو الصق رابط يوتيوب في الخانة نفسها.' });
     }
     return sendJson(res, 200, { ok: true, q, results });
   }
@@ -3543,15 +3566,15 @@ async function handleCommunityApi(req, res, url) {
     const room = resolveRoom(body.commId || body.id);
     if (!room) return sendJson(res, 404, { error: 'المجتمع غير موجود.' });
     const c = room.c;
-    if (!commAutoJoin(c, me, meLower)) return sendJson(res, 403, { error: 'أنت محظور من هالمجتمع.' });
-    if (commGroupBanned(room.group, meLower)) return sendJson(res, 403, { error: 'أنت محظور من هالقروب 🚫' });
+    if (!commAutoJoin(c, me, meLower)) return sendJson(res, 403, { error: 'أنت محظور من هذا المجتمع.' });
+    if (commGroupBanned(room.group, meLower)) return sendJson(res, 403, { error: 'أنت محظور من هذه المجموعة 🚫' });
     if (!commCanWatch(c, room.group, meLower)) {
-      return sendJson(res, 403, { error: 'المشاهدة يبداها القادة والمنسقون ومضيف القروب بس 🎬' });
+      return sendJson(res, 403, { error: 'المشاهدة يبدأها القادة والمنسقون ومضيف المجموعة فقط 🎬' });
     }
     const videoId = commYoutubeId(body.url || body.videoId);
-    if (!videoId) return sendJson(res, 400, { error: 'ما قدرنا نشغّل هالفيديو 🎬 ابحث بالاسم وجرّب نتيجة ثانية.' });
+    if (!videoId) return sendJson(res, 400, { error: 'لم نستطع تشغيل هذا الفيديو 🎬 ابحث بالاسم وجرّب نتيجة أخرى.' });
     if (commRateLimited(meLower, 'watch', 10, 60 * 1000)) {
-      return sendJson(res, 429, { error: 'مشاهدات كثيرة بسرعة، انتظر شوي.' });
+      return sendJson(res, 429, { error: 'مشاهدات كثيرة بسرعة، انتظر قليلًا.' });
     }
     comm.watch[room.roomId] = { videoId, hostKey: meLower, hostName: me.username,
       title: cleanText(body.title, 140), channel: cleanText(body.channel, 80),
@@ -3568,12 +3591,12 @@ async function handleCommunityApi(req, res, url) {
     if (!room) return sendJson(res, 404, { error: 'المجتمع غير موجود.' });
     const c = room.c;
     const w = commWatchFresh(room.roomId);
-    if (!w) return sendJson(res, 404, { error: 'ما في مشاهدة شغالة.' });
+    if (!w) return sendJson(res, 404, { error: 'لا توجد مشاهدة تعمل الآن.' });
     if (commBanned(c, meLower) || commGroupBanned(room.group, meLower)) {
-      return sendJson(res, 403, { error: 'أنت محظور من هالمجتمع/القروب 🚫' });
+      return sendJson(res, 403, { error: 'أنت محظور من هذا المجتمع أو هذه المجموعة 🚫' });
     }
     if (!commCanWatch(c, room.group, meLower)) {
-      return sendJson(res, 403, { error: 'التحكم بالمشاهدة للقادة والمنسقين ومضيف القروب بس 🎬' });
+      return sendJson(res, 403, { error: 'التحكم بالمشاهدة للقادة والمنسقين ومضيف المجموعة فقط 🎬' });
     }
     const action = String(body.action || '');
     const curPos = commWatchPosition(w);
@@ -3597,10 +3620,10 @@ async function handleCommunityApi(req, res, url) {
     const w = commWatchFresh(room.roomId);
     if (!w) return sendJson(res, 200, { ok: true, watch: { active: false, viewers: 0 } });
     if (commBanned(c, meLower) || commGroupBanned(room.group, meLower)) {
-      return sendJson(res, 403, { error: 'أنت محظور من هالمجتمع/القروب 🚫' });
+      return sendJson(res, 403, { error: 'أنت محظور من هذا المجتمع أو هذه المجموعة 🚫' });
     }
     if (!commCanWatch(c, room.group, meLower)) {
-      return sendJson(res, 403, { error: 'إغلاق المشاهدة للقادة والمنسقين ومضيف القروب بس 🎬' });
+      return sendJson(res, 403, { error: 'إغلاق المشاهدة للقادة والمنسقين ومضيف المجموعة فقط 🎬' });
     }
     delete comm.watch[room.roomId];
     saveState();
@@ -3611,10 +3634,10 @@ async function handleCommunityApi(req, res, url) {
     if (!room) return sendJson(res, 404, { error: 'المجتمع غير موجود.' });
     const c = room.c;
     if (commVoicePeers(room.roomId).length >= COMM_VOICE_LIMIT) {
-      return sendJson(res, 409, { error: 'المحادثة الصوتية ممتلئة هسه (الحد ' + COMM_VOICE_LIMIT + ' متكلم). جرّب بعد شوي.' });
+      return sendJson(res, 409, { error: 'المحادثة الصوتية ممتلئة الآن (الحد ' + COMM_VOICE_LIMIT + ' متكلمًا). جرّب بعد قليل.' });
     }
-    if (commBanned(c, meLower)) return sendJson(res, 403, { error: 'أنت محظور من هالمجتمع.' });
-    if (commGroupBanned(room.group, meLower)) return sendJson(res, 403, { error: 'أنت محظور من هالقروب 🚫' });
+    if (commBanned(c, meLower)) return sendJson(res, 403, { error: 'أنت محظور من هذا المجتمع.' });
+    if (commGroupBanned(room.group, meLower)) return sendJson(res, 403, { error: 'أنت محظور من هذه المجموعة 🚫' });
     if (!c.members.includes(meLower)) { c.members.push(meLower); saveState(); }
     const token = crypto.randomBytes(24).toString('hex');
     const micDirect = commCanWatch(c, room.group, meLower);
@@ -3630,7 +3653,7 @@ async function handleCommunityApi(req, res, url) {
   if (url.pathname === '/api/community/join') {
     const c = findComm(body.id);
     if (!c) return sendJson(res, 404, { error: 'المجتمع غير موجود.' });
-    if (commBanned(c, meLower)) return sendJson(res, 403, { error: 'أنت محظور من هالمجتمع.' });
+    if (commBanned(c, meLower)) return sendJson(res, 403, { error: 'أنت محظور من هذا المجتمع.' });
     if (!c.members.includes(meLower)) {
       c.members.push(meLower);
       if (!Array.isArray(c.joinRewarded)) c.joinRewarded = [];
@@ -3642,7 +3665,7 @@ async function handleCommunityApi(req, res, url) {
   if (url.pathname === '/api/community/leave') {
     const c = findComm(body.id);
     if (!c) return sendJson(res, 404, { error: 'المجتمع غير موجود.' });
-    if (commIsLeader(c, meLower)) return sendJson(res, 400, { error: 'القائد المالك ما يقدر يترك مجتمعه.' });
+    if (commIsLeader(c, meLower)) return sendJson(res, 400, { error: 'القائد المالك لا يستطيع ترك مجتمعه.' });
     // الخروج المؤقت ما يمسح الملكية ولا الرتب: القائد/المنسق/المضيف ترجع رتبته
     // فورًا بس يرجع وينضم. الطرد والحظر وحدهما يشيلان الرتبة.
     c.members = c.members.filter((m) => m !== meLower);
@@ -3653,14 +3676,14 @@ async function handleCommunityApi(req, res, url) {
     const name = cleanText(body.name, 40);
     if (textLen(name) < 3) return sendJson(res, 400, { error: 'اسم المجتمع ٣ أحرف على الأقل.' });
     if (comm.communities.some((c) => lower(c.name) === lower(name))) {
-      return sendJson(res, 409, { error: 'في مجتمع بنفس الاسم.' });
+      return sendJson(res, 409, { error: 'يوجد مجتمع بالاسم نفسه.' });
     }
     const mine = comm.communities.filter((c) => commIsLeader(c, meLower)).length;
     if (!isOwner && mine >= 5) {
-      return sendJson(res, 400, { error: 'وصلت حد إنشاء المجتمعات (٥).' });
+      return sendJson(res, 400, { error: 'بلغت حد إنشاء المجتمعات (٥).' });
     }
     if (commRateLimited(meLower, 'create', 5, 60 * 60 * 1000)) {
-      return sendJson(res, 429, { error: 'على مهلك، جرّب بعد شوي.' });
+      return sendJson(res, 429, { error: 'تمهّل، وجرّب بعد قليل.' });
     }
     if (body.cover && !validCover(body.cover)) {
       return sendJson(res, 400, { error: 'صورة الواجهة كبيرة أو غير مدعومة.' });
@@ -3683,8 +3706,8 @@ async function handleCommunityApi(req, res, url) {
   if (url.pathname === '/api/community/delete') {
     const c = findComm(body.id);
     if (!c) return sendJson(res, 404, { error: 'المجتمع غير موجود.' });
-    if (!isOwner && !commIsLeader(c, meLower)) return sendJson(res, 403, { error: 'حذف المجتمع للقائد المالك أو مالك المنصة بس.' });
-    if (c.seed && !isOwner) return sendJson(res, 403, { error: 'المجتمعات الأساسية يحذفها المالك بس.' });
+    if (!isOwner && !commIsLeader(c, meLower)) return sendJson(res, 403, { error: 'حذف المجتمع للقائد المالك أو مالك المنصة فقط.' });
+    if (c.seed && !isOwner) return sendJson(res, 403, { error: 'المجتمعات الأساسية يحذفها المالك فقط.' });
     // 🔒 تسكير مو حذف نهائي: ينحفظ المجتمع كاملًا (قروباته ومنشوراته
     // واستطلاعاته ودردشاته) بقائمة المسكّرات، والمالك يرجّعه من ملفه.
     const closedGroups = comm.groups.filter((x) => x.commId === c.id);
@@ -3717,10 +3740,10 @@ async function handleCommunityApi(req, res, url) {
   if (url.pathname === '/api/community/post') {
     const c = findComm(body.commId);
     if (!c) return sendJson(res, 404, { error: 'المجتمع غير موجود.' });
-    if (!commAutoJoin(c, me, meLower)) return sendJson(res, 403, { error: 'أنت محظور من هالمجتمع.' });
+    if (!commAutoJoin(c, me, meLower)) return sendJson(res, 403, { error: 'أنت محظور من هذا المجتمع.' });
     const title = cleanText(body.title, 120);
     const text = cleanText(body.body, 2000);
-    if (!title && !text) return sendJson(res, 400, { error: 'اكتب عنوان أو نص المنشور.' });
+    if (!title && !text) return sendJson(res, 400, { error: 'اكتب عنوانًا أو نص المنشور.' });
     let image = '';
     if (body.image) {
       if (typeof body.image !== 'string' || body.image.length > 500000 ||
@@ -3730,7 +3753,7 @@ async function handleCommunityApi(req, res, url) {
       image = body.image;
     }
     if (commRateLimited(meLower, 'post', 10, 10 * 60 * 1000)) {
-      return sendJson(res, 429, { error: 'منشورات كثيرة بسرعة، انتظر شوي.' });
+      return sendJson(res, 429, { error: 'منشورات كثيرة بسرعة، انتظر قليلًا.' });
     }
     const post = {
       id: newId(), commId: c.id, author: me.username, authorKey: meLower,
@@ -3746,7 +3769,7 @@ async function handleCommunityApi(req, res, url) {
     const post = comm.posts.find((p) => p.id === String(body.postId || ''));
     if (!post) return sendJson(res, 404, { error: 'المنشور غير موجود.' });
     const pc = findComm(post.commId);
-    if (pc && commBanned(pc, meLower)) return sendJson(res, 403, { error: 'أنت محظور من هالمجتمع.' });
+    if (pc && commBanned(pc, meLower)) return sendJson(res, 403, { error: 'أنت محظور من هذا المجتمع.' });
     if (!Array.isArray(post.likeAwarded)) post.likeAwarded = [...post.likes];
     if (post.likes.includes(meLower)) post.likes = post.likes.filter((m) => m !== meLower);
     else { post.likes.push(meLower);
@@ -3754,7 +3777,7 @@ async function handleCommunityApi(req, res, url) {
       if (post.authorKey && post.authorKey !== meLower && !post.likeAwarded.includes(meLower)) {
         post.likeAwarded.push(meLower);
         commAward(post.authorKey, post.author, 1);
-        commNotify(post.authorKey, '❤️', me.username + ' عجبه منشورك «' + post.title + '»');
+        commNotify(post.authorKey, '❤️', me.username + ' أعجبه منشورك «' + post.title + '»');
       } }
     saveState();
     return sendJson(res, 200, { ok: true, post: commPostPublic(post, meLower) });
@@ -3765,10 +3788,10 @@ async function handleCommunityApi(req, res, url) {
     const text = cleanText(body.text, 500);
     if (!text) return sendJson(res, 400, { error: 'اكتب تعليقك.' });
     if (commRateLimited(meLower, 'comment', 30, 10 * 60 * 1000)) {
-      return sendJson(res, 429, { error: 'تعليقات كثيرة بسرعة، انتظر شوي.' });
+      return sendJson(res, 429, { error: 'تعليقات كثيرة بسرعة، انتظر قليلًا.' });
     }
     const cc = findComm(post.commId);
-    if (cc && !commAutoJoin(cc, me, meLower)) return sendJson(res, 403, { error: 'أنت محظور من هالمجتمع.' });
+    if (cc && !commAutoJoin(cc, me, meLower)) return sendJson(res, 403, { error: 'أنت محظور من هذا المجتمع.' });
     post.comments.push({ id: newId(), author: me.username, authorKey: meLower, text, at: Date.now() });
     commAward(meLower, me.username, 2); commChallengeBump(meLower, me.username, 'comment');
     if (post.authorKey && post.authorKey !== meLower) {
@@ -3783,7 +3806,7 @@ async function handleCommunityApi(req, res, url) {
     if (!post) return sendJson(res, 404, { error: 'المنشور غير موجود.' });
     const c = findComm(post.commId);
     if (!isOwner && c && commBanned(c, meLower)) {
-      return sendJson(res, 403, { error: 'أنت محظور من هالمجتمع 🚫' });
+      return sendJson(res, 403, { error: 'أنت محظور من هذا المجتمع 🚫' });
     }
     if (!isOwner && (post.authorKey ? post.authorKey !== meLower : lower(post.author) !== lower(me.username)) && !(c && commRankInfo(c, null, meLower).score >= 250)) {
       return sendJson(res, 403, { error: 'الحذف لصاحب المنشور أو القادة والمنسقين.' });
@@ -3797,7 +3820,7 @@ async function handleCommunityApi(req, res, url) {
     if (!post) return sendJson(res, 404, { error: 'المنشور غير موجود.' });
     const c = findComm(post.commId);
     if (!isOwner && !(c && commIsAnyLeader(c, meLower))) {
-      return sendJson(res, 403, { error: 'التثبيت للقادة والمشرف العام بس 📌' });
+      return sendJson(res, 403, { error: 'التثبيت للقادة والمشرف العام فقط 📌' });
     }
     post.pinned = !post.pinned;
     saveState();
@@ -3807,8 +3830,8 @@ async function handleCommunityApi(req, res, url) {
     const room = resolveRoom(body.commId);
     if (!room) return sendJson(res, 404, { error: 'المجتمع غير موجود.' });
     const c = room.c;
-    if (!commAutoJoin(c, me, meLower)) return sendJson(res, 403, { error: 'أنت محظور من هالمجتمع.' });
-    if (commGroupBanned(room.group, meLower)) return sendJson(res, 403, { error: 'أنت محظور من هالقروب 🚫' });
+    if (!commAutoJoin(c, me, meLower)) return sendJson(res, 403, { error: 'أنت محظور من هذا المجتمع.' });
+    if (commGroupBanned(room.group, meLower)) return sendJson(res, 403, { error: 'أنت محظور من هذه المجموعة 🚫' });
     let sticker = null;
     if (body.stickerId) {
       const resolved = resolveStickerForSend(me.username, body.stickerId, isOwner);
@@ -3818,7 +3841,7 @@ async function handleCommunityApi(req, res, url) {
     const text = sticker ? '🎨 ملصق: ' + sticker.name : cleanText(body.text, 500);
     if (!text) return sendJson(res, 400, { error: 'اكتب رسالتك.' });
     if (commRateLimited(meLower, 'chat', 40, 60 * 1000)) {
-      return sendJson(res, 429, { error: 'رسائل كثيرة بسرعة، انتظر شوي.' });
+      return sendJson(res, 429, { error: 'رسائل كثيرة بسرعة، انتظر قليلًا.' });
     }
     if (!Array.isArray(comm.chats[room.roomId])) comm.chats[room.roomId] = [];
     const msg = { id: newId(), author: me.username, authorKey: meLower, text, at: Date.now(), likes: [], sticker };
@@ -3828,7 +3851,7 @@ async function handleCommunityApi(req, res, url) {
     saveState();
     let visit = null;
     if (!sticker && aiNormalize(text).includes('ليان') &&
-        ['مشكله', 'ما يشتغل', 'تعالي', 'ساعديني', 'ساعدني', 'شوفي', 'حلي', 'انحظرت', 'هلا', 'مرحبا']
+        ['مشكله', 'ما يشتغل', 'تعالي', 'ساعديني', 'ساعدني', 'شوفي', 'حلي', 'انحظرت', 'هلا', 'مرحبا', 'مشكلة', 'لا يعمل', 'انظري', 'تم حظري', 'أهلا']
           .some((w) => aiNormalize(text).includes(aiNormalize(w)))) {
       const called = liyanMaybeVisit(me.username, isOwner, text, 'group', room.roomId);
       if (called && called.visit) visit = called.visit;
@@ -3838,21 +3861,21 @@ async function handleCommunityApi(req, res, url) {
   if (url.pathname === '/api/community/global-mod') {
     // 🌐 إشراف عام: مالك المنصة بس يعطيه لأي حساب مسجل ويسحبه منه،
     // والمشرف العام صلاحياته بكل المجتمعات والقروبات. التكرار يزيله.
-    if (!isOwner) return sendJson(res, 403, { error: 'الإشراف العام يعطيه مالك المنصة بس 🌐' });
+    if (!isOwner) return sendJson(res, 403, { error: 'الإشراف العام يعطيه مالك المنصة فقط 🌐' });
     const target = commResolvePerson(body.memberRef, body.username);
-    if (!target) return sendJson(res, 404, { error: 'هالشخص ما عنده حساب مسجل. الإشراف العام للحسابات المسجلة بس.' });
+    if (!target) return sendJson(res, 404, { error: 'هذا الشخص ليس عنده حساب مسجل. والإشراف العام للحسابات المسجلة فقط.' });
     if (target === lower(OWNER_USERNAME)) {
-      return sendJson(res, 400, { error: 'إنت مالك المنصة وفوق الإشراف العام أصلًا 👑' });
+      return sendJson(res, 400, { error: 'أنت مالك المنصة وفوق الإشراف العام أصلًا 👑' });
     }
     if (String(target).startsWith('guest:') || !userRecord(target)) {
-      return sendJson(res, 400, { error: 'هاد حساب زائر قديم وما عاد يقدر يدخل. لازم يسجّل حساب، وبعدها تعطيه الإشراف العام.' });
+      return sendJson(res, 400, { error: 'هذا حساب زائر قديم ولم يعد يستطيع الدخول. يجب أن يسجّل حسابًا، وبعدها تعطيه الإشراف العام.' });
     }
     if (!Array.isArray(comm.globalMods)) comm.globalMods = [];
     const removing = comm.globalMods.includes(target);
     if (removing) {
       comm.globalMods = comm.globalMods.filter((m) => m !== target);
     } else {
-      if (comm.globalMods.length >= 50) return sendJson(res, 400, { error: 'وصلت حد المشرفين العامين (٥٠).' });
+      if (comm.globalMods.length >= 50) return sendJson(res, 400, { error: 'بلغت حد المشرفين العامين (٥٠).' });
       comm.globalMods.push(target);
       // ما يضل محظورًا من أي مجتمع/قروب وهو مشرف عام
       for (const c of comm.communities) c.bans = (c.bans || []).filter((m) => m !== target);
@@ -3877,8 +3900,8 @@ async function handleCommunityApi(req, res, url) {
       if (touched) commVoiceBroadcast(rid);
     }
     commNotify(target, removing ? 'ℹ️' : '🌐', removing
-      ? 'انشال عنك الإشراف العام'
-      : 'صرت 🌐 مشرف عام في مجتمعي — صلاحياتك بكل المجتمعات والقروبات 🎉');
+      ? 'أُزيل عنك الإشراف العام'
+      : 'أصبحت 🌐 مشرفًا عامًا في مجتمعي — صلاحياتك في كل المجتمعات والمجموعات 🎉');
     saveState();
     return sendJson(res, 200, { ok: true, removed: removing, isGlobalMod: !removing,
       username: commNameOf(target),
@@ -3891,16 +3914,16 @@ async function handleCommunityApi(req, res, url) {
     if (!c) return sendJson(res, 404, { error: 'المجتمع غير موجود.' });
     const want = body.rank === 'owner' ? 'owner' : body.rank === 'leader' ? 'leader' : 'coordinator';
     if (want === 'owner' && !isOwner) {
-      return sendJson(res, 403, { error: 'نقل قيادة المجتمع لمالك المنصة بس 👑' });
+      return sendJson(res, 403, { error: 'نقل قيادة المجتمع لمالك المنصة فقط 👑' });
     }
     const myInfo = commRankInfo(c, null, meLower);
     const iAmLeaderTier = isOwner || myInfo.tier === 'globalMod' || myInfo.tier === 'leaderOwner' || myInfo.tier === 'leader';
     const iAmCoordinator = myInfo.tier === 'coordinator';
     if (want === 'leader' && !iAmLeaderTier) {
-      return sendJson(res, 403, { error: 'تعيين القادة للقائد المالك والقادة بس ⭐' });
+      return sendJson(res, 403, { error: 'تعيين القادة للقائد المالك والقادة فقط ⭐' });
     }
     if (want === 'coordinator' && !iAmLeaderTier && !iAmCoordinator) {
-      return sendJson(res, 403, { error: 'تعيين المنسقين للقادة والمنسقين بس 🛡️' });
+      return sendJson(res, 403, { error: 'تعيين المنسقين للقادة والمنسقين فقط 🛡️' });
     }
     let target = commResolveMember(c, body);
     // مالك المنصة يقدر ياخذ المجتمع لحاله حتى لو ما كان منضمًا له أصلًا
@@ -3908,10 +3931,10 @@ async function handleCommunityApi(req, res, url) {
         lower(cleanText(body.username, 24)) === lower(OWNER_USERNAME)) {
       target = lower(OWNER_USERNAME);
     }
-    if (!target) return sendJson(res, 400, { error: 'لازم يكون عضو بالمجتمع أولًا.' });
+    if (!target) return sendJson(res, 400, { error: 'يجب أن يكون عضوًا في المجتمع أولًا.' });
     if (!isOwner && target === meLower && commIsGlobalMod(meLower) &&
         myInfo.tier === 'globalMod') {
-      return sendJson(res, 403, { error: 'المشرف العام ما يعيّن رتبة لنفسه، إشراف بس 🌐' });
+      return sendJson(res, 403, { error: 'المشرف العام لا يعيّن رتبة لنفسه، فهو للإشراف فقط 🌐' });
     }
     if (target === lower(OWNER_USERNAME) && want !== 'owner') {
       return sendJson(res, 400, { error: 'مالك المنصة فوق الرتب أصلًا 👑' });
@@ -3921,12 +3944,12 @@ async function handleCommunityApi(req, res, url) {
     if (String(target).startsWith('guest:') &&
         (want === 'owner' || !((want === 'leader' && c.leaders.includes(target)) ||
           (want === 'coordinator' && c.mods.includes(target))))) {
-      return sendJson(res, 400, { error: 'هاد حساب زائر قديم وما عاد يقدر يدخل. لازم يسجّل حساب وينضم، وبعدها تعطيه الرتبة أو تنقل له القيادة.' });
+      return sendJson(res, 400, { error: 'هذا حساب زائر قديم ولم يعد يستطيع الدخول. يجب أن يسجّل حسابًا وينضم، وبعدها تعطيه الرتبة أو تنقل إليه القيادة.' });
     }
     if (want === 'owner') {
       // استرجاع آمن: مالك المنصة بس ينقل القيادة لصاحبها الحقيقي، مو بالاسم لحاله.
       if (target === (c.ownerKey || lower(c.owner))) {
-        return sendJson(res, 400, { error: 'هاد هو القائد المالك أصلًا 👑' });
+        return sendJson(res, 400, { error: 'هذا هو القائد المالك أصلًا 👑' });
       }
       const previousOwnerKey = c.ownerKey || lower(c.owner);
       const previousOwner = c.owner;
@@ -3937,17 +3960,17 @@ async function handleCommunityApi(req, res, url) {
       c.ownerKey = target;
       c.owner = commMemberPublic(c, target).username;
       if (target !== lower(OWNER_USERNAME)) {
-        commNotify(target, '👑', 'صرت 👑 قائد مالك في «' + c.name + '»');
+        commNotify(target, '👑', 'أصبحت 👑 القائد المالك في «' + c.name + '»');
       }
       if (previousOwnerKey && previousOwnerKey !== target &&
           previousOwnerKey !== lower(OWNER_USERNAME)) {
         commNotify(previousOwnerKey, 'ℹ️', target === lower(OWNER_USERNAME)
-          ? 'مالك المنصة أخذ قيادة «' + c.name + '» منك وصارت له.'
-          : 'مالك المنصة أخذ قيادة «' + c.name + '» منك وأعطاها لعضو ثاني.');
+          ? 'مالك المنصة أخذ قيادة «' + c.name + '» منك وأصبحت له.'
+          : 'مالك المنصة أخذ قيادة «' + c.name + '» منك وأعطاها لعضو آخر.');
       }
       saveState();
       return sendJson(res, 200, { ok: true, removed: false, transferred: true,
-        previousOwner, rankLabel: '👑 قائد مالك', community: commPublic(c, meLower) });
+        previousOwner, rankLabel: '👑 القائد المالك', community: commPublic(c, meLower) });
     }
     if (target === (c.ownerKey || lower(c.owner))) {
       return sendJson(res, 400, { error: 'القائد المالك فوق الرتب أصلًا 👑' });
@@ -3958,27 +3981,27 @@ async function handleCommunityApi(req, res, url) {
     if (removing) {
       // الإزالة للي أعلى منك بالرقم، أو استقالة من رتبتك بنفسك
       if (!isOwner && target !== meLower && targetInfo.score >= myInfo.score) {
-        return sendJson(res, 403, { error: 'ما تقدر تشيل رتبة أعلى منك أو بنفس رقمك.' });
+        return sendJson(res, 403, { error: 'لا تستطيع إزالة رتبة أعلى منك أو برقمك نفسه.' });
       }
       commStripRanks(c, target);
     } else {
       if (want === 'leader') {
-        if (c.leaders.length >= 20) return sendJson(res, 400, { error: 'وصلت حد القادة (٢٠).' });
+        if (c.leaders.length >= 20) return sendJson(res, 400, { error: 'بلغت حد القادة (٢٠).' });
         c.mods = c.mods.filter((m) => m !== target);
         c.leaders.push(target);
       } else {
         if (c.leaders.includes(target)) {
-          return sendJson(res, 400, { error: 'هاد قائد أصلًا، أعلى من المنسق ⭐' });
+          return sendJson(res, 400, { error: 'هذا قائد أصلًا، وهو أعلى من المنسق ⭐' });
         }
-        if (c.mods.length >= 50) return sendJson(res, 400, { error: 'وصلت حد المنسقين (٥٠).' });
+        if (c.mods.length >= 50) return sendJson(res, 400, { error: 'بلغت حد المنسقين (٥٠).' });
         c.mods.push(target);
       }
     }
     const newInfo = commRankInfo(c, null, target);
     if (target !== meLower) {
       commNotify(target, removing ? 'ℹ️' : '🎉', removing
-        ? 'انشالت رتبتك في «' + c.name + '»'
-        : 'صرت ' + newInfo.label + ' في «' + c.name + '» 🎉');
+        ? 'أُزيلت رتبتك في «' + c.name + '»'
+        : 'أصبحت ' + newInfo.label + ' في «' + c.name + '» 🎉');
     }
     saveState();
     return sendJson(res, 200, { ok: true, removed: removing,
@@ -3988,7 +4011,7 @@ async function handleCommunityApi(req, res, url) {
     const c = findComm(body.id);
     if (!c) return sendJson(res, 404, { error: 'المجتمع غير موجود.' });
     if (commRankInfo(c, null, meLower).score < 250) {
-      return sendJson(res, 403, { error: 'تعديل الويكي للقادة والمنسقين بس 📚' });
+      return sendJson(res, 403, { error: 'تعديل الويكي للقادة والمنسقين فقط 📚' });
     }
     c.wiki = cleanText(body.text, 4000);
     saveState();
@@ -3997,15 +4020,15 @@ async function handleCommunityApi(req, res, url) {
   if (url.pathname === '/api/community/poll') {
     const c = findComm(body.commId);
     if (!c) return sendJson(res, 404, { error: 'المجتمع غير موجود.' });
-    if (!commAutoJoin(c, me, meLower)) return sendJson(res, 403, { error: 'أنت محظور من هالمجتمع.' });
+    if (!commAutoJoin(c, me, meLower)) return sendJson(res, 403, { error: 'أنت محظور من هذا المجتمع.' });
     const question = cleanText(body.question, 200);
     const options = (Array.isArray(body.options) ? body.options : [])
       .map((o) => cleanText(o, 80)).filter(Boolean).slice(0, 6);
     if (!question || options.length < 2) {
-      return sendJson(res, 400, { error: 'اكتب سؤال وخيارين على الأقل.' });
+      return sendJson(res, 400, { error: 'اكتب سؤالًا وخيارين على الأقل.' });
     }
     if (commRateLimited(meLower, 'poll', 10, 10 * 60 * 1000)) {
-      return sendJson(res, 429, { error: 'استطلاعات كثيرة بسرعة، انتظر شوي.' });
+      return sendJson(res, 429, { error: 'استطلاعات كثيرة بسرعة، انتظر قليلًا.' });
     }
     const poll = {
       id: newId(), commId: c.id, author: me.username, authorKey: meLower, question,
@@ -4020,10 +4043,10 @@ async function handleCommunityApi(req, res, url) {
     const poll = comm.polls.find((p) => p.id === String(body.pollId || ''));
     if (!poll) return sendJson(res, 404, { error: 'الاستطلاع غير موجود.' });
     const vc = findComm(poll.commId);
-    if (vc && !commAutoJoin(vc, me, meLower)) return sendJson(res, 403, { error: 'أنت محظور من هالمجتمع.' });
+    if (vc && !commAutoJoin(vc, me, meLower)) return sendJson(res, 403, { error: 'أنت محظور من هذا المجتمع.' });
     const idx = Number(body.option);
     if (!Number.isInteger(idx) || !poll.options[idx]) {
-      return sendJson(res, 400, { error: 'اختر خيار صحيح.' });
+      return sendJson(res, 400, { error: 'اختر خيارًا صحيحًا.' });
     }
     const alreadyVoted = poll.options.some((o) => o.votes.includes(meLower));
     for (const o of poll.options) o.votes = o.votes.filter((m) => m !== meLower);
@@ -4048,14 +4071,14 @@ async function handleCommunityApi(req, res, url) {
   if (url.pathname === '/api/community/edit') {
     const c = findComm(body.id);
     if (!c) return sendJson(res, 404, { error: 'المجتمع غير موجود.' });
-    if (!isOwner && commBanned(c, meLower)) return sendJson(res, 403, { error: 'أنت محظور من هالمجتمع.' });
-    if (!isOwner && !commIsAnyLeader(c, meLower)) return sendJson(res, 403, { error: 'تعديل المجتمع للقادة والمشرف العام بس ✏️' });
+    if (!isOwner && commBanned(c, meLower)) return sendJson(res, 403, { error: 'أنت محظور من هذا المجتمع.' });
+    if (!isOwner && !commIsAnyLeader(c, meLower)) return sendJson(res, 403, { error: 'تعديل المجتمع للقادة والمشرف العام فقط ✏️' });
     const next = {};
     if ('name' in body) {
       const name = cleanText(body.name, 40);
       if (textLen(name) < 3) return sendJson(res, 400, { error: 'اسم المجتمع ٣ أحرف على الأقل.' });
       if (comm.communities.some((x) => x.id !== c.id && lower(x.name) === lower(name))) {
-        return sendJson(res, 409, { error: 'في مجتمع بنفس الاسم.' });
+        return sendJson(res, 409, { error: 'يوجد مجتمع بالاسم نفسه.' });
       }
       next.name = name;
     }
@@ -4077,31 +4100,31 @@ async function handleCommunityApi(req, res, url) {
     const c = findComm(body.id);
     if (!c) return sendJson(res, 404, { error: 'المجتمع غير موجود.' });
     const grp = body.groupId ? comm.groups.find((g) => g.id === String(body.groupId) && g.commId === c.id) : null;
-    if (body.groupId && !grp) return sendJson(res, 404, { error: 'القروب غير موجود.' });
+    if (body.groupId && !grp) return sendJson(res, 404, { error: 'المجموعة غير موجودة.' });
     if (!isOwner && (commBanned(c, meLower) || commGroupBanned(grp, meLower))) {
-      return sendJson(res, 403, { error: 'أنت محظور من هالمجتمع/القروب 🚫' });
+      return sendJson(res, 403, { error: 'أنت محظور من هذا المجتمع أو هذه المجموعة 🚫' });
     }
     const iAmGroupOwner = commIsGroupHost(grp, meLower);
     const myScore = commRankInfo(c, grp, meLower).score;
     const iAmCommunityStaff = commRankInfo(c, null, meLower).score >= 250;
     if (myScore < 200) {
-      return sendJson(res, 403, { error: 'الطرد والحظر للقادة والمنسقين ومضيف القروب بس.' });
+      return sendJson(res, 403, { error: 'الطرد والحظر للقادة والمنسقين ومضيف المجموعة فقط.' });
     }
     const target = commResolveMember(c, body);
-    if (!target) return sendJson(res, 400, { error: 'العضو غير موجود بالمجتمع.' });
+    if (!target) return sendJson(res, 400, { error: 'العضو غير موجود في المجتمع.' });
     if (target === lower(OWNER_USERNAME)) {
-      return sendJson(res, 400, { error: 'ما تقدر تطرد مالك المنصة 👑' });
+      return sendJson(res, 400, { error: 'لا تستطيع طرد مالك المنصة 👑' });
     }
     if (!isOwner && target === (c.ownerKey || lower(c.owner))) {
-      return sendJson(res, 400, { error: 'ما تقدر تطرد القائد المالك 👑' });
+      return sendJson(res, 400, { error: 'لا تستطيع طرد القائد المالك 👑' });
     }
     if (!isOwner && commRankInfo(c, grp, target).score >= myScore) {
-      return sendJson(res, 403, { error: 'ما تقدر تطرد رتبة أعلى منك أو بنفس رقمك.' });
+      return sendJson(res, 403, { error: 'لا تستطيع طرد رتبة أعلى منك أو برقمك نفسه.' });
     }
     if (grp && body.groupId) {
       // groupId صريح = نطاق القروب بس، حتى لو الفاعل منسق/قائد بالمجتمع
       if (target === grp.ownerKey && !isOwner) {
-        return sendJson(res, 400, { error: 'ما تقدر تطرد صاحب القروب من قروبه 🎤' });
+        return sendJson(res, 400, { error: 'لا تستطيع طرد صاحب المجموعة من مجموعته 🎤' });
       }
       if (url.pathname.endsWith('/ban')) {
         if (!Array.isArray(grp.bans)) grp.bans = [];
@@ -4149,28 +4172,28 @@ async function handleCommunityApi(req, res, url) {
     const c = findComm(body.id);
     if (!c) return sendJson(res, 404, { error: 'المجتمع غير موجود.' });
     const grp = body.groupId ? comm.groups.find((g) => g.id === String(body.groupId) && g.commId === c.id) : null;
-    if (body.groupId && !grp) return sendJson(res, 404, { error: 'القروب غير موجود.' });
+    if (body.groupId && !grp) return sendJson(res, 404, { error: 'المجموعة غير موجودة.' });
     const targetKey = lower(cleanText(body.username, 24)) ||
       (Array.isArray(grp ? grp.bans : c.bans) ? '' : '');
     const bannedList = grp ? (grp.bans || []) : (c.bans || []);
     const target = bannedList.find((m) => m === targetKey) ||
       bannedList.find((m) => lower(commNameOf(m)) === targetKey);
-    if (!target) return sendJson(res, 404, { error: 'هالعضو مو محظور أصلًا.' });
+    if (!target) return sendJson(res, 404, { error: 'هذا العضو ليس محظورًا أصلًا.' });
     if (!isOwner && target === meLower) {
-      return sendJson(res, 403, { error: 'ما تقدر تفك حظر نفسك، اطلب من قائد أو مالك المنصة.' });
+      return sendJson(res, 403, { error: 'لا تستطيع فك حظر نفسك، فاطلب من قائد أو من مالك المنصة.' });
     }
     if (!isOwner && !commIsGlobalMod(meLower) &&
         (commBanned(c, meLower) || commGroupBanned(grp, meLower))) {
-      return sendJson(res, 403, { error: 'أنت محظور من هالمجتمع/القروب 🚫' });
+      return sendJson(res, 403, { error: 'أنت محظور من هذا المجتمع أو هذه المجموعة 🚫' });
     }
     const allowed = isOwner || commIsGlobalMod(meLower) ||
       commRankInfo(c, grp, meLower).score >= 200;
-    if (!allowed) return sendJson(res, 403, { error: 'فك الحظر للقادة والمنسقين ومضيف القروب بس.' });
+    if (!allowed) return sendJson(res, 403, { error: 'فك الحظر للقادة والمنسقين ومضيف المجموعة فقط.' });
     if (grp) grp.bans = (grp.bans || []).filter((m) => m !== target);
     else c.bans = (c.bans || []).filter((m) => m !== target);
     commNotify(target, '🔓', grp
-      ? 'انفك حظرك من قروب «' + grp.name + '»'
-      : 'انفك حظرك من مجتمع «' + c.name + '»، تقدر ترجع تنضم');
+      ? 'فُكّ حظرك من مجموعة «' + grp.name + '»'
+      : 'فُكّ حظرك من مجتمع «' + c.name + '»، وتستطيع العودة والانضمام');
     saveState();
     return sendJson(res, 200, { ok: true, scope: grp ? 'group' : 'community',
       community: commPublic(c, meLower) });
@@ -4178,21 +4201,21 @@ async function handleCommunityApi(req, res, url) {
   if (url.pathname === '/api/community/group-create') {
     const c = findComm(body.commId || body.id);
     if (!c) return sendJson(res, 404, { error: 'المجتمع غير موجود.' });
-    if (!commAutoJoin(c, me, meLower)) return sendJson(res, 403, { error: 'أنت محظور من هالمجتمع.' });
+    if (!commAutoJoin(c, me, meLower)) return sendJson(res, 403, { error: 'أنت محظور من هذا المجتمع.' });
     const name = cleanText(body.name, 40);
-    if (textLen(name) < 2) return sendJson(res, 400, { error: 'اسم القروب حرفين على الأقل.' });
+    if (textLen(name) < 2) return sendJson(res, 400, { error: 'اسم المجموعة حرفان على الأقل.' });
     if (comm.groups.some((g) => g.commId === c.id && lower(g.name) === lower(name))) {
-      return sendJson(res, 409, { error: 'في قروب بنفس الاسم بهالمجتمع.' });
+      return sendJson(res, 409, { error: 'توجد مجموعة بالاسم نفسه في هذا المجتمع.' });
     }
     const mineHere = comm.groups.filter((g) => g.commId === c.id && g.ownerKey === meLower).length;
     if (!isOwner && mineHere >= 10) {
-      return sendJson(res, 400, { error: 'وصلت حد القروبات بهالمجتمع (١٠).' });
+      return sendJson(res, 400, { error: 'بلغت حد المجموعات في هذا المجتمع (١٠).' });
     }
     if (comm.groups.filter((g) => g.commId === c.id).length >= 100) {
-      return sendJson(res, 400, { error: 'هالمجتمع وصل حد القروبات (١٠٠).' });
+      return sendJson(res, 400, { error: 'بلغ هذا المجتمع حد المجموعات (١٠٠).' });
     }
     if (commRateLimited(meLower, 'group-create', 10, 60 * 60 * 1000)) {
-      return sendJson(res, 429, { error: 'قروبات كثيرة بسرعة، جرّب بعد شوي.' });
+      return sendJson(res, 429, { error: 'مجموعات كثيرة بسرعة، جرّب بعد قليل.' });
     }
     if (body.cover && !validCover(body.cover)) {
       return sendJson(res, 400, { error: 'صورة الواجهة كبيرة أو غير مدعومة.' });
@@ -4213,15 +4236,15 @@ async function handleCommunityApi(req, res, url) {
   if (url.pathname === '/api/community/cover') {
     const c = findComm(body.id);
     if (!c) return sendJson(res, 404, { error: 'المجتمع غير موجود.' });
-    if (commBanned(c, meLower)) return sendJson(res, 403, { error: 'أنت محظور من هالمجتمع.' });
+    if (commBanned(c, meLower)) return sendJson(res, 403, { error: 'أنت محظور من هذا المجتمع.' });
     if (!isOwner && !commIsAnyLeader(c, meLower)) {
-      return sendJson(res, 403, { error: 'صورة واجهة المجتمع للقادة والمشرف العام بس 🖼️' });
+      return sendJson(res, 403, { error: 'صورة واجهة المجتمع للقادة والمشرف العام فقط 🖼️' });
     }
     if (body.cover && !validCover(body.cover)) {
       return sendJson(res, 400, { error: 'صورة الواجهة كبيرة أو غير مدعومة.' });
     }
     if (commRateLimited(meLower, 'cover', 20, 60 * 60 * 1000)) {
-      return sendJson(res, 429, { error: 'غيّرت الصورة كثير، جرّب بعد شوي.' });
+      return sendJson(res, 429, { error: 'غيّرت الصورة كثيرًا، جرّب بعد قليل.' });
     }
     c.cover = cleanCover(body.cover);
     saveState();
@@ -4231,36 +4254,36 @@ async function handleCommunityApi(req, res, url) {
     // صاحب القروب يعيّن مضيف ثاني بقروبه ويشيله؛ المضيف الجديد صلاحياته صلاحيات المضيف بقروبه بس.
     // مالك المنصة يقدر كمان، والمضيف يقدر يشيل نفسه. التكرار على نفس الشخص يزيله.
     const g = comm.groups.find((x) => x.id === String(body.id || body.groupId || ''));
-    if (!g) return sendJson(res, 404, { error: 'القروب غير موجود.' });
+    if (!g) return sendJson(res, 404, { error: 'المجموعة غير موجودة.' });
     const c = findComm(g.commId);
     if (!c) return sendJson(res, 404, { error: 'المجتمع غير موجود.' });
     if ((commBanned(c, meLower)) || commGroupBanned(g, meLower)) {
-      return sendJson(res, 403, { error: 'أنت محظور من هالمجتمع/القروب 🚫' });
+      return sendJson(res, 403, { error: 'أنت محظور من هذا المجتمع أو هذه المجموعة 🚫' });
     }
     const target = commResolveMember(c, body);
-    if (!target) return sendJson(res, 400, { error: 'لازم يكون عضو بالمجتمع أولًا.' });
+    if (!target) return sendJson(res, 400, { error: 'يجب أن يكون عضوًا في المجتمع أولًا.' });
     if (target === lower(OWNER_USERNAME)) {
       return sendJson(res, 400, { error: 'مالك المنصة فوق الكل أصلًا 👑' });
     }
     if (target === g.ownerKey) {
-      return sendJson(res, 400, { error: 'هاد صاحب القروب والمضيف الأول أصلًا 🎤' });
+      return sendJson(res, 400, { error: 'هذا صاحب المجموعة والمضيف الأول أصلًا 🎤' });
     }
     if (!Array.isArray(g.hosts)) g.hosts = [];
     const removing = g.hosts.includes(target);
     const canAppoint = isOwner || commIsGlobalMod(meLower) || g.ownerKey === meLower;
     if (!canAppoint && !(removing && target === meLower)) {
-      return sendJson(res, 403, { error: 'تعيين مضيف القروب لصاحب القروب أو المشرف العام بس 🎤' });
+      return sendJson(res, 403, { error: 'تعيين مضيف المجموعة لصاحب المجموعة أو المشرف العام فقط 🎤' });
     }
     if (removing) {
       g.hosts = g.hosts.filter((m) => m !== target);
     } else {
       if (String(target).startsWith('guest:')) {
-        return sendJson(res, 400, { error: 'هاد حساب زائر قديم وما عاد يقدر يدخل. لازم يسجّل حساب وينضم، وبعدها تعيّنه مضيف.' });
+        return sendJson(res, 400, { error: 'هذا حساب زائر قديم ولم يعد يستطيع الدخول. يجب أن يسجّل حسابًا وينضم، وبعدها تعيّنه مضيفًا.' });
       }
       if (commBanned(c, target) || commGroupBanned(g, target)) {
-        return sendJson(res, 400, { error: 'هالعضو محظور، فك حظره أولًا.' });
+        return sendJson(res, 400, { error: 'هذا العضو محظور، ففك حظره أولًا.' });
       }
-      if (g.hosts.length >= 20) return sendJson(res, 400, { error: 'وصلت حد مضيفين القروب (٢٠).' });
+      if (g.hosts.length >= 20) return sendJson(res, 400, { error: 'بلغت حد مضيفي المجموعة (٢٠).' });
       g.hosts.push(target);
     }
     // إذا المضيف موجود بالصوت هسه: صلاحيته تتحدث فورًا بلا ما يطلع ويرجع
@@ -4274,8 +4297,8 @@ async function handleCommunityApi(req, res, url) {
     }
     if (target !== meLower) {
       commNotify(target, removing ? 'ℹ️' : '🎉', removing
-        ? 'انشالت مضيفيتك من قروب «' + g.name + '»'
-        : 'صرت 🎤 مضيف في قروب «' + g.name + '» 🎉');
+        ? 'أُزيلت مضيفيتك من مجموعة «' + g.name + '»'
+        : 'أصبحت 🎤 مضيفًا في مجموعة «' + g.name + '» 🎉');
     }
     saveState();
     commVoiceBroadcast(g.id);
@@ -4287,28 +4310,28 @@ async function handleCommunityApi(req, res, url) {
     // 🎤 أخذ القروب من صاحبه وإعطاؤه لغيره: مالك المنصة وقائد المجتمع
     // والقادة الثانين والمنسقين، مو بالاسم لحاله.
     const g = comm.groups.find((x) => x.id === String(body.id || body.groupId || ''));
-    if (!g) return sendJson(res, 404, { error: 'القروب غير موجود.' });
+    if (!g) return sendJson(res, 404, { error: 'المجموعة غير موجودة.' });
     const c = findComm(g.commId);
     if (!c) return sendJson(res, 404, { error: 'المجتمع غير موجود.' });
     if (!isOwner && (commBanned(c, meLower) || commGroupBanned(g, meLower))) {
-      return sendJson(res, 403, { error: 'أنت محظور من هالمجتمع/القروب 🚫' });
+      return sendJson(res, 403, { error: 'أنت محظور من هذا المجتمع أو هذه المجموعة 🚫' });
     }
     if (!commCanTransferGroup(c, meLower)) {
-      return sendJson(res, 403, { error: 'نقل ملكية القروب لمالك المنصة وقائد المجتمع والقادة الثانين والمنسقين بس 🎤' });
+      return sendJson(res, 403, { error: 'نقل ملكية المجموعة لمالك المنصة وقائد المجتمع والقادة الآخرين والمنسقين فقط 🎤' });
     }
     const target = commResolveMember(c, body);
-    if (!target) return sendJson(res, 400, { error: 'لازم يكون عضو بالمجتمع أولًا.' });
+    if (!target) return sendJson(res, 400, { error: 'يجب أن يكون عضوًا في المجتمع أولًا.' });
     if (target === lower(OWNER_USERNAME)) {
       return sendJson(res, 400, { error: 'مالك المنصة فوق الكل أصلًا 👑' });
     }
     if (target === g.ownerKey) {
-      return sendJson(res, 400, { error: 'هاد صاحب القروب أصلًا 🎤' });
+      return sendJson(res, 400, { error: 'هذا صاحب المجموعة أصلًا 🎤' });
     }
     if (String(target).startsWith('guest:')) {
-      return sendJson(res, 400, { error: 'هاد حساب زائر قديم وما عاد يقدر يدخل. لازم يسجّل حساب وينضم، وبعدها تنقل له القروب.' });
+      return sendJson(res, 400, { error: 'هذا حساب زائر قديم ولم يعد يستطيع الدخول. يجب أن يسجّل حسابًا وينضم، وبعدها تنقل إليه المجموعة.' });
     }
     if (commBanned(c, target) || commGroupBanned(g, target)) {
-      return sendJson(res, 400, { error: 'هالعضو محظور، فك حظره أولًا.' });
+      return sendJson(res, 400, { error: 'هذا العضو محظور، ففك حظره أولًا.' });
     }
     const previousOwnerKey = g.ownerKey;
     const previousOwner = g.owner;
@@ -4325,12 +4348,12 @@ async function handleCommunityApi(req, res, url) {
       }
     }
     if (target !== meLower) {
-      commNotify(target, '🎤', 'صرت صاحب قروب «' + g.name + '» ومضيفه 🎉');
+      commNotify(target, '🎤', 'أصبحت صاحب مجموعة «' + g.name + '» ومضيفه 🎉');
     }
     if (previousOwnerKey && previousOwnerKey !== meLower &&
         !String(previousOwnerKey).startsWith('guest:')) {
       commNotify(previousOwnerKey, 'ℹ️',
-        'انأخذ منك قروب «' + g.name + '» وصار صاحبه «' + g.owner + '»');
+        'أُخذت منك مجموعة «' + g.name + '» وأصبح صاحبها «' + g.owner + '»');
     }
     saveState();
     commVoiceBroadcast(g.id);
@@ -4339,19 +4362,19 @@ async function handleCommunityApi(req, res, url) {
   }
   if (url.pathname === '/api/community/group-cover') {
     const g = comm.groups.find((x) => x.id === String(body.id || ''));
-    if (!g) return sendJson(res, 404, { error: 'القروب غير موجود.' });
+    if (!g) return sendJson(res, 404, { error: 'المجموعة غير موجودة.' });
     const gc = findComm(g.commId);
     if ((gc && commBanned(gc, meLower)) || commGroupBanned(g, meLower)) {
-      return sendJson(res, 403, { error: 'أنت محظور من هالمجتمع/القروب 🚫' });
+      return sendJson(res, 403, { error: 'أنت محظور من هذا المجتمع أو هذه المجموعة 🚫' });
     }
     if (!isOwner && !commIsGlobalMod(meLower) && !commIsGroupHost(g, meLower)) {
-      return sendJson(res, 403, { error: 'صورة واجهة القروب للمضيف أو المشرف العام أو مالك المنصة بس 🖼️' });
+      return sendJson(res, 403, { error: 'صورة واجهة المجموعة للمضيف أو المشرف العام أو مالك المنصة فقط 🖼️' });
     }
     if (body.cover && !validCover(body.cover)) {
       return sendJson(res, 400, { error: 'صورة الواجهة كبيرة أو غير مدعومة.' });
     }
     if (commRateLimited(meLower, 'cover', 20, 60 * 60 * 1000)) {
-      return sendJson(res, 429, { error: 'غيّرت الصورة كثير، جرّب بعد شوي.' });
+      return sendJson(res, 429, { error: 'غيّرت الصورة كثيرًا، جرّب بعد قليل.' });
     }
     g.cover = cleanCover(body.cover);
     saveState();
@@ -4361,15 +4384,15 @@ async function handleCommunityApi(req, res, url) {
   }
   if (url.pathname === '/api/community/group-delete') {
     const g = comm.groups.find((x) => x.id === String(body.id || ''));
-    if (!g) return sendJson(res, 404, { error: 'القروب غير موجود.' });
+    if (!g) return sendJson(res, 404, { error: 'المجموعة غير موجودة.' });
     const c = findComm(g.commId);
     if (!isOwner && !commIsGlobalMod(meLower) &&
         ((c && commBanned(c, meLower)) || commGroupBanned(g, meLower))) {
-      return sendJson(res, 403, { error: 'أنت محظور من هالمجتمع/القروب 🚫' });
+      return sendJson(res, 403, { error: 'أنت محظور من هذا المجتمع أو هذه المجموعة 🚫' });
     }
     const allowed = isOwner || commIsGlobalMod(meLower) || g.ownerKey === meLower ||
       (c && commRankInfo(c, null, meLower).score >= 250);
-    if (!allowed) return sendJson(res, 403, { error: 'حذف القروب للمضيف أو القادة والمنسقين بس.' });
+    if (!allowed) return sendJson(res, 403, { error: 'حذف المجموعة للمضيف أو القادة والمنسقين فقط.' });
     // 🔒 تسكير مو حذف نهائي: القروب ودردشته ينحفظون بالمسكّرات
     // والمالك يرجّعه من ملفه.
     comm.closed = (comm.closed || []).filter((x) => !(x.kind === 'group' && x.id === g.id));
@@ -4389,15 +4412,15 @@ async function handleCommunityApi(req, res, url) {
   }
   if (url.pathname === '/api/community/restore') {
     // 🔓 ترجيع المسكّر: مالك المنصة بس، من قائمة المسكّرات بملفه
-    if (!isOwner) return sendJson(res, 403, { error: 'ترجيع المسكّرات لمالك المنصة بس 👑' });
+    if (!isOwner) return sendJson(res, 403, { error: 'إعادة المغلقة لمالك المنصة فقط 👑' });
     const kind = body.kind === 'group' ? 'group' : 'community';
     const idx = (comm.closed || []).findIndex((x) => x.kind === kind && x.id === String(body.id || ''));
-    if (idx < 0) return sendJson(res, 404, { error: 'هالمسكّر غير موجود.' });
+    if (idx < 0) return sendJson(res, 404, { error: 'هذا المغلق غير موجود.' });
     const entry = comm.closed[idx];
     if (kind === 'community') {
-      if (findComm(entry.id)) return sendJson(res, 409, { error: 'هالمجتمع شغال أصلًا.' });
+      if (findComm(entry.id)) return sendJson(res, 409, { error: 'هذا المجتمع يعمل أصلًا.' });
       if (comm.communities.some((x) => lower(x.name) === lower(entry.community.name))) {
-        return sendJson(res, 409, { error: 'في مجتمع شغال بنفس الاسم، غيّر اسمه أو احذفه أولًا قبل الترجيع.' });
+        return sendJson(res, 409, { error: 'يوجد مجتمع يعمل بالاسم نفسه، فغيّر اسمه أو احذفه أولًا قبل الإعادة.' });
       }
       comm.closed.splice(idx, 1);
       comm.communities.push(entry.community);
@@ -4422,9 +4445,9 @@ async function handleCommunityApi(req, res, url) {
         community: commPublic(entry.community, meLower) });
     }
     const parent = findComm(entry.group.commId);
-    if (!parent) return sendJson(res, 409, { error: 'مجتمع هالقروب نفسه مسكّر، رجّع المجتمع أولًا من المسكّرات.' });
+    if (!parent) return sendJson(res, 409, { error: 'مجتمع هذه المجموعة نفسه مغلق، فأعد المجتمع أولًا من المغلقة.' });
     if (comm.groups.some((x) => x.id === entry.id)) {
-      return sendJson(res, 409, { error: 'هالقروب شغال أصلًا.' });
+      return sendJson(res, 409, { error: 'هذه المجموعة تعمل أصلًا.' });
     }
     comm.closed.splice(idx, 1);
     comm.groups.push(entry.group);
@@ -4440,28 +4463,28 @@ async function handleCommunityApi(req, res, url) {
   }
   if (url.pathname === '/api/community/closed-delete') {
     // 🗑️ حذف نهائي من المسكّرات: مالك المنصة بس وبقراره الصريح
-    if (!isOwner) return sendJson(res, 403, { error: 'الحذف النهائي من المسكّرات لمالك المنصة بس 👑' });
+    if (!isOwner) return sendJson(res, 403, { error: 'الحذف النهائي من المغلقة لمالك المنصة فقط 👑' });
     const kind = body.kind === 'group' ? 'group' : 'community';
     const before = (comm.closed || []).length;
     comm.closed = (comm.closed || []).filter((x) => !(x.kind === kind && x.id === String(body.id || '')));
-    if (comm.closed.length === before) return sendJson(res, 404, { error: 'هالمسكّر غير موجود.' });
+    if (comm.closed.length === before) return sendJson(res, 404, { error: 'هذا المغلق غير موجود.' });
     saveState();
     return sendJson(res, 200, { ok: true, deleted: true });
   }
   if (url.pathname === '/api/community/handle') {
     // 🔒 النك نيم ثابت بعد الدخول: العضو ما يقدر يغيّره أبدًا (مالك المنصة بس يقدر يغيّر نك نيمه)
     if (!isOwner) {
-      return sendJson(res, 403, { error: 'النك نيم ثابت وما يتغير بعد الدخول 🔒' });
+      return sendJson(res, 403, { error: 'اسم المستخدم ثابت ولا يتغير بعد الدخول 🔒' });
     }
     const wanted = lower(String(body.handle || '').trim().replace(/^@+/, ''));
     if (!validHandle(wanted)) {
-      return sendJson(res, 400, { error: 'النك نيم من ٣ إلى ٢٤: حروف إنجليزية صغيرة وأرقام و _ و . بس، مثل @gjkl509' });
+      return sendJson(res, 400, { error: 'اسم المستخدم من ٣ إلى ٢٤: حروف إنجليزية صغيرة وأرقام و _ و . فقط، مثل @gjkl509' });
     }
     if (RESERVED_HANDLES.has(wanted) || (!isOwner && wanted === lower(OWNER_USERNAME))) {
-      return sendJson(res, 403, { error: 'هالنك نيم محجوز، اختر غيره.' });
+      return sendJson(res, 403, { error: 'اسم المستخدم هذا محجوز، فاختر غيره.' });
     }
     if (handleTaken(wanted, meLower)) {
-      return sendJson(res, 409, { error: 'هالنك نيم مأخوذ من شخص ثاني، كل شخص نك نيم واحد فريد. اختر غيره.' });
+      return sendJson(res, 409, { error: 'اسم المستخدم هذا مأخوذ من شخص آخر، فلكل شخص اسم مستخدم واحد فريد. اختر غيره.' });
     }
     if (isOwner) state.ownerHandle = wanted;
     else {
@@ -4470,16 +4493,16 @@ async function handleCommunityApi(req, res, url) {
       account.handle = wanted;
     }
     saveState();
-    return sendJson(res, 200, { ok: true, handle: wanted, message: 'صار نك نيمك @' + wanted + ' ✅' });
+    return sendJson(res, 200, { ok: true, handle: wanted, message: 'أصبح اسم المستخدم الخاص بك @' + wanted + ' ✅' });
   }
   if (url.pathname === '/api/community/frame') {
     // 👑 المالك يقدر يعطي إطار لأي عضو مجانًا من ملفه، ويلبسه فورًا
     if (body.action === 'give' || body.toUsername) {
-      if (!isOwner) return sendJson(res, 403, { error: 'إعطاء الإطارات مجانًا للمالك بس 👑' });
+      if (!isOwner) return sendJson(res, 403, { error: 'إعطاء الإطارات مجانًا للمالك فقط 👑' });
       const frame = FRAME_CATALOG.find((f) => f.id === String(body.frameId || ''));
       if (!frame) return sendJson(res, 400, { error: 'الإطار غير موجود.' });
       const target = userRecord(cleanText(body.toUsername, 64));
-      if (!target) return sendJson(res, 404, { error: 'هالشخص ما عنده حساب مسجل، الإطارات للحسابات المسجلة بس.' });
+      if (!target) return sendJson(res, 404, { error: 'هذا الشخص ليس عنده حساب مسجل، والإطارات للحسابات المسجلة فقط.' });
       ensureUserFields(target);
       if (!target.ownedFrames.includes(frame.id)) target.ownedFrames.push(frame.id);
       target.frame = frame.id;
@@ -4488,7 +4511,7 @@ async function handleCommunityApi(req, res, url) {
       saveState();
       return sendJson(res, 200, { ok: true, balance: 0, frame: frame.id,
         toUsername: target.username,
-        message: '🖼️ أعطيت ' + target.username + ' إطار ' + frame.icon + ' ' + frame.name + ' مجانًا ولبسه فورًا 👑' });
+        message: '🖼️ أعطيت ' + target.username + ' إطار ' + frame.icon + ' ' + frame.name + ' مجانًا وارتداه فورًا 👑' });
     }
     const result = body.action === 'equip'
       ? equipFrameFor(me.username, body.frameId, isOwner)
@@ -4499,11 +4522,11 @@ async function handleCommunityApi(req, res, url) {
   if (url.pathname === '/api/community/bubble') {
     // 👑 المالك يقدر يعطي فقاعة محادثة لأي عضو مجانًا من ملفه، ويلبسها فورًا
     if (body.action === 'give' || body.toUsername) {
-      if (!isOwner) return sendJson(res, 403, { error: 'إعطاء الفقاعات مجانًا للمالك بس 👑' });
+      if (!isOwner) return sendJson(res, 403, { error: 'إعطاء الفقاعات مجانًا للمالك فقط 👑' });
       const bubble = BUBBLE_CATALOG.find((b) => b.id === String(body.bubbleId || ''));
       if (!bubble) return sendJson(res, 400, { error: 'الفقاعة غير موجودة.' });
       const target = userRecord(cleanText(body.toUsername, 64));
-      if (!target) return sendJson(res, 404, { error: 'هالشخص ما عنده حساب مسجل، الفقاعات للحسابات المسجلة بس.' });
+      if (!target) return sendJson(res, 404, { error: 'هذا الشخص ليس عنده حساب مسجل، والفقاعات للحسابات المسجلة فقط.' });
       ensureUserFields(target);
       if (!target.ownedBubbles.includes(bubble.id)) target.ownedBubbles.push(bubble.id);
       target.bubble = bubble.id;
@@ -4512,7 +4535,7 @@ async function handleCommunityApi(req, res, url) {
       saveState();
       return sendJson(res, 200, { ok: true, balance: 0, bubble: bubble.id,
         toUsername: target.username,
-        message: '💬 أعطيت ' + target.username + ' فقاعة ' + bubble.icon + ' ' + bubble.name + ' مجانًا ولبسها فورًا 👑' });
+        message: '💬 أعطيت ' + target.username + ' فقاعة ' + bubble.icon + ' ' + bubble.name + ' مجانًا وارتداها فورًا 👑' });
     }
     const result = body.action === 'equip'
       ? equipBubbleFor(me.username, body.bubbleId, isOwner)
@@ -4524,9 +4547,9 @@ async function handleCommunityApi(req, res, url) {
     // 🎨 ملصقات متحركة: شراء جاهز، شراء ميزة الصناعة مرة وحدة، صناعة خاصة،
     // حذف خاص، والمالك يعطي ملصقًا أو الميزة مجانًا لعضو من ملفه
     if (body.action === 'give' || body.action === 'giveMaker') {
-      if (!isOwner) return sendJson(res, 403, { error: 'إعطاء الملصقات مجانًا للمالك بس 👑' });
+      if (!isOwner) return sendJson(res, 403, { error: 'إعطاء الملصقات مجانًا للمالك فقط 👑' });
       const target = userRecord(cleanText(body.toUsername, 64));
-      if (!target) return sendJson(res, 404, { error: 'هالشخص ما عنده حساب مسجل، الملصقات للحسابات المسجلة بس.' });
+      if (!target) return sendJson(res, 404, { error: 'هذا الشخص ليس عنده حساب مسجل، والملصقات للحسابات المسجلة فقط.' });
       ensureUserFields(target);
       if (body.action === 'giveMaker') {
         target.stickerMaker = true;
@@ -4558,8 +4581,8 @@ async function handleCommunityApi(req, res, url) {
   if (url.pathname === '/api/community/gift') {
     const room = resolveRoom(body.commId);
     if (!room) return sendJson(res, 404, { error: 'المجتمع غير موجود.' });
-    if (!commAutoJoin(room.c, me, meLower)) return sendJson(res, 403, { error: 'أنت محظور من هالمجتمع.' });
-    if (commGroupBanned(room.group, meLower)) return sendJson(res, 403, { error: 'أنت محظور من هالقروب 🚫' });
+    if (!commAutoJoin(room.c, me, meLower)) return sendJson(res, 403, { error: 'أنت محظور من هذا المجتمع.' });
+    if (commGroupBanned(room.group, meLower)) return sendJson(res, 403, { error: 'أنت محظور من هذه المجموعة 🚫' });
     const gift = state.commerce.settings.gifts.find((g) => g.id === String(body.giftId || ''));
     if (!gift) return sendJson(res, 400, { error: 'الهدية غير موجودة.' });
     const toName = cleanText(body.toUsername, 64);
@@ -4574,28 +4597,28 @@ async function handleCommunityApi(req, res, url) {
         recipientKey = (room.c.members || [])
           .find((m) => lower(commNameOf(m)) === lower(toName)) || '';
         if (!recipientKey) {
-          return sendJson(res, 404, { error: 'اختر شخصًا من أعضاء القروب تهديه 🎁' });
+          return sendJson(res, 404, { error: 'اختر شخصًا من أعضاء المجموعة لتهديه 🎁' });
         }
       } else {
-        return sendJson(res, 404, { error: 'هالشخص ما عنده حساب مسجل، الهدايا للحسابات المسجلة بس.' });
+        return sendJson(res, 404, { error: 'هذا الشخص ليس عنده حساب مسجل، والهدايا للحسابات المسجلة فقط.' });
       }
     }
     // الهدية ما توصل محظورًا عامًا ولا غير عضو بهالمجتمع (مالك المنصة مستثنى)
     if (recipientKey && recipientKey !== lower(OWNER_USERNAME)) {
       if (state.globalBans[recipientKey]) {
-        return sendJson(res, 403, { error: 'هالشخص محظور من المنصة، ما توصله هدايا.' });
+        return sendJson(res, 403, { error: 'هذا الشخص محظور من المنصة، فلا تصله هدايا.' });
       }
       if (!room.c.members.includes(recipientKey)) {
-        return sendJson(res, 403, { error: 'الهدية لأعضاء هالمجتمع بس 🎁 اختر عضوًا منه.' });
+        return sendJson(res, 403, { error: 'الهدية لأعضاء هذا المجتمع فقط 🎁 اختر عضوًا منه.' });
       }
       if (commBanned(room.c, recipientKey) || commGroupBanned(room.group, recipientKey)) {
-        return sendJson(res, 403, { error: 'هالشخص محظور من هالمجتمع/القروب، ما توصله هدايا هنا.' });
+        return sendJson(res, 403, { error: 'هذا الشخص محظور من هذا المجتمع أو هذه المجموعة، فلا تصله هدايا هنا.' });
       }
     }
     const sender = userRecord(me.username);
     const cost = isOwner ? 0 : Math.max(0, Math.floor(gift.cost || 0));
     if ((!sender && cost > 0) || (sender && Math.floor(sender.coins || 0) < cost)) {
-      return sendJson(res, 402, { error: `رصيدك غير كافٍ: الهدية ${cost} عملة ورصيدك ${sender ? Math.floor(sender.coins || 0) : 0}. اشتري عملات من ملفك 🎁` });
+      return sendJson(res, 402, { error: `رصيدك غير كافٍ: الهدية ${cost} عملة ورصيدك ${sender ? Math.floor(sender.coins || 0) : 0}. اشترِ عملات من ملفك 🎁` });
     }
     if (sender) { sender.coins = Math.floor(sender.coins) - cost; ensureUserFields(sender).stats.giftsSent += 1; }
     const recipientCoins = recipient ? Math.floor(cost / 2) : 0;
@@ -4614,8 +4637,8 @@ async function handleCommunityApi(req, res, url) {
       giftId: gift.id, coins: -cost, balance: sender ? sender.coins : 0, where: 'community' });
     if (recipientKey) commNotify(recipientKey, '🎁', me.username + ' أهداك ' + gift.icon + ' ' + gift.name +
       (recipientCoins > 0
-        ? '، ووصلك ' + recipientCoins + ' عملة من الهدية 🪙 تتجمع برصيدك (صار ' +
-          Math.floor(recipient.coins || 0) + ') وتقدر تشتري فيها هدايا وإطارات وفقاعات وملصقات'
+        ? '، ووصلك ' + recipientCoins + ' عملة من الهدية 🪙 تُضاف إلى رصيدك (أصبح ' +
+          Math.floor(recipient.coins || 0) + ') وتستطيع الشراء بها هدايا وإطارات وفقاعات وملصقات'
         : ''));
     if (recipient) addTransaction({ type: 'gift_received', username: recipient.username,
       fromUsername: me.username, giftId: gift.id, coins: recipientCoins, balance: recipient.coins, where: 'community' });
@@ -4635,7 +4658,7 @@ async function handleCommunityApi(req, res, url) {
     if (body.threadId && comm.dms[String(body.threadId)]) {
       thread = comm.dms[String(body.threadId)];
       if (thread.a !== meLower && thread.b !== meLower) {
-        return sendJson(res, 403, { error: 'هالمحادثة مو إلك.' });
+        return sendJson(res, 403, { error: 'هذه المحادثة ليست لك.' });
       }
       targetKey = thread.a === meLower ? thread.b : thread.a;
     } else {
@@ -4643,27 +4666,27 @@ async function handleCommunityApi(req, res, url) {
       if (!targetKey) return sendJson(res, 404, { error: 'الشخص غير موجود.' });
     }
     if (targetKey === LIYAN_KEY) {
-      return sendJson(res, 400, { error: 'ليان هي اللي تعطي هدايا الشكر للمشترين 🎁 إذا بدك هديتك منها اطلبها منها.' });
+      return sendJson(res, 400, { error: 'ليان هي التي تعطي هدايا الشكر للمشترين 🎁 إن أردت هديتك منها فاطلبها منها.' });
     }
     if (targetKey === meLower) return sendJson(res, 400, { error: 'اختر شخصًا غيرك تهديه.' });
     if (!commAreFriends(meLower, targetKey)) {
-      return sendJson(res, 403, { error: 'الهدية بالخاص بس بين الأصدقاء 🤝 أو ابعثها إلو بقروب من زر 🎁.' });
+      return sendJson(res, 403, { error: 'الهدية على الخاص بين الأصدقاء فقط 🤝 أو أرسلها إليه في مجموعة من زر 🎁.' });
     }
     if (commDmBlocked(meLower, targetKey)) {
-      return sendJson(res, 403, { error: '🚫 المراسلة محظورة بينكم.' });
+      return sendJson(res, 403, { error: '🚫 المراسلة محظورة بينكما.' });
     }
     if (state.globalBans[targetKey]) {
-      return sendJson(res, 403, { error: 'هالشخص محظور من المنصة، ما توصله هدايا.' });
+      return sendJson(res, 403, { error: 'هذا الشخص محظور من المنصة، فلا تصله هدايا.' });
     }
     if (commRateLimited(meLower, 'dm-gift', 30, 60000)) {
-      return sendJson(res, 429, { error: 'هدايا كثيرة بسرعة، استنى شوي 🎁' });
+      return sendJson(res, 429, { error: 'هدايا كثيرة بسرعة، انتظر قليلًا 🎁' });
     }
     const recipient = userRecord(targetKey);
     const toName = recipient ? recipient.username : commNameOf(targetKey);
     const sender = userRecord(me.username);
     const cost = isOwner ? 0 : Math.max(0, Math.floor(gift.cost || 0));
     if ((!sender && cost > 0) || (sender && Math.floor(sender.coins || 0) < cost)) {
-      return sendJson(res, 402, { error: `رصيدك غير كافٍ: الهدية ${cost} عملة ورصيدك ${sender ? Math.floor(sender.coins || 0) : 0}. اشتري عملات من ملفك 🎁` });
+      return sendJson(res, 402, { error: `رصيدك غير كافٍ: الهدية ${cost} عملة ورصيدك ${sender ? Math.floor(sender.coins || 0) : 0}. اشترِ عملات من ملفك 🎁` });
     }
     if (sender) { sender.coins = Math.floor(sender.coins) - cost; ensureUserFields(sender).stats.giftsSent += 1; }
     const recipientCoins = recipient ? Math.floor(cost / 2) : 0;
@@ -4679,10 +4702,10 @@ async function handleCommunityApi(req, res, url) {
     thread.messages = thread.messages.slice(-200);
     thread.updatedAt = msg.at;
     thread.read = thread.read || {}; thread.read[meLower] = msg.at;
-    commNotify(targetKey, '🎁', me.username + ' أهداك ' + gift.icon + ' ' + gift.name + ' بالخاص' +
+    commNotify(targetKey, '🎁', me.username + ' أهداك ' + gift.icon + ' ' + gift.name + ' على الخاص' +
       (recipientCoins > 0
-        ? '، ووصلك ' + recipientCoins + ' عملة من الهدية 🪙 تتجمع برصيدك (صار ' +
-          Math.floor(recipient.coins || 0) + ') وتقدر تشتري فيها هدايا وإطارات وفقاعات وملصقات'
+        ? '، ووصلك ' + recipientCoins + ' عملة من الهدية 🪙 تُضاف إلى رصيدك (أصبح ' +
+          Math.floor(recipient.coins || 0) + ') وتستطيع الشراء بها هدايا وإطارات وفقاعات وملصقات'
         : ''));
     addTransaction({ type: 'gift_sent', username: me.username, toUsername: toName,
       giftId: gift.id, coins: -cost, balance: sender ? sender.coins : 0, where: 'dm' });
@@ -4707,38 +4730,38 @@ async function handleCommunityApi(req, res, url) {
     if (body.threadId && comm.dms[String(body.threadId)]) {
       const thread = comm.dms[String(body.threadId)];
       if (thread.a !== meLower && thread.b !== meLower) {
-        return sendJson(res, 403, { error: 'هالمحادثة مو إلك.' });
+        return sendJson(res, 403, { error: 'هذه المحادثة ليست لك.' });
       }
       targetKey = thread.a === meLower ? thread.b : thread.a;
     } else {
       targetKey = commResolvePerson(body.ref, body.toUsername || body.username);
     }
     if (!targetKey || targetKey === LIYAN_KEY) {
-      return sendJson(res, 404, { error: 'اختر عضوًا مسجلًا تبعثله عملات 🪙' });
+      return sendJson(res, 404, { error: 'اختر عضوًا مسجلًا لترسل له عملات 🪙' });
     }
-    if (targetKey === meLower) return sendJson(res, 400, { error: 'ما تقدر تبعث عملات لنفسك 🪙' });
+    if (targetKey === meLower) return sendJson(res, 400, { error: 'لا تستطيع إرسال عملات إلى نفسك 🪙' });
     if (targetKey === lower(OWNER_USERNAME)) {
-      return sendJson(res, 400, { error: 'صاحب المنصة ما يحتاج عملات 👑 ابعثها لعضو ثاني.' });
+      return sendJson(res, 400, { error: 'صاحب المنصة لا يحتاج إلى عملات 👑 أرسلها إلى عضو آخر.' });
     }
     const recipient = userRecord(targetKey);
-    if (!recipient) return sendJson(res, 404, { error: 'هالشخص ما عنده حساب مسجل، العملات للحسابات المسجلة بس 🪙' });
+    if (!recipient) return sendJson(res, 404, { error: 'هذا الشخص ليس عنده حساب مسجل، والعملات للحسابات المسجلة فقط 🪙' });
     if (state.globalBans[targetKey]) {
-      return sendJson(res, 403, { error: 'هالشخص محظور من المنصة، ما توصله عملات.' });
+      return sendJson(res, 403, { error: 'هذا الشخص محظور من المنصة، فلا تصله عملات.' });
     }
     if (commRateLimited(meLower, 'send-coins', 20, 60 * 60 * 1000)) {
-      return sendJson(res, 429, { error: 'بعثت عملات كتير بهالساعة 🪙 استنى شوي وكمل.' });
+      return sendJson(res, 429, { error: 'أرسلت عملات كثيرة في هذه الساعة 🪙 انتظر قليلًا ثم تابع.' });
     }
     const sender = userRecord(me.username);
     if (!isOwner) {
       if (!sender || Math.floor(sender.coins || 0) < amount) {
-        return sendJson(res, 402, { error: `رصيدك غير كافٍ: بدك تبعث ${amount} عملة ورصيدك ${sender ? Math.floor(sender.coins || 0) : 0} 🪙` });
+        return sendJson(res, 402, { error: `رصيدك غير كافٍ: تريد إرسال ${amount} عملة ورصيدك ${sender ? Math.floor(sender.coins || 0) : 0} 🪙` });
       }
       sender.coins = Math.floor(sender.coins) - amount;
     }
     ensureUserFields(recipient);
     recipient.coins = Math.max(0, Math.floor(recipient.coins || 0)) + amount;
     commNotify(targetKey, '🪙', 'وصلك ' + amount + ' عملة من ' + me.username +
-      ' 🪙 رصيدك صار ' + recipient.coins + ' عملة، وتقدر تشتري فيها هدايا وإطارات وفقاعات وملصقات');
+      ' 🪙 أصبح رصيدك ' + recipient.coins + ' عملة، وتستطيع الشراء بها هدايا وإطارات وفقاعات وملصقات');
     addTransaction({ type: isOwner ? 'coins_granted' : 'coins_sent', username: me.username,
       toUsername: recipient.username, coins: isOwner ? 0 : -amount,
       balance: sender ? sender.coins : 0, where: 'community' });
@@ -4752,7 +4775,7 @@ async function handleCommunityApi(req, res, url) {
       message: '🪙 وصلت ' + amount + ' عملة إلى ' + recipient.username });
   }
   if (url.pathname === '/api/community/order-action') {
-    if (!isOwner) return sendJson(res, 403, { error: 'تفعيل الطلبات للمالك بس 👑' });
+    if (!isOwner) return sendJson(res, 403, { error: 'تفعيل الطلبات للمالك فقط 👑' });
     const orderId = String(body.orderId || '');
     const order = Object.prototype.hasOwnProperty.call(state.commerce.orders, orderId)
       ? state.commerce.orders[orderId] : null;
@@ -4770,9 +4793,9 @@ async function handleCommunityApi(req, res, url) {
   if (url.pathname === '/api/community/ai') {
     // ليان: تحكي طبيعي، وإذا المشكلة بقروب معين بتروحله وترجع تخبر الطالب
     const text = cleanText(body.text, 500);
-    if (!text) return sendJson(res, 400, { error: 'احكيلي شو ببالك 🌟' });
+    if (!text) return sendJson(res, 400, { error: 'حدّثني بما يشغل بالك 🌟' });
     if (commRateLimited(meLower, 'ai', 30, 60 * 1000)) {
-      return sendJson(res, 429, { error: 'على مهلك عليّ شوي 🌟 رسائلك كتير بسرعة، استنى لحظة وارجع احكيلي.' });
+      return sendJson(res, 429, { error: 'تمهّل عليّ قليلًا 🌟 رسائلك كثيرة بسرعة، انتظر لحظة ثم عد وحدّثني.' });
     }
     // صاحب المنصة: خاصها مفتوح إله دائمًا وترد فورًا وتنفذ أوامره بصلاحياتها، حتى وهي موقوفة عالأعضاء
     if (isOwner) {
@@ -4785,7 +4808,7 @@ async function handleCommunityApi(req, res, url) {
     }
     if (!liyanCan('replies')) {
       return sendJson(res, 200, { ok: true, reply: isOwner
-        ? 'أنا موقوفة منك هسه يونس ⏸️ بس خاصي مفتوح إلك دائمًا: قلّي «رجعي صلاحياتك» وبرجع أشتغل فورًا.'
+        ? 'أنا موقوفة منك الآن يا يونس ⏸️ لكن رسائلي الخاصة مفتوحة لك دائمًا: قل لي «أعيدي صلاحياتك» وسأعود إلى العمل فورًا.'
         : LIYAN_PAUSED_TEXT, topic: 'liyan-paused',
         visit: null, liyanStatus: liyanStatusPublic(), suggestions: COMM_AI_SUGGESTIONS });
     }
@@ -4822,21 +4845,21 @@ async function handleCommunityApi(req, res, url) {
     // 🛟 شكوى من غرفة المساعدة (ليان) توصل صاحب المنصة
     const text = cleanText(body.text, 500);
     if (!liyanCan('replies')) return sendJson(res, 403, { error: LIYAN_PAUSED_TEXT });
-    if (!text || text.length < 3) return sendJson(res, 400, { error: 'احكيلي مشكلتك أول بجملة واضحة، وبعدين أنا بوصلها 🌟' });
+    if (!text || text.length < 3) return sendJson(res, 400, { error: 'حدّثني عن مشكلتك أولًا بجملة واضحة، ثم سأوصلها 🌟' });
     if (commRateLimited(meLower, 'complaint', 3, 60 * 60 * 1000)) {
-      return sendJson(res, 429, { error: 'رفعت شكاوي كتير بهالساعة 🌟 استنى عليّ شوي، واللي رفعتهم عم تابعهم.' });
+      return sendJson(res, 429, { error: 'رفعت شكاوى كثيرة في هذه الساعة 🌟 انتظرني قليلًا، فالتي رفعتها أتابعها.' });
     }
     const complaint = liyanComplaintCreate(me.username, text);
     return sendJson(res, 201, { ok: true, complaint,
-      message: 'خلاص، وصلتها لصاحب المنصة بنفسي 📨 أول ما تنحل بيوصلك إشعار، وأنا متابعتها معك.' });
+      message: 'حسنًا، أوصلتها إلى صاحب المنصة بنفسي 📨 وحين تُحل سيصلك إشعار، وأنا أتابعها معك.' });
   }
   if (url.pathname === '/api/community/complaint-resolve') {
-    if (!isOwner) return sendJson(res, 403, { error: 'حل الشكاوي لصاحب المنصة بس 👑' });
+    if (!isOwner) return sendJson(res, 403, { error: 'حل الشكاوى لصاحب المنصة فقط 👑' });
     const complaint = (comm.complaints || []).find((x) => x.id === String(body.id || ''));
     if (!complaint) return sendJson(res, 404, { error: 'الشكوى غير موجودة.' });
     if (complaint.status !== 'resolved') {
       complaint.status = 'resolved'; complaint.resolvedAt = Date.now();
-      commNotify(complaint.byKey, '✅', 'انحلت شكواك 🌟 شكرًا إنك حكيتلي عنها، وأنا هون إذا احتجت شي تاني');
+      commNotify(complaint.byKey, '✅', 'حُلّت شكواك 🌟 شكرًا لأنك حدثتني عنها، وأنا هنا إن احتجت إلى شيء آخر');
       saveState();
     }
     return sendJson(res, 200, { ok: true, complaint });
@@ -4844,25 +4867,25 @@ async function handleCommunityApi(req, res, url) {
   if (url.pathname === '/api/community/liyan-gift') {
     // 🎁 طلب هدية من ليان: بس بإثبات شراء مفعّل، مرة وحدة لكل طلب
     if (commRateLimited(meLower, 'liyan-gift', 10, 60 * 60 * 1000)) {
-      return sendJson(res, 429, { error: 'طلبات هدية كثيرة بسرعة، انتظر شوي 🎁' });
+      return sendJson(res, 429, { error: 'طلبات هدية كثيرة بسرعة، انتظر قليلًا 🎁' });
     }
     const claim = liyanGiftClaim(me.username);
     if (!claim.ok) return sendJson(res, claim.status, { error: claim.reply });
     return sendJson(res, 200, { ok: true, gift: claim.gift, message: claim.reply });
   }
   if (url.pathname === '/api/community/liyan-gifts-toggle') {
-    if (!isOwner) return sendJson(res, 403, { error: 'تشغيل/إيقاف هدايا ليان لصاحب المنصة بس 👑' });
+    if (!isOwner) return sendJson(res, 403, { error: 'تشغيل هدايا ليان وإيقافها لصاحب المنصة فقط 👑' });
     const perms = liyanPermsOf();
     perms.gifts = body.enabled !== false;
     comm.liyanGiftsEnabled = perms.gifts;
     audit(me.username, 'liyan.gifts-toggle', { enabled: perms.gifts });
     saveState();
     return sendJson(res, 200, { ok: true, liyanGiftsEnabled: perms.gifts, liyanPerms: liyanPermsPublic(),
-      message: perms.gifts ? '🎁 هدايا ليان شغالة' : '🎁 هدايا ليان موقوفة' });
+      message: perms.gifts ? '🎁 هدايا ليان مفعّلة' : '🎁 هدايا ليان موقوفة' });
   }
   if (url.pathname === '/api/community/liyan-perms') {
     // ✨ صاحب المنصة يوقف/يرجع صلاحيات ليان بأي وقت، كلها أو كل وحدة لحالها
-    if (!isOwner) return sendJson(res, 403, { error: 'صلاحيات ليان يبدلها صاحب المنصة بس 👑' });
+    if (!isOwner) return sendJson(res, 403, { error: 'صلاحيات ليان يبدّلها صاحب المنصة فقط 👑' });
     const perms = liyanPermsOf();
     for (const k of ['enabled', 'gifts', 'visits', 'replies']) {
       if (body[k] !== undefined) perms[k] = body[k] !== false;
@@ -4873,27 +4896,27 @@ async function handleCommunityApi(req, res, url) {
     saveState();
     return sendJson(res, 200, { ok: true, liyanPerms: liyanPermsPublic(),
       liyanGiftsEnabled: perms.gifts, liyanStatus: liyanStatusPublic(),
-      message: !perms.enabled ? '⏸️ وقّفت صلاحيات ليان'
-        : '▶️ صلاحيات ليان شغالة' });
+      message: !perms.enabled ? '⏸️ أوقفت صلاحيات ليان'
+        : '▶️ صلاحيات ليان مفعّلة' });
   }
   if (url.pathname === '/api/community/paypal-email') {
     // 💳 حساب الدفع يغيّره صاحب المنصة بس من ملفه، وما ينعرض عامًا
-    if (!isOwner) return sendJson(res, 403, { error: 'حساب الدفع يغيّره صاحب المنصة بس 👑' });
+    if (!isOwner) return sendJson(res, 403, { error: 'حساب الدفع يغيّره صاحب المنصة فقط 👑' });
     const email = cleanText(body.email, 200);
     if (email && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) {
-      return sendJson(res, 400, { error: 'اكتب إيميل حساب الدفع صح.' });
+      return sendJson(res, 400, { error: 'اكتب بريد حساب الدفع الإلكتروني بصورة صحيحة.' });
     }
     state.commerce.settings.paypalEmail = email;
     audit(me.username, 'commerce.paypal_email_updated', {});
     saveState();
     return sendJson(res, 200, { ok: true, paypalEmail: email,
-      message: email ? '💳 انحفظ حساب الدفع، ليان تعطيه للأعضاء خاصًا بس' : '💳 انشال حساب الدفع' });
+      message: email ? '💳 حُفظ حساب الدفع، وليان تعطيه للأعضاء على الخاص فقط' : '💳 أُزيل حساب الدفع' });
   }
   if (url.pathname === '/api/community/chat-react') {
     const room = resolveRoom(body.commId);
     if (!room) return sendJson(res, 404, { error: 'المجتمع غير موجود.' });
     if (commBanned(room.c, meLower) || commGroupBanned(room.group, meLower)) {
-      return sendJson(res, 403, { error: 'أنت محظور من هالمجتمع/القروب 🚫' });
+      return sendJson(res, 403, { error: 'أنت محظور من هذا المجتمع أو هذه المجموعة 🚫' });
     }
     const msg = (comm.chats[room.roomId] || []).find((m) => m.id === String(body.messageId || ''));
     if (!msg) return sendJson(res, 404, { error: 'الرسالة غير موجودة.' });
@@ -4905,7 +4928,7 @@ async function handleCommunityApi(req, res, url) {
   }
   if (url.pathname === '/api/community/report') {
     if (commRateLimited(meLower, 'report', 10, 60 * 60 * 1000)) {
-      return sendJson(res, 429, { error: 'بلاغات كثيرة، انتظر شوي.' });
+      return sendJson(res, 429, { error: 'بلاغات كثيرة، انتظر قليلًا.' });
     }
     const c = findComm(body.commId);
     comm.reports.push({ id: newId(), at: Date.now(), by: me.username,
@@ -4927,10 +4950,10 @@ async function handleCommunityApi(req, res, url) {
     const lat = Number(body.lat), lng = Number(body.lng);
     if (!Number.isFinite(lat) || !Number.isFinite(lng) ||
         lat < -90 || lat > 90 || lng < -180 || lng > 180) {
-      return sendJson(res, 400, { error: 'ما وصلنا موقع تقريبي صحيح.' });
+      return sendJson(res, 400, { error: 'لم يصلنا موقع تقريبي صحيح.' });
     }
     if (commRateLimited(meLower, 'nearby', 30, 60 * 60 * 1000)) {
-      return sendJson(res, 429, { error: 'على مهلك، جرّب بعد شوي.' });
+      return sendJson(res, 429, { error: 'تمهّل، وجرّب بعد قليل.' });
     }
     const coarse = (n) => Math.round(n * 20) / 20; // شبكة ~5كم
     comm.nearby[meLower] = { lat: coarse(lat), lng: coarse(lng), at: Date.now(),
@@ -4978,30 +5001,30 @@ async function handleCommunityApi(req, res, url) {
     } else if (body.threadId && comm.dms[String(body.threadId)]) {
       thread = comm.dms[String(body.threadId)];
       if (thread.a !== meLower && thread.b !== meLower) {
-        return sendJson(res, 403, { error: 'هالمحادثة مو إلك.' });
+        return sendJson(res, 403, { error: 'هذه المحادثة ليست لك.' });
       }
       targetKey = thread.a === meLower ? thread.b : thread.a;
     } else {
       targetKey = commResolvePerson(body.ref, body.username);
       if (!targetKey) return sendJson(res, 404, { error: 'الشخص غير موجود.' });
-      if (targetKey === meLower) return sendJson(res, 400, { error: 'ما تقدر تراسل نفسك.' });
+      if (targetKey === meLower) return sendJson(res, 400, { error: 'لا تستطيع مراسلة نفسك.' });
     }
     const toLiyan = targetKey === LIYAN_KEY;
     if (!toLiyan && !commAreFriends(meLower, targetKey)) {
-      return sendJson(res, 403, { error: 'المراسلة الخاصة بس بين الأصدقاء 🤝 اطلب صداقته أولًا، وبس يقبل تقدرون تتراسلون خاص.', notFriend: true });
+      return sendJson(res, 403, { error: 'المراسلة الخاصة بين الأصدقاء فقط 🤝 اطلب صداقته أولًا، وحين يقبل تستطيعان التراسل على الخاص.', notFriend: true });
     }
     if (!toLiyan && commDmBlocked(meLower, targetKey)) {
-      return sendJson(res, 403, { error: '🚫 المراسلة محظورة بينكم.' });
+      return sendJson(res, 403, { error: '🚫 المراسلة محظورة بينكما.' });
     }
     if (commRateLimited(meLower, 'dm', 30, 60000)) {
-      return sendJson(res, 429, { error: 'رسائل كثيرة بسرعة، استنى شوي.' });
+      return sendJson(res, 429, { error: 'رسائل كثيرة بسرعة، انتظر قليلًا.' });
     }
     if (!thread) thread = commDmGet(meLower, targetKey, true);
     const msg = { id: crypto.randomBytes(8).toString('hex'), fromKey: meLower,
       author: me.username, text, at: Date.now(), sticker };
     thread.messages.push(msg);
     thread.messages = thread.messages.slice(-200);
-    if (!toLiyan) commNotify(targetKey, '💬', me.username + (sticker ? ' بعتلك ملصق 🎨' : ' بعتلك رسالة خاصة'));
+    if (!toLiyan) commNotify(targetKey, '💬', me.username + (sticker ? ' أرسل لك ملصقًا 🎨' : ' أرسل لك رسالة خاصة'));
     thread.updatedAt = msg.at;
     thread.read = thread.read || {}; thread.read[meLower] = msg.at;
     let liyanReply = null;
@@ -5016,7 +5039,7 @@ async function handleCommunityApi(req, res, url) {
     } else if (toLiyan && !liyanCan('replies')) {
       liyanReply = { id: crypto.randomBytes(8).toString('hex'), fromKey: LIYAN_KEY,
         author: 'ليان', text: isOwner
-          ? 'أنا موقوفة منك هسه يونس ⏸️ بس خاصي مفتوح إلك دائمًا: قلّي «رجعي صلاحياتك» وبرجع أشتغل فورًا.'
+          ? 'أنا موقوفة منك الآن يا يونس ⏸️ لكن رسائلي الخاصة مفتوحة لك دائمًا: قل لي «أعيدي صلاحياتك» وسأعود إلى العمل فورًا.'
           : LIYAN_PAUSED_TEXT, at: Date.now() + 1, sticker: null };
       thread.messages.push(liyanReply);
       thread.messages = thread.messages.slice(-200);
@@ -5039,12 +5062,12 @@ async function handleCommunityApi(req, res, url) {
         const prev = [...thread.messages].reverse().find((m) => m.fromKey === meLower &&
           m.id !== msg.id && !/ارفع شكواي|ارفع شكوى/.test(m.text) && m.text.trim().length >= 3);
         if (!prev) {
-          replyText = 'احكيلي مشكلتك أول بجملة واضحة، وبعدين قلّي «ارفع شكواي للمالك» وأنا بوصلها إلو بنفسي 🌟';
+          replyText = 'حدّثني عن مشكلتك أولًا بجملة واضحة، ثم قل لي «ارفع شكواي للمالك» وسأوصلها إليه بنفسي 🌟';
         } else if (commRateLimited(meLower, 'complaint', 3, 60 * 60 * 1000)) {
-          replyText = 'رفعت شكاوي كتير بهالساعة 🌟 استنى عليّ شوي، واللي رفعتهم عم تابعهم إلك.';
+          replyText = 'رفعت شكاوى كثيرة في هذه الساعة 🌟 انتظرني قليلًا، فالتي رفعتها أتابعها لك.';
         } else {
           liyanComplaintCreate(me.username, prev.text);
-          replyText = 'خلاص، وصلتها لصاحب المنصة بنفسي 📨 أول ما تنحل بيوصلك إشعار، وأنا متابعتها معك.';
+          replyText = 'حسنًا، أوصلتها إلى صاحب المنصة بنفسي 📨 وحين تُحل سيصلك إشعار، وأنا أتابعها معك.';
         }
       } else {
         const history = thread.messages.slice(0, -1).slice(-24)
@@ -5073,10 +5096,10 @@ async function handleCommunityApi(req, res, url) {
     let targetKey = '';
     if (body.threadId && comm.dms[String(body.threadId)]) {
       const t = comm.dms[String(body.threadId)];
-      if (t.a !== meLower && t.b !== meLower) return sendJson(res, 403, { error: 'هالمحادثة مو إلك.' });
+      if (t.a !== meLower && t.b !== meLower) return sendJson(res, 403, { error: 'هذه المحادثة ليست لك.' });
       targetKey = t.a === meLower ? t.b : t.a;
     } else targetKey = commResolvePerson(body.ref, body.username);
-    if (targetKey === LIYAN_KEY) return sendJson(res, 400, { error: 'ليان خاصها مفتوح على طول وما تنحظر 🌟' });
+    if (targetKey === LIYAN_KEY) return sendJson(res, 400, { error: 'رسائل ليان الخاصة مفتوحة دائمًا ولا تُحظر 🌟' });
     if (!targetKey || targetKey === meLower) return sendJson(res, 400, { error: 'الشخص غير موجود.' });
     if (!Array.isArray(comm.dmBlocks[meLower])) comm.dmBlocks[meLower] = [];
     if (body.block) {
@@ -5084,16 +5107,16 @@ async function handleCommunityApi(req, res, url) {
     } else comm.dmBlocks[meLower] = comm.dmBlocks[meLower].filter((k) => k !== targetKey);
     saveState();
     return sendJson(res, 200, { ok: true, blocked: Boolean(body.block),
-      message: body.block ? '🚫 انحظر، ما عاد يقدر يراسلك خاص.' : '✅ انفك الحظر.' });
+      message: body.block ? '🚫 حُظر، ولم يعد يستطيع مراسلتك على الخاص.' : '✅ فُكّ الحظر.' });
   }
   if (url.pathname === '/api/community/follow') {
     const key = commResolvePerson(body.ref, body.username);
     const target = key ? commNameOf(key) : cleanText(body.username, 24);
-    if (!key || key === meLower) return sendJson(res, 400, { error: 'ما تقدر تطلب صداقة نفسك.' });
-    if (commDmBlocked(meLower, key)) return sendJson(res, 403, { error: '🚫 في حظر بينكم.' });
+    if (!key || key === meLower) return sendJson(res, 400, { error: 'لا تستطيع طلب صداقة نفسك.' });
+    if (commDmBlocked(meLower, key)) return sendJson(res, 403, { error: '🚫 يوجد حظر بينكما.' });
     if (String(key).startsWith('guest:') &&
         !(comm.follows[key] || []).includes(meLower)) {
-      return sendJson(res, 400, { error: 'هاد حساب زائر قديم وما عاد يقدر يدخل. لازم يسجّل حساب أولًا.' });
+      return sendJson(res, 400, { error: 'هذا حساب زائر قديم ولم يعد يستطيع الدخول. يجب أن يسجّل حسابًا أولًا.' });
     }
     if (!Array.isArray(comm.follows[key])) comm.follows[key] = [];
     let followedNow = false;
@@ -5103,16 +5126,16 @@ async function handleCommunityApi(req, res, url) {
     if (followedNow) {
       commChallengeBump(meLower, me.username, 'follow');
       if (!commRateLimited(meLower + ':' + key, 'follow-notify', 3, 60 * 60 * 1000)) commNotify(key, '🤝', commAreFriends(meLower, key)
-        ? me.username + ' قبل صداقتك، صرتوا أصدقاء 🤝'
+        ? me.username + ' قبل صداقتك، فأصبحتما صديقين 🤝'
         : me.username + ' طلب صداقتك، اقبل من ملفه 🤝');
     }
     saveState();
     const nowFriends = commAreFriends(meLower, key);
     return sendJson(res, 200, { ok: true, isFriend: nowFriends,
-      message: nowFriends ? '🤝 صرتوا أصدقاء، تقدرون تتراسلون خاص هسه 💬'
+      message: nowFriends ? '🤝 أصبحتما صديقين، وتستطيعان التراسل على الخاص الآن 💬'
         : (comm.follows[key] || []).includes(meLower)
-          ? '📩 انبعت طلب الصداقة، بس يقبل تقدرون تتراسلون خاص.'
-          : 'انلغت المتابعة.',
+          ? '📩 أُرسل طلب الصداقة، وحين يقبل تستطيعان التراسل على الخاص.'
+          : 'أُلغيت المتابعة.',
       profile: commProfile(target, meLower) });
   }
   if (url.pathname === '/api/community/story') {
@@ -5125,9 +5148,9 @@ async function handleCommunityApi(req, res, url) {
       }
       image = body.image;
     }
-    if (!text && !image) return sendJson(res, 400, { error: 'اكتب شي بقصتك أو حط صورة ⏳' });
+    if (!text && !image) return sendJson(res, 400, { error: 'اكتب شيئًا في قصتك أو ضع صورة ⏳' });
     if (commRateLimited(meLower, 'story', 5, 60 * 60 * 1000)) {
-      return sendJson(res, 429, { error: 'قصص كثيرة بسرعة، انتظر شوي.' });
+      return sendJson(res, 429, { error: 'قصص كثيرة بسرعة، انتظر قليلًا.' });
     }
     comm.stories = comm.stories.filter((x) => Date.now() - x.at < 864e5);
     comm.stories.push({ id: newId(), author: me.username, authorKey: meLower, text,
@@ -5139,13 +5162,13 @@ async function handleCommunityApi(req, res, url) {
   }
   if (url.pathname === '/api/community/story-like') {
     const st = comm.stories.find((x) => x.id === String(body.storyId || ''));
-    if (!st || Date.now() - st.at >= 864e5) return sendJson(res, 404, { error: 'القصة خلص وقتها ⏳' });
+    if (!st || Date.now() - st.at >= 864e5) return sendJson(res, 404, { error: 'انتهى وقت القصة ⏳' });
     if (st.likes.includes(meLower)) st.likes = st.likes.filter((m) => m !== meLower);
     else {
       st.likes.push(meLower);
       if (st.authorKey !== meLower &&
           !commRateLimited(meLower + ':' + st.id, 'story-like-notify', 3, 60 * 60 * 1000)) {
-        commNotify(st.authorKey, '❤️', me.username + ' عجبته قصتك');
+        commNotify(st.authorKey, '❤️', me.username + ' أعجبته قصتك');
       }
     }
     saveState();
@@ -5155,7 +5178,7 @@ async function handleCommunityApi(req, res, url) {
     const st = comm.stories.find((x) => x.id === String(body.storyId || ''));
     if (!st) return sendJson(res, 404, { error: 'القصة غير موجودة.' });
     if (!isOwner && !commIsGlobalMod(meLower) && st.authorKey !== meLower) {
-      return sendJson(res, 403, { error: 'حذف القصة لصاحبها بس.' });
+      return sendJson(res, 403, { error: 'حذف القصة لصاحبها فقط.' });
     }
     comm.stories = comm.stories.filter((x) => x.id !== st.id);
     saveState();
@@ -5166,23 +5189,23 @@ async function handleCommunityApi(req, res, url) {
     if (!c) return sendJson(res, 404, { error: 'المجتمع غير موجود.' });
     const group = body.groupId
       ? comm.groups.find((g) => g.id === String(body.groupId) && g.commId === c.id) : null;
-    if (body.groupId && !group) return sendJson(res, 404, { error: 'القروب غير موجود.' });
+    if (body.groupId && !group) return sendJson(res, 404, { error: 'المجموعة غير موجودة.' });
     const canSchedule = isOwner || commIsGlobalMod(meLower) || commIsAnyLeader(c, meLower) ||
       commIsCoordinator(c, meLower) || (group && commIsGroupHost(group, meLower));
     if (!canSchedule) {
-      return sendJson(res, 403, { error: 'جدولة السهرات للقائد والمنسقين وصاحب القروب والمشرف العام والمالك بس 🌙' });
+      return sendJson(res, 403, { error: 'جدولة السهرات للقائد والمنسقين وصاحب المجموعة والمشرف العام والمالك فقط 🌙' });
     }
     if (commBanned(c, meLower) || commGroupBanned(group, meLower)) {
-      return sendJson(res, 403, { error: 'أنت محظور من هالمجتمع/القروب 🚫' });
+      return sendJson(res, 403, { error: 'أنت محظور من هذا المجتمع أو هذه المجموعة 🚫' });
     }
     const title = cleanText(body.title, 80);
     const startsAt = Math.floor(Number(body.startsAt) || 0);
     if (title.length < 2) return sendJson(res, 400, { error: 'اكتب عنوان السهرة 🌙' });
     if (!startsAt || startsAt <= Date.now() || startsAt > Date.now() + 60 * 864e5) {
-      return sendJson(res, 400, { error: 'اختر وقت سهرة جاي خلال ٦٠ يوم 🌙' });
+      return sendJson(res, 400, { error: 'اختر وقت سهرة قادم خلال ٦٠ يومًا 🌙' });
     }
     const upcoming = (comm.events || []).filter((e) => e.commId === c.id && e.startsAt > Date.now());
-    if (upcoming.length >= 20) return sendJson(res, 400, { error: 'في سهرات مجدولة كثيرة بهالمجتمع، استنى تخلص وحدة.' });
+    if (upcoming.length >= 20) return sendJson(res, 400, { error: 'توجد سهرات مجدولة كثيرة في هذا المجتمع، فانتظر حتى تنتهي واحدة.' });
     const ev = { id: newId(), commId: c.id, groupId: group ? group.id : null,
       title, startsAt, createdBy: meLower, createdByName: me.username,
       reminders: [], reminded: [], at: Date.now() };
@@ -5190,12 +5213,12 @@ async function handleCommunityApi(req, res, url) {
     saveState();
     return sendJson(res, 201, { ok: true, event: commEventsPublic(meLower).find((e) => e.id === ev.id),
       events: commEventsPublic(meLower),
-      message: '🌙 انجدولت سهرة «' + title + '» وبتبين باكتشف للكل' });
+      message: '🌙 جُدولت سهرة «' + title + '» وستظهر في اكتشف للجميع' });
   }
   if (url.pathname === '/api/community/event-remind') {
     const ev = (comm.events || []).find((e) => e.id === String(body.id || ''));
     if (!ev || ev.startsAt <= Date.now() || !findComm(ev.commId)) {
-      return sendJson(res, 404, { error: 'هالسهرة ما عادت موجودة.' });
+      return sendJson(res, 404, { error: 'هذه السهرة لم تعد موجودة.' });
     }
     ev.reminders = ev.reminders || [];
     const on = !ev.reminders.includes(meLower);
@@ -5204,30 +5227,30 @@ async function handleCommunityApi(req, res, url) {
     saveState();
     commCheckEventReminders();
     return sendJson(res, 200, { ok: true, remindMe: on, events: commEventsPublic(meLower),
-      message: on ? '🔔 تمام، بنذكّرك قبل السهرة' : 'انشال التذكير' });
+      message: on ? '🔔 حسنًا، سنذكّرك قبل السهرة' : 'أُزيل التذكير' });
   }
   if (url.pathname === '/api/community/event-delete') {
     const ev = (comm.events || []).find((e) => e.id === String(body.id || ''));
-    if (!ev) return sendJson(res, 404, { error: 'هالسهرة غير موجودة.' });
+    if (!ev) return sendJson(res, 404, { error: 'هذه السهرة غير موجودة.' });
     if (!(isOwner || commIsGlobalMod(meLower) || ev.createdBy === meLower)) {
-      return sendJson(res, 403, { error: 'حذف السهرة للي جدولها والمشرف العام والمالك بس.' });
+      return sendJson(res, 403, { error: 'حذف السهرة لمن جدولها والمشرف العام والمالك فقط.' });
     }
     comm.events = comm.events.filter((e) => e.id !== ev.id);
     saveState();
-    return sendJson(res, 200, { ok: true, events: commEventsPublic(meLower), message: 'انحذفت السهرة' });
+    return sendJson(res, 200, { ok: true, events: commEventsPublic(meLower), message: 'حُذفت السهرة' });
   }
   if (url.pathname === '/api/community/translate') {
     const text = cleanText(body.text, 500);
     const target = ['ar', 'en', 'de', 'tr'].includes(String(body.lang || '')) ? String(body.lang) : 'ar';
-    if (!text) return sendJson(res, 400, { error: 'ما في نص للترجمة.' });
+    if (!text) return sendJson(res, 400, { error: 'لا يوجد نص للترجمة.' });
     if (commRateLimited(meLower, 'translate', 30, 60 * 1000)) {
-      return sendJson(res, 429, { error: 'ترجمة كثيرة بسرعة، انتظر شوي 🌍' });
+      return sendJson(res, 429, { error: 'عمليات ترجمة كثيرة بسرعة، انتظر قليلًا 🌍' });
     }
     try {
       const out = await commTranslate(text, target);
       return sendJson(res, 200, { ok: true, translated: out.text, source: out.source, lang: target, same: Boolean(out.same) });
     } catch (err) {
-      return sendJson(res, 502, { error: 'خدمة الترجمة ما ردّت هسه 🌍 جرّب بعد شوي، الرسالة الأصلية فوق.' });
+      return sendJson(res, 502, { error: 'خدمة الترجمة لم ترد الآن 🌍 جرّب بعد قليل، فالرسالة الأصلية في الأعلى.' });
     }
   }
   if (url.pathname === '/api/community/notifs-read') {
@@ -5350,7 +5373,7 @@ const server = http.createServer(async (req, res) => {
       const sess = sessionFromRequest(req);
       if (!sess || sess.role === 'guest') return sendJson(res, 403, { error: 'الفيديو يحتاج حسابًا مسجلًا.' });
       if (commRateLimited(lower(sess.username), 'post-video', 5, 60 * 60 * 1000)) {
-        return sendJson(res, 429, { error: 'فيديوهات كثيرة بسرعة، انتظر شوي.' });
+        return sendJson(res, 429, { error: 'فيديوهات كثيرة بسرعة، انتظر قليلًا.' });
       }
       const mime = String(req.headers['content-type'] || '').split(';')[0].trim();
       if (!['video/mp4', 'video/webm', 'video/quicktime'].includes(mime)) {
@@ -5365,7 +5388,7 @@ const server = http.createServer(async (req, res) => {
         const looksWebm = buf.length > 4 && buf[0] === 0x1a && buf[1] === 0x45 && buf[2] === 0xdf && buf[3] === 0xa3;
         if ((mime === 'video/webm' && !looksWebm) ||
             ((mime === 'video/mp4' || mime === 'video/quicktime') && !looksMp4)) {
-          return sendJson(res, 400, { error: 'الملف مو فيديو صالح بصيغته المعلنة.' });
+          return sendJson(res, 400, { error: 'الملف ليس فيديو صالحًا بصيغته المعلنة.' });
         }
         const id = newId();
         state.videos[id] = { mime, data: buf.toString('base64'), at: Date.now() };
@@ -5390,9 +5413,9 @@ const server = http.createServer(async (req, res) => {
       const sess = sessionFromRequest(req);
       let key = '';
       if (sess) key = lower(sess.username);
-      if (!key) return sendJson(res, 401, { error: 'ادخل أولًا حتى تحط صورة بروفايل.' });
+      if (!key) return sendJson(res, 401, { error: 'ادخل أولًا حتى تضع صورة ملفك الشخصي.' });
       if (commRateLimited(key, 'avatar', 20, 60 * 60 * 1000)) {
-        return sendJson(res, 429, { error: 'غيّرت الصورة كثير، جرّب بعد شوي.' });
+        return sendJson(res, 429, { error: 'غيّرت الصورة كثيرًا، جرّب بعد قليل.' });
       }
       const body = await readJsonBody(req, 220 * 1024);
       if (!state.avatars || typeof state.avatars !== 'object') state.avatars = {};
@@ -5401,7 +5424,7 @@ const server = http.createServer(async (req, res) => {
       } else if (validAvatar(body.avatar)) {
         state.avatars[key] = body.avatar;
       } else {
-        return sendJson(res, 400, { error: 'الصورة كبيرة أو غير مدعومة، جرّب صورة ثانية.' });
+        return sendJson(res, 400, { error: 'الصورة كبيرة أو غير مدعومة، جرّب صورة أخرى.' });
       }
       saveState();
       // حدّث الشات المفتوح فورًا: الحاضرون والمنشورات والملف
@@ -5420,7 +5443,7 @@ const server = http.createServer(async (req, res) => {
       return sendJson(res, 200, { ok: true, avatar: avatarOf(key) });
     }
     if (url.pathname === '/api/guest' && req.method === 'POST') {
-      if (!ALLOW_GUESTS) return sendJson(res, 403, { error: 'دخول الزوار مغلق حاليًا من صاحب الشات.' });
+      if (!ALLOW_GUESTS) return sendJson(res, 403, { error: 'دخول الزوار مغلق حاليًا من صاحب المنصة.' });
       const ip = clientIp(req);
       if (authRateLimited(ip, 'guest', 20)) return sendJson(res, 429, { error: 'محاولات كثيرة. انتظر قليلًا ثم حاول مجددًا.' });
       const body = await readJsonBody(req);
@@ -5454,8 +5477,8 @@ const server = http.createServer(async (req, res) => {
       const key = lower(username);
 
       if (url.pathname === '/api/register') {
-        if (!ALLOW_REGISTRATION) return sendJson(res, 403, { error: 'التسجيل مغلق حاليًا من صاحب الشات.' });
-        if (key === lower(OWNER_USERNAME) || key.replace(/[^a-z0-9]/g, '') === lower(OWNER_USERNAME).replace(/[^a-z0-9]/g, '')) return sendJson(res, 403, { error: 'هذا الاسم محجوز لصاحب الشات.' });
+        if (!ALLOW_REGISTRATION) return sendJson(res, 403, { error: 'التسجيل مغلق حاليًا من صاحب المنصة.' });
+        if (key === lower(OWNER_USERNAME) || key.replace(/[^a-z0-9]/g, '') === lower(OWNER_USERNAME).replace(/[^a-z0-9]/g, '')) return sendJson(res, 403, { error: 'هذا الاسم محجوز لصاحب المنصة.' });
         if (RESERVED_USER_KEYS.has(key)) return sendJson(res, 403, { error: 'هذا الاسم محجوز، اختر اسمًا آخر.' });
         if (password.length < 8) return sendJson(res, 400, { error: 'كلمة السر ٨ أحرف على الأقل.' });
         if (userRecord(key)) return sendJson(res, 409, { error: 'اسم المستخدم مستخدم من قبل.' });
@@ -5486,9 +5509,9 @@ const server = http.createServer(async (req, res) => {
             commAward(inviterKey, commNameOf(inviterKey), 50);
           }
           commNotify(inviterKey, '🔗', rewardInviter
-            ? username + ' سجّل من رابط دعوتك 🎉 أخذت +٥٠ نقطة و+٢٠ عملة'
-            : username + ' سجّل من رابط دعوتك 🎉 (مكافأة الدعوات لليوم خلصت، بكرة من جديد)');
-          commNotify(key, '🎁', 'أهلًا بيك 🌟 أخذت ٢٠ عملة ترحيب لأنك دخلت من دعوة صديق');
+            ? username + ' سجّل من رابط دعوتك 🎉 حصلت على +٥٠ نقطة و+٢٠ عملة'
+            : username + ' سجّل من رابط دعوتك 🎉 (انتهت مكافأة الدعوات لليوم، وغدًا من جديد)');
+          commNotify(key, '🎁', 'أهلًا بك 🌟 حصلت على ٢٠ عملة ترحيبية لأنك دخلت بدعوة صديق');
         }
         noteAuthFailure(ip, 'register'); // حد تسجيل مستقل عن فشل الدخول
         saveState();
@@ -5500,7 +5523,7 @@ const server = http.createServer(async (req, res) => {
 
       // تسجيل الدخول: المالك أولًا، ثم المستخدمون
       if (key === lower(OWNER_USERNAME)) {
-        if (!OWNER_PASSWORD) return sendJson(res, 503, { error: 'دخول مالك المنصة غير مضبوط على السيرفر بعد (OWNER_PASSWORD).' });
+        if (!OWNER_PASSWORD) return sendJson(res, 503, { error: 'دخول مالك المنصة غير مضبوط على الخادم بعد (OWNER_PASSWORD).' });
         const cleanPw = (v) => String(v || '').normalize('NFC').replace(/[\u200B-\u200F\u202A-\u202E\u2060\uFEFF]/g, '').trim();
         if (!timingSafeEqualStr(cleanPw(password), cleanPw(OWNER_PASSWORD))) {
           noteAuthFailure(ip);
@@ -5514,7 +5537,7 @@ const server = http.createServer(async (req, res) => {
         noteAuthFailure(ip);
         return sendJson(res, 401, { error: 'اسم المستخدم أو كلمة السر غير صحيحة.' });
       }
-      if (state.globalBans[key]) return sendJson(res, 403, { error: 'حسابك محظور من المنصة من صاحب الشات.' });
+      if (state.globalBans[key]) return sendJson(res, 403, { error: 'حسابك محظور من المنصة من صاحبها.' });
       const token = createSession(account.username, 'user');
       return sendJson(res, 200, { ok: true, user: { username: account.username, role: 'user' } }, { 'Set-Cookie': sessionCookie(req, token) });
     }
@@ -5525,9 +5548,9 @@ const server = http.createServer(async (req, res) => {
     if (url.pathname === '/api/orders' && req.method === 'POST') {
       const sess = sessionFromRequest(req);
       if (!sess || sess.role === 'guest') return sendJson(res, 401, { error: 'الشراء يحتاج حسابًا مسجلًا، لا زائر.' });
-      if (sess.role === 'owner') return sendJson(res, 400, { error: 'أنت المالك، كل شي عندك مجانًا وما تحتاج تشتري عملات 👑' });
+      if (sess.role === 'owner') return sendJson(res, 400, { error: 'أنت المالك، كل شيء عندك مجانًا ولا تحتاج إلى شراء عملات 👑' });
       if (commRateLimited(lower(sess.username), 'order', 10, 60 * 60 * 1000)) {
-        return sendJson(res, 429, { error: 'طلبات كثيرة بسرعة، انتظر شوي.' });
+        return sendJson(res, 429, { error: 'طلبات كثيرة بسرعة، انتظر قليلًا.' });
       }
       const body = await readJsonBody(req);
       const planId = String(body.planId || '');
@@ -5547,7 +5570,7 @@ const server = http.createServer(async (req, res) => {
           const room = ownRoom(body.roomId);
           if (!room) return sendJson(res, 404, { error: 'الغرفة غير موجودة.' });
           if (sess.role !== 'owner' && lower(room.ownerUsername) !== lower(sess.username)) {
-            return sendJson(res, 403, { error: 'تقدر ترقّي أو تروّج غرفتك فقط.' });
+            return sendJson(res, 403, { error: 'تستطيع ترقية غرفتك أو ترويجها فقط.' });
           }
           order.roomId = room.id;
         } else if (plan.type === 'premiumRoom' && body.newRoom) {
@@ -5567,10 +5590,10 @@ const server = http.createServer(async (req, res) => {
       state.commerce.orders[order.id] = order;
       audit(sess.username, 'order.created', { orderId: order.id, planId: order.planId, provider: order.provider });
       saveState();
-      liyanReportToOwner('يونس، ' + sess.username + ' عمل طلب شراء جديد رقم ' + order.id +
+      liyanReportToOwner('يونس، ' + sess.username + ' أنشأ طلب شراء جديدًا رقم ' + order.id +
         ' بقيمة ' + (order.amountCents / 100).toFixed(2) + ' ' + order.currency + ' 💳 ' +
-        'بس يكلمني بعطيه حساب الدفع خاصًا بيني وبينه، وإذا قال دفع برفعلك تنبيه. ' +
-        'لا تفعّل شي لين تتأكد إن الفلوس وصلت حسابك فعلًا، وبعدها أنا بعطيه هدية الشكر.');
+        'حين يحدثني سأعطيه حساب الدفع على الخاص بيني وبينه، وإن قال إنه دفع فسأرفع لك تنبيهًا. ' +
+        'لا تفعّل شيئًا حتى تتأكد أن المال وصل إلى حسابك فعلًا، وبعدها سأعطيه هدية الشكر.');
       broadcastPresence();
       let checkoutUrl = null;
       if (paymentConfigured()) {
@@ -5583,7 +5606,7 @@ const server = http.createServer(async (req, res) => {
         ok: true, order: publicOrder(order), checkoutUrl,
         manual: !paymentConfigured(),
         message: paymentConfigured() ? 'أكمل الدفع عند المزود، ويُفعَّل الطلب بعد تأكيد Webhook.'
-          : `طلبك انعمل ✅ رقمه ${order.id} وقيمته ${(order.amountCents / 100).toFixed(2)} ${order.currency}. هسه كلّم ليان خاص أو بغرفة المساعدة، وهي تعطيك حساب الدفع بينك وبينها بس وتشرحلك خطوة بخطوة. ⚠️ الدفع بس للحساب يلي تعطيه ليان داخل البرنامج، ولا حدا يطلب كلمة سرك أو أي كود.`, 
+          : `أُنشئ طلبك ✅ رقمه ${order.id} وقيمته ${(order.amountCents / 100).toFixed(2)} ${order.currency}. الآن حدّث ليان على الخاص أو في غرفة المساعدة، وهي تعطيك حساب الدفع بينك وبينها فقط وتشرح لك خطوة خطوة. ⚠️ الدفع فقط للحساب الذي تعطيك إياه ليان داخل البرنامج، ولا أحد يطلب كلمة سرك أو أي رمز.`, 
       });
     }
     if (url.pathname === '/api/payments/stripe/webhook' && req.method === 'POST') {
@@ -5635,7 +5658,7 @@ const server = http.createServer(async (req, res) => {
       const sess = sessionFromRequest(req);
       if (!sess) return sendJson(res, 401, { error: 'سجّل دخولك أولًا.' });
       if (!sfuConfigured()) {
-        return sendJson(res, 409, { error: 'وضع mesh مفعّل: الصوت/الفيديو بإشارات WebSocket على هذا السيرفر، ولا حاجة لرمز LiveKit.' });
+        return sendJson(res, 409, { error: 'وضع mesh مفعّل: الصوت/الفيديو بإشارات WebSocket على هذا الخادم، ولا حاجة لرمز LiveKit.' });
       }
       const body = await readJsonBody(req);
       const room = ownRoom(body.roomId);
@@ -5724,7 +5747,7 @@ const server = http.createServer(async (req, res) => {
     fs.createReadStream(filePath).pipe(res);
   } catch (err) {
     if (!res.headersSent) {
-      if (err && err.message === 'too-large') sendJson(res, 413, { error: 'الطلب كبير زيادة.' });
+      if (err && err.message === 'too-large') sendJson(res, 413, { error: 'الطلب كبير جدًا.' });
       else if (err && err.message === 'body-timeout') sendJson(res, 408, { error: 'انتهت مهلة الطلب.' });
       else sendJson(res, 400, { error: 'طلب غير صالح.' });
     }
@@ -5848,7 +5871,7 @@ class WsConnection {
           if (this.kind === 'community') handleCommunityVoiceMessage(this, msg);
           else handleMessage(this, msg);
         }
-        catch (err) { console.error('خطأ في معالجة رسالة:', err); this.send({ type: 'error', error: 'حدث خطأ في السيرفر.' }); }
+        catch (err) { console.error('خطأ في معالجة رسالة:', err); this.send({ type: 'error', error: 'حدث خطأ في الخادم.' }); }
       }
     }
   }
@@ -6458,7 +6481,7 @@ function handleAdmin(conn, msg) {
         if (v.key === lower(targetName)) commVoiceTokens.delete(t);
       }
       for (const target of connsOfUsername(targetName)) {
-        target.send({ type: 'kicked', global: true, reason: 'حظرك صاحب الشات من المنصة كلها.' });
+        target.send({ type: 'kicked', global: true, reason: 'حظرك صاحب المنصة من المنصة كلها.' });
         target.close(1000, 'global-ban');
       }
     } else {
@@ -6478,7 +6501,7 @@ function handleAdmin(conn, msg) {
   if (!room) return fail(conn, 'الغرفة غير موجودة.');
   const role = roomRole(conn, room);
   if (role === 'mod' && conn.roomId !== room.id) {
-    return fail(conn, 'المشرف يدير الغرفة وهو حاضر فيها بس.');
+    return fail(conn, 'المشرف يدير الغرفة وهو حاضر فيها فقط.');
   }
   const adminOnly = ['deleteRoom', 'lock', 'unlock', 'unban',
     'createChannel', 'deleteChannel', 'createVoice', 'deleteVoice', 'updateRoom'];
@@ -6517,7 +6540,7 @@ function handleAdmin(conn, msg) {
       clearLiveBattle(room); room.live = null;
       sfuBestEffort('delete room', sfuDeleteChatRoom(room));
       for (const member of roomMembers(room.id)) {
-        member.send({ type: 'roomClosed', roomId: room.id, reason: 'أغلق صاحب الشات هذه الغرفة.' });
+        member.send({ type: 'roomClosed', roomId: room.id, reason: 'أغلق صاحب المنصة هذه الغرفة.' });
         member.roomId = null; member.voiceRoomId = null; member.mic = false; member.cam = false;
         member.handRaised = false; member.micGranted = false;
       }
@@ -6538,11 +6561,11 @@ function handleAdmin(conn, msg) {
     case 'promote': {
       if (!targetName || targetRole === 'owner' || targetRole === 'roomOwner') return fail(conn, 'اختر مستخدمًا صحيحًا.');
       if (targetRole === 'guest' || !userRecord(targetName)) {
-        return fail(conn, 'المشرف لازم يكون عنده حساب مسجل، لا زائر.');
+        return fail(conn, 'يجب أن يكون عند المشرف حساب مسجل، لا حساب زائر.');
       }
       const newRank = ['green', 'blue', 'purple', 'gold'].includes(msg.rank) ? msg.rank : 'green';
       if (role === 'mod' && !(actorRank > targetRank && actorRank > MOD_RANK_SCORE[newRank])) {
-        return fail(conn, 'المشرف يقدر يرقّي بس من هو تحته ولرتبة تحت رتبته، والترقية الأعلى لصاحب الغرفة والمالك.');
+        return fail(conn, 'المشرف يستطيع ترقية من هو تحته فقط وإلى رتبة تحت رتبته، والترقية الأعلى لصاحب الغرفة والمالك.');
       }
       room.mods[lower(targetName)] = targetName;
       room.modRanks[lower(targetName)] = newRank;
@@ -6551,7 +6574,7 @@ function handleAdmin(conn, msg) {
     case 'demote':
       if (!targetName || targetRole === 'owner' || targetRole === 'roomOwner') return fail(conn, 'اختر مستخدمًا صحيحًا.');
       if (role === 'mod' && actorRank <= targetRank) {
-        return fail(conn, 'المشرف ما يعزل من رتبته أعلى منه أو تساويه، العزل لصاحب الغرفة والمالك.');
+        return fail(conn, 'المشرف لا يعزل من رتبته أعلى منه أو تساويه، فالعزل لصاحب الغرفة والمالك.');
       }
       delete room.mods[lower(targetName)];
       delete room.modRanks[lower(targetName)];
@@ -6611,10 +6634,10 @@ function handleAdmin(conn, msg) {
     case 'unmute': {
       if (!targetName) return fail(conn, 'اختر مستخدمًا صحيحًا.');
       if (role === 'mod' && targetRole === 'mod' && actorRank <= targetRank) {
-        return fail(conn, 'المشرف ما يكتم مشرفًا رتبته أعلى منه أو تساويه.');
+        return fail(conn, 'المشرف لا يكتم مشرفًا رتبته أعلى منه أو تساويه.');
       }
       if (targetRole === 'owner' && role !== 'owner') return fail(conn, 'لا يمكن كتم مالك المنصة.');
-      if (targetRole === 'roomOwner' && role !== 'owner') return fail(conn, 'صاحب الغرفة ما يكتمه إلا مالك المنصة.');
+      if (targetRole === 'roomOwner' && role !== 'owner') return fail(conn, 'صاحب الغرفة لا يكتمه إلا مالك المنصة.');
       room.mutedUsers = room.mutedUsers || {};
       const muteKeys = [lower(targetName),
         ...targetConns.filter((tc) => tc.account.role === 'guest')
@@ -6634,23 +6657,23 @@ function handleAdmin(conn, msg) {
     case 'createChannel': {
       const name = cleanText(msg.name, 40);
       if (!name) return fail(conn, 'اكتب اسم القناة.');
-      if (room.channels.length >= 30) return fail(conn, 'وصلت للحد الأقصى للقنوات.');
+      if (room.channels.length >= 30) return fail(conn, 'بلغت الحد الأقصى للقنوات.');
       room.channels.push({ id: newId(), name, messages: [] });
       break;
     }
     case 'deleteChannel':
-      if (room.channels.length <= 1) return fail(conn, 'لازم تبقى قناة واحدة على الأقل.');
+      if (room.channels.length <= 1) return fail(conn, 'يجب أن تبقى قناة واحدة على الأقل.');
       room.channels = room.channels.filter((c) => c.id !== msg.channelId);
       break;
     case 'createVoice': {
       const name = cleanText(msg.name, 40);
       if (!name) return fail(conn, 'اكتب اسم الغرفة الصوتية.');
-      if (room.voiceRooms.length >= 20) return fail(conn, 'وصلت للحد الأقصى للغرف الصوتية.');
+      if (room.voiceRooms.length >= 20) return fail(conn, 'بلغت الحد الأقصى للغرف الصوتية.');
       room.voiceRooms.push({ id: newId(), name });
       break;
     }
     case 'deleteVoice':
-      if (room.voiceRooms.length <= 1) return fail(conn, 'لازم تبقى غرفة صوتية واحدة على الأقل.');
+      if (room.voiceRooms.length <= 1) return fail(conn, 'يجب أن تبقى غرفة صوتية واحدة على الأقل.');
       sfuBestEffort('delete voice room', sfuDeleteVoiceRoom(room, msg.voiceRoomId));
       room.voiceRooms = room.voiceRooms.filter((v) => v.id !== msg.voiceRoomId);
       for (const member of roomMembers(room.id)) {
@@ -6664,14 +6687,14 @@ function handleAdmin(conn, msg) {
     case 'revokeMic': {
       if (!targetName || !targetConns.length) return fail(conn, 'اختر حاضرًا في الغرفة.');
       if (role === 'mod' && targetRole === 'mod' && actorRank <= targetRank) {
-        return fail(conn, 'المشرف ما يتحكم بمايك مشرف رتبته أعلى منه أو تساويه.');
+        return fail(conn, 'المشرف لا يتحكم بميكروفون مشرف رتبته أعلى منه أو تساويه.');
       }
       if (action === 'grantMic' && targetConns.some((c) => c.mutedByAdmin)) {
-        return fail(conn, 'هالشخص مكتوم من المشرف، فك الكتم أولًا بعدين أعطه المايك.');
+        return fail(conn, 'هذا الشخص مكتوم من المشرف، ففك الكتم أولًا ثم أعطه الميكروفون.');
       }
-      if (action === 'revokeMic' && targetRole === 'owner' && role !== 'owner') return fail(conn, 'لا يمكن سحب مايك مالك المنصة.');
+      if (action === 'revokeMic' && targetRole === 'owner' && role !== 'owner') return fail(conn, 'لا يمكن سحب ميكروفون مالك المنصة.');
       if (action === 'revokeMic' && targetRole === 'roomOwner' && role !== 'owner') {
-        return fail(conn, 'مايك صاحب الغرفة ما يسحبه إلا مالك المنصة.');
+        return fail(conn, 'ميكروفون صاحب الغرفة لا يسحبه إلا مالك المنصة.');
       }
       const grant = action === 'grantMic';
       for (const target of targetConns) {
@@ -6706,11 +6729,11 @@ function handleAdmin(conn, msg) {
         patch.category = String(msg.category);
       }
       if (msg.topic !== undefined) {
-        if (typeof msg.topic !== 'string') return fail(conn, 'موضوع الغرفة نص بس.');
+        if (typeof msg.topic !== 'string') return fail(conn, 'موضوع الغرفة نص فقط.');
         patch.topic = cleanText(msg.topic, 160);
       }
       if (msg.capacity !== undefined) {
-        if (!Number.isFinite(Number(msg.capacity))) return fail(conn, 'سعة الغرفة رقم بس.');
+        if (!Number.isFinite(Number(msg.capacity))) return fail(conn, 'سعة الغرفة رقم فقط.');
         const capLimit = isPlatformOwner(conn) || room.premiumUntil > Date.now() ? 1000
           : isVip(conn.account.username) ? 500 : 200;
         patch.capacity = Math.min(cleanCapacity(msg.capacity, room.capacity), capLimit);
@@ -6718,12 +6741,12 @@ function handleAdmin(conn, msg) {
       if (msg.vipOnly !== undefined) {
         if (msg.vipOnly && !isPlatformOwner(conn) && !isVip(conn.account.username) &&
             !(room.premiumUntil > Date.now())) {
-          return fail(conn, 'الغرفة الخاصة بـ VIP ميزة VIP أو غرفة مميزة.');
+          return fail(conn, 'الغرفة الخاصة بأعضاء VIP من مزايا VIP أو الغرفة المميزة.');
         }
         patch.vipOnly = Boolean(msg.vipOnly);
       }
       if (msg.password !== undefined) {
-        if (typeof msg.password !== 'string') return fail(conn, 'كلمة سر الغرفة نص بس.');
+        if (typeof msg.password !== 'string') return fail(conn, 'كلمة سر الغرفة نص فقط.');
         if (msg.password && msg.password.length < 4) {
           return fail(conn, 'كلمة سر الغرفة ٤ أحرف على الأقل، أو اتركها فارغة للإلغاء.');
         }
@@ -6784,13 +6807,13 @@ const accountRateKey = (conn) => conn.account.role === 'guest'
 function handleMessage(conn, msg) {
   if (!msg || typeof msg.type !== 'string') return;
   if (state.globalBans[lower(conn.account.username)] && !isPlatformOwner(conn)) {
-    conn.send({ type: 'kicked', global: true, reason: 'حظرك صاحب الشات من المنصة كلها.' });
+    conn.send({ type: 'kicked', global: true, reason: 'حظرك صاحب المنصة من المنصة كلها.' });
     return conn.close(1000, 'global-ban');
   }
   switch (msg.type) {
     case 'createRoom': {
       if (conn.account.role === 'guest') {
-        return fail(conn, 'الزائر يقدر يدخل الغرف ويتكلم، بس إنشاء غرفة يحتاج حسابًا مسجلًا.');
+        return fail(conn, 'الزائر يستطيع دخول الغرف والتكلم، لكن إنشاء غرفة يحتاج إلى حساب مسجل.');
       }
       const name = cleanText(msg.name, 48);
       if (!name) return fail(conn, 'اكتب اسم الغرفة.');
@@ -6799,7 +6822,7 @@ function handleMessage(conn, msg) {
       const owned = Object.values(state.rooms)
         .filter((r) => lower(r.ownerUsername) === lower(conn.account.username)).length;
       const roomLimit = isPlatformOwner(conn) ? 100 : isVip(conn.account.username) ? 25 : 10;
-      if (owned >= roomLimit) return fail(conn, `وصلت للحد الأقصى لغرفك (${roomLimit}).`);
+      if (owned >= roomLimit) return fail(conn, `بلغت الحد الأقصى لغرفك (${roomLimit}).`);
       const spec = {
         name, ownerUsername: conn.account.username,
         category: msg.category, topic: cleanText(msg.topic, 160),
@@ -6830,7 +6853,7 @@ function handleMessage(conn, msg) {
       const room = makeRoom(request);
       state.rooms[room.id] = room;
       saveState(); broadcastPresence();
-      notifyUser(request.ownerUsername, `وافق مالك المنصة على غرفتك «${room.name}» وصارت مفتوحة.`, 'room');
+      notifyUser(request.ownerUsername, `وافق مالك المنصة على غرفتك «${room.name}» وأصبحت مفتوحة.`, 'room');
       return;
     }
     case 'joinRoom': {
@@ -6840,7 +6863,7 @@ function handleMessage(conn, msg) {
       // غرفة مكالمة خاصة: الطرفان بس (ومالك المنصة فوق الكل كالعادة)
       if (room.callRoom && role !== 'owner' &&
           !(room.callParticipants || []).includes(lower(conn.account.username))) {
-        return fail(conn, 'هذه مكالمة خاصة بين شخصين، ما تقدر تدخلها.');
+        return fail(conn, 'هذه مكالمة خاصة بين شخصين، فلا تستطيع دخولها.');
       }
       if (role !== 'owner' && (room.bans[lower(conn.account.username)] ||
           (conn.account.role === 'guest' && room.bans[lower(displayNameOf(conn))]))) {
@@ -6879,14 +6902,14 @@ function handleMessage(conn, msg) {
     }
     case 'randomCall': {
       if (commRateLimited(accountRateKey(conn), 'random-call', 30, 60 * 1000)) {
-        return fail(conn, 'طلبات مكالمة عشوائية كثيرة بسرعة، انتظر شوي.');
+        return fail(conn, 'طلبات مكالمة عشوائية كثيرة بسرعة، انتظر قليلًا.');
       }
       const inCall = [...connections].some((c) =>
         lower(c.account.username) === lower(conn.account.username) && c.roomId &&
         ownRoom(c.roomId) && ownRoom(c.roomId).callRoom);
       if (inCall) {
         removeFromRandomQueues(conn, true);
-        return fail(conn, 'أنت بمكالمة خاصة هسه، اطلع منها أولًا.');
+        return fail(conn, 'أنت في مكالمة خاصة الآن، اخرج منها أولًا.');
       }
       const queue = msg.mode === 'voice' ? randomVoiceQueue : randomCallQueue;
       const otherQueue = msg.mode === 'voice' ? randomCallQueue : randomVoiceQueue;
@@ -6936,7 +6959,7 @@ function handleMessage(conn, msg) {
       const room = state.rooms[conn.roomId];
       if (!room) return fail(conn, 'ادخل غرفة أولًا.');
       if (conn.mutedByAdmin) {
-        return fail(conn, 'المشرف كاتمك في هذه الغرفة، ما تقدر تكتب هسه.');
+        return fail(conn, 'كتمك المشرف في هذه الغرفة، فلا تستطيع الكتابة الآن.');
       }
       const channel = room.channels.find((c) => c.id === msg.channelId);
       if (!channel) return fail(conn, 'القناة غير موجودة.');
@@ -7011,7 +7034,7 @@ function handleMessage(conn, msg) {
       const videoId = typeof msg.videoId === 'string' && state.videos[msg.videoId] ? msg.videoId : '';
       if (!text && !image && !videoId) return fail(conn, 'اكتب منشورًا أو أضف صورة أو فيديو.');
       conn.postTimes = (conn.postTimes || []).filter((t) => Date.now() - t < 60 * 1000);
-      if (conn.postTimes.length >= 10) return fail(conn, 'منشورات كثيرة بسرعة، انتظر شوي.');
+      if (conn.postTimes.length >= 10) return fail(conn, 'منشورات كثيرة بسرعة، انتظر قليلًا.');
       conn.postTimes.push(Date.now());
       state.posts.push({ id: newId(), authorUsername: conn.account.username, authorDisplayName: displayNameOf(conn),
         text, image: image || undefined, videoId: videoId || undefined, likes: [], comments: [], at: Date.now() });
@@ -7030,7 +7053,7 @@ function handleMessage(conn, msg) {
     }
     case 'storyCreate': {
       if (conn.account.role === 'guest') return fail(conn, 'القصص تحتاج حسابًا مسجلًا.');
-      if (commRateLimited(accountRateKey(conn), 'story', 10, 60 * 60 * 1000)) return fail(conn, 'قصص كثيرة بسرعة، انتظر شوي.');
+      if (commRateLimited(accountRateKey(conn), 'story', 10, 60 * 60 * 1000)) return fail(conn, 'قصص كثيرة بسرعة، انتظر قليلًا.');
       const text = filterBlockedWords(cleanText(msg.text, 300));
       const image = typeof msg.image === 'string' ? msg.image : '';
       if (image && (image.length > 450000 || !/^data:image\/(jpeg|png|webp);base64,[A-Za-z0-9+/=]+$/.test(image))) {
@@ -7053,7 +7076,7 @@ function handleMessage(conn, msg) {
       const idx = (state.stories || []).findIndex((x) => x.id === String(msg.storyId || ''));
       if (idx < 0) return fail(conn, 'القصة غير موجودة.');
       if (!isPlatformOwner(conn) && lower(state.stories[idx].authorUsername) !== lower(conn.account.username)) {
-        return fail(conn, 'تقدر تحذف قصتك فقط، ومالك المنصة يقدر يحذف أي قصة.');
+        return fail(conn, 'تستطيع حذف قصتك فقط، ومالك المنصة يستطيع حذف أي قصة.');
       }
       state.stories.splice(idx, 1);
       saveState(); broadcastStories();
@@ -7074,7 +7097,7 @@ function handleMessage(conn, msg) {
     }
     case 'marketCreate': {
       if (conn.account.role === 'guest') return sendError(conn, 'السوق يحتاج حسابًا مسجلًا.');
-      if (commRateLimited(accountRateKey(conn), 'market', 10, 60 * 60 * 1000)) return sendError(conn, 'إعلانات سوق كثيرة بسرعة، انتظر شوي.');
+      if (commRateLimited(accountRateKey(conn), 'market', 10, 60 * 60 * 1000)) return sendError(conn, 'إعلانات سوق كثيرة بسرعة، انتظر قليلًا.');
       const title = cleanText(msg.title, 80); if (!title) return sendError(conn, 'اكتب اسم المنتج.');
       state.market = state.market || [];
       state.market.unshift({ id: newId(), title, price: cleanText(msg.price, 30), desc: cleanText(msg.desc, 300), seller: displayNameOf(conn), sellerUsername: conn.account.username, at: Date.now() });
@@ -7109,7 +7132,7 @@ function handleMessage(conn, msg) {
       const idx = state.posts.findIndex((x) => x.id === String(msg.postId || ''));
       if (idx < 0) return fail(conn, 'المنشور غير موجود.');
       if (!isPlatformOwner(conn) && lower(state.posts[idx].authorUsername) !== lower(conn.account.username)) {
-        return fail(conn, 'تقدر تحذف منشورك فقط، ومالك المنصة يقدر يحذف أي منشور.');
+        return fail(conn, 'تستطيع حذف منشورك فقط، ومالك المنصة يستطيع حذف أي منشور.');
       }
       state.posts.splice(idx, 1);
       saveState(); broadcastPosts();
@@ -7157,7 +7180,7 @@ function handleMessage(conn, msg) {
         target.followers = removeValue(target.followers, me.username);
       } else if (msg.type === 'friendRequest') {
         if (commRateLimited(accountRateKey(conn), 'friend-request', 20, 60 * 60 * 1000)) {
-          return fail(conn, 'طلبات صداقة كثيرة بسرعة، انتظر شوي.');
+          return fail(conn, 'طلبات صداقة كثيرة بسرعة، انتظر قليلًا.');
         }
         const newlyRequested = addUnique(target.friendRequests, me.username);
         if (newlyRequested) notifyUser(target.username, `${displayNameOf(conn)} أرسل لك طلب صداقة.`, 'friend');
@@ -7211,12 +7234,12 @@ function handleMessage(conn, msg) {
         return fail(conn, 'فعّل «أصدقاء بالقرب» أولًا حتى تستدعي قريبًا 📍');
       }
       if (Date.now() - (conn.lastNearbyCallAt || 0) < 30 * 1000) {
-        return fail(conn, 'استدعاءات كثيرة بسرعة، انتظر شوي.');
+        return fail(conn, 'استدعاءات كثيرة بسرعة، انتظر قليلًا.');
       }
       const target = [...connections].find((c) => lower(c.account.username) === lower(msg.targetUsername || '') && c.account.role !== 'guest');
-      if (!target) return fail(conn, 'هذا العضو غير متصل هسه.');
+      if (!target) return fail(conn, 'هذا العضو غير متصل الآن.');
       if (!target.nearby || Date.now() - target.nearby.at >= 15 * 60 * 1000) {
-        return fail(conn, 'هذا العضو ما مفعّل «أصدقاء بالقرب».');
+        return fail(conn, 'هذا العضو لم يفعّل «أصدقاء بالقرب».');
       }
       {
         const rad2 = (d) => d * Math.PI / 180;
@@ -7240,8 +7263,8 @@ function handleMessage(conn, msg) {
       }
       pendingNearbyCalls.delete(lower(conn.account.username));
       const callerConn = [...connections].find((c) => lower(c.account.username) === lower(pending.from));
-      if (!callerConn) return fail(conn, 'المتصل غير متصل هسه.');
-      const room = makeRoom({ name: '📹 مكالمة قريبين', ownerUsername: OWNER_USERNAME, topic: 'مكالمة فيديو بين صديقين قريبين', capacity: 2 });
+      if (!callerConn) return fail(conn, 'المتصل غير متصل الآن.');
+      const room = makeRoom({ name: '📹 مكالمة القريبين', ownerUsername: OWNER_USERNAME, topic: 'مكالمة فيديو بين صديقين قريبين', capacity: 2 });
       room.expiresAt = Date.now() + 60 * 60 * 1000;
       room.privateEnabled = true;
       room.callRoom = true;
@@ -7258,23 +7281,23 @@ function handleMessage(conn, msg) {
       const user = userRecord(conn.account.username);
       if (!user) return fail(conn, 'هدية اليوم تحتاج حسابًا مسجلًا.');
       const today = new Date().toISOString().slice(0, 10);
-      if (user.lastDailyReward === today) return fail(conn, 'أخذت هدية اليوم. ارجع بكرا لهدية جديدة 🎁');
+      if (user.lastDailyReward === today) return fail(conn, 'حصلت على هدية اليوم. عد غدًا من أجل هدية جديدة 🎁');
       user.lastDailyReward = today;
       user.coins = Math.floor(user.coins || 0) + 20;
       addTransaction({ type: 'daily_reward', username: conn.account.username, coins: 20, balance: user.coins });
       saveState();
-      conn.send({ type: 'notice', message: `🎁 مبروك! أخذت هدية اليوم 20 عملة. رصيدك ${user.coins}.` });
+      conn.send({ type: 'notice', message: `🎁 مبارك! حصلت على هدية اليوم 20 عملة. رصيدك ${user.coins}.` });
       return;
     }
     case 'paidMessage': {
       const room = ownRoom(conn.roomId);
       if (!room) return fail(conn, 'ادخل غرفة أولًا.');
-      if (conn.mutedByAdmin) return fail(conn, 'المشرف كاتمك في هذه الغرفة، ما تقدر تبعث رسالة مميزة هسه.');
+      if (conn.mutedByAdmin) return fail(conn, 'كتمك المشرف في هذه الغرفة، فلا تستطيع إرسال رسالة مميزة الآن.');
       if (room.safeMode && conn.account.role === 'guest' && !canModerate(conn, room)) {
         return fail(conn, 'الوضع الآمن مفعّل: الزوار يستمعون فقط في هذه الغرفة.');
       }
       if (commRateLimited(accountRateKey(conn), 'paid-message', 5, 60 * 1000)) {
-        return fail(conn, 'رسائل مميزة كثيرة بسرعة، انتظر شوي.');
+        return fail(conn, 'رسائل مميزة كثيرة بسرعة، انتظر قليلًا.');
       }
       const text = filterBlockedWords(cleanText(msg.text, 300));
       if (!text) return fail(conn, 'اكتب الرسالة المميزة.');
@@ -7294,12 +7317,12 @@ function handleMessage(conn, msg) {
       room.promotedUntil = Math.min(Date.now() + 24 * 60 * 60 * 1000,
         Math.max(room.promotedUntil || 0, Date.now()) + 60 * 60 * 1000);
       saveState(); broadcastPresence(); broadcastRoom(room);
-      conn.send({ type: 'notice', message: '📣 رُفعت غرفتك لأعلى القائمة ساعة.' });
+      conn.send({ type: 'notice', message: '📣 رُفعت غرفتك إلى أعلى القائمة لمدة ساعة.' });
       return;
     }
     case 'buyFrame':
     case 'equipFrame': {
-      if (conn.account.role === 'guest') return fail(conn, 'إطارات البروفايل تحتاج حسابًا مسجلًا وعملات 🖼️');
+      if (conn.account.role === 'guest') return fail(conn, 'إطارات الملف الشخصي تحتاج إلى حساب مسجل وعملات 🖼️');
       const result = msg.type === 'equipFrame'
         ? equipFrameFor(conn.account.username, msg.frame, isPlatformOwner(conn))
         : buyFrameFor(conn.account.username, msg.frame, isPlatformOwner(conn));
@@ -7371,7 +7394,7 @@ function handleMessage(conn, msg) {
       } else if (msg.type === 'quizAnswer') {
         if (!room.quiz || room.quiz.closed) return fail(conn, 'لا مسابقة مفتوحة.');
         const key = lower(conn.account.username);
-        if (room.quiz.answers[key] !== undefined) return fail(conn, 'أجبت على هذه المسابقة أصلًا.');
+        if (room.quiz.answers[key] !== undefined) return fail(conn, 'أجبت عن هذه المسابقة أصلًا.');
         const idx = Math.floor(Number(msg.optionIndex));
         if (idx < 0 || idx >= room.quiz.options.length) return fail(conn, 'خيار غير صحيح.');
         room.quiz.answers[key] = idx;
@@ -7420,7 +7443,7 @@ function handleMessage(conn, msg) {
       const reason = cleanText(msg.reason, 300);
       if (!reason) return fail(conn, 'اكتب سبب البلاغ.');
       if (commRateLimited(accountRateKey(conn), 'report', 10, 60 * 60 * 1000)) {
-        return fail(conn, 'بلاغات كثيرة بسرعة، انتظر شوي.');
+        return fail(conn, 'بلاغات كثيرة بسرعة، انتظر قليلًا.');
       }
       const duplicate = state.reports.find((r) => r.status === 'open' &&
         lower(r.reporter) === lower(conn.account.username) &&
@@ -7453,7 +7476,7 @@ function handleMessage(conn, msg) {
         return fail(conn, 'معالجة البلاغات للمشرفين ومالك المنصة.');
       }
       if (room && roomRole(conn, room) === 'mod' && conn.roomId !== room.id) {
-        return fail(conn, 'المشرف يعالج بلاغات الغرفة وهو حاضر فيها بس.');
+        return fail(conn, 'المشرف يعالج بلاغات الغرفة وهو حاضر فيها فقط.');
       }
       report.status = 'resolved'; report.resolvedBy = conn.account.username; report.resolvedAt = Date.now();
       moderationLog(conn.account.username, 'report.resolved', { reportId: report.id });
@@ -7471,7 +7494,7 @@ function handleMessage(conn, msg) {
     }
     case 'privateToggle': {
       const room = state.rooms[conn.roomId];
-      if (!room || !canModerate(conn, room)) return fail(conn, 'فتح وقفل الخاص لصاحب الغرفة والمشرفين ومالك المنصة.');
+      if (!room || !canModerate(conn, room)) return fail(conn, 'فتح الرسائل الخاصة وإغلاقها لصاحب الغرفة والمشرفين ومالك المنصة.');
       room.privateEnabled = Boolean(msg.enabled);
       saveState(); broadcastRoom(room);
       return;
@@ -7495,15 +7518,15 @@ function handleMessage(conn, msg) {
       const room = state.rooms[conn.roomId];
       const amount = Math.floor(Number(msg.amount));
       if (!room || !Number.isFinite(amount) || amount <= 0 || amount > 100000) {
-        return fail(conn, 'اختر كمية عملات صحيحة داخل غرفة.');
+        return fail(conn, 'اختر كمية صحيحة من العملات داخل غرفة.');
       }
       const hostName = cleanText(msg.targetUsername, 64) || room.ownerUsername;
       // الدعم لمضيف الغرفة (صاحبها) الحاضر فيها بس، مو أي حساب من برا
       if (lower(hostName) !== lower(room.ownerUsername)) {
-        return fail(conn, 'دعم المضيف لصاحب الغرفة بس 🎁');
+        return fail(conn, 'دعم المضيف لصاحب الغرفة فقط 🎁');
       }
       if (!roomMembers(room.id).some((c) => lower(c.account.username) === lower(room.ownerUsername))) {
-        return fail(conn, 'مضيف الغرفة مو حاضر هسه، جرّب بس يرجع.');
+        return fail(conn, 'مضيف الغرفة غير حاضر الآن، جرّب حين يعود.');
       }
       const sender = ensureUserFields(userRecord(conn.account.username));
       if (!sender) return fail(conn, 'دعم المضيف يحتاج حسابًا مسجلًا بعملات، ومالك المنصة بلا سجل عملات.');
@@ -7539,7 +7562,7 @@ function handleMessage(conn, msg) {
       }
       const pending = Object.values(state.commerce.payoutRequests || {})
         .find((r) => r && r.status === 'pending_manual' && lower(r.username) === lower(user.username));
-      if (pending) return fail(conn, 'عندك طلب سحب ناطر مراجعة المالك أصلًا، انتظر نتيجته أولًا.');
+      if (pending) return fail(conn, 'لديك طلب سحب بانتظار مراجعة المالك أصلًا، فانتظر نتيجته أولًا.');
       const request = { id: newId(), username: user.username, amountCoins: amount,
         note: cleanText(msg.note, 300), status: 'pending_manual', createdAt: Date.now() };
       state.commerce.payoutRequests[request.id] = request;
@@ -7561,11 +7584,11 @@ function handleMessage(conn, msg) {
         return fail(conn, 'اختر مستخدمًا متصلًا غيرك.');
       }
       if (state.globalBans[lower(target.account.username)]) return fail(conn, 'المستخدم غير متاح.');
-      if (target.account.role === 'guest') return fail(conn, 'الهدايا للحسابات المسجلة بس، الزائر ما عنده رصيد توصله العملات.');
+      if (target.account.role === 'guest') return fail(conn, 'الهدايا للحسابات المسجلة فقط، فالزائر ليس عنده رصيد تصله العملات.');
       const sender = userRecord(conn.account.username);
       const cost = isPlatformOwner(conn) ? 0 : Math.max(0, Math.floor(gift.cost || 0));
       if ((!sender && cost > 0) || (sender && Math.floor(sender.coins || 0) < cost)) {
-        return fail(conn, `رصيدك غير كافٍ: الهدية ${cost} عملة ورصيدك ${sender ? Math.floor(sender.coins || 0) : 0}. اشتري عملات من ملفك 🎁`);
+        return fail(conn, `رصيدك غير كافٍ: الهدية ${cost} عملة ورصيدك ${sender ? Math.floor(sender.coins || 0) : 0}. اشترِ عملات من ملفك 🎁`);
       }
       if (sender) { sender.coins = Math.floor(sender.coins) - cost; ensureUserFields(sender).stats.giftsSent += 1; }
       if (conn.roomId && state.rooms[conn.roomId]) state.rooms[conn.roomId].stats.gifts += 1;
@@ -7645,7 +7668,7 @@ function handleMessage(conn, msg) {
           if (!user || !Number.isFinite(amount) || amount === 0 || Math.abs(amount) > 1000000) {
             return fail(conn, 'اختر مستخدمًا وكمية صحيحة.');
           }
-          if (Math.floor(user.coins || 0) + amount < 0) return fail(conn, 'لا يمكن أن يصير الرصيد سالبًا.');
+          if (Math.floor(user.coins || 0) + amount < 0) return fail(conn, 'لا يمكن أن يصبح الرصيد سالبًا.');
           user.coins = Math.floor(user.coins || 0) + amount;
           addTransaction({ type: 'owner_adjustment', username: user.username, coins: amount, balance: user.coins });
           audit(conn.account.username, 'coins.adjusted', { username: user.username, amount });
@@ -7706,9 +7729,9 @@ function handleMessage(conn, msg) {
       const pmRoom = ownRoom(conn.roomId);
       const pmAllowed = isPlatformOwner(conn) || isPlatformOwner(target) ||
         (pmRoom && target.roomId === pmRoom.id && (pmRoom.privateEnabled || canModerate(conn, pmRoom)));
-      if (!pmAllowed) return fail(conn, 'الرسائل الخاصة مقفلة. صاحب الغرفة يقدر يفتحها من إدارة الغرفة.');
+      if (!pmAllowed) return fail(conn, 'الرسائل الخاصة مغلقة. وصاحب الغرفة يستطيع فتحها من إدارة الغرفة.');
       if (!isPlatformOwner(target) && pmRoom && target.roomId === pmRoom.id && conn.mutedByAdmin) {
-        return fail(conn, 'المشرف كاتمك في هذه الغرفة، ما تقدر تبعث خاص منها هسه.');
+        return fail(conn, 'كتمك المشرف في هذه الغرفة، فلا تستطيع إرسال رسائل خاصة منها الآن.');
       }
       if (!isPlatformOwner(target) && pmRoom && target.roomId === pmRoom.id &&
           pmRoom.safeMode && conn.account.role === 'guest' && !canModerate(conn, pmRoom)) {
@@ -7735,10 +7758,10 @@ function handleMessage(conn, msg) {
     case 'requestMic':
     case 'cancelMicRequest': {
       const room = state.rooms[conn.roomId];
-      if (!room || !conn.voiceRoomId) return fail(conn, 'ادخل الغرفة الصوتية أولًا ثم اطلب المايك.');
+      if (!room || !conn.voiceRoomId) return fail(conn, 'ادخل الغرفة الصوتية أولًا ثم اطلب الميكروفون.');
       if (msg.type === 'requestMic') {
-        if (conn.micGranted) return fail(conn, 'المايك معك أصلًا.');
-        if (conn.mutedByAdmin) return fail(conn, 'المشرف كاتمك في هذه الغرفة.');
+        if (conn.micGranted) return fail(conn, 'الميكروفون معك أصلًا.');
+        if (conn.mutedByAdmin) return fail(conn, 'كتمك المشرف في هذه الغرفة.');
         if (!conn.handRaised) { conn.handRaised = true; conn.handRaisedAt = Date.now(); }
       } else {
         conn.handRaised = false; conn.handRaisedAt = 0;
@@ -7751,7 +7774,7 @@ function handleMessage(conn, msg) {
       if (!room) return fail(conn, 'الغرفة غير موجودة.');
       if (!canModerate(conn, room)) return fail(conn, 'حذف الرسائل للمشرفين ومالك المنصة فقط.');
       if (roomRole(conn, room) === 'mod' && conn.roomId !== room.id) {
-        return fail(conn, 'المشرف يحذف وهو حاضر بالغرفة بس.');
+        return fail(conn, 'المشرف يحذف وهو حاضر في الغرفة فقط.');
       }
       const channel = room.channels.find((c) => c.id === msg.channelId);
       if (!channel) return;
@@ -7770,7 +7793,7 @@ function handleMessage(conn, msg) {
       if (!room) return fail(conn, 'الغرفة غير موجودة.');
       if (!canModerate(conn, room)) return fail(conn, 'التثبيت للمشرفين ومالك المنصة فقط.');
       if (roomRole(conn, room) === 'mod' && conn.roomId !== room.id) {
-        return fail(conn, 'المشرف يثبّت وهو حاضر بالغرفة بس.');
+        return fail(conn, 'المشرف يثبّت وهو حاضر في الغرفة فقط.');
       }
       if (msg.type === 'unpin') room.pinned = null;
       else {
@@ -7844,7 +7867,7 @@ function handleMessage(conn, msg) {
         const canAudio = conn.micGranted && !conn.mutedByAdmin;
         const canVideo = canAudio || canModerate(conn, room) || callParticipant;
         if ((publishing.has('audio') && !canAudio) || (publishing.has('video') && !canVideo)) {
-          return fail(conn, 'المايك/الكاميرا يحتاجون إذنًا قبل البث.');
+          return fail(conn, 'الميكروفون والكاميرا يحتاجان إلى إذن قبل البث.');
         }
       }
       const now = Date.now();
@@ -7871,17 +7894,17 @@ function handleMessage(conn, msg) {
       return;
     }
     case 'liveStart': {
-      if (conn.account.role === 'guest') return fail(conn, 'اللايف يحتاج حسابًا مسجلًا 🔴');
+      if (conn.account.role === 'guest') return fail(conn, 'البث المباشر يحتاج إلى حساب مسجل 🔴');
       const room = ownRoom(conn.roomId);
       if (!room) return fail(conn, 'ادخل غرفة أولًا.');
-      if (conn.mutedByAdmin) return fail(conn, 'المشرف كاتمك في هذه الغرفة، ما تقدر تفتح لايف هسه.');
+      if (conn.mutedByAdmin) return fail(conn, 'كتمك المشرف في هذه الغرفة، فلا تستطيع فتح بث مباشر الآن.');
       if (!conn.voiceRoomId || !conn.micGranted || !conn.cam) {
-        return fail(conn, 'ادخل الصوت وافتح المايك والكاميرا أولًا، بعدين ابدأ اللايف 🔴');
+        return fail(conn, 'ادخل الصوت وافتح الميكروفون والكاميرا أولًا، ثم ابدأ البث المباشر 🔴');
       }
       removeFromRandomQueues(conn, true);
       if (room.live && room.live.hostId !== conn.id) {
         const hostConn = [...connections].find((c) => c.id === room.live.hostId && c.roomId === room.id);
-        if (hostConn) return fail(conn, 'في لايف شغال بهالغرفة هسه، ما تقدر تسرقه. انتظر يخلص أو افتح لايف بغرفة ثانية 🔴');
+        if (hostConn) return fail(conn, 'يوجد بث مباشر يعمل في هذه الغرفة الآن، فلا تستطيع أخذه. انتظر حتى ينتهي أو افتح بثًا مباشرًا في غرفة أخرى 🔴');
       }
       // نقاط بدء اللايف مرة بالساعة كحد أقصى، منعًا لتكرار البدء والإيقاف
       const u = userRecord(conn.account.username);
@@ -7910,13 +7933,13 @@ function handleMessage(conn, msg) {
     }
     case 'liveInviteGuest': {
       const room = state.rooms[conn.roomId];
-      if (!room || !room.live || room.live.hostId !== conn.id) return fail(conn, 'ابدأ اللايف أولًا.');
+      if (!room || !room.live || room.live.hostId !== conn.id) return fail(conn, 'ابدأ البث المباشر أولًا.');
       const target = [...connections].find((c) => c.id === String(msg.targetId || '') && c.roomId === room.id);
       if (!target) return fail(conn, 'المشاهد غير موجود.');
       if (target.liveGuestInvite && target.liveGuestInvite.hostId === conn.id &&
           Date.now() - target.liveGuestInvite.at < 30000) return;
       if (commRateLimited(accountRateKey(conn), 'live-invite', 20, 60 * 1000)) {
-        return fail(conn, 'دعوات لايف كثيرة بسرعة، انتظر شوي.');
+        return fail(conn, 'دعوات بث مباشر كثيرة بسرعة، انتظر قليلًا.');
       }
       target.liveGuestInvite = { roomId: room.id, hostId: conn.id, at: Date.now() };
       target.send({ type: 'liveGuestInvite', fromName: displayNameOf(conn), roomId: room.id });
@@ -7928,10 +7951,10 @@ function handleMessage(conn, msg) {
       const invite = conn.liveGuestInvite;
       if (!invite || invite.roomId !== room.id || invite.hostId !== room.live.hostId ||
           Date.now() - invite.at > 5 * 60 * 1000) {
-        return fail(conn, 'ما عندك دعوة صعود لهاللايف. اطلب من المضيف يدعيك أولًا 🎤');
+        return fail(conn, 'ليس عندك دعوة صعود إلى هذا البث المباشر. اطلب من المضيف أن يدعوك أولًا 🎤');
       }
-      if (conn.mutedByAdmin) return fail(conn, 'المشرف كاتمك في هذه الغرفة، ما تقدر تصعد بالمايك.');
-      if (!conn.voiceRoomId) return fail(conn, 'ادخل الغرفة الصوتية أولًا بعدين اصعد للايف.');
+      if (conn.mutedByAdmin) return fail(conn, 'كتمك المشرف في هذه الغرفة، فلا تستطيع الصعود بالميكروفون.');
+      if (!conn.voiceRoomId) return fail(conn, 'ادخل الغرفة الصوتية أولًا ثم اصعد إلى البث المباشر.');
       conn.liveGuestInvite = null;
       room.live.guests = room.live.guests || [];
       if (!room.live.guests.some((g) => g.id === conn.id)) room.live.guests.push({ id: conn.id, name: displayNameOf(conn) });
@@ -7941,15 +7964,15 @@ function handleMessage(conn, msg) {
     }
     case 'liveBattle': {
       const room = state.rooms[conn.roomId];
-      if (!room || !room.live || room.live.hostId !== conn.id) return fail(conn, 'ابدأ اللايف أولًا.');
+      if (!room || !room.live || room.live.hostId !== conn.id) return fail(conn, 'ابدأ البث المباشر أولًا.');
       if (room.live.battle && room.live.battle.endsAt > Date.now()) {
-        return fail(conn, 'أنت بمعركة لايف شغالة أصلًا ⚔️');
+        return fail(conn, 'أنت في معركة بث مباشر تعمل أصلًا ⚔️');
       }
       if (room.live.battle && room.live.battle.endsAt <= Date.now()) clearLiveBattle(room);
       const other = Object.values(state.rooms).find((r) => r.id !== room.id && r.live && !r.callRoom &&
         [...connections].some((c) => c.id === r.live.hostId && c.roomId === r.id) &&
         !(r.live.battle && r.live.battle.endsAt > Date.now()));
-      if (!other) return fail(conn, 'ما في لايف ثاني هسه للتحدي. خلي شخص ثاني يفتح لايف بغرفة ثانية.');
+      if (!other) return fail(conn, 'لا يوجد بث مباشر آخر الآن للتحدي. دع شخصًا آخر يفتح بثًا مباشرًا في غرفة أخرى.');
       const endsAt = Date.now() + 5 * 60 * 1000;
       room.live.battle = { opponentName: other.live.hostName, opponentRoom: other.name, endsAt, myHearts: 0, theirHearts: 0 };
       other.live.battle = { opponentName: room.live.hostName, opponentRoom: room.name, endsAt, myHearts: 0, theirHearts: 0 };

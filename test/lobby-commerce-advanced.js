@@ -211,7 +211,7 @@ async function main() {
     console.log('✓ mic queue, grant, revoke, listener enforcement');
 
     bob.send({ type: 'privateMessage', toId: snap.users.find((u) => u.username === 'alice').id, text: 'قبل الفتح' });
-    await bob.waitFor((m) => m.type === 'error' && m.error.includes('الرسائل الخاصة مقفلة'), 'private locked by default');
+    await bob.waitFor((m) => m.type === 'error' && m.error.includes('الرسائل الخاصة مغلقة'), 'private locked by default');
     alice.send({ type: 'privateToggle', enabled: true });
     await alice.waitFor((m) => m.type === 'room' && m.room.privateEnabled, 'private opened by room owner');
     alice.send({ type: 'privateMessage', toId: bobMember.id, text: 'رسالة خاصة سرية' });
