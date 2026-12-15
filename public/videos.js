@@ -459,12 +459,12 @@ function toast(msg) {
   toastTimer = setTimeout(() => { t.hidden = true; }, 3200);
 }
 function inviteUrl(commId, groupId) {
-  return location.origin + '/videos.html?v=95&lang=' + lang + (commId ? '&comm=' + encodeURIComponent(commId) : '') +
+  return location.origin + '/videos.html?v=96&lang=' + lang + (commId ? '&comm=' + encodeURIComponent(commId) : '') +
     (groupId ? '&group=' + encodeURIComponent(groupId) : '') +
     (data.me && data.me.handle ? '&ref=@' + encodeURIComponent(data.me.handle) : '');
 }
 function referralUrl(handle) {
-  return location.origin + '/videos.html?v=95&ref=@' + encodeURIComponent(handle || '');
+  return location.origin + '/videos.html?v=96&ref=@' + encodeURIComponent(handle || '');
 }
 function startsInText(startsAt) {
   const ms = startsAt - Date.now();
@@ -4031,7 +4031,7 @@ async function renderProfile(username) {
               '<p class="sub">' + (lp.enabled
                 ? 'ليان تعمل · ' + esc(liyanStatusText())
                 : '⏸️ ليان موقوفة منك الآن: ما تعطي هدايا ولا تذهب مجموعات ولا تحل شكاوي.') +
-              ' خاصها مفتوح لك دائمًا، وتبعثلك تقارير الشكاوي والدفع وهداياها وتحركاتها بكلام طبيعي بخاصك، وإذا طلبت منها شيء بصلاحياتها تنفذه وتخبرك.</p>' +
+              ' ليان مساعدتك الشخصية في البرنامج وتحت صلاحياتك مباشرة: تعمل وحدها دائمًا، تراقب الشكاوى وطلبات الدفع والمجموعات، وترسل إليك تقارير من تلقاء نفسها في رسائلك الخاصة، وتنفّذ ما تقوله لها مثل: «أعطي فلانًا ٥٠٠ عملة» و«اطردي فلانًا من مجموعة كذا» و«أرسلي إعلانًا إلى مجتمع كذا: النص». والأوامر الخطيرة كالحظر والإغلاق ونقل الملكية تطلب تأكيدك بـ«نعم» قبل تنفيذها.</p>' +
               '<div class="row"><button class="btn green" data-act="openLiyanDm">💬 كلم ليان</button></div>' +
               '<div class="row"><button class="btn ' + (lp.enabled ? 'red' : 'green') +
               '" data-act="liyanPerm" data-key="enabled">' +

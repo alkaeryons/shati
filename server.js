@@ -1484,6 +1484,8 @@ function defaultCommunity() {
     liyanPerms: { enabled: true, gifts: true, visits: true, replies: true }, // ✨ صاحب المنصة يوقف/يرجع صلاحيات ليان بأي وقت
     liyanVisits: [], // تحركات ليان للقروبات/المجتمعات لحل المشاكل ورجوعها لغرفتها
     liyanStatus: { state: 'help', visitId: '', roomId: '', roomName: '', commName: '', by: '', since: 0 },
+    liyanPending: null, // أمر خطير من المالك بانتظار تأكيده بـ«نعم»
+    liyanWatch: { reported: {}, lastDaily: '' }, // مراقبة ليان الذاتية وتقاريرها من تلقاء نفسها
     watch: {},   // roomId (مجتمع أو قروب داخله) -> {videoId, hostKey, hostName, playing, position, updatedAt}
     groups: [],  // قروبات داخل المجتمعات {id, commId, name, icon, owner, ownerKey, createdAt}
     stories: [], // قصص اليوم ٢٤ ساعة {id, author, authorKey, text, icon, image, likes:[], at}
@@ -1674,6 +1676,25 @@ function normalizeCommunity(input, users) {
         commName: cleanText(rawLiyanStatus.commName, 40), by: cleanText(rawLiyanStatus.by, 24),
         since: Number(rawLiyanStatus.since) || Date.now() }
     : { state: 'help', visitId: '', roomId: '', roomName: '', commName: '', by: '', since: 0 };
+  const rawPending = (input.liyanPending && typeof input.liyanPending === 'object' &&
+    input.liyanPending.action && typeof input.liyanPending.action === 'object' &&
+    ['ban', 'close', 'transferGroup', 'transferCommunity'].includes(input.liyanPending.action.type) &&
+    Number(input.liyanPending.expiresAt) > Date.now()) ? {
+      action: { type: input.liyanPending.action.type,
+        id: String(input.liyanPending.action.id || ''),
+        kind: input.liyanPending.action.kind === 'community' ? 'community' : 'group',
+        roomId: String(input.liyanPending.action.roomId || ''),
+        targetKey: lowerEarly(input.liyanPending.action.targetKey) },
+      summary: cleanText(input.liyanPending.summary, 300),
+      at: Number(input.liyanPending.at) || 0,
+      expiresAt: Number(input.liyanPending.expiresAt) || 0 } : null;
+  const rawWatch = (input.liyanWatch && typeof input.liyanWatch === 'object') ? input.liyanWatch : {};
+  const liyanWatch = { reported: {}, lastDaily: cleanText(rawWatch.lastDaily, 10) };
+  if (rawWatch.reported && typeof rawWatch.reported === 'object') {
+    for (const [k, v] of Object.entries(rawWatch.reported).slice(-500)) {
+      if (/^(complaint|order):/.test(k)) liyanWatch.reported[k] = Number(v) || 0;
+    }
+  }
   const watch = {};
   if (input.watch && typeof input.watch === 'object') {
     for (const [id, w] of Object.entries(input.watch)) {
@@ -1771,7 +1792,8 @@ function normalizeCommunity(input, users) {
     }
   }
   return { communities, posts, chats, follows, guests, nearby, xp, reports, complaints, liyanGifts,
-    liyanGiftsEnabled: liyanPerms.gifts, liyanPerms, liyanVisits, liyanStatus, watch, groups, dms, dmBlocks,
+    liyanGiftsEnabled: liyanPerms.gifts, liyanPerms, liyanVisits, liyanStatus,
+    liyanPending: rawPending, liyanWatch, watch, groups, dms, dmBlocks,
     stories, notifs, challenges, deletedSeeds, globalMods, closed, referrals, events, stickerArchive,
     polls: polls.filter((p) => p.question && p.options.length >= 2) };
 }
@@ -1803,6 +1825,14 @@ function ensureCommunity() {
   }
   if (comm.liyanStatus.state === 'visiting' && Number(comm.liyanStatus.since) < Date.now() - 120000) {
     comm.liyanStatus = { state: 'help', visitId: '', roomId: '', roomName: '', commName: '', by: '', since: 0 };
+  }
+  if (!comm.liyanPending || typeof comm.liyanPending !== 'object' ||
+      !comm.liyanPending.action) comm.liyanPending = null;
+  if (!comm.liyanWatch || typeof comm.liyanWatch !== 'object') {
+    comm.liyanWatch = { reported: {}, lastDaily: '' };
+  }
+  if (!comm.liyanWatch.reported || typeof comm.liyanWatch.reported !== 'object') {
+    comm.liyanWatch.reported = {};
   }
   if (!comm.watch || typeof comm.watch !== 'object') comm.watch = {};
   if (!Array.isArray(comm.groups)) comm.groups = [];
@@ -2262,17 +2292,415 @@ function liyanOwnerStatusText() {
   out += p.enabled ? 'صلاحياتي مفعّلة وأنا متصلة في غرفتي 🟢' : 'أنا موقوفة منك الآن ⏸️ قل لي «أعيدي صلاحياتك» وسأعود فورًا.';
   return out;
 }
+/* 👑 ليان مساعدة يونس الشخصية في البرنامج: تعمل وحدها دائمًا تحت
+ * صلاحياته مباشرة، تراقب الشكاوى وطلبات الدفع والمجموعات وترسل إليه
+ * تقارير من تلقاء نفسها، وتنفّذ أوامره في خاصها وغرفة المساعدة.
+ * الأوامر الخطيرة (حظر/إغلاق/نقل ملكية) لا تُنفَّذ إلا بعد تأكيده
+ * بـ«نعم». غير المالك لا يستطيع أمرها بهذه الصلاحيات أبدًا، وهدايا
+ * الشكر تبقى مشروطة بإثبات دفع مفعّل. */
+function liyanDigits(text) {
+  return String(text || '').replace(/[٠-٩]/g, (d) => '٠١٢٣٤٥٦٧٨٩'.indexOf(d));
+}
+function liyanFindPerson(text, opts) {
+  const allowOwner = Boolean(opts && opts.allowOwner);
+  const raw = String(text || '');
+  const norm = liyanNormText(raw);
+  const people = [];
+  if (allowOwner) people.push({ key: lower(OWNER_USERNAME), username: OWNER_USERNAME });
+  for (const [key, u] of Object.entries(state.users || {})) {
+    if (u && u.username) people.push({ key, username: u.username });
+  }
+  const handleMatch = raw.match(/@([a-zA-Z0-9_.]{3,24})/);
+  if (handleMatch) {
+    const wanted = lower(handleMatch[1]);
+    const byHandle = people.find((p) => handleOf(p.key) === wanted);
+    if (byHandle) return byHandle;
+    return null;
+  }
+  if (allowOwner && (/(^|\s)(لي|لنفسي|ليا)(\s|$|،)/.test(norm) || norm.includes('اليّ') || norm.includes('الى نفسي'))) {
+    return { key: lower(OWNER_USERNAME), username: OWNER_USERNAME };
+  }
+  const tokens = norm.split(/[^\p{L}\p{N}_]+/u).filter(Boolean);
+  const exact = people.filter((p) => tokens.includes(liyanNormText(p.username)));
+  if (exact.length === 1) return exact[0];
+  if (exact.length > 1) return { ambiguous: exact };
+  const partial = people.filter((p) => {
+    const n = liyanNormText(p.username);
+    return n.length >= 2 && norm.includes(n);
+  });
+  if (partial.length === 1) return partial[0];
+  if (partial.length > 1) {
+    const longest = Math.max(...partial.map((p) => liyanNormText(p.username).length));
+    const top = partial.filter((p) => liyanNormText(p.username).length === longest);
+    return top.length === 1 ? top[0] : { ambiguous: partial };
+  }
+  return null;
+}
+function liyanPersonOrAsk(text, opts) {
+  const found = liyanFindPerson(text, opts);
+  if (!found) return { error: 'لم أجد عضوًا بهذا الاسم يا يونس، فلم أنفّذ شيئًا. قل لي اسمه كما هو مسجل تمامًا أو اسم المستخدم مثل @name، وسأنفّذ فورًا.' };
+  if (found.ambiguous) {
+    return { error: 'يوجد أكثر من عضو يطابق هذا الاسم: ' +
+      found.ambiguous.map((p) => p.username + ' (@' + handleOf(p.key) + ')').join('، ') +
+      '. أيّ واحد تقصد؟ قل لي اسم المستخدم @ حتى لا أنفّذ على الشخص الخطأ.' };
+  }
+  return { person: found };
+}
+function liyanFindRoom(text, opts) {
+  const comm = ensureCommunity();
+  const norm = liyanNormText(text);
+  const wantClosed = Boolean(opts && opts.closed);
+  const kindHint = /مجموعه|قروب/.test(norm) ? 'group'
+    : /مجتمع/.test(norm) ? 'community' : '';
+  let candidates = [];
+  if (wantClosed) {
+    for (const x of comm.closed || []) {
+      const name = x.kind === 'group' ? x.group.name : x.community.name;
+      candidates.push({ kind: x.kind, id: x.id, name, closedEntry: x,
+        c: x.kind === 'community' ? x.community : comm.communities.find((c) => c.id === x.group.commId),
+        group: x.kind === 'group' ? x.group : null, roomId: x.id });
+    }
+  } else {
+    for (const g of comm.groups) {
+      const parent = comm.communities.find((c) => c.id === g.commId);
+      if (parent) candidates.push({ kind: 'group', id: g.id, name: g.name, c: parent, group: g, roomId: g.id });
+    }
+    for (const c of comm.communities) {
+      candidates.push({ kind: 'community', id: c.id, name: c.name, c, group: null, roomId: c.id });
+    }
+  }
+  candidates = candidates.filter((r) => {
+    const n = liyanNormText(r.name);
+    return n.length >= 2 && norm.includes(n);
+  });
+  if (kindHint) {
+    const filtered = candidates.filter((r) => r.kind === kindHint);
+    if (filtered.length) candidates = filtered;
+  }
+  if (!candidates.length) return null;
+  const longest = Math.max(...candidates.map((r) => liyanNormText(r.name).length));
+  const top = candidates.filter((r) => liyanNormText(r.name).length === longest);
+  const distinct = [...new Map(top.map((r) => [r.kind + ':' + r.id, r])).values()];
+  if (distinct.length > 1) return { ambiguous: distinct };
+  return distinct[0];
+}
+function liyanRoomOrAsk(text, opts) {
+  const found = liyanFindRoom(text, opts);
+  if (!found) {
+    return { error: (opts && opts.closed
+      ? 'لم أجد مكانًا مغلقًا بهذا الاسم يا يونس، فلم أنفّذ شيئًا. قل لي اسم المجموعة أو المجتمع المغلق تمامًا كما كان.'
+      : 'لم أجد مجموعة أو مجتمعًا بهذا الاسم يا يونس، فلم أنفّذ شيئًا. قل لي الاسم تمامًا كما هو مكتوب وسأنفّذ فورًا.') };
+  }
+  if (found.ambiguous) {
+    return { error: 'يوجد أكثر من مكان بالاسم نفسه: ' +
+      found.ambiguous.map((r) => (r.kind === 'group' ? 'مجموعة' : 'مجتمع') + ' «' + r.name + '»').join('، ') +
+      '. أيّ واحد تقصد؟ قل لي «مجموعة» أو «مجتمع» مع الاسم حتى لا أنفّذ في المكان الخطأ.' };
+  }
+  return { room: found };
+}
+function liyanRoomName(room) {
+  return (room.kind === 'group' ? 'مجموعة' : 'مجتمع') + ' «' + room.name + '»';
+}
+function liyanAskConfirm(action, summary) {
+  const comm = ensureCommunity();
+  comm.liyanPending = { action, summary, at: Date.now(), expiresAt: Date.now() + 10 * 60 * 1000 };
+  saveState();
+  return { reply: 'حاضر يا يونس، لكن هذا أمر خطير فلا أنفّذه حتى تؤكده بنفسك ⚠️ سأقوم بـ: ' +
+    summary + '. هل أنفّذ؟ قل «نعم» للتنفيذ أو «لا» للإلغاء، ولن يحدث شيء قبل جوابك.' };
+}
+function liyanVoiceKick(roomId, key) {
+  for (const peer of commVoicePeers(roomId)) {
+    if (peer.key === key) { try { peer.conn.close(1000, 'kicked'); } catch (e) {} }
+  }
+}
+function liyanExecuteAction(action) {
+  const comm = ensureCommunity();
+  const ownerKey = lower(OWNER_USERNAME);
+  if (!action || !action.type) return 'لم أجد أمرًا محفوظًا لأنفّذه يا يونس، فلم يحدث شيء.';
+  if (action.type === 'ban') {
+    const room = commRoomById(action.roomId);
+    const target = userRecord(action.targetKey);
+    if (!room || !target) return 'بحثت ولم أجد المكان أو العضو الآن يا يونس، فلم أنفّذ الحظر.';
+    if (action.targetKey === ownerKey) return 'لا أستطيع حظر صاحب المنصة يا يونس 👑 فلم أنفّذ شيئًا.';
+    if (commIsGlobalMod(action.targetKey)) {
+      return target.username + ' مشرف عام 🌐 والحظر لا يسري عليه وهو مشرف عام، فلم أنفّذ شيئًا. إن أردت فقل لي أولًا «أزيلي الإشراف العام عن ' + target.username + '».';
+    }
+    if (room.group) {
+      if (!Array.isArray(room.group.bans)) room.group.bans = [];
+      if (!room.group.bans.includes(action.targetKey)) room.group.bans.push(action.targetKey);
+      if (Array.isArray(room.group.hosts)) {
+        room.group.hosts = room.group.hosts.filter((m) => m !== action.targetKey);
+      }
+      liyanVoiceKick(room.group.id, action.targetKey);
+      commNotify(action.targetKey, '🚫', 'حُظرت من مجموعة «' + room.group.name + '»');
+      audit(OWNER_USERNAME, 'liyan.command.ban', { scope: 'group', room: room.group.name, to: target.username });
+      saveState();
+      return 'نفّذت يا يونس ✅ حظرت ' + target.username + ' من مجموعة «' + room.group.name +
+        '» وأخرجته من الصوت إن كان فيه، وأرسلت له إشعارًا.';
+    }
+    const c = room.c;
+    if (action.targetKey === (c.ownerKey || lower(c.owner))) {
+      c.ownerKey = ownerKey; c.owner = OWNER_USERNAME;
+      if (!c.members.includes(ownerKey)) c.members.push(ownerKey);
+    }
+    for (const g of comm.groups) {
+      if (g.commId === c.id && g.ownerKey === action.targetKey) {
+        g.ownerKey = ownerKey; g.owner = OWNER_USERNAME;
+      }
+    }
+    c.members = c.members.filter((m) => m !== action.targetKey);
+    commStripRanks(c, action.targetKey);
+    commStripGroupHosts(c, action.targetKey);
+    if (!Array.isArray(c.bans)) c.bans = [];
+    if (!c.bans.includes(action.targetKey)) c.bans.push(action.targetKey);
+    for (const rid of [c.id, ...comm.groups.filter((g) => g.commId === c.id).map((g) => g.id)]) {
+      liyanVoiceKick(rid, action.targetKey);
+    }
+    commNotify(action.targetKey, '🚫', 'حُظرت من مجتمع «' + c.name + '»');
+    audit(OWNER_USERNAME, 'liyan.command.ban', { scope: 'community', room: c.name, to: target.username });
+    saveState();
+    return 'نفّذت يا يونس ✅ حظرت ' + target.username + ' من مجتمع «' + c.name +
+      '» وأزلت عضويته ورتبه وأخرجته من الصوت، وأرسلت له إشعارًا.';
+  }
+  if (action.type === 'close') {
+    if (action.kind === 'group') {
+      const g = comm.groups.find((x) => x.id === action.id);
+      if (!g) return 'بحثت ولم أجد هذه المجموعة الآن يا يونس، فربما أُغلقت من قبل، ولم أنفّذ شيئًا.';
+      const c = comm.communities.find((x) => x.id === g.commId);
+      comm.closed = (comm.closed || []).filter((x) => !(x.kind === 'group' && x.id === g.id));
+      comm.closed.push(JSON.parse(JSON.stringify({
+        kind: 'group', id: g.id, closedAt: Date.now(), closedBy: OWNER_USERNAME,
+        commName: c ? c.name : '', group: g, chat: comm.chats[g.id] || [],
+        events: (comm.events || []).filter((e) => e.groupId === g.id),
+      })));
+      if (comm.closed.length > 200) comm.closed = comm.closed.slice(-200);
+      comm.groups = comm.groups.filter((x) => x.id !== g.id);
+      comm.events = (comm.events || []).filter((e) => e.groupId !== g.id);
+      delete comm.chats[g.id]; delete comm.watch[g.id];
+      for (const peer of commVoicePeers(g.id)) { try { peer.conn.close(1000, 'group-closed'); } catch (e) {} }
+      commVoiceRooms.delete(g.id);
+      if (g.ownerKey && g.ownerKey !== ownerKey && !String(g.ownerKey).startsWith('guest:')) {
+        commNotify(g.ownerKey, '🔒', 'أُغلقت مجموعة «' + g.name + '» بقرار صاحب المنصة، وهي محفوظة ويمكنه إعادتها');
+      }
+      audit(OWNER_USERNAME, 'liyan.command.close', { kind: 'group', name: g.name });
+      saveState();
+      return 'نفّذت يا يونس ✅ أغلقت مجموعة «' + g.name +
+        '» وحفظتها كاملة في المغلقة، فهي ليست محذوفة، وقل لي «افتحي مجموعة ' + g.name + '» متى أردت إعادتها.';
+    }
+    const c = comm.communities.find((x) => x.id === action.id);
+    if (!c) return 'بحثت ولم أجد هذا المجتمع الآن يا يونس، فربما أُغلق من قبل، ولم أنفّذ شيئًا.';
+    const closedGroups = comm.groups.filter((x) => x.commId === c.id);
+    const closedChats = {};
+    for (const rid of [c.id, ...closedGroups.map((g) => g.id)]) {
+      if (Array.isArray(comm.chats[rid])) closedChats[rid] = comm.chats[rid];
+      delete comm.chats[rid]; delete comm.watch[rid];
+      for (const peer of commVoicePeers(rid)) { try { peer.conn.close(1000, 'community-closed'); } catch (e) {} }
+      commVoiceRooms.delete(rid);
+    }
+    comm.closed = (comm.closed || []).filter((x) => !(x.kind === 'community' && x.id === c.id));
+    comm.closed.push(JSON.parse(JSON.stringify({
+      kind: 'community', id: c.id, closedAt: Date.now(), closedBy: OWNER_USERNAME,
+      community: c, groups: closedGroups,
+      posts: comm.posts.filter((pp) => pp.commId === c.id),
+      polls: comm.polls.filter((pp) => pp.commId === c.id),
+      events: (comm.events || []).filter((e) => e.commId === c.id),
+      chats: closedChats,
+    })));
+    if (comm.closed.length > 200) comm.closed = comm.closed.slice(-200);
+    comm.groups = comm.groups.filter((x) => x.commId !== c.id);
+    if (c.seed && !comm.deletedSeeds.includes(lower(c.id))) comm.deletedSeeds.push(lower(c.id));
+    comm.communities = comm.communities.filter((x) => x.id !== c.id);
+    comm.events = (comm.events || []).filter((e) => e.commId !== c.id);
+    comm.posts = comm.posts.filter((pp) => pp.commId !== c.id);
+    comm.polls = comm.polls.filter((pp) => pp.commId !== c.id);
+    const leaderKey = c.ownerKey || lower(c.owner);
+    if (leaderKey && leaderKey !== ownerKey && !String(leaderKey).startsWith('guest:')) {
+      commNotify(leaderKey, '🔒', 'أُغلق مجتمع «' + c.name + '» بقرار صاحب المنصة، وهو محفوظ ويمكنه إعادته');
+    }
+    audit(OWNER_USERNAME, 'liyan.command.close', { kind: 'community', name: c.name });
+    saveState();
+    return 'نفّذت يا يونس ✅ أغلقت مجتمع «' + c.name +
+      '» بمجموعاته وحفظته كاملًا في المغلقة، فهو ليس محذوفًا، وقل لي «افتحي مجتمع ' + c.name + '» متى أردت إعادته.';
+  }
+  if (action.type === 'transferGroup') {
+    const g = comm.groups.find((x) => x.id === action.id);
+    const target = action.targetKey === ownerKey ? null : userRecord(action.targetKey);
+    if (!g || (action.targetKey !== ownerKey && !target)) {
+      return 'بحثت ولم أجد المجموعة أو العضو الآن يا يونس، فلم أنفّذ نقل الملكية.';
+    }
+    const c = comm.communities.find((x) => x.id === g.commId);
+    if (!c) return 'مجتمع هذه المجموعة غير موجود الآن يا يونس، فلم أنفّذ شيئًا.';
+    if (action.targetKey !== ownerKey && (commBanned(c, action.targetKey) || commGroupBanned(g, action.targetKey))) {
+      return target.username + ' محظور هناك يا يونس، فلم أنفّذ النقل. قل لي «فكي حظر ' + target.username + '» أولًا إن أردت.';
+    }
+    const previousOwnerKey = g.ownerKey;
+    const previousOwner = g.owner;
+    g.hosts = (g.hosts || []).filter((m) => m !== action.targetKey && m !== previousOwnerKey);
+    g.ownerKey = action.targetKey;
+    g.owner = action.targetKey === ownerKey ? OWNER_USERNAME : target.username;
+    if (!c.members.includes(action.targetKey)) c.members.push(action.targetKey);
+    for (const peer of commVoicePeers(g.id)) {
+      const score = commRankInfo(c, g, peer.key).score;
+      if (score >= 200) { peer.canMic = true; peer.approver = true; peer.micRequested = false; }
+      else if (peer.key === previousOwnerKey) {
+        peer.canMic = false; peer.approver = false; peer.micRequested = false; peer.muted = true;
+      }
+    }
+    if (action.targetKey !== ownerKey) {
+      commNotify(action.targetKey, '🎤', 'أصبحت صاحب مجموعة «' + g.name + '» ومضيفه 🎉');
+    }
+    if (previousOwnerKey && previousOwnerKey !== ownerKey &&
+        !String(previousOwnerKey).startsWith('guest:')) {
+      commNotify(previousOwnerKey, 'ℹ️', 'أُخذت منك مجموعة «' + g.name + '» وأصبح صاحبها «' + g.owner + '»');
+    }
+    audit(OWNER_USERNAME, 'liyan.command.transferGroup', { name: g.name, from: previousOwner, to: g.owner });
+    saveState();
+    commVoiceBroadcast(g.id);
+    return 'نفّذت يا يونس ✅ نقلت ملكية مجموعة «' + g.name + '» من ' + previousOwner +
+      ' إلى ' + g.owner + '، وأخبرتهما، وصلاحية الميكروفون تحدّثت فورًا.';
+  }
+  if (action.type === 'transferCommunity') {
+    const c = comm.communities.find((x) => x.id === action.id);
+    const target = action.targetKey === ownerKey ? null : userRecord(action.targetKey);
+    if (!c || (action.targetKey !== ownerKey && !target)) {
+      return 'بحثت ولم أجد المجتمع أو العضو الآن يا يونس، فلم أنفّذ نقل القيادة.';
+    }
+    if (action.targetKey === (c.ownerKey || lower(c.owner))) {
+      return 'هو القائد المالك أصلًا يا يونس 👑 فلم يتغير شيء.';
+    }
+    if (action.targetKey !== ownerKey && commBanned(c, action.targetKey)) {
+      return target.username + ' محظور من هذا المجتمع يا يونس، فلم أنفّذ النقل. قل لي «فكي حظر ' + target.username + '» أولًا إن أردت.';
+    }
+    const previousOwnerKey = c.ownerKey || lower(c.owner);
+    const previousOwner = c.owner;
+    if (!c.members.includes(action.targetKey)) c.members.unshift(action.targetKey);
+    commStripRanks(c, action.targetKey);
+    if (previousOwnerKey && previousOwnerKey !== action.targetKey) commStripRanks(c, previousOwnerKey);
+    c.ownerKey = action.targetKey;
+    c.owner = action.targetKey === ownerKey ? OWNER_USERNAME : target.username;
+    if (action.targetKey !== ownerKey) {
+      commNotify(action.targetKey, '👑', 'أصبحت 👑 القائد المالك في «' + c.name + '»');
+    }
+    if (previousOwnerKey && previousOwnerKey !== action.targetKey && previousOwnerKey !== ownerKey &&
+        !String(previousOwnerKey).startsWith('guest:')) {
+      commNotify(previousOwnerKey, 'ℹ️', action.targetKey === ownerKey
+        ? 'مالك المنصة أخذ قيادة «' + c.name + '» منك وأصبحت له.'
+        : 'مالك المنصة أخذ قيادة «' + c.name + '» منك وأعطاها لعضو آخر.');
+    }
+    audit(OWNER_USERNAME, 'liyan.command.transferCommunity', { name: c.name, from: previousOwner, to: c.owner });
+    saveState();
+    return 'نفّذت يا يونس ✅ نقلت قيادة مجتمع «' + c.name + '» من ' + previousOwner +
+      ' إلى ' + c.owner + '، وأخبرتهما.';
+  }
+  return 'هذا الأمر لا أعرف كيف أنفّذه يا يونس، فلم يحدث شيء. قل لي بصياغة أخرى وسأحاول.';
+}
+function liyanNonOwnerCommandReply(text) {
+  const norm = liyanNormText(text);
+  if (/^(كيف|شلون|ازاي|لماذا|ما هي|ما هو)/.test(norm.trim())) return null;
+  const ownerOnly = [
+    /(اعطي|أعطي|امنحي|امنح|ارسلي|أرسلي)\s+.*(عملات|عمله|اطار|إطار|فقاعه|ملصق|مشرف عام)/,
+    /(اغلقي|أغلقي|سكري|افتحي|أعيدي فتح)\s+.*(مجموعه|مجتمع|قروب)/,
+    /(اطردي|احظري|فكي حظر|ازيلي الحظر)/,
+    /(عيني|عيّني|اجعلي|ازيلي|أزيلي|شيلي)\s+.*(مشرف عام|الاشراف العام|الإشراف العام)/,
+    /(انقلي|حولي|حوّلي)\s+.*(ملكيه|قياده)/,
+    /(ارسلي|أرسلي|انشري)\s+.*(اعلان|إعلان)/,
+    /(وقفي|اوقفي|أوقفي|رجعي|شغلي)\s+.*(صلاحياتك|صلاحيات ليان)/,
+  ].some((re) => re.test(norm));
+  if (!ownerOnly) return null;
+  return 'هذا أمر من صلاحيات صاحب المنصة وحده يا صديقي 👑 أنا مساعدته وتحت صلاحياته مباشرة، ' +
+    'فلا أستطيع تنفيذ أوامر الإدارة أو الإعطاء لأي عضو آخر. لكنني لم أتركك: حدّثني عن مشكلتك ' +
+    'وسأحلها إن كانت بصلاحيتي، أو أرفعها إلى صاحب المنصة بنفسي وأتابعها معك 🌟';
+}
+/* مراقبة ليان الذاتية: تعمل وحدها دائمًا ما لم يوقفها يونس، فتذكّره
+ * بالشكاوى وطلبات الدفع المعلّقة مرة واحدة لكل واحدة، وترسل تقريرًا
+ * يوميًا من تلقاء نفسها، بلا إزعاج وبلا تكرار. */
+function liyanSelfWatch() {
+  try {
+    const comm = ensureCommunity();
+    if (!liyanPermsOf().enabled) return;
+    if (!comm.liyanWatch || typeof comm.liyanWatch !== 'object') {
+      comm.liyanWatch = { reported: {}, lastDaily: '' };
+    }
+    if (!comm.liyanWatch.reported || typeof comm.liyanWatch.reported !== 'object') {
+      comm.liyanWatch.reported = {};
+    }
+    const reported = comm.liyanWatch.reported;
+    const now = Date.now();
+    let changed = false;
+    for (const complaint of comm.complaints || []) {
+      const key = 'complaint:' + complaint.id;
+      if (complaint.status !== 'resolved' && complaint.at && now - complaint.at > 3600e3 &&
+          !reported[key]) {
+        reported[key] = now; changed = true;
+        liyanReportToOwner('يونس، أذكّرك بنفسي 🛟 شكوى ' + complaint.by +
+          ' ما زالت مفتوحة منذ أكثر من ساعة: «' + String(complaint.text || '').slice(0, 200) +
+          '» أنا أتابعها معه، وقل لي «حلي الشكاوى» إن أردت إغلاقها أو حدّثني بما تريد أن أفعله.');
+      }
+    }
+    for (const order of Object.values(state.commerce.orders || {})) {
+      const key = 'order:' + order.id;
+      if (order && String(order.status || '').startsWith('pending') &&
+          order.createdAt && now - order.createdAt > 3600e3 && !reported[key]) {
+        reported[key] = now; changed = true;
+        liyanReportToOwner('يونس، أذكّرك بنفسي 💳 طلب شراء ' + order.username + ' رقم ' + order.id +
+          ' بانتظار تأكيدك منذ أكثر من ساعة. لا تفعّله حتى تتأكد أن المال وصل إلى حسابك فعلًا، ' +
+          'وأنا لم أعطه هدية بعد، وحين تفعّله سأعطيه إياها إن طلبها.');
+      }
+    }
+    const berlinDay = new Intl.DateTimeFormat('en-CA', {
+      timeZone: 'Europe/Berlin', year: 'numeric', month: '2-digit', day: '2-digit',
+    }).format(new Date(now));
+    if (comm.liyanWatch.lastDaily !== berlinDay) {
+      comm.liyanWatch.lastDaily = berlinDay; changed = true;
+      liyanReportToOwner('يونس، هذا تقريري اليومي من تلقاء نفسي 🌟 ' + liyanOwnerStatusText() +
+        ' أنا أراقب الشكاوى وطلبات الدفع والمجموعات وحدي، وأنت قل لي ما تريد وسأنفّذه.');
+    }
+    const keys = Object.keys(reported);
+    if (keys.length > 500) {
+      for (const k of keys.slice(0, keys.length - 500)) delete reported[k];
+      changed = true;
+    }
+    if (changed) saveState();
+  } catch (err) { /* مراقبة ليان لا توقع الخادم */ }
+}
+setInterval(liyanSelfWatch, 5 * 60 * 1000).unref();
+setTimeout(liyanSelfWatch, 90 * 1000).unref();
 function liyanOwnerReply(username, text) {
   const norm = liyanNormText(text);
   const has = (...words) => words.some((w) => norm.includes(liyanNormText(w)));
   const comm = ensureCommunity();
-  // وقف/رجوع صلاحياتها بكلامه، حتى وهي موقوفة
-  const stop = has('وقفي', 'اوقفي', 'سكري صلاحياتك', 'وقف صلاحياتك', 'اوقف صلاحياتك', 'أوقفي', 'أغلقي صلاحياتك', 'أوقف صلاحياتك');
-  const start = has('رجعي', 'شغلي', 'فعلي', 'ارجعي اشتغلي', 'رجع صلاحياتك', 'شغل صلاحياتك', 'أعيدي', 'شغّلي', 'فعّلي', 'أعيدي صلاحياتك', 'شغّل صلاحياتك');
+  // تأكيد أمر خطير معلّق: لا تنفيذ قبل «نعم» منه بنفسه
+  if (comm.liyanPending && comm.liyanPending.action) {
+    const pending = comm.liyanPending;
+    if (pending.expiresAt && pending.expiresAt < Date.now()) {
+      comm.liyanPending = null; saveState();
+      if (has('نعم', 'نفذي', 'تمام', 'اكيد')) {
+        return { reply: 'انتهت مهلة التأكيد يا يونس ⏳ فلم أنفّذ شيئًا، حتى لا يحدث أمر قديم بالخطأ. قل لي الأمر من جديد وسأطلب تأكيدك مرة أخرى.' };
+      }
+    } else {
+      const trimmed = norm.trim().replace(/[.!؟?،]+$/g, '');
+      const saysNo = /^(لا|الغي|إلغاء|الغاء|ما تنفذي|لا تنفذي|وقفي التنفيذ|خلاص لا)/.test(trimmed);
+      const saysYes = /^(نعم|اي|ايوه|تمام|اكيد|أكيد|نفذي|موافق|يلا نفذي|اي نفذي|نعم نفذي)/.test(trimmed);
+      if (saysNo) {
+        comm.liyanPending = null; saveState();
+        return { reply: 'حسنًا يا يونس، ألغيت الأمر ولم أنفّذ شيئًا ✅ أنا هنا، قل لي ما تريد.' };
+      }
+      if (saysYes) {
+        comm.liyanPending = null; saveState();
+        return { reply: liyanExecuteAction(pending.action) };
+      }
+      return { reply: 'عندي أمر خطير بانتظار تأكيدك يا يونس ⚠️ وهو: ' + pending.summary +
+        '. قل «نعم» لأنفّذه أو «لا» لألغيه، وبعدها قل لي أي أمر آخر.' };
+    }
+  }
+  // وقف/رجوع صلاحياتها بكلامه، حتى وهي موقوفة (لا تخلط مع فتح مجموعة)
+  const aboutPerms = has('صلاحياتك', 'صلاحيات ليان', 'هداياك', 'زياراتك', 'ردودك', 'روحاتك', 'مشاويرك');
+  const stop = aboutPerms && has('وقفي', 'اوقفي', 'أوقفي', 'اغلقي صلاحياتك', 'أغلقي صلاحياتك', 'اوقف صلاحياتك', 'أوقف صلاحياتك');
+  const start = aboutPerms && has('رجعي', 'شغلي', 'فعلي', 'أعيدي', 'شغّلي', 'فعّلي', 'ارجعي اشتغلي', 'رجع صلاحياتك', 'شغل صلاحياتك');
   if (stop || start) {
     const perms = liyanPermsOf();
     const kind = has('الهدايا', 'هداياك') ? 'gifts'
-      : has('القروبات', 'روحاتك', 'مشاويرك', 'تحركاتك', 'المجموعات', 'زياراتك', 'جولاتك') ? 'visits'
+      : has('المجموعات', 'القروبات', 'روحاتك', 'مشاويرك', 'تحركاتك', 'زياراتك', 'جولاتك') ? 'visits'
       : has('الردود', 'ردك', 'الكلام مع الاعضاء', 'الكلام مع الأعضاء') ? 'replies' : 'enabled';
     const label = { enabled: 'صلاحياتي كلها', gifts: 'هداياي 🎁', visits: 'زياراتي إلى المجموعات 🧭', replies: 'ردودي على الأعضاء 💬' }[kind];
     perms[kind] = Boolean(start);
@@ -2282,13 +2710,13 @@ function liyanOwnerReply(username, text) {
     audit(username, 'liyan.perms', { ...perms, via: 'owner-chat' });
     saveState();
     return { reply: start
-      ? 'حسنًا يا يونس، أعدت ' + label + ' وأصبحت أعمل فورًا ▶️ أنا متصلة في غرفتي ورسائلي الخاصة مفتوحة لك وللأعضاء 🟢'
+      ? 'حسنًا يا يونس، أعدت ' + label + ' وأصبحت أعمل فورًا ▶️ أنا مساعدتك وتحت صلاحياتك مباشرة، أراقب وحدي وأنفّذ ما تقوله لي 🟢'
       : 'حسنًا يا يونس، أوقفت ' + label + ' ⏸️ لن أتحرك فيها حتى تقول لي أعيديها، وأنا هنا في رسائلك الخاصة حين تطلبني.' };
   }
-  // حل الشكاوي بأمره
+  // حل الشكاوى بأمره
   if (has('حلي الشكاوي', 'سكري الشكاوي', 'الشكاوي انحلت', 'انحلت الشكاوي', 'حل الشكاوي', 'حلي الشكاوى', 'أغلقي الشكاوى', 'حلت الشكاوى', 'حل الشكاوى')) {
     const open = (comm.complaints || []).filter((x) => x.status !== 'resolved');
-    if (!open.length) return { reply: 'لا توجد شكاوى مفتوحة أصلًا يا يونس 🌟 كل شيء محلول، وأنا أتابع، فإن وصل شيء جديد أخبرتك في رسائلك الخاصة.' };
+    if (!open.length) return { reply: 'لا توجد شكاوى مفتوحة أصلًا يا يونس 🌟 كل شيء محلول، وأنا أتابع وحدي، فإن وصل شيء جديد أخبرتك في رسائلك الخاصة.' };
     for (const c of open) {
       c.status = 'resolved'; c.resolvedAt = Date.now();
       commNotify(c.byKey, '✅', 'حُلّت شكواك 🌟 شكرًا لأنك حدثتني عنها، وأنا هنا إن احتجت إلى شيء آخر');
@@ -2296,37 +2724,307 @@ function liyanOwnerReply(username, text) {
     }
     audit(username, 'liyan.complaints-resolved', { count: open.length, via: 'owner-chat' });
     saveState();
-    return { reply: 'حسنًا يا يونس، أغلقت ' + open.length + ' شكوى مفتوحة ✅ وأرسلت إلى كل واحد منهم في رسائله الخاصة أن شكواه حُلّت، حتى لا يبقوا بانتظار.' };
+    return { reply: 'حسنًا يا يونس، نفّذت وأغلقت ' + open.length + ' شكوى مفتوحة ✅ وأرسلت إلى كل واحد منهم في رسائله الخاصة أن شكواه حُلّت، حتى لا يبقوا بانتظار.' };
   }
-  // هدية لعضو بأمره، بس بإثبات دفع مفعّل مثل دائمًا
-  const giftMatch = String(text || '').match(/(?:اعطي|أعطي|اهدي|أهدي|عطي|امنحي|امنح)\s+([^\s،,.!؟?]{2,24})\s+هدي[ةه]/);
-  if (giftMatch) {
-    const targetName = giftMatch[1];
-    const rec = userRecord(targetName);
-    if (!rec) return { reply: 'بحثت عن «' + targetName + '» ولم أجد حسابًا بهذا الاسم يا يونس 🎁 قل لي اسمه كما هو مسجل تمامًا وسأعطيه إن كان طلبه مفعّلًا.' };
-    const claim = liyanGiftClaim(rec.username, { noReport: true });
+  // نقل ملكية مجموعة / قيادة مجتمع (خطير: تأكيد أولًا)
+  if (/(انقلي|حولي|حوّلي|اعطي|أعطي)/.test(norm) && /(ملكيه|قياده)/.test(norm)) {
+    const roomFound = liyanRoomOrAsk(text);
+    if (roomFound.error) return { reply: roomFound.error };
+    const room = roomFound.room;
+    const personFound = liyanPersonOrAsk(text, { allowOwner: true });
+    if (personFound.error) return { reply: personFound.error };
+    const person = personFound.person;
+    if (room.kind === 'group') {
+      if (person.key === room.group.ownerKey) {
+        return { reply: person.username + ' هو صاحب مجموعة «' + room.name + '» أصلًا يا يونس 🎤 فلم يتغير شيء.' };
+      }
+      return liyanAskConfirm(
+        { type: 'transferGroup', id: room.id, targetKey: person.key },
+        'نقل ملكية مجموعة «' + room.name + '» من ' + room.group.owner + ' إلى ' + person.username);
+    }
+    if (person.key === (room.c.ownerKey || lower(room.c.owner))) {
+      return { reply: person.username + ' هو القائد المالك في مجتمع «' + room.name + '» أصلًا يا يونس 👑 فلم يتغير شيء.' };
+    }
+    return liyanAskConfirm(
+      { type: 'transferCommunity', id: room.id, targetKey: person.key },
+      'نقل قيادة مجتمع «' + room.name + '» من ' + room.c.owner + ' إلى ' + person.username);
+  }
+  // تعيين/إزالة مشرف عام
+  if ((/مشرف/.test(norm) && /عام/.test(norm)) || /(الاشراف العام|الإشراف العام|المشرفين العامين)/.test(norm)) {
+    const removing = /(ازيلي|أزيلي|شيلي|اسحبي|احذفي)/.test(norm);
+    const appointing = /(عيني|عيّني|اجعلي|خلي|اعطي|أعطي|امنحي)/.test(norm);
+    if (removing || appointing) {
+      const personFound = liyanPersonOrAsk(text);
+      if (personFound.error) return { reply: personFound.error };
+      const person = personFound.person;
+      if (!Array.isArray(comm.globalMods)) comm.globalMods = [];
+      const isMod = comm.globalMods.includes(person.key);
+      if (removing) {
+        if (!isMod) return { reply: person.username + ' ليس مشرفًا عامًا أصلًا يا يونس 🌐 فلم يتغير شيء.' };
+        comm.globalMods = comm.globalMods.filter((m) => m !== person.key);
+        commNotify(person.key, 'ℹ️', 'أُزيل عنك الإشراف العام');
+        audit(username, 'liyan.command.globalMod.remove', { to: person.username });
+        saveState();
+        return { reply: 'نفّذت يا يونس ✅ أزلت الإشراف العام عن ' + person.username + ' وأرسلت له إشعارًا.' };
+      }
+      if (isMod) return { reply: person.username + ' مشرف عام أصلًا يا يونس 🌐 فلم يتغير شيء.' };
+      if (comm.globalMods.length >= 50) return { reply: 'بلغت حد المشرفين العامين (٥٠) يا يونس، فلم أنفّذ شيئًا.' };
+      comm.globalMods.push(person.key);
+      for (const c of comm.communities) c.bans = (c.bans || []).filter((m) => m !== person.key);
+      for (const g of comm.groups) g.bans = (g.bans || []).filter((m) => m !== person.key);
+      commNotify(person.key, '🌐', 'أصبحت 🌐 مشرفًا عامًا في مجتمعي — صلاحياتك في كل المجتمعات والمجموعات 🎉');
+      audit(username, 'liyan.command.globalMod.add', { to: person.username });
+      saveState();
+      return { reply: 'نفّذت يا يونس ✅ عيّنت ' + person.username +
+        ' مشرفًا عامًا 🌐 وفككت أي حظر عنه، وأرسلت له إشعارًا. وهو للإشراف فقط: لا يبيع ولا يفعّل طلبات ولا ينقل ملكية.' };
+    }
+  }
+  // طرد / حظر / فك حظر من مجموعة أو مجتمع يسميه
+  const unbanCmd = /(فكي حظر|فك حظر|ازيلي الحظر|أزيلي الحظر|ارفعي الحظر)/.test(norm);
+  const banCmd = !unbanCmd && /(احظري|احظر|حظري)/.test(norm);
+  const kickCmd = /(اطردي|اطرد|اخرجي|أخرجي)/.test(norm);
+  if (unbanCmd || banCmd || kickCmd) {
+    const roomFound = liyanRoomOrAsk(text);
+    if (roomFound.error) return { reply: roomFound.error };
+    const room = roomFound.room;
+    const personFound = liyanPersonOrAsk(text);
+    if (personFound.error) return { reply: personFound.error };
+    const person = personFound.person;
+    if (unbanCmd) {
+      const list = room.group ? (room.group.bans || []) : (room.c.bans || []);
+      if (!list.includes(person.key)) {
+        return { reply: person.username + ' ليس محظورًا من ' + liyanRoomName(room) + ' أصلًا يا يونس 🔓 فلم يتغير شيء.' };
+      }
+      if (room.group) room.group.bans = list.filter((m) => m !== person.key);
+      else room.c.bans = list.filter((m) => m !== person.key);
+      commNotify(person.key, '🔓', 'فُكّ حظرك من ' + liyanRoomName(room) + '، وتستطيع العودة');
+      audit(username, 'liyan.command.unban', { room: room.name, kind: room.kind, to: person.username });
+      saveState();
+      return { reply: 'نفّذت يا يونس ✅ فككت حظر ' + person.username + ' من ' + liyanRoomName(room) + ' وأرسلت له إشعارًا.' };
+    }
+    if (!room.c.members.includes(person.key)) {
+      return { reply: person.username + ' ليس عضوًا في مجتمع «' + room.c.name + '» أصلًا يا يونس، فلم أنفّذ شيئًا.' };
+    }
+    if (banCmd) {
+      return liyanAskConfirm(
+        { type: 'ban', roomId: room.roomId, targetKey: person.key },
+        'حظر ' + person.username + ' من ' + liyanRoomName(room));
+    }
+    // طرد فوري
+    if (room.group) {
+      liyanVoiceKick(room.group.id, person.key);
+      commNotify(person.key, 'ℹ️', 'طُردت من مجموعة «' + room.group.name + '»');
+      audit(username, 'liyan.command.kick', { scope: 'group', room: room.name, to: person.username });
+      saveState();
+      return { reply: 'نفّذت يا يونس ✅ طردت ' + person.username + ' من مجموعة «' + room.name +
+        '» وأخرجته من الصوت إن كان فيه، وأرسلت له إشعارًا. الطرد ليس حظرًا، فإن أردت منعه من العودة فقل لي «احظري ' + person.username + ' من مجموعة ' + room.name + '».' };
+    }
+    room.c.members = room.c.members.filter((m) => m !== person.key);
+    commStripRanks(room.c, person.key);
+    commStripGroupHosts(room.c, person.key);
+    for (const rid of [room.c.id, ...comm.groups.filter((g) => g.commId === room.c.id).map((g) => g.id)]) {
+      liyanVoiceKick(rid, person.key);
+    }
+    commNotify(person.key, 'ℹ️', 'طُردت من مجتمع «' + room.c.name + '»');
+    audit(username, 'liyan.command.kick', { scope: 'community', room: room.name, to: person.username });
+    saveState();
+    return { reply: 'نفّذت يا يونس ✅ طردت ' + person.username + ' من مجتمع «' + room.name +
+      '» وأزلت عضويته ورتبه وأخرجته من الصوت، وأرسلت له إشعارًا. الطرد ليس حظرًا، فإن أردت منعه من العودة فقل لي «احظري ' + person.username + ' من مجتمع ' + room.name + '».' };
+  }
+  // إغلاق مجموعة/مجتمع (خطير: تأكيد) وفتح المغلق
+  const closeCmd = /(اغلقي|أغلقي|سكري|اغلق|أغلق)/.test(norm) && /(مجموعه|مجتمع|قروب)/.test(norm);
+  const openCmd = /(افتحي|افتح|اعيدي فتح|أعيدي فتح|رجعي|أعيدي)/.test(norm) && /(مجموعه|مجتمع|قروب)/.test(norm);
+  if (closeCmd) {
+    const roomFound = liyanRoomOrAsk(text);
+    if (roomFound.error) return { reply: roomFound.error };
+    const room = roomFound.room;
+    return liyanAskConfirm(
+      { type: 'close', kind: room.kind, id: room.id },
+      'إغلاق ' + liyanRoomName(room) + ' وحفظه في المغلقة من دون حذف');
+  }
+  if (openCmd) {
+    const roomFound = liyanRoomOrAsk(text, { closed: true });
+    if (roomFound.error) return { reply: roomFound.error };
+    const room = roomFound.room;
+    const idx = (comm.closed || []).findIndex((x) => x.kind === room.kind && x.id === room.id);
+    if (idx < 0) return { reply: 'لم أجده في المغلقة الآن يا يونس، فلم أنفّذ شيئًا.' };
+    const entry = comm.closed[idx];
+    if (room.kind === 'community') {
+      if (comm.communities.some((x) => x.id === entry.id)) {
+        return { reply: 'هذا المجتمع يعمل أصلًا يا يونس، فلم يتغير شيء.' };
+      }
+      if (comm.communities.some((x) => lower(x.name) === lower(entry.community.name))) {
+        return { reply: 'يوجد مجتمع يعمل بالاسم نفسه يا يونس، فلم أفتحه حتى لا يختلطا. غيّر اسم أحدهما أو أغلقه أولًا.' };
+      }
+      comm.closed.splice(idx, 1);
+      comm.communities.push(entry.community);
+      for (const g of entry.groups || []) {
+        if (!comm.groups.some((x) => x.id === g.id)) comm.groups.push(g);
+      }
+      for (const pp of entry.posts || []) {
+        if (!comm.posts.some((x) => x.id === pp.id)) comm.posts.push(pp);
+      }
+      for (const pp of entry.polls || []) {
+        if (!comm.polls.some((x) => x.id === pp.id)) comm.polls.push(pp);
+      }
+      for (const [rid, list] of Object.entries(entry.chats || {})) {
+        if (Array.isArray(list) && !comm.chats[rid]) comm.chats[rid] = list;
+      }
+      for (const e of entry.events || []) {
+        if (e && e.startsAt > Date.now() && !comm.events.some((x) => x.id === e.id)) comm.events.push(e);
+      }
+      comm.deletedSeeds = comm.deletedSeeds.filter((x) => x !== lower(entry.id));
+      audit(username, 'liyan.command.open', { kind: 'community', name: entry.community.name });
+      saveState();
+      return { reply: 'نفّذت يا يونس ✅ فتحت مجتمع «' + entry.community.name + '» من جديد بمجموعاته ودردشاته كما كان.' };
+    }
+    const parent = comm.communities.find((c) => c.id === entry.group.commId);
+    if (!parent) {
+      return { reply: 'مجتمع هذه المجموعة نفسه مغلق يا يونس، فلم أفتحها. قل لي «افتحي مجتمع ' +
+        (entry.commName || '') + '» أولًا ثم أفتح المجموعة.' };
+    }
+    if (comm.groups.some((x) => x.id === entry.id)) {
+      return { reply: 'هذه المجموعة تعمل أصلًا يا يونس، فلم يتغير شيء.' };
+    }
+    comm.closed.splice(idx, 1);
+    comm.groups.push(entry.group);
+    if (Array.isArray(entry.chat) && entry.chat.length && !comm.chats[entry.id]) {
+      comm.chats[entry.id] = entry.chat;
+    }
+    for (const e of entry.events || []) {
+      if (e && e.startsAt > Date.now() && !comm.events.some((x) => x.id === e.id)) comm.events.push(e);
+    }
+    audit(username, 'liyan.command.open', { kind: 'group', name: entry.group.name });
+    saveState();
+    return { reply: 'نفّذت يا يونس ✅ فتحت مجموعة «' + entry.group.name + '» من جديد في مجتمع «' + parent.name + '» كما كانت.' };
+  }
+  // إرسال إعلان/رسالة إلى مجموعة أو مجتمع يسميه
+  if (/(ارسلي|أرسلي|انشري|ابعتي)/.test(norm) && /(اعلان|إعلان|رساله|رسالة)/.test(norm)) {
+    const roomFound = liyanRoomOrAsk(text);
+    if (roomFound.error) return { reply: roomFound.error };
+    const room = roomFound.room;
+    const quoted = String(text || '').match(/«([^»]{2,500})»/) || String(text || '').match(/"([^"]{2,500})"/);
+    const afterColon = String(text || '').split(/[:：]/).slice(1).join(':').trim();
+    const announcement = cleanText(quoted ? quoted[1] : afterColon, 500);
+    if (!announcement) {
+      return { reply: 'حاضر يا يونس 📣 قل لي نص الإعلان بعد نقطتين هكذا: «أرسلي إعلانًا إلى ' +
+        liyanRoomName(room) + ': نص الإعلان» وسأنشره فورًا.' };
+    }
+    liyanPostChat(room.roomId, '📣 إعلان من صاحب المنصة: ' + announcement);
+    audit(username, 'liyan.command.announce', { room: room.name, kind: room.kind });
+    saveState();
+    return { reply: 'نفّذت يا يونس ✅ نشرت إعلانك في ' + liyanRoomName(room) + ': «' + announcement + '»' };
+  }
+  // إعطاء عملات لعضو بالاسم/@
+  if (/(عملات|عمله)/.test(norm) && /(اعطي|أعطي|امنحي|امنح|ارسلي|أرسلي|حولي)/.test(norm)) {
+    const amountMatch = liyanDigits(text).match(/\d{1,7}/);
+    const amount = amountMatch ? Math.floor(Number(amountMatch[0])) : 0;
+    if (!amount || amount < 1) {
+      return { reply: 'حاضر يا يونس 🪙 كم عملة أعطيه؟ قل لي هكذا: «أعطي فلانًا ٥٠٠ عملة» وسأنفّذ فورًا.' };
+    }
+    if (amount > 100000) {
+      return { reply: 'المبلغ كبير جدًا يا يونس 🪙 حد الإرسال مرة واحدة ١٠٠٠٠٠ عملة، فلم أنفّذ شيئًا. قل لي مبلغًا أصغر.' };
+    }
+    const personFound = liyanPersonOrAsk(text);
+    if (personFound.error) return { reply: personFound.error };
+    const person = personFound.person;
+    const recipient = ensureUserFields(userRecord(person.key));
+    if (!recipient) return { reply: 'هذا الشخص ليس عنده حساب مسجل يا يونس، فلم أنفّذ شيئًا.' };
+    if (state.globalBans[person.key]) {
+      return { reply: person.username + ' محظور من المنصة يا يونس، فلا تصله عملات، ولم أنفّذ شيئًا.' };
+    }
+    recipient.coins = Math.max(0, Math.floor(recipient.coins || 0)) + amount;
+    commNotify(person.key, '🪙', 'وصلك ' + amount + ' عملة من صاحب المنصة 🪙 أصبح رصيدك ' +
+      recipient.coins + ' عملة، وتستطيع الشراء بها هدايا وإطارات وفقاعات وملصقات');
+    addTransaction({ type: 'coins_granted', username: OWNER_USERNAME, toUsername: person.username,
+      coins: 0, balance: 0, where: 'liyan-command' });
+    addTransaction({ type: 'coins_received', username: person.username, fromUsername: OWNER_USERNAME,
+      coins: amount, balance: recipient.coins, where: 'liyan-command' });
+    audit(username, 'liyan.command.coins', { to: person.username, amount });
+    saveState();
+    return { reply: 'نفّذت يا يونس ✅ أعطيت ' + person.username + ' ' + amount +
+      ' عملة، وأصبح رصيده ' + recipient.coins + ' عملة، وأرسلت له إشعارًا.' };
+  }
+  // إعطاء إطار/فقاعة/ملصق/ميزة ملصقات لعضو
+  const giveVerb = /(اعطي|أعطي|امنحي|امنح|اهدي|أهدي)/.test(norm);
+  if (giveVerb && /(اطار|إطار|فقاعه|فقاعة|ملصق)/.test(norm)) {
+    const personFound = liyanPersonOrAsk(text);
+    if (personFound.error) return { reply: personFound.error };
+    const person = personFound.person;
+    const target = ensureUserFields(userRecord(person.key));
+    if (!target) return { reply: 'هذا الشخص ليس عنده حساب مسجل يا يونس، فلم أنفّذ شيئًا.' };
+    if (/(ميزه|ميزة)/.test(norm) && /ملصق/.test(norm)) {
+      const already = Boolean(target.stickerMaker);
+      target.stickerMaker = true;
+      commNotify(person.key, '🎨', 'المالك أعطاك ميزة صناعة الملصقات مجانًا 👑 اصنع ملصقاتك من ملفك');
+      audit(username, 'liyan.command.stickerMaker', { to: person.username });
+      saveState();
+      return { reply: already
+        ? person.username + ' عنده ميزة صناعة الملصقات أصلًا يا يونس 🎨 فلم يتغير شيء.'
+        : 'نفّذت يا يونس ✅ أعطيت ' + person.username + ' ميزة صناعة الملصقات مجانًا، وأرسلت له إشعارًا.' };
+    }
+    const kind = /اطار|إطار/.test(norm) ? 'frame' : /فقاعه|فقاعة/.test(norm) ? 'bubble' : 'sticker';
+    const catalog = kind === 'frame' ? FRAME_CATALOG : kind === 'bubble' ? BUBBLE_CATALOG : STICKER_CATALOG;
+    const label = kind === 'frame' ? 'إطار' : kind === 'bubble' ? 'فقاعة' : 'ملصق';
+    const item = catalog.find((x) => norm.includes(liyanNormText(x.name)) ||
+      new RegExp('(^|\\s)' + x.id + '(\\s|$)').test(norm));
+    if (!item) {
+      return { reply: 'حاضر يا يونس، أي ' + label + ' أعطي ' + person.username + '؟ عندنا: ' +
+        catalog.map((x) => x.icon + ' ' + x.name).join('، ') +
+        '. قل لي الاسم وسأنفّذ فورًا، ولم أعطه شيئًا بعد.' };
+    }
+    if (kind === 'frame') {
+      if (!target.ownedFrames.includes(item.id)) target.ownedFrames.push(item.id);
+      target.frame = item.id;
+    } else if (kind === 'bubble') {
+      if (!target.ownedBubbles.includes(item.id)) target.ownedBubbles.push(item.id);
+      target.bubble = item.id;
+    } else if (!target.ownedStickers.includes(item.id)) {
+      target.ownedStickers.push(item.id);
+    }
+    commNotify(person.key, kind === 'frame' ? '🖼️' : kind === 'bubble' ? '💬' : '🎨',
+      'المالك أعطاك ' + label + ' ' + item.icon + ' ' + item.name + ' مجانًا 👑');
+    audit(username, 'liyan.command.' + kind, { itemId: item.id, to: person.username });
+    saveState();
+    return { reply: 'نفّذت يا يونس ✅ أعطيت ' + person.username + ' ' + label + ' ' +
+      item.icon + ' ' + item.name + ' مجانًا' +
+      (kind === 'sticker' ? '' : ' وارتداه فورًا') + '، وأرسلت له إشعارًا.' };
+  }
+  // هدية لعضو بأمره، بإثبات دفع مفعّل فقط مثل دائمًا
+  if (giveVerb && /هديه|هدية/.test(norm)) {
+    const personFound = liyanPersonOrAsk(text);
+    if (personFound.error) return { reply: personFound.error };
+    const person = personFound.person;
+    const claim = liyanGiftClaim(person.username, { noReport: true });
     return { reply: claim.ok
-      ? 'حسنًا يا يونس، نفّذت 🎁 تأكدت أن طلب ' + rec.username + ' مفعّل ومدفوع، وأعطيته ' +
+      ? 'نفّذت يا يونس 🎁 تأكدت أن طلب ' + person.username + ' مفعّل ومدفوع، وأعطيته ' +
         claim.gift.giftIcon + ' ' + claim.gift.giftName + ' وأرسلت له إشعارًا بها.'
       : 'لم أستطع إعطاءه يا يونس، والسبب واضح: ' + claim.reply };
   }
-  // تقرير/أخبار/مين أونلاين
+  // تقرير/أخبار/من متصل
   if (has('شو صار', 'شو الاخبار', 'تقرير', 'وضع البرنامج', 'كم شكوى', 'شكاوي مفتوحه',
       'طلبات الدفع', 'مين اونلاين', 'الاعضاء اونلاين', 'شو عندك', 'اخبار البرنامج',
-      'ما الذي حدث', 'ما الاخبار', 'كم شكوى مفتوحه', 'من المتصل', 'الاعضاء المتصلون', 'ما عندك', 'اخبار البرنامج')) {
+      'ما الذي حدث', 'ما الاخبار', 'كم شكوى مفتوحه', 'من المتصل', 'الاعضاء المتصلون', 'ما عندك')) {
     return { reply: liyanOwnerStatusText() };
+  }
+  if (has('شو بتقدري', 'شو تقدرين', 'شو تسوين لي', 'ساعديني باداره', 'اوامر', 'ماذا تستطيعين', 'ماذا تقدرين', 'ساعديني في الاداره', 'الاوامر', 'ماذا تنفذين')) {
+    return { reply: 'أنا مساعدتك الشخصية في البرنامج يا يونس 👑 أعمل وحدي دائمًا تحت صلاحياتك مباشرة: ' +
+      'أراقب الشكاوى وطلبات الدفع والمجموعات، وأرسل إليك تقارير من تلقاء نفسي، وأنفّذ ما تقوله لي. ' +
+      'قل لي مثلًا: «ما الذي حدث؟»، «حلي الشكاوى»، «أعطي فلانًا ٥٠٠ عملة»، «أعطي فلانًا إطارًا ذهبيًا»، ' +
+      '«أرسلي إعلانًا إلى مجموعة كذا: النص»، «اطردي فلانًا من مجموعة كذا»، «عيّني فلانًا مشرفًا عامًا»، ' +
+      '«اذهبي وانظري في مجموعة كذا». والأوامر الخطيرة كالحظر والإغلاق ونقل الملكية أطلب تأكيدك بـ«نعم» قبل تنفيذها. ماذا تريد مني الآن؟' };
   }
   // سلام صاحب المنصة
   if (has('هلا', 'مرحبا', 'السلام عليكم', 'صباح الخير', 'مساء الخير', 'الو', 'أهلا', 'ألو') && norm.length < 40) {
-    return { reply: 'أهلًا يا يونس 👑 أنا ليان، رسائلي الخاصة مفتوحة لك دائمًا وأرد عليك فورًا. ' +
+    return { reply: 'أهلًا يا يونس 👑 أنا ليان، مساعدتك في البرنامج وتحت صلاحياتك مباشرة. ' +
       liyanOwnerStatusText() +
-      '\nوإن أردت مني شيئًا فقل لي: «ما الذي حدث؟» للتقرير، أو «حلي الشكاوى»، أو «أعطي فلانًا هدية»، أو «أوقفي صلاحياتك» و«أعيدي صلاحياتك».' };
+      '\nقل لي ما تريد وسأنفّذه: «ما الذي حدث؟» أو «أعطي فلانًا ٥٠٠ عملة» أو «أرسلي إعلانًا إلى مجموعة كذا: النص».' };
   }
-  if (has('شو بتقدري', 'شو تقدرين', 'شو تسوين لي', 'ساعديني باداره', 'اوامر', 'ماذا تستطيعين', 'ماذا تقدرين', 'ساعديني في الاداره', 'الاوامر')) {
-    return { reply: 'أنا تحتك مباشرة يا يونس 👑 وسأخبرك في رسائلك الخاصة عن كل شكوى جديدة وطلب دفع وهدية أعطيها وزيارة أذهب فيها، بكلامي لا بإشعارات فقط. ' +
-      'وإن طلبت مني نفّذت بصلاحياتي: قل لي «ما الذي حدث؟» أعطك تقريرًا، و«حلي الشكاوى» أغلقها وأخبر أصحابها، ' +
-      'و«أعطي فلانًا هدية» أعطيه فقط إن كان طلبه مفعّلًا ومدفوعًا، و«اذهبي وانظري في مجموعة كذا» أذهب وأعود فأخبرك، ' +
-      'و«أوقفي صلاحياتك» أو «أعيدي صلاحياتك» في أي وقت. ماذا تريد مني الآن؟' };
+  // أمر لم تفهمه: تقول بصراحة ولا تدّعي تنفيذًا لم يحدث
+  if (/^(اعطي|أعطي|امنحي|ارسلي|أرسلي|اغلقي|افتحي|اطردي|احظري|عيني|عيّني|انقلي|ازيلي|أزيلي|فكي|سكري|انشري|حولي|اجعلي)/.test(norm.trim())) {
+    return { reply: 'سامحني يا يونس، لم أفهم هذا الأمر تمامًا فلم أنفّذ شيئًا، ولا أريد أن أدّعي تنفيذًا لم يحدث 🌟 ' +
+      'جرّب صياغة مثل: «أعطي فلانًا ٥٠٠ عملة»، أو «اطردي فلانًا من مجموعة كذا»، ' +
+      'أو «أرسلي إعلانًا إلى مجتمع كذا: النص»، وسأنفّذ فورًا.' };
   }
   return null;
 }
@@ -4812,6 +5510,13 @@ async function handleCommunityApi(req, res, url) {
         : LIYAN_PAUSED_TEXT, topic: 'liyan-paused',
         visit: null, liyanStatus: liyanStatusPublic(), suggestions: COMM_AI_SUGGESTIONS });
     }
+    if (!isOwner) {
+      const guard = liyanNonOwnerCommandReply(text);
+      if (guard) {
+        return sendJson(res, 200, { ok: true, reply: guard, topic: 'liyan-owner-only',
+          visit: null, liyanStatus: liyanStatusPublic(), suggestions: COMM_AI_SUGGESTIONS });
+      }
+    }
     const history = Array.isArray(body.history) ? body.history.slice(-24) : [];
     const payCall = liyanPaymentReply(me.username, text);
     if (payCall) {
@@ -5048,11 +5753,14 @@ async function handleCommunityApi(req, res, url) {
     } else if (toLiyan) {
       // ✨ ليان ترد فورًا أونلاين، وطلب الهدية/الشكوى يشتغل من الخاص كمان
       let replyText;
-      const dmPayCall = !sticker ? liyanPaymentReply(me.username, text) : null;
-      const dmVisitCall = !sticker && !dmPayCall && !isLiyanGiftRequest(text) &&
+      const dmGuardCall = !sticker && !isOwner ? liyanNonOwnerCommandReply(text) : null;
+      const dmPayCall = !sticker && !dmGuardCall ? liyanPaymentReply(me.username, text) : null;
+      const dmVisitCall = !sticker && !dmGuardCall && !dmPayCall && !isLiyanGiftRequest(text) &&
         !/ارفع شكواي|ارفع شكوى|شكوى للمالك/.test(text)
         ? liyanMaybeVisit(me.username, isOwner, text, 'dm', body.contextRoomId) : null;
-      if (dmPayCall) {
+      if (dmGuardCall) {
+        replyText = dmGuardCall;
+      } else if (dmPayCall) {
         replyText = dmPayCall.reply;
       } else if (dmVisitCall && dmVisitCall.handled) {
         replyText = dmVisitCall.reply;
