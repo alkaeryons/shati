@@ -826,3 +826,41 @@ button.msgAva.profileTap{border:0;padding:0;cursor:pointer;touch-action:manipula
 .ownBox .nearbyBox{margin:8px 10px 0}
 .createCommBox label{padding:0 16px}
 .membersBox{border-color:#7c5c10}
+
+/* 🎨 ملصقات متحركة */
+.stickerPanel{max-height:52vh;overflow-y:auto}
+.stickerSection{font-weight:700;padding:10px 14px 2px}
+.stickerBtn{align-items:center}
+.stickerIcon{display:inline-block;line-height:1}
+.stickerPanelIcon{font-size:44px}
+.stickerGiveIcon{font-size:30px}
+.stickerImg{object-fit:contain;border-radius:14px}
+.stickerPanel .stickerImg,.stickerStoreGrid .stickerImg{width:64px;height:64px}
+.stickerGiveIcon.stickerImg{width:40px;height:40px}
+.stickerMsg{padding:4px 0}
+.stickerBig{font-size:96px}
+.stickerMsg .stickerImg{width:150px;height:150px}
+.stickerPreview{text-align:center;padding:8px}
+.stickerPreview .stickerImg{width:150px;height:150px}
+.stickerMsgName{font-size:14px;opacity:.85;padding-top:2px}
+@keyframes stickerPulse{0%,100%{transform:scale(1)}50%{transform:scale(1.22)}}
+@keyframes stickerBounce{0%,100%{transform:translateY(0)}30%{transform:translateY(-16px)}55%{transform:translateY(0)}75%{transform:translateY(-8px)}}
+@keyframes stickerSpin{from{transform:rotate(0)}to{transform:rotate(360deg)}}
+@keyframes stickerShake{0%,100%{transform:translateX(0) rotate(0)}25%{transform:translateX(-5px) rotate(-6deg)}75%{transform:translateX(5px) rotate(6deg)}}
+@keyframes stickerFlame{0%,100%{transform:scale(1) rotate(-3deg)}50%{transform:scale(1.18,1.3) rotate(3deg)}}
+@keyframes stickerSway{0%,100%{transform:rotate(-9deg)}50%{transform:rotate(9deg)}}
+@keyframes stickerFloat{0%,100%{transform:translateY(0)}50%{transform:translateY(-12px)}}
+@keyframes stickerFlash{0%,100%{opacity:1;transform:scale(1)}50%{opacity:.35;transform:scale(1.15)}}
+@keyframes stickerFly{0%{transform:translate(-8px,10px) rotate(-8deg)}50%{transform:translate(8px,-14px) rotate(8deg)}100%{transform:translate(-8px,10px) rotate(-8deg)}}
+@keyframes stickerClap{0%,100%{transform:scale(1) rotate(0)}25%{transform:scale(1.15) rotate(-10deg)}75%{transform:scale(1.15) rotate(10deg)}}
+.stickerAnim-pulse{animation:stickerPulse 1s ease-in-out infinite}
+.stickerAnim-bounce{animation:stickerBounce 1.1s ease-in-out infinite}
+.stickerAnim-spin{animation:stickerSpin 2.4s linear infinite}
+.stickerAnim-shake{animation:stickerShake .5s ease-in-out infinite}
+.stickerAnim-flame{animation:stickerFlame .8s ease-in-out infinite;transform-origin:bottom center}
+.stickerAnim-sway{animation:stickerSway 1.6s ease-in-out infinite;transform-origin:bottom center}
+.stickerAnim-float{animation:stickerFloat 2s ease-in-out infinite}
+.stickerAnim-flash{animation:stickerFlash .9s ease-in-out infinite}
+.stickerAnim-fly{animation:stickerFly 1.6s ease-in-out infinite}
+.stickerAnim-clap{animation:stickerClap .7s ease-in-out infinite}
+@media (prefers-reduced-motion:reduce){.stickerIcon,.stickerImg{animation:none!important}}

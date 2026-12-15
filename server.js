@@ -129,6 +129,27 @@ const BUBBLE_CATALOG = [
   { id: 'diamond', name: 'ماسي', icon: '💎', cost: 500 },
 ];
 const BUBBLE_IDS = new Set(BUBBLE_CATALOG.map((b) => b.id));
+/* 🎨 ملصقات متحركة بمصاري: جاهزة تنشرى بالعملات وحدة وحدة،
+ * وميزة «صناعة الملصقات» تنشرى مرة وحدة وبعدها العضو يصنع ملصقاته
+ * الخاصة من صوره بلا دفع كل مرة. المالك عنده الكل مجانًا. */
+const STICKER_CATALOG = [
+  { id: 'heart', name: 'قلب نابض', icon: '❤️', anim: 'pulse', cost: 30 },
+  { id: 'laugh', name: 'ضحكة', icon: '😂', anim: 'bounce', cost: 40 },
+  { id: 'fire', name: 'نار', icon: '🔥', anim: 'flame', cost: 50 },
+  { id: 'star', name: 'نجمة', icon: '⭐', anim: 'spin', cost: 60 },
+  { id: 'rose', name: 'وردة', icon: '🌹', anim: 'sway', cost: 70 },
+  { id: 'clap', name: 'تصفيق', icon: '👏', anim: 'clap', cost: 80 },
+  { id: 'kiss', name: 'قبلة', icon: '💋', anim: 'pulse', cost: 90 },
+  { id: 'bolt', name: 'برق', icon: '⚡', anim: 'flash', cost: 100 },
+  { id: 'cat', name: 'قطة', icon: '🐱', anim: 'bounce', cost: 120 },
+  { id: 'bear', name: 'دب', icon: '🐻', anim: 'sway', cost: 150 },
+  { id: 'crown', name: 'تاج', icon: '👑', anim: 'float', cost: 200 },
+  { id: 'rocket', name: 'صاروخ', icon: '🚀', anim: 'fly', cost: 300 },
+];
+const STICKER_IDS = new Set(STICKER_CATALOG.map((x) => x.id));
+const STICKER_ANIMS = ['pulse', 'bounce', 'spin', 'shake', 'flame', 'sway', 'float', 'flash', 'fly', 'clap'];
+const STICKER_MAKER_COST = 300;
+const CUSTOM_STICKER_LIMIT = 20;
 function defaultCommerce() {
   return {
     settings: {
@@ -144,6 +165,7 @@ function defaultCommerce() {
       },
       frames: FRAME_CATALOG.map((f) => ({ ...f })),
       bubbles: BUBBLE_CATALOG.map((b) => ({ ...b })),
+      stickers: STICKER_CATALOG.map((x) => ({ ...x })),
       gifts: [
         { id: 'rose', name: 'وردة', icon: '🌹', cost: 10 },
         { id: 'envelope', name: 'ظرف', icon: '📨', cost: 50, animated: 'envelope' },
@@ -217,6 +239,7 @@ function normalizeCommerce(input) {
   settings.gifts.sort((a, b) => (a.cost || 0) - (b.cost || 0)); // الهدايا مرتبة من الأرخص للأغلى
   settings.frames = FRAME_CATALOG.map((f) => ({ ...f })); // أسعار الإطارات ثابتة بالعملات
   settings.bubbles = BUBBLE_CATALOG.map((b) => ({ ...b })); // أسعار الفقاعات ثابتة بالعملات
+  settings.stickers = STICKER_CATALOG.map((x) => ({ ...x })); // أسعار الملصقات ثابتة بالعملات
   if (typeof settings.terms === 'string' && settings.terms.includes('الهدايا وإطارات البروفايل بس')) {
     settings.terms = settings.terms.replace('الهدايا وإطارات البروفايل بس', 'الهدايا وإطارات البروفايل وفقاعات الدردشة بس');
   }
@@ -300,6 +323,40 @@ function bubbleOf(key) {
   if (!user) return 'none';
   ensureUserFields(user);
   return BUBBLE_IDS.has(user.bubble) && user.ownedBubbles.includes(user.bubble) ? user.bubble : 'none';
+}
+function ownedStickersOf(key) {
+  const k = String(key || '').trim().toLowerCase();
+  if (k === String(OWNER_USERNAME).toLowerCase()) return STICKER_CATALOG.map((x) => x.id);
+  const user = userRecord(k);
+  if (!user) return [];
+  ensureUserFields(user);
+  return [...user.ownedStickers];
+}
+function stickerMakerOf(key) {
+  const k = String(key || '').trim().toLowerCase();
+  if (k === String(OWNER_USERNAME).toLowerCase()) return true;
+  const user = userRecord(k);
+  if (!user) return false;
+  ensureUserFields(user);
+  return Boolean(user.stickerMaker);
+}
+function customStickersOf(key) {
+  const k = String(key || '').trim().toLowerCase();
+  if (k === String(OWNER_USERNAME).toLowerCase()) {
+    if (!Array.isArray(state.ownerStickers)) state.ownerStickers = [];
+    return state.ownerStickers;
+  }
+  const user = userRecord(k);
+  if (!user) return [];
+  ensureUserFields(user);
+  return user.customStickers;
+}
+function cleanCustomSticker(x) {
+  if (!x || typeof x !== 'object') return null;
+  if (!validCover(x.image)) return null;
+  return { id: String(x.id || '').slice(0, 60), name: cleanText(x.name, 30) || 'ملصقي',
+    image: x.image, anim: STICKER_ANIMS.includes(x.anim) ? x.anim : 'pulse',
+    at: Number(x.at) || 0 };
 }
 /* سجل محذوفات الأساسيات: غرفة/مجتمع أساسي حذفه المالك ما يرجع بعد
  * إعادة التشغيل. الغرف تُعرَّف بالاسم (كما في منطق البذور)، والمجتمعات بالمعرّف. */
@@ -777,6 +834,12 @@ function ensureUserFields(user) {
   if (!Array.isArray(user.ownedBubbles)) user.ownedBubbles = [];
   user.ownedBubbles = [...new Set(user.ownedBubbles.filter((b) => BUBBLE_IDS.has(b)))];
   if (user.bubble !== 'none' && !user.ownedBubbles.includes(user.bubble)) user.ownedBubbles.push(user.bubble);
+  if (!Array.isArray(user.ownedStickers)) user.ownedStickers = [];
+  user.ownedStickers = [...new Set(user.ownedStickers.filter((x) => STICKER_IDS.has(x)))];
+  user.stickerMaker = Boolean(user.stickerMaker);
+  if (!Array.isArray(user.customStickers)) user.customStickers = [];
+  user.customStickers = user.customStickers.map(cleanCustomSticker).filter(Boolean)
+    .slice(0, CUSTOM_STICKER_LIMIT);
   user.points = Math.max(0, Math.floor(user.points || 0));
   user.earningsCoins = Math.max(0, Math.floor(user.earningsCoins || 0));
   for (const key of ['followers', 'following', 'friends', 'friendRequests', 'notifications']) {
@@ -817,7 +880,8 @@ function publicProfile(username) {
     if (lower(username) === lower(OWNER_USERNAME)) {
       return { username: OWNER_USERNAME, handle: handleOf(lower(OWNER_USERNAME)), avatar: avatarOf(lower(OWNER_USERNAME)),
         bio: '👑 مالك المنصة', frame: 'diamond', ownedFrames: FRAME_CATALOG.map((f) => f.id),
-        bubble: bubbleOf(lower(OWNER_USERNAME)), ownedBubbles: BUBBLE_CATALOG.map((b) => b.id), vip: true, vipUntil: 0, level: 50, points: 9999,
+        bubble: bubbleOf(lower(OWNER_USERNAME)), ownedBubbles: BUBBLE_CATALOG.map((b) => b.id),
+        ownedStickers: STICKER_CATALOG.map((x) => x.id), stickerMaker: true, vip: true, vipUntil: 0, level: 50, points: 9999,
         followers: 0, following: 0, friends: 0, followerNames: [], followingNames: [],
         achievements: ['👑 مالك المنصة'], stats: { messages: 0, giftsSent: 0, giftsReceived: 0, quizCorrect: 0, tipsReceived: 0 } };
     }
@@ -825,7 +889,8 @@ function publicProfile(username) {
   }
   return {
     username: user.username, handle: handleOf(lower(user.username)), avatar: avatarOf(lower(user.username)), bio: user.bio, frame: frameOf(lower(user.username)), ownedFrames: ownedFramesOf(lower(user.username)),
-    bubble: bubbleOf(lower(user.username)), ownedBubbles: ownedBubblesOf(lower(user.username)), vip: user.vipUntil > Date.now(),
+    bubble: bubbleOf(lower(user.username)), ownedBubbles: ownedBubblesOf(lower(user.username)),
+    ownedStickers: ownedStickersOf(lower(user.username)), stickerMaker: stickerMakerOf(lower(user.username)), vip: user.vipUntil > Date.now(),
     vipUntil: user.vipUntil, level: levelOf(user), points: user.points,
     followers: user.followers.length, following: user.following.length, friends: user.friends.length, followerNames: user.followers.slice(-30), followingNames: user.following.slice(-30),
     achievements: achievementsOf(user), stats: user.stats,
@@ -926,6 +991,11 @@ function commercePublic(username) {
     bubbles: BUBBLE_CATALOG,
     myBubble: username ? bubbleOf(lower(username)) : 'none',
     myBubbles: username ? ownedBubblesOf(lower(username)) : [],
+    stickers: STICKER_CATALOG,
+    myStickers: username ? ownedStickersOf(lower(username)) : [],
+    myCustomStickers: username ? customStickersOf(lower(username)) : [],
+    stickerMaker: username ? stickerMakerOf(lower(username)) : false,
+    stickerMakerCost: STICKER_MAKER_COST, customStickerLimit: CUSTOM_STICKER_LIMIT,
     vipUntil: user ? user.vipUntil || 0 : 0,
     vip: username ? isVip(username) : false,
     earningsCoins: user ? ensureUserFields(user).earningsCoins : 0,
@@ -1038,6 +1108,114 @@ function equipBubbleFor(username, bubbleId, isOwnerFlag) {
   return { ok: true, charged: 0, balance: user.coins, bubble: id,
     ownedBubbles: [...user.ownedBubbles],
     message: id === 'none' ? '💬 شلت الفقاعة.' : '💬 انلبست الفقاعة.' };
+}
+function buyStickerFor(username, stickerId, isOwnerFlag) {
+  const sticker = STICKER_CATALOG.find((x) => x.id === String(stickerId || ''));
+  if (!sticker) return { status: 400, error: 'الملصق غير موجود.' };
+  if (isOwnerFlag || lower(username) === lower(OWNER_USERNAME)) {
+    return { ok: true, charged: 0, balance: 0, sticker: sticker.id,
+      ownedStickers: STICKER_CATALOG.map((x) => x.id),
+      message: `🎨 ملصق ${sticker.icon} ${sticker.name} عندك — للمالك كل الملصقات مجانية 👑` };
+  }
+  const user = ensureUserFields(userRecord(username));
+  if (!user) return { status: 401, error: 'الملصقات تحتاج حسابًا مسجلًا وعملات 🎨 سجّل مجانًا أولًا.' };
+  if (user.ownedStickers.includes(sticker.id)) {
+    return { ok: true, charged: 0, balance: user.coins, sticker: sticker.id,
+      ownedStickers: [...user.ownedStickers],
+      message: `🎨 ملصق ${sticker.icon} ${sticker.name} عندك أصلًا، ابعثه من زر الملصقات بالمحادثة.` };
+  }
+  const cost = Math.max(0, Math.floor(sticker.cost || 0));
+  if (Math.floor(user.coins || 0) < cost) {
+    return { status: 402, error: `رصيدك غير كافٍ: ملصق ${sticker.icon} ${sticker.name} ${cost} عملة ورصيدك ${Math.floor(user.coins || 0)}. اشتري عملات من ملفك 🎁` };
+  }
+  user.coins = Math.floor(user.coins) - cost;
+  user.ownedStickers.push(sticker.id);
+  addTransaction({ type: 'sticker_purchase', username: user.username, stickerId: sticker.id,
+    coins: -cost, balance: user.coins });
+  audit(user.username, 'sticker.purchased', { stickerId: sticker.id, cost });
+  saveState();
+  return { ok: true, charged: cost, balance: user.coins, sticker: sticker.id,
+    ownedStickers: [...user.ownedStickers],
+    message: `🎨 مبروك! اشتريت ملصق ${sticker.icon} ${sticker.name} بـ${cost} عملة ويضل عندك للأبد. رصيدك ${user.coins}.` };
+}
+function buyStickerMakerFor(username, isOwnerFlag) {
+  if (isOwnerFlag || lower(username) === lower(OWNER_USERNAME)) {
+    return { ok: true, charged: 0, balance: 0, stickerMaker: true,
+      message: '🎨 ميزة صناعة الملصقات عندك مجانًا كمالك 👑 اصنع ملصقاتك من ملفك.' };
+  }
+  const user = ensureUserFields(userRecord(username));
+  if (!user) return { status: 401, error: 'ميزة الملصقات تحتاج حسابًا مسجلًا وعملات 🎨 سجّل مجانًا أولًا.' };
+  if (user.stickerMaker) {
+    return { ok: true, charged: 0, balance: user.coins, stickerMaker: true,
+      message: '🎨 ميزة صناعة الملصقات عندك أصلًا، اصنع ملصقاتك من ملفك بلا دفع.' };
+  }
+  if (Math.floor(user.coins || 0) < STICKER_MAKER_COST) {
+    return { status: 402, error: `رصيدك غير كافٍ: ميزة صناعة الملصقات ${STICKER_MAKER_COST} عملة مرة وحدة ورصيدك ${Math.floor(user.coins || 0)}. اشتري عملات من ملفك 🎁` };
+  }
+  user.coins = Math.floor(user.coins) - STICKER_MAKER_COST;
+  user.stickerMaker = true;
+  addTransaction({ type: 'sticker_maker_purchase', username: user.username,
+    coins: -STICKER_MAKER_COST, balance: user.coins });
+  audit(user.username, 'stickerMaker.purchased', { cost: STICKER_MAKER_COST });
+  saveState();
+  return { ok: true, charged: STICKER_MAKER_COST, balance: user.coins, stickerMaker: true,
+    message: `🎨 مبروك! فتحت ميزة صناعة الملصقات بـ${STICKER_MAKER_COST} عملة مرة وحدة، وهسه تصنع ملصقاتك الخاصة من ملفك بلا دفع كل مرة. رصيدك ${user.coins}.` };
+}
+function createCustomStickerFor(username, body, isOwnerFlag) {
+  const owner = isOwnerFlag || lower(username) === lower(OWNER_USERNAME);
+  const user = owner ? null : ensureUserFields(userRecord(username));
+  if (!owner && !user) return { status: 401, error: 'صناعة الملصقات تحتاج حسابًا مسجلًا 🎨' };
+  if (!owner && !user.stickerMaker) {
+    return { status: 403, error: `لازم تشتري ميزة صناعة الملصقات أولًا بـ${STICKER_MAKER_COST} عملة مرة وحدة من ملفك 🎨` };
+  }
+  const name = cleanText(body && body.name, 30);
+  if (!name) return { status: 400, error: 'سمِّ ملصقك اسمًا 🎨' };
+  const image = body && body.image;
+  if (!validCover(image)) {
+    return { status: 400, error: 'الصورة غير صالحة أو كبيرة: اختر صورة أو GIF أصغر من 600 كيلوبايت تقريبًا 🎨' };
+  }
+  const anim = STICKER_ANIMS.includes(body.anim) ? body.anim : 'pulse';
+  const list = customStickersOf(lower(username));
+  if (list.length >= CUSTOM_STICKER_LIMIT) {
+    return { status: 400, error: `وصلت حد ملصقاتك الخاصة (${CUSTOM_STICKER_LIMIT}). احذف ملصقًا قديمًا من ملفك حتى تصنع جديدًا 🎨` };
+  }
+  const sticker = { id: 'custom-' + newId(), name, image, anim, at: Date.now() };
+  list.push(sticker);
+  if (owner) state.ownerStickers = list;
+  audit(username, 'sticker.created', { stickerId: sticker.id, name });
+  saveState();
+  return { ok: true, charged: 0, balance: user ? user.coins : 0, sticker,
+    myCustomStickers: list,
+    message: `🎨 صار عندك ملصقك «${name}»! ابعثه من زر الملصقات بالمحادثات.` };
+}
+function deleteCustomStickerFor(username, stickerId, isOwnerFlag) {
+  const owner = isOwnerFlag || lower(username) === lower(OWNER_USERNAME);
+  const list = customStickersOf(lower(username));
+  const idx = list.findIndex((x) => x.id === String(stickerId || ''));
+  if (idx < 0) return { status: 404, error: 'هالملصق مو عندك.' };
+  const [removed] = list.splice(idx, 1);
+  if (owner) state.ownerStickers = list;
+  saveState();
+  return { ok: true, myCustomStickers: list,
+    message: `🗑️ انحذف ملصقك «${removed.name}».` };
+}
+/* تحقق ملكية الملصق قبل الإرسال: جاهز مشترى، أو خاص صنعه بنفسه، والمالك الكل مجانًا */
+function resolveStickerForSend(username, stickerId, isOwnerFlag) {
+  const id = String(stickerId || '');
+  const ready = STICKER_CATALOG.find((x) => x.id === id);
+  if (ready) {
+    if (isOwnerFlag || ownedStickersOf(lower(username)).includes(id)) {
+      return { ok: true, sticker: { id: ready.id, name: ready.name, icon: ready.icon,
+        image: '', anim: ready.anim, custom: false } };
+    }
+    return { status: 403, error: `ملصق ${ready.icon} ${ready.name} مو عندك بعد، اشتريه بـ${ready.cost} عملة من لوحة الملصقات أو ملفك 🎨` };
+  }
+  const own = customStickersOf(lower(username)).find((x) => x.id === id);
+  if (own) {
+    return { ok: true, sticker: { id: own.id, name: own.name, icon: '',
+      image: own.image, anim: own.anim, custom: true } };
+  }
+  return { status: 403, error: 'هالملصق مو عندك، ما تقدر تبعثه 🎨' };
 }
 function activateOrder(order, actor, provider) {
   if (!order || order.status === 'activated') return order;
@@ -2214,7 +2392,8 @@ function commProfile(username, meLower) {
   const chatProfile = isOwner ? null : publicProfile(name);
   return {
     username: name, handle: handleOf(key), avatar: avatarOf(key), frame: frameOf(key), ownedFrames: ownedFramesOf(key),
-    bubble: bubbleOf(key), ownedBubbles: ownedBubblesOf(key), isOwner,
+    bubble: bubbleOf(key), ownedBubbles: ownedBubblesOf(key),
+    ownedStickers: ownedStickersOf(key), stickerMaker: stickerMakerOf(key), isOwner,
     isGlobalMod: commIsGlobalMod(key),
     bio: chatProfile ? chatProfile.bio : '👑 مالك مجتمعي وشاتي',
     level: chatProfile ? chatProfile.level : 50,
@@ -2266,7 +2445,7 @@ async function handleCommunityApi(req, res, url) {
       // بلا حساب: بس ما يكفي لشاشة التسجيل/الدخول، بلا محتوى المجتمعات
       return sendJson(res, 200, {
         ok: true, owner: OWNER_USERNAME, free: true, me: null,
-        leaderboard: [], reports: [], gifts: [], frames: [], bubbles: [],
+        leaderboard: [], reports: [], gifts: [], frames: [], bubbles: [], stickers: [],
         coinPlans: [], currency: 'EUR', paypalEmail: '', balance: 0,
         myOrders: [], ownerOrders: [], dmUnread: 0, stories: [],
         challenge: null, notifs: [], notifUnread: 0,
@@ -2281,7 +2460,9 @@ async function handleCommunityApi(req, res, url) {
     return sendJson(res, 200, {
       ok: true, owner: OWNER_USERNAME, free: true,
       me: me ? { username: me.username, handle: handleOf(meLower), avatar: avatarOf(meLower), frame: frameOf(meLower),
-        myFrames: ownedFramesOf(meLower), bubble: bubbleOf(meLower), myBubbles: ownedBubblesOf(meLower), role: me.role, isOwner, isGlobalMod: commIsGlobalMod(meLower), isGuest: Boolean(me.isGuest),
+        myFrames: ownedFramesOf(meLower), bubble: bubbleOf(meLower), myBubbles: ownedBubblesOf(meLower),
+        myStickers: ownedStickersOf(meLower), myCustomStickers: customStickersOf(meLower),
+        stickerMaker: stickerMakerOf(meLower), role: me.role, isOwner, isGlobalMod: commIsGlobalMod(meLower), isGuest: Boolean(me.isGuest),
         xp: commXpPublic(meLower, me.username),
         followers: (comm.follows[meLower] || []).length,
         following: Object.entries(comm.follows).filter(([, v]) => v.includes(meLower)).length,
@@ -2295,6 +2476,8 @@ async function handleCommunityApi(req, res, url) {
       reports: (isOwner || commIsGlobalMod(meLower)) ? comm.reports.slice(-50).reverse() : [],
       globalMods: isOwner ? (comm.globalMods || []).filter((m) => userRecord(m)).map((m) => ({ username: commNameOf(m), handle: handleOf(m), avatar: avatarOf(m), frame: frameOf(m) })) : [],
       gifts: state.commerce.settings.gifts, frames: FRAME_CATALOG, bubbles: BUBBLE_CATALOG,
+      stickers: STICKER_CATALOG, stickerMakerCost: STICKER_MAKER_COST,
+      customStickerLimit: CUSTOM_STICKER_LIMIT,
       coinPlans: Object.values(state.commerce.settings.plans).filter((pl) => pl.type === 'coins'),
       currency: state.commerce.settings.currency || 'EUR',
       paypalEmail: state.commerce.settings.paypalEmail,
@@ -2340,6 +2523,7 @@ async function handleCommunityApi(req, res, url) {
       .map((m) => ({ id: m.id, author: m.author, authorHandle: handleOf(m.authorKey || lower(m.author)), authorAvatar: avatarOf(m.authorKey || lower(m.author)), authorFrame: frameOf(m.authorKey || lower(m.author)), authorBubble: bubbleOf(m.authorKey || lower(m.author)), text: m.text, at: m.at,
         giftId: m.giftId || '', giftIcon: m.giftIcon || '', giftName: m.giftName || '',
         giftTo: m.giftTo || '', giftAnimated: m.giftAnimated || '',
+        sticker: m.sticker || null,
         authorRef: commMemberRef(m.authorKey || lower(m.author)),
         authorRankLabel: commRankInfo(room.c, room.group, m.authorKey || lower(m.author)).label,
         isFriend: commAreFriends(meLower, m.authorKey || lower(m.author)),
@@ -2443,7 +2627,8 @@ async function handleCommunityApi(req, res, url) {
     return sendJson(res, 200, { ok: true, thread: commDmPublic(thread, meLower),
       messages: thread.messages.slice(-100).map((m) => ({ id: m.id, author: m.author,
         authorAvatar: avatarOf(m.fromKey), authorFrame: frameOf(m.fromKey), authorBubble: bubbleOf(m.fromKey),
-        text: m.text, at: m.at, mine: m.fromKey === meLower })),
+        text: m.text, at: m.at, mine: m.fromKey === meLower, sticker: m.sticker || null,
+        authorHandle: handleOf(m.fromKey) })),
       dmUnread: commDmUnreadFor(meLower) });
   }
   if (req.method !== 'POST') return sendJson(res, 404, { error: 'غير موجود.' });
@@ -2730,13 +2915,19 @@ async function handleCommunityApi(req, res, url) {
     const c = room.c;
     if (!commAutoJoin(c, me, meLower)) return sendJson(res, 403, { error: 'أنت محظور من هالمجتمع.' });
     if (commGroupBanned(room.group, meLower)) return sendJson(res, 403, { error: 'أنت محظور من هالقروب 🚫' });
-    const text = cleanText(body.text, 500);
+    let sticker = null;
+    if (body.stickerId) {
+      const resolved = resolveStickerForSend(me.username, body.stickerId, isOwner);
+      if (!resolved.ok) return sendJson(res, resolved.status || 403, { error: resolved.error });
+      sticker = resolved.sticker;
+    }
+    const text = sticker ? '🎨 ملصق: ' + sticker.name : cleanText(body.text, 500);
     if (!text) return sendJson(res, 400, { error: 'اكتب رسالتك.' });
     if (commRateLimited(meLower, 'chat', 40, 60 * 1000)) {
       return sendJson(res, 429, { error: 'رسائل كثيرة بسرعة، انتظر شوي.' });
     }
     if (!Array.isArray(comm.chats[room.roomId])) comm.chats[room.roomId] = [];
-    const msg = { id: newId(), author: me.username, authorKey: meLower, text, at: Date.now(), likes: [] };
+    const msg = { id: newId(), author: me.username, authorKey: meLower, text, at: Date.now(), likes: [], sticker };
     commAward(meLower, me.username, 1); commChallengeBump(meLower, me.username, 'chat');
     comm.chats[room.roomId].push(msg);
     if (comm.chats[room.roomId].length > 200) comm.chats[room.roomId] = comm.chats[room.roomId].slice(-200);
@@ -3368,6 +3559,41 @@ async function handleCommunityApi(req, res, url) {
     if (!result.ok) return sendJson(res, result.status || 400, { error: result.error });
     return sendJson(res, 200, result);
   }
+  if (url.pathname === '/api/community/sticker') {
+    // 🎨 ملصقات متحركة: شراء جاهز، شراء ميزة الصناعة مرة وحدة، صناعة خاصة،
+    // حذف خاص، والمالك يعطي ملصقًا أو الميزة مجانًا لعضو من ملفه
+    if (body.action === 'give' || body.action === 'giveMaker') {
+      if (!isOwner) return sendJson(res, 403, { error: 'إعطاء الملصقات مجانًا للمالك بس 👑' });
+      const target = userRecord(cleanText(body.toUsername, 64));
+      if (!target) return sendJson(res, 404, { error: 'هالشخص ما عنده حساب مسجل، الملصقات للحسابات المسجلة بس.' });
+      ensureUserFields(target);
+      if (body.action === 'giveMaker') {
+        target.stickerMaker = true;
+        commNotify(lower(target.username), '🎨', 'المالك أعطاك ميزة صناعة الملصقات مجانًا 👑 اصنع ملصقاتك من ملفك');
+        audit(me.username, 'stickerMaker.given', { to: target.username });
+        saveState();
+        return sendJson(res, 200, { ok: true, balance: 0, stickerMaker: true,
+          toUsername: target.username,
+          message: '🎨 أعطيت ' + target.username + ' ميزة صناعة الملصقات مجانًا 👑' });
+      }
+      const sticker = STICKER_CATALOG.find((x) => x.id === String(body.stickerId || ''));
+      if (!sticker) return sendJson(res, 400, { error: 'الملصق غير موجود.' });
+      if (!target.ownedStickers.includes(sticker.id)) target.ownedStickers.push(sticker.id);
+      commNotify(lower(target.username), '🎨', 'المالك أعطاك ملصق ' + sticker.icon + ' ' + sticker.name + ' مجانًا 👑');
+      audit(me.username, 'sticker.given', { stickerId: sticker.id, to: target.username });
+      saveState();
+      return sendJson(res, 200, { ok: true, balance: 0, sticker: sticker.id,
+        toUsername: target.username,
+        message: '🎨 أعطيت ' + target.username + ' ملصق ' + sticker.icon + ' ' + sticker.name + ' مجانًا 👑' });
+    }
+    let result;
+    if (body.action === 'buyMaker') result = buyStickerMakerFor(me.username, isOwner);
+    else if (body.action === 'create') result = createCustomStickerFor(me.username, body, isOwner);
+    else if (body.action === 'delete') result = deleteCustomStickerFor(me.username, body.stickerId, isOwner);
+    else result = buyStickerFor(me.username, body.stickerId, isOwner);
+    if (!result.ok) return sendJson(res, result.status || 400, { error: result.error });
+    return sendJson(res, 200, result);
+  }
   if (url.pathname === '/api/community/gift') {
     const room = resolveRoom(body.commId);
     if (!room) return sendJson(res, 404, { error: 'المجتمع غير موجود.' });
@@ -3542,7 +3768,13 @@ async function handleCommunityApi(req, res, url) {
     return sendJson(res, 200, { ok: true, enabled: true, people });
   }
   if (url.pathname === '/api/community/dm') {
-    const text = cleanText(body.text, 500);
+    let sticker = null;
+    if (body.stickerId) {
+      const resolved = resolveStickerForSend(me.username, body.stickerId, isOwner);
+      if (!resolved.ok) return sendJson(res, resolved.status || 403, { error: resolved.error });
+      sticker = resolved.sticker;
+    }
+    const text = sticker ? '🎨 ملصق: ' + sticker.name : cleanText(body.text, 500);
     if (!text) return sendJson(res, 400, { error: 'اكتب رسالتك.' });
     let thread = null; let targetKey = '';
     if (body.threadId && comm.dms[String(body.threadId)]) {
@@ -3567,10 +3799,10 @@ async function handleCommunityApi(req, res, url) {
     }
     if (!thread) thread = commDmGet(meLower, targetKey, true);
     const msg = { id: crypto.randomBytes(8).toString('hex'), fromKey: meLower,
-      author: me.username, text, at: Date.now() };
+      author: me.username, text, at: Date.now(), sticker };
     thread.messages.push(msg);
     thread.messages = thread.messages.slice(-200);
-    commNotify(targetKey, '💬', me.username + ' بعتلك رسالة خاصة');
+    commNotify(targetKey, '💬', me.username + (sticker ? ' بعتلك ملصق 🎨' : ' بعتلك رسالة خاصة'));
     thread.updatedAt = msg.at;
     thread.read = thread.read || {}; thread.read[meLower] = msg.at;
     saveState();
