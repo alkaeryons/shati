@@ -1,7 +1,8 @@
 'use strict';
 const app = document.getElementById('app');
 const authBar = document.getElementById('authBar');
-let data = { me: null, owner: 'Yons', communities: [], posts: [], polls: [], leaderboard: [], reports: [], stories: [], challenge: null, notifs: [], notifUnread: 0 };
+let data = { me: null, owner: 'Yons', communities: [], posts: [], polls: [], leaderboard: [], reports: [], stories: [], challenge: null, notifs: [], notifUnread: 0, events: [], weeklyContest: [] };
+const msgTranslations = {}; // msgId -> نص الترجمة المعروضة (كبسة ثانية تخفيها)
 let view = 'discover';
 let currentComm = null;
 let commTab = 'room';
@@ -72,6 +73,9 @@ Object.assign(I18N.tr, {'مشرف عام':'Genel moderatör','عيّنه مشر�
 Object.assign(I18N.en, {'قروبات نشطة ومتفاعلة':'Active, lively groups','مشاهدة شغالة':'Watch party on','متفاعل':'Lively','لسا ما في قروبات نشطة هسه، ادخل مجتمع وافتح قروب وحرّكه':'No active groups yet — join a community, open a group and get it moving','ادخل القروب':'Enter group'});
 Object.assign(I18N.de, {'قروبات نشطة ومتفاعلة':'Aktive Gruppen','مشاهدة شغالة':'Watch-Party läuft','متفاعل':'Aktiv','لسا ما في قروبات نشطة هسه، ادخل مجتمع وافتح قروب وحرّكه':'Noch keine aktiven Gruppen — tritt einer Community bei, öffne eine Gruppe und bring sie in Schwung','ادخل القروب':'Gruppe betreten'});
 Object.assign(I18N.tr, {'قروبات نشطة ومتفاعلة':'Aktif gruplar','مشاهدة شغالة':'Birlikte izleme açık','متفاعل':'Aktif','لسا ما في قروبات نشطة هسه، ادخل مجتمع وافتح قروب وحرّكه':'Henüz aktif grup yok — bir topluluğa katıl, grup aç ve hareketlendir','ادخل القروب':'Gruba gir'});
+Object.assign(I18N.en, {'سهرات جاية':'Upcoming evenings','مسابقة الأسبوع':'Weekly contest','مجتمع الأسبوع':'Community of the week','ذكّرني':'Remind me','بنذكّرك':'Reminder on','ترجم':'Translate','إخفاء الترجمة':'Hide translation','رابط دعوتك':'Your invite link','شارات الإنجاز':'Achievement badges','حققتها':'Earned','جدوِل سهرة':'Schedule evening','انسخ':'Copy','شارك':'Share','تبدأ بعد':'Starts in','دقيقة':'min','ساعة':'h'});
+Object.assign(I18N.de, {'سهرات جاية':'Kommende Abende','مسابقة الأسبوع':'Wochenwettbewerb','مجتمع الأسبوع':'Community der Woche','ذكّرني':'Erinnere mich','بنذكّرك':'Erinnerung an','ترجم':'Übersetzen','إخفاء الترجمة':'Übersetzung ausblenden','رابط دعوتك':'Dein Einladungslink','شارات الإنجاز':'Abzeichen','حققتها':'Erreicht','جدوِل سهرة':'Abend planen','انسخ':'Kopieren','شارك':'Teilen','تبدأ بعد':'Beginnt in','دقيقة':'Min.','ساعة':'Std.'});
+Object.assign(I18N.tr, {'سهرات جاية':'Yaklaşan akşamlar','مسابقة الأسبوع':'Haftanın yarışması','مجتمع الأسبوع':'Haftanın topluluğu','ذكّرني':'Hatırlat','بنذكّرك':'Hatırlatma açık','ترجم':'Çevir','إخفاء الترجمة':'Çeviriyi gizle','رابط دعوتك':'Davet bağlantın','شارات الإنجاز':'Başarı rozetleri','حققتها':'Kazandın','جدوِل سهرة':'Akşam planla','انسخ':'Kopyala','شارك':'Paylaş','تبدأ بعد':'Başlamasına','دقيقة':'dk','ساعة':'sa'});
 const LANGS = ['ar', 'en', 'de', 'tr'];
 let lang = 'ar';
 try {
@@ -87,6 +91,13 @@ try {
     lang = LANGS.includes(navLang) ? navLang : 'en';
   }
 } catch (e) { lang = 'ar'; }
+/* 🔗 رابط دعوة صديق ?ref=@handle: ينحفظ حتى يسجل حساب جديد */
+try {
+  const refParam = new URLSearchParams(location.search).get('ref');
+  if (refParam && /^@?[a-z0-9][a-z0-9_.]{2,23}$/i.test(refParam.trim())) {
+    localStorage.setItem('majtamaiRef', refParam.trim().replace(/^@+/, '').toLowerCase());
+  }
+} catch (e) {}
 const I18N_KEYS = {};
 for (const l of ['en', 'de', 'tr']) {
   I18N_KEYS[l] = Object.keys(I18N[l]).sort((a, b) => b.length - a.length);
@@ -310,8 +321,81 @@ function toast(msg) {
   setTimeout(() => { t.hidden = true; }, 3200);
 }
 function inviteUrl(commId, groupId) {
-  return location.origin + '/videos.html?v=76&lang=' + lang + (commId ? '&comm=' + encodeURIComponent(commId) : '') +
-    (groupId ? '&group=' + encodeURIComponent(groupId) : '');
+  return location.origin + '/videos.html?v=78&lang=' + lang + (commId ? '&comm=' + encodeURIComponent(commId) : '') +
+    (groupId ? '&group=' + encodeURIComponent(groupId) : '') +
+    (data.me && data.me.handle ? '&ref=@' + encodeURIComponent(data.me.handle) : '');
+}
+function referralUrl(handle) {
+  return location.origin + '/videos.html?v=78&ref=@' + encodeURIComponent(handle || '');
+}
+function startsInText(startsAt) {
+  const ms = startsAt - Date.now();
+  if (ms <= 0) return 'بدأت هسه 🎙️';
+  const mins = Math.round(ms / 60000);
+  if (mins < 60) return 'تبدأ بعد ' + mins + ' دقيقة';
+  const h = Math.floor(mins / 60);
+  if (h < 24) return 'تبدأ بعد ' + h + ' ساعة' + (mins % 60 ? ' و' + (mins % 60) + ' دقيقة' : '');
+  const d = Math.floor(h / 24);
+  return 'تبدأ بعد ' + d + ' يوم' + (h % 24 ? ' و' + (h % 24) + ' ساعة' : '');
+}
+function eventRowHtml(e) {
+  const when = new Date(e.startsAt);
+  const whenText = when.toLocaleDateString('ar', { weekday: 'long', day: 'numeric', month: 'long' }) +
+    ' · ' + String(when.getHours()).padStart(2, '0') + ':' + String(when.getMinutes()).padStart(2, '0');
+  return '<div class="mrow eventRow"><span class="grow"><b>🌙 ' + esc(e.title) + '</b>' +
+    '<div class="sub">' + esc(e.commIcon) + ' ' + esc(e.commName) +
+    (e.groupName ? ' · ' + esc(e.groupIcon) + ' قروب ' + esc(e.groupName) : '') +
+    ' · ' + esc(whenText) + ' · ⏳ ' + startsInText(e.startsAt) +
+    (e.remindersCount ? ' · 🔔 ' + e.remindersCount : '') + '</div></span>' +
+    '<button class="btn small' + (e.remindMe ? ' green' : ' ghost') + '" data-act="eventRemind" data-id="' + e.id + '">' +
+    (e.remindMe ? '🔔 بنذكّرك' : '🔔 ذكّرني') + '</button>' +
+    '<button class="btn small" data-act="openChat" data-id="' + e.commId + '" data-group="' + esc(e.groupId || '') + '">ادخل</button>' +
+    (e.canDelete ? '<button class="btn red small" data-act="eventDelete" data-id="' + e.id + '">🗑️</button>' : '') +
+    '</div>';
+}
+function eventsHtml() {
+  const list = (data.events || []).filter((e) => e.startsAt > Date.now());
+  if (!list.length) return '';
+  return '<h2 class="section">🌙 سهرات جاية</h2><div class="nearbyBox">' +
+    list.map(eventRowHtml).join('') + '</div>';
+}
+function weeklyContestHtml() {
+  const rows = data.weeklyContest || [];
+  return '<h2 class="section">🏆 مسابقة الأسبوع</h2><div class="nearbyBox">' +
+    (rows.length
+      ? rows.map((r) => '<div class="mrow contestRow' + (r.isWinner ? ' contestWinner' : '') + '">' +
+          '<b class="contestRank">' + (r.rank === 1 ? '🥇' : r.rank === 2 ? '🥈' : '🥉') + '</b>' +
+          '<span class="grow"><button type="button" class="profileName" data-act="openComm" data-id="' + r.id + '">' +
+          esc(r.icon) + ' ' + esc(r.name) + '</button>' +
+          (r.isWinner ? ' <span class="badge goldBadge">🏆 مجتمع الأسبوع</span>' : '') +
+          '<div class="sub">🔥 ' + r.score + ' نقطة نشاط · 💬 ' + r.messages + ' رسالة · 📰 ' + r.posts +
+          ' منشور · ❤️ ' + r.likes + (r.voice ? ' · 🎙️ ' + r.voice + ' بالصوت هسه' : '') + '</div></span>' +
+          '<button class="btn small" data-act="openComm" data-id="' + r.id + '">ادخل</button></div>').join('') +
+        '<p class="sub">الترتيب حسب نشاط آخر ٧ أيام: رسائل ومنشورات وتعليقات ولايكات وصوت. حرّك مجتمعك وخلّيه الأول 🏆</p>'
+      : '<p class="empty">لسا ما في نشاط هالأسبوع 🌟 ادخل مجتمع، اكتب وانشر وافتح صوت، ومجتمعك بيصير 🏆 مجتمع الأسبوع.</p>') +
+    '</div>';
+}
+function badgesHtml(p) {
+  if (!p.badges || !p.badges.length) return '';
+  return '<div class="reports"><h3>🎖️ شارات الإنجاز</h3><div class="badgesGrid">' +
+    p.badges.map((b) => '<div class="badgeCard' + (b.earned ? ' earned' : ' locked') + '">' +
+      '<div class="badgeIcon">' + b.icon + '</div><b>' + esc(b.label) + '</b>' +
+      '<div class="sub">' + (b.earned ? '✅ حققتها' : esc(b.desc)) + '</div></div>').join('') +
+    '</div></div>';
+}
+function referralHtml(p) {
+  const mine = data.me && data.me.username.toLowerCase() === p.username.toLowerCase() && !p.isGuest;
+  if (!mine || !p.handle) {
+    return p.invitedCount
+      ? '<p class="sub">🔗 دعا ' + p.invitedCount + ' شخص للبرنامج</p>' : '';
+  }
+  const url = referralUrl(p.handle);
+  return '<div class="reports"><h3>🔗 رابط دعوتك</h3>' +
+    '<p class="sub">ابعته لأصحابك: بس يسجلون منه تاخذ +٥٠ نقطة و+٢٠ عملة، وهم ياخذون ٢٠ عملة ترحيب 🎁</p>' +
+    '<div class="row"><input class="growInput" dir="ltr" readonly value="' + esc(url) + '">' +
+    '<button class="btn small" data-act="copyReferral" data-url="' + esc(url) + '">📋 انسخ</button>' +
+    '<button class="btn green small" data-act="shareReferral" data-url="' + esc(url) + '">📤 شارك</button></div>' +
+    '<p class="sub"><b>دعوت ' + (p.invitedCount || 0) + ' شخص</b> لحد هسه 🔗</p></div>';
 }
 async function shareInvite(commId, name, groupId) {
   const url = inviteUrl(commId, groupId);
@@ -915,6 +999,7 @@ function renderDiscoverHome() {
           '<button type="button" class="chip ' + colorClass(c) + '" data-act="openComm" data-id="' + c.id +
           '">' + esc(c.icon) + ' ' + esc(c.name) +
           (c.voiceCount ? ' 🎙️' + c.voiceCount : ' 🔥') + '</button>').join('') + '</div>' : '') +
+    eventsHtml() + weeklyContestHtml() +
     (mine.length ? '<h2 class="section">🏠 مجتمعاتي</h2><div class="strip">' +
       mine.map((c) => '<button type="button" class="chip ' + colorClass(c) + '" data-act="openComm" data-id="' + c.id +
         '">' + esc(c.icon) + ' ' + esc(c.name) + '</button>').join('') +
@@ -1206,6 +1291,7 @@ function paintComm(c) {
         : '')) +
     (c.welcome ? '<p class="welcomeMsg slim">📌 ' + esc(c.welcome) + '</p>' : '') +
     (c.banned ? '<p class="welcomeMsg slim">🚫 أنت محظور من هالمجتمع.</p>' : '') +
+    scheduleEventHtml(c, curGroup) +
     '<div id="commBody"></div>';
   if (commTab === 'edit') renderCommEdit(c);
   else if (commTab === 'groups') renderCommGroups(c);
@@ -1215,6 +1301,23 @@ function paintComm(c) {
   else if (commTab === 'polls') renderCommPolls(c);
   else renderCommWiki(c);
   bindCoverInputs();
+}
+function scheduleEventHtml(c, curGroup) {
+  const mine = (data.events || []).filter((e) => e.commId === c.id && e.startsAt > Date.now() &&
+    (!curGroup || e.groupId === curGroup.id));
+  const canSchedule = data.me && (data.me.isOwner || data.me.isGlobalMod || c.isAnyLeader ||
+    c.isCoordinator || (curGroup && curGroup.isHost));
+  if (!mine.length && !canSchedule) return '';
+  return '<div class="reports eventBox"><h3>🌙 سهرات ' + esc(curGroup ? curGroup.name : c.name) + '</h3>' +
+    (mine.length ? mine.map(eventRowHtml).join('')
+      : '<p class="sub">لسا ما في سهرة مجدولة هون.</p>') +
+    (canSchedule
+      ? '<div class="row eventForm"><input id="eventTitle" class="growInput" maxlength="80" placeholder="عنوان السهرة، مثل: سهرة سوالف وضحك 🌙">' +
+        '<input id="eventWhen" type="datetime-local">' +
+        '<button class="btn green small" data-act="scheduleEvent" data-id="' + c.id +
+        '" data-group="' + (curGroup ? curGroup.id : '') + '">🌙 جدوِل سهرة</button></div>' +
+        '<p class="sub">السهرة بتبين باكتشف «🌙 سهرات جاية» للكل، واللي يفعّل «🔔 ذكّرني» يوصله إشعار قبلها بساعة.</p>'
+      : '') + '</div>';
 }
 function bindCoverInputs() {
   document.querySelectorAll('.coverFile').forEach((f) => {
@@ -2982,7 +3085,11 @@ async function refreshChat(id) {
           '<div class="msgCol"><div class="msgName"><button type="button" class="profileName" data-act="profile" data-user="' + esc(m.author) + '">' + esc(m.author) + handleHtml(m.authorHandle) + '</button>' +
           (m.authorRankLabel ? ' <span class="badge mod">' + esc(m.authorRankLabel) + '</span>' : '') + '</div>' +
           '<div class="bubble ' + (BUBBLE_IDS.includes(m.authorBubble) ? 'cbub-' + m.authorBubble : 'bub' + ci) + '">' + esc(m.text) + '</div>' +
+          (msgTranslations[m.id]
+            ? '<div class="msgTranslation">🌍 ' + esc(msgTranslations[m.id]) + '</div>' : '') +
           '<div class="msgMeta"><span class="time">' + hh + ' · ' + timeAgo(m.at) + '</span>' +
+          ' <button class="reactBtn" data-act="translateMsg" data-msg="' + m.id +
+          '" data-text="' + esc(m.text) + '">🌍 ' + (msgTranslations[m.id] ? 'إخفاء الترجمة' : 'ترجم') + '</button>' +
           (!mine && data.me
             ? ' <button class="reactBtn" data-act="profile" data-user="' + esc(m.author) + '">👤 ملفه</button>' : '') +
           (!mine && data.me && m.isFriend
@@ -3233,6 +3340,7 @@ async function renderProfile(username) {
           : '<div class="reports"><h3>🏷️ النك نيم تبعك 🔒</h3>' +
             '<p class="sub">نك نيمك <b dir="ltr">@' + esc(p.handle || '') + '</b> ثابت وما يتغير بعد الدخول، وما يتكرر عند حدا ثاني. أي حدا يقدر يلقاك من خانة بحث الأعضاء بس يكتب نك نيمك.</p></div>')
         : '') +
+      referralHtml(p) + badgesHtml(p) +
       '<p>' + esc(p.bio || '') + '</p><p>⭐ المستوى ' + p.level +
       (p.xp ? ' · ' + p.xp.points + ' نقطة' + (p.xp.streak ? ' · 🔥 ' + p.xp.streak + ' يوم متتالي' : '') : '') + '</p>' +
       (data.me && !p.isGuest && data.me.username.toLowerCase() !== p.username.toLowerCase()
@@ -4455,7 +4563,7 @@ document.addEventListener('click', async (e) => {
     'publishHere', 'publishPick', 'storyPublish', 'createPoll',
     'login', 'register', 'logout', 'deleteComm', 'deleteGroup', 'deletePost',
     'kickMember', 'banMember', 'giveFrame', 'giveBubble', 'restoreClosed', 'deleteClosed', 'nearbyOff', 'nearbyOn', 'orderApprove', 'orderReject',
-    'transferGroup', 'toggleMod', 'toggleGroupHost', 'join', 'leave', 'checkin',
+    'transferGroup', 'toggleMod', 'toggleGroupHost', 'join', 'leave', 'checkin', 'scheduleEvent', 'eventRemind', 'eventDelete',
     'follow', 'pollVote', 'avatarDelete', 'coverDelete', 'storyDelete', 'saveEdit'];
   const guardKey = GUARDED_ACTS.includes(act)
     ? act + ':' + (t.dataset.id || t.dataset.plan || t.dataset.frame || t.dataset.bubble ||
@@ -4475,7 +4583,14 @@ document.addEventListener('click', async (e) => {
       const username = document.getElementById('authUser').value.trim();
       const password = document.getElementById('authPass').value;
       if (!username || !password) { toast('اكتب اسم المستخدم وكلمة السر.'); return; }
-      await api(act === 'login' ? '/api/login' : '/api/register', { username, password });
+      let savedRef = '';
+      try { savedRef = localStorage.getItem('majtamaiRef') || ''; } catch (e) {}
+      const authRes = await api(act === 'login' ? '/api/login' : '/api/register',
+        act === 'register' && savedRef ? { username, password, ref: savedRef } : { username, password });
+      if (act === 'register') {
+        try { localStorage.removeItem('majtamaiRef'); } catch (e) {}
+        if (authRes && authRes.referral) toast('🎁 أخذت ٢٠ عملة ترحيب من دعوة صديقك');
+      }
       toast(act === 'login' ? '✅ أهلًا بيك' : '✅ صار عندك حساب، أهلًا بيك');
       await load();
       const deep = new URLSearchParams(location.search).get('comm');
@@ -4633,6 +4748,60 @@ document.addEventListener('click', async (e) => {
       if (!data.me) { requireLoginUi(); return; }
       await api('/api/community/chat-react', { commId: t.dataset.id, messageId: t.dataset.msg });
       await refreshChat(t.dataset.id);
+    } else if (act === 'scheduleEvent') {
+      const titleEl = document.getElementById('eventTitle');
+      const whenEl = document.getElementById('eventWhen');
+      const title = titleEl ? titleEl.value.trim() : '';
+      const startsAt = whenEl && whenEl.value ? new Date(whenEl.value).getTime() : 0;
+      if (title.length < 2) { toast('اكتب عنوان السهرة 🌙'); if (titleEl) titleEl.focus(); return; }
+      if (!startsAt || startsAt <= Date.now()) { toast('اختر وقت سهرة جاي 🌙'); if (whenEl) whenEl.focus(); return; }
+      const er = await api('/api/community/event',
+        { commId: t.dataset.id, groupId: t.dataset.group || '', title, startsAt });
+      data.events = er.events || data.events;
+      toast(er.message || '🌙 انجدولت السهرة');
+      await renderComm(t.dataset.id);
+    } else if (act === 'eventRemind') {
+      if (!data.me) { requireLoginUi(); return; }
+      const er = await api('/api/community/event-remind', { id: t.dataset.id });
+      data.events = er.events || data.events;
+      toast(er.message || '🔔');
+      if (view === 'comm' && currentComm) await renderComm(currentComm, true);
+      else renderDiscover();
+    } else if (act === 'eventDelete') {
+      if (!confirm('تحذف هالسهرة المجدولة؟')) return;
+      const er = await api('/api/community/event-delete', { id: t.dataset.id });
+      data.events = er.events || data.events;
+      toast(er.message || 'انحذفت السهرة');
+      if (view === 'comm' && currentComm) await renderComm(currentComm, true);
+      else renderDiscover();
+    } else if (act === 'copyReferral') {
+      try {
+        await navigator.clipboard.writeText(t.dataset.url || '');
+        toast('📋 انسخ رابط دعوتك، ابعته لأصحابك 🔗');
+      } catch (e) { prompt('انسخ رابط دعوتك:', t.dataset.url || ''); }
+    } else if (act === 'shareReferral') {
+      const url = t.dataset.url || '';
+      const text = 'تعال جرّب مجتمعي 🌟 مجتمعات ودردشة وصوت وكاميرا، كل شي مجاني، سوّي حساب مجاني من رابطي وخذ ٢٠ عملة ترحيب:';
+      try {
+        if (navigator.share) await navigator.share({ title: 'مجتمعي 🌟', text, url });
+        else {
+          await navigator.clipboard.writeText(text + ' ' + url);
+          toast('📋 انسخ رابط دعوتك، ابعته لأصحابك 🔗');
+        }
+      } catch (e) { /* المستخدم لغى المشاركة */ }
+    } else if (act === 'translateMsg') {
+      const msgId = t.dataset.msg;
+      if (msgTranslations[msgId]) {
+        delete msgTranslations[msgId];
+      } else {
+        t.disabled = true; t.textContent = '🌍 عم نترجم…';
+        try {
+          const tr = await api('/api/community/translate', { text: t.dataset.text || '', lang });
+          msgTranslations[msgId] = tr.same ? 'الرسالة أصلًا بلغتك 🌍' : tr.translated;
+        } catch (err) { toast(err.message); }
+      }
+      const curComm = commById(currentComm);
+      if (curComm) await refreshChat(roomIdOf(curComm));
     } else if (act === 'toggleGroupHost') {
       const rr = await api('/api/community/group-host', { id: t.dataset.id,
         memberRef: t.dataset.ref, username: t.dataset.user });

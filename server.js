@@ -1206,6 +1206,8 @@ function defaultCommunity() {
     challenges: {}, // key -> {day, count, done} تحدي اليوم
     deletedSeeds: [], // معرّفات مجتمعات أساسية حذفها المالك نهائيًا
     globalMods: [], // 🌐 مشرفون عامون يعيّنهم مالك المنصة بس: صلاحياتهم بكل المجتمعات والقروبات
+    referrals: {}, // 🔗 دعوة الأصدقاء: مفتاح المدعو -> {by: مفتاح الداعي, at}
+    events: [], // 🌙 سهرات مجدولة {id, commId, groupId, title, startsAt, createdBy, reminders:[], reminded:[]}
     closed: [], // 🔒 مسكّرات: مجتمعات/قروبات سكّرها أصحابها أو المالك، محفوظة كاملة حتى يرجّعها المالك من ملفه
   };
 }
@@ -1335,6 +1337,8 @@ function normalizeCommunity(input, users) {
       if (v && typeof v === 'object') xp[lowerEarly(k)] = {
         name: cleanText(v.name, 24), points: Math.max(0, Math.floor(Number(v.points) || 0)),
         streak: Math.max(0, Math.floor(Number(v.streak) || 0)),
+        maxStreak: Math.max(Math.max(0, Math.floor(Number(v.streak) || 0)),
+          Math.max(0, Math.floor(Number(v.maxStreak) || 0))),
         lastDay: cleanText(v.lastDay, 10), checkins: Math.max(0, Math.floor(Number(v.checkins) || 0)) };
     }
   }
@@ -1396,6 +1400,26 @@ function normalizeCommunity(input, users) {
   const globalMods = Array.isArray(input.globalMods)
     ? [...new Set(input.globalMods.map((m) => lowerEarly(m))
       .filter((m) => m && m !== lowerEarly(OWNER_USERNAME) && !m.startsWith('guest:')))].slice(0, 50) : [];
+  const referrals = {};
+  if (input.referrals && typeof input.referrals === 'object') {
+    for (const [k, v] of Object.entries(input.referrals).slice(-10000)) {
+      if (v && v.by && lowerEarly(v.by) !== lowerEarly(k)) {
+        referrals[lowerEarly(k)] = { by: lowerEarly(v.by), at: Number(v.at) || 0 };
+      }
+    }
+  }
+  const events = Array.isArray(input.events)
+    ? input.events.filter((e) => e && e.id && ids.has(e.commId) && Number(e.startsAt) > Date.now() - 864e5)
+        .slice(-200).map((e) => ({
+          id: String(e.id), commId: e.commId,
+          groupId: (e.groupId && groups.some((g) => g.id === e.groupId && g.commId === e.commId)) ? e.groupId : null,
+          title: cleanText(e.title, 80) || 'سهرة',
+          startsAt: Number(e.startsAt) || 0,
+          createdBy: lowerEarly(e.createdBy), createdByName: cleanText(e.createdByName, 24),
+          reminders: Array.isArray(e.reminders) ? [...new Set(e.reminders.map((m) => lowerEarly(m)).filter(Boolean))].slice(0, 5000) : [],
+          reminded: Array.isArray(e.reminded) ? [...new Set(e.reminded.map((m) => lowerEarly(m)).filter(Boolean))].slice(0, 5000) : [],
+          at: Number(e.at) || 0,
+        })).filter((e) => e.startsAt > 0) : [];
   const dmBlocks = {};
   if (input.dmBlocks && typeof input.dmBlocks === 'object') {
     for (const [k, v] of Object.entries(input.dmBlocks).slice(-5000)) {
@@ -1403,7 +1427,7 @@ function normalizeCommunity(input, users) {
     }
   }
   return { communities, posts, chats, follows, guests, nearby, xp, reports, watch, groups, dms, dmBlocks,
-    stories, notifs, challenges, deletedSeeds, globalMods, closed,
+    stories, notifs, challenges, deletedSeeds, globalMods, closed, referrals, events,
     polls: polls.filter((p) => p.question && p.options.length >= 2) };
 }
 function ensureCommunity() {
@@ -1427,6 +1451,8 @@ function ensureCommunity() {
   if (!comm.challenges || typeof comm.challenges !== 'object') comm.challenges = {};
   if (!Array.isArray(comm.deletedSeeds)) comm.deletedSeeds = [];
   if (!Array.isArray(comm.closed)) comm.closed = [];
+  if (!comm.referrals || typeof comm.referrals !== 'object') comm.referrals = {};
+  if (!Array.isArray(comm.events)) comm.events = [];
   comm.globalMods = Array.isArray(comm.globalMods)
     ? [...new Set(comm.globalMods.map((m) => lower(m))
       .filter((m) => m && m !== lower(OWNER_USERNAME) && !m.startsWith('guest:')))].slice(0, 50) : [];
@@ -1605,6 +1631,121 @@ function commNotify(key, icon, text) {
   if (!Array.isArray(comm.notifs[key])) comm.notifs[key] = [];
   comm.notifs[key].push({ id: newId(), icon: icon || '🔔', text: cleanText(text, 200), at: Date.now(), read: false });
   comm.notifs[key] = comm.notifs[key].slice(-50);
+}
+/* 🔗 دعوة الأصدقاء + 🎖️ شارات + 🌙 سهرات + 🏆 مسابقة الأسبوع + 🌍 ترجمة */
+function commReferralCount(key) {
+  if (!key) return 0;
+  return Object.values(ensureCommunity().referrals || {}).filter((r) => r && r.by === key).length;
+}
+function commBadges(key, name) {
+  const comm = ensureCommunity();
+  const isOwner = key === lower(OWNER_USERNAME);
+  const account = isOwner ? null : userRecord(key);
+  const posts = comm.posts.filter((pp) => (pp.authorKey || lower(pp.author)) === key).length;
+  const giftsSent = account ? Math.max(0, Math.floor((account.stats && account.stats.giftsSent) || 0)) : 0;
+  const xpRec = comm.xp[key] || {};
+  const bestStreak = Math.max(xpRec.streak || 0, xpRec.maxStreak || 0);
+  const xp = commXpPublic(key, name);
+  const level = isOwner ? 50 : Math.max(xp.level, account ? levelOf(account) : 1);
+  const isLeader = comm.communities.some((c) => (c.ownerKey || lower(c.owner)) === key && !c.seed);
+  const invited = commReferralCount(key);
+  const defs = [
+    ['firstPost', '📰', 'أول منشور', 'انشر أول منشور بأي مجتمع', posts >= 1],
+    ['firstGift', '🎁', 'أول هدية', 'ابعت أول هدية لشخص بالقروب', giftsSent >= 1],
+    ['streak7', '🔥', '٧ أيام ورا بعض', 'سجّل حضورك ٧ أيام متتالية', bestStreak >= 7],
+    ['level10', '⭐', 'مستوى ١٠', 'اوصل للمستوى ١٠ بالنقاط والتفاعل', level >= 10],
+    ['leader', '👑', 'قائد مجتمع', 'افتح مجتمعك وكن قائده', isLeader],
+    ['points500', '💎', '٥٠٠ نقطة', 'اجمع ٥٠٠ نقطة', xp.points >= 500],
+    ['invite3', '🔗', 'دعا ٣ أصدقاء', 'ادعُ ٣ أصدقاء برابط دعوتك ويسجلون', invited >= 3],
+  ];
+  return defs.map(([id, icon, label, desc, earned]) => ({ id, icon, label, desc, earned: Boolean(earned) }));
+}
+function commEventsPublic(meLower) {
+  const comm = ensureCommunity();
+  const now = Date.now();
+  return (comm.events || [])
+    .filter((e) => e.startsAt > now)
+    .sort((a, b) => a.startsAt - b.startsAt).slice(0, 20)
+    .map((e) => {
+      const c = comm.communities.find((x) => x.id === e.commId);
+      const g = e.groupId ? comm.groups.find((x) => x.id === e.groupId) : null;
+      if (!c) return null;
+      return { id: e.id, commId: e.commId, groupId: e.groupId || '',
+        commName: c.name, commIcon: c.icon,
+        groupName: g ? g.name : '', groupIcon: g ? g.icon : '',
+        title: e.title, startsAt: e.startsAt,
+        createdByName: e.createdByName || '',
+        remindMe: Boolean(meLower && (e.reminders || []).includes(meLower)),
+        remindersCount: (e.reminders || []).length,
+        canDelete: Boolean(meLower && (meLower === lower(OWNER_USERNAME) ||
+          commIsGlobalMod(meLower) || e.createdBy === meLower)) };
+    }).filter(Boolean);
+}
+function commCheckEventReminders() {
+  const comm = ensureCommunity();
+  const now = Date.now();
+  let changed = false;
+  comm.events = (comm.events || []).filter((e) => e.startsAt > now - 3600e3);
+  for (const e of comm.events) {
+    if (e.startsAt - now > 3600e3 || e.startsAt <= now) continue;
+    e.reminded = e.reminded || [];
+    for (const key of e.reminders || []) {
+      if (e.reminded.includes(key)) continue;
+      e.reminded.push(key); changed = true;
+      const mins = Math.max(1, Math.round((e.startsAt - now) / 60000));
+      commNotify(key, '🌙', 'سهرة «' + e.title + '» تبدأ بعد ' + mins + ' دقيقة، جهّز حالك 🎙️');
+    }
+  }
+  if (changed) saveState();
+}
+function commWeeklyContest() {
+  const comm = ensureCommunity();
+  const since = Date.now() - 7 * 864e5;
+  const rows = comm.communities.map((c) => {
+    const groupIds = comm.groups.filter((g) => g.commId === c.id).map((g) => g.id);
+    const messages = [c.id, ...groupIds].reduce((n, id) =>
+      n + (comm.chats[id] || []).filter((m) => m.at >= since).length, 0);
+    const recentPosts = comm.posts.filter((pp) => pp.commId === c.id && pp.at >= since);
+    const comments = recentPosts.reduce((n, pp) => n +
+      (pp.comments || []).filter((cm) => cm.at >= since).length, 0);
+    const likes = recentPosts.reduce((n, pp) => n + (pp.likes || []).length, 0);
+    const voice = [c.id, ...groupIds].reduce((n, id) => n + commVoicePeers(id).length, 0);
+    const score = messages + recentPosts.length * 5 + comments * 3 + likes * 2 + voice * 20;
+    return { id: c.id, name: c.name, icon: c.icon, color: c.color, cover: c.cover || '',
+      memberCount: c.members.length, messages, posts: recentPosts.length, comments, likes, voice, score };
+  }).filter((r) => r.score > 0).sort((a, b) => b.score - a.score).slice(0, 3);
+  rows.forEach((r, i) => { r.rank = i + 1; r.isWinner = i === 0; });
+  return rows;
+}
+const commTranslateCache = new Map();
+function commDetectLang(text) {
+  if (/[\u0600-\u06FF]/.test(text)) return 'ar';
+  if (/[ışğİ]/.test(text)) return 'tr';
+  if (/[äöüßÄÖÜ]/.test(text)) return 'de';
+  return 'en';
+}
+async function commTranslate(text, target) {
+  const source = commDetectLang(text);
+  if (source === target) return { text, source, same: true };
+  const cacheKey = source + '|' + target + '|' + text;
+  if (commTranslateCache.has(cacheKey)) return { text: commTranslateCache.get(cacheKey), source, cached: true };
+  const base = process.env.TRANSLATE_API_URL || 'https://api.mymemory.translated.net/get';
+  const url = base + '?q=' + encodeURIComponent(text) +
+    '&langpair=' + encodeURIComponent(source + '|' + target);
+  const ctrl = new AbortController();
+  const timer = setTimeout(() => ctrl.abort(), 8000);
+  try {
+    const res = await fetch(url, { signal: ctrl.signal, headers: { accept: 'application/json' } });
+    if (!res.ok) throw new Error('translate http ' + res.status);
+    const data = await res.json();
+    const out = data && data.responseData && data.responseData.translatedText;
+    if (!out || String(data.responseStatus) !== '200' ||
+        /^MYMEMORY WARNING/i.test(String(out))) throw new Error('translate empty');
+    const clean = String(out).slice(0, 1000);
+    if (commTranslateCache.size > 500) commTranslateCache.clear();
+    commTranslateCache.set(cacheKey, clean);
+    return { text: clean, source };
+  } finally { clearTimeout(timer); }
 }
 const COMM_CHALLENGES = [
   { kind: 'post', goal: 1, icon: '📰', label: 'انشر منشور واحد بأي مجتمع' },
@@ -2047,6 +2188,7 @@ function commProfile(username, meLower) {
       iFollow: Boolean(meLower && (comm0.follows[Object.keys(comm0.guests).find((k) => lower(comm0.guests[k]) === key)] || []).includes(meLower)),
       followsMe: Boolean(meLower && (comm0.follows[meLower] || []).includes(Object.keys(comm0.guests).find((k) => lower(comm0.guests[k]) === key))),
       xp: { points: 0, level: 1, streak: 0, checkedInToday: false },
+      invitedCount: 0, badges: [],
     };
   }
   const name = isOwner ? OWNER_USERNAME : account.username;
@@ -2070,6 +2212,8 @@ function commProfile(username, meLower) {
     iFollow: meLower ? (comm.follows[key] || []).includes(meLower) : false,
     followsMe: meLower ? (comm.follows[meLower] || []).includes(key) : false,
     xp: commXpPublic(key, name),
+    invitedCount: commReferralCount(key),
+    badges: commBadges(key, name),
   };
 }
 async function handleCommunityApi(req, res, url) {
@@ -2107,9 +2251,10 @@ async function handleCommunityApi(req, res, url) {
         coinPlans: [], currency: 'EUR', paypalEmail: '', balance: 0,
         myOrders: [], ownerOrders: [], dmUnread: 0, stories: [],
         challenge: null, notifs: [], notifUnread: 0,
-        communities: [], posts: [], polls: [], closedItems: [],
+        communities: [], posts: [], polls: [], closedItems: [], events: [], weeklyContest: [],
       });
     }
+    commCheckEventReminders();
     const commId = url.searchParams.get('comm') || '';
     let posts = [...comm.posts].sort((a, b) =>
       (Number(b.pinned) - Number(a.pinned)) || (b.at - a.at));
@@ -2121,7 +2266,8 @@ async function handleCommunityApi(req, res, url) {
         xp: commXpPublic(meLower, me.username),
         followers: (comm.follows[meLower] || []).length,
         following: Object.entries(comm.follows).filter(([, v]) => v.includes(meLower)).length,
-        nearbyEnabled: Boolean(comm.nearby[meLower]) } : null,
+        nearbyEnabled: Boolean(comm.nearby[meLower]),
+        invitedCount: commReferralCount(meLower) } : null,
       leaderboard: Object.entries(comm.xp)
         .filter(([k]) => !k.startsWith('guest:'))
         .map(([k, v]) => ({ username: v.name || k, handle: handleOf(k), avatar: avatarOf(k), frame: frameOf(k), points: v.points,
@@ -2156,6 +2302,8 @@ async function handleCommunityApi(req, res, url) {
         groups: x.kind === 'community' ? (x.groups || []).length : 0,
         closedAt: x.closedAt || 0, closedBy: x.closedBy || '',
       })) : [],
+      events: commEventsPublic(meLower),
+      weeklyContest: commWeeklyContest(),
       communities: comm.communities.map((c) => commPublic(c, meLower)),
       posts: posts.slice(0, commId ? 60 : 40).map((p) => commPostPublic(p, meLower)),
       polls: comm.polls.filter((p) => !commId || p.commId === commId)
@@ -2776,6 +2924,7 @@ async function handleCommunityApi(req, res, url) {
     let rec = comm.xp[meLower] || { name: me.username, points: 0, streak: 0, lastDay: '', checkins: 0 };
     if (rec.lastDay === today) return sendJson(res, 200, { ok: true, already: true, xp: commXpPublic(meLower, me.username) });
     rec.streak = rec.lastDay === yday ? (rec.streak || 0) + 1 : 1;
+    rec.maxStreak = Math.max(rec.maxStreak || 0, rec.streak);
     rec.lastDay = today; rec.checkins = (rec.checkins || 0) + 1;
     rec.name = me.username; rec.points += 10 + Math.min(20, rec.streak * 2);
     comm.xp[meLower] = rec; commChallengeBump(meLower, me.username, 'checkin'); saveState();
@@ -3497,6 +3646,73 @@ async function handleCommunityApi(req, res, url) {
     saveState();
     return sendJson(res, 200, { ok: true, stories: commStoriesPublic(meLower) });
   }
+  if (url.pathname === '/api/community/event') {
+    const c = findComm(body.commId);
+    if (!c) return sendJson(res, 404, { error: 'المجتمع غير موجود.' });
+    const group = body.groupId
+      ? comm.groups.find((g) => g.id === String(body.groupId) && g.commId === c.id) : null;
+    if (body.groupId && !group) return sendJson(res, 404, { error: 'القروب غير موجود.' });
+    const canSchedule = isOwner || commIsGlobalMod(meLower) || commIsAnyLeader(c, meLower) ||
+      commIsCoordinator(c, meLower) || (group && commIsGroupHost(group, meLower));
+    if (!canSchedule) {
+      return sendJson(res, 403, { error: 'جدولة السهرات للقائد والمنسقين وصاحب القروب والمشرف العام والمالك بس 🌙' });
+    }
+    if (commBanned(c, meLower) || commGroupBanned(group, meLower)) {
+      return sendJson(res, 403, { error: 'أنت محظور من هالمجتمع/القروب 🚫' });
+    }
+    const title = cleanText(body.title, 80);
+    const startsAt = Math.floor(Number(body.startsAt) || 0);
+    if (title.length < 2) return sendJson(res, 400, { error: 'اكتب عنوان السهرة 🌙' });
+    if (!startsAt || startsAt <= Date.now() || startsAt > Date.now() + 60 * 864e5) {
+      return sendJson(res, 400, { error: 'اختر وقت سهرة جاي خلال ٦٠ يوم 🌙' });
+    }
+    const upcoming = (comm.events || []).filter((e) => e.commId === c.id && e.startsAt > Date.now());
+    if (upcoming.length >= 20) return sendJson(res, 400, { error: 'في سهرات مجدولة كثيرة بهالمجتمع، استنى تخلص وحدة.' });
+    const ev = { id: newId(), commId: c.id, groupId: group ? group.id : null,
+      title, startsAt, createdBy: meLower, createdByName: me.username,
+      reminders: [], reminded: [], at: Date.now() };
+    comm.events.push(ev);
+    saveState();
+    return sendJson(res, 201, { ok: true, event: commEventsPublic(meLower).find((e) => e.id === ev.id),
+      events: commEventsPublic(meLower),
+      message: '🌙 انجدولت سهرة «' + title + '» وبتبين باكتشف للكل' });
+  }
+  if (url.pathname === '/api/community/event-remind') {
+    const ev = (comm.events || []).find((e) => e.id === String(body.id || ''));
+    if (!ev || ev.startsAt <= Date.now()) return sendJson(res, 404, { error: 'هالسهرة ما عادت موجودة.' });
+    ev.reminders = ev.reminders || [];
+    const on = !ev.reminders.includes(meLower);
+    ev.reminders = on ? [...ev.reminders, meLower] : ev.reminders.filter((k) => k !== meLower);
+    if (!on) ev.reminded = (ev.reminded || []).filter((k) => k !== meLower);
+    saveState();
+    commCheckEventReminders();
+    return sendJson(res, 200, { ok: true, remindMe: on, events: commEventsPublic(meLower),
+      message: on ? '🔔 تمام، بنذكّرك قبل السهرة' : 'انشال التذكير' });
+  }
+  if (url.pathname === '/api/community/event-delete') {
+    const ev = (comm.events || []).find((e) => e.id === String(body.id || ''));
+    if (!ev) return sendJson(res, 404, { error: 'هالسهرة غير موجودة.' });
+    if (!(isOwner || commIsGlobalMod(meLower) || ev.createdBy === meLower)) {
+      return sendJson(res, 403, { error: 'حذف السهرة للي جدولها والمشرف العام والمالك بس.' });
+    }
+    comm.events = comm.events.filter((e) => e.id !== ev.id);
+    saveState();
+    return sendJson(res, 200, { ok: true, events: commEventsPublic(meLower), message: 'انحذفت السهرة' });
+  }
+  if (url.pathname === '/api/community/translate') {
+    const text = cleanText(body.text, 500);
+    const target = ['ar', 'en', 'de', 'tr'].includes(String(body.lang || '')) ? String(body.lang) : 'ar';
+    if (!text) return sendJson(res, 400, { error: 'ما في نص للترجمة.' });
+    if (commRateLimited(meLower, 'translate', 30, 60 * 1000)) {
+      return sendJson(res, 429, { error: 'ترجمة كثيرة بسرعة، انتظر شوي 🌍' });
+    }
+    try {
+      const out = await commTranslate(text, target);
+      return sendJson(res, 200, { ok: true, translated: out.text, source: out.source, lang: target, same: Boolean(out.same) });
+    } catch (err) {
+      return sendJson(res, 502, { error: 'خدمة الترجمة ما ردّت هسه 🌍 جرّب بعد شوي، الرسالة الأصلية فوق.' });
+    }
+  }
   if (url.pathname === '/api/community/notifs-read') {
     for (const n of comm.notifs[meLower] || []) n.read = true;
     saveState();
@@ -3689,11 +3905,36 @@ const server = http.createServer(async (req, res) => {
         if (password.length < 8) return sendJson(res, 400, { error: 'كلمة السر ٨ أحرف على الأقل.' });
         if (userRecord(key)) return sendJson(res, 409, { error: 'اسم المستخدم مستخدم من قبل.' });
         if (state.globalBans[key]) return sendJson(res, 403, { error: 'هذا الاسم محظور من المنصة.' });
-        state.users[key] = ensureUserFields({ username, passHash: hashPassword(password), createdAt: Date.now(), coins: 0, vipUntil: 0 });
+        // 🔗 دعوة الأصدقاء: ref=@handle من رابط الدعوة، تنربط مرة وحدة عند التسجيل بس
+        const commRef = ensureCommunity();
+        const refHandle = lower(String(body.ref || '').trim().replace(/^@+/, ''));
+        let inviterKey = '';
+        if (validHandle(refHandle)) {
+          if (lower(state.ownerHandle || '') === refHandle) inviterKey = lower(OWNER_USERNAME);
+          else {
+            const inviter = Object.values(state.users).find((u) => lower(u.handle || '') === refHandle);
+            if (inviter) inviterKey = lower(inviter.username);
+          }
+        }
+        const referralOk = Boolean(inviterKey && inviterKey !== key && !commRef.referrals[key]);
+        state.users[key] = ensureUserFields({ username, passHash: hashPassword(password), createdAt: Date.now(),
+          coins: referralOk ? 20 : 0, vipUntil: 0 });
+        if (referralOk) {
+          commRef.referrals[key] = { by: inviterKey, at: Date.now() };
+          if (inviterKey !== lower(OWNER_USERNAME)) {
+            const inviterAcc = ensureUserFields(userRecord(inviterKey));
+            if (inviterAcc) inviterAcc.coins = Math.max(0, Math.floor(inviterAcc.coins || 0)) + 20;
+            commAward(inviterKey, commNameOf(inviterKey), 50);
+          }
+          commNotify(inviterKey, '🔗', username + ' سجّل من رابط دعوتك 🎉 أخذت +٥٠ نقطة و+٢٠ عملة');
+          commNotify(key, '🎁', 'أهلًا بيك 🌟 أخذت ٢٠ عملة ترحيب لأنك دخلت من دعوة صديق');
+        }
         noteAuthFailure(ip); // التسجيل الناجح ينحسب ضمن الحد، منعًا لسبام الحسابات
         saveState();
         const token = createSession(username, 'user');
-        return sendJson(res, 201, { ok: true, user: { username, role: 'user' } }, { 'Set-Cookie': sessionCookie(req, token) });
+        return sendJson(res, 201, { ok: true, user: { username, role: 'user' },
+          referral: referralOk ? { welcomeCoins: 20 } : null },
+          { 'Set-Cookie': sessionCookie(req, token) });
       }
 
       // تسجيل الدخول: المالك أولًا، ثم المستخدمون

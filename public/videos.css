@@ -807,3 +807,17 @@ button.msgAva.profileTap{border:0;padding:0;cursor:pointer;touch-action:manipula
 .memberCount{opacity:.85;font-size:.8em}
 .memberEmpty{margin:8px 14px}
 .btn.gold{background:linear-gradient(135deg,#f59e0b,#f97316);color:#111;font-weight:bold}
+
+/* v78: دعوة أصدقاء + سهرات + مسابقة أسبوع + شارات + ترجمة */
+.badgesGrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(130px,1fr));gap:10px;margin-top:8px}
+.badgeCard{border:1px solid #344054;border-radius:14px;padding:12px;text-align:center;background:#111c33}
+.badgeCard .badgeIcon{font-size:34px;line-height:1.2}
+.badgeCard.earned{border-color:#f59e0b;background:linear-gradient(160deg,#3a2a08,#111c33);box-shadow:0 0 14px #f59e0b33}
+.badgeCard.locked{opacity:.55;filter:grayscale(.8)}
+.eventRow,.contestRow{flex-wrap:wrap;gap:8px;align-items:center}
+.contestWinner{border:1px solid #f59e0b;border-radius:14px;background:#f59e0b14}
+.contestRank{font-size:26px}
+.badge.goldBadge{background:linear-gradient(135deg,#f59e0b,#f97316);color:#111;font-weight:bold}
+.eventForm{flex-wrap:wrap;gap:8px;align-items:center;margin-top:8px}
+.eventForm input[type="datetime-local"]{width:auto;margin:0;color-scheme:dark}
+.msgTranslation{margin-top:4px;padding:8px 12px;border-radius:12px;background:#0f2a1d;border:1px solid #1f6f4a;color:#d1fae5;font-size:.95em;overflow-wrap:anywhere}
