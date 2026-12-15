@@ -3129,6 +3129,10 @@ async function handleCommunityApi(req, res, url) {
     return sendJson(res, 200, { ok: true, deleted: true });
   }
   if (url.pathname === '/api/community/handle') {
+    // 🔒 النك نيم ثابت بعد الدخول: العضو ما يقدر يغيّره أبدًا (مالك المنصة بس يقدر يغيّر نك نيمه)
+    if (!isOwner) {
+      return sendJson(res, 403, { error: 'النك نيم ثابت وما يتغير بعد الدخول 🔒' });
+    }
     const wanted = lower(String(body.handle || '').trim().replace(/^@+/, ''));
     if (!validHandle(wanted)) {
       return sendJson(res, 400, { error: 'النك نيم من ٣ إلى ٢٤: حروف إنجليزية صغيرة وأرقام و _ و . بس، مثل @gjkl509' });

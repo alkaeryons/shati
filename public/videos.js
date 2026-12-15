@@ -930,7 +930,7 @@ function renderDiscoverHome() {
           : '🎁 تسجيل حضور اليوم +نقاط') + '</button>'
       : '<button class="btn" data-act="focusAuth">🔐 سوّي حساب مجاني</button>') +
     '</div></div>' + notifsHtml() + storiesHtml() + challengeHtml() +
-    '<input class="search" id="peopleSearch" placeholder="🔍 دوّر على شخص باسمه">' +
+    '<input class="search" id="peopleSearch" placeholder="🔍 دوّر على شخص بالنك نيم @ أو باسمه">' +
     '<div id="peopleResults"></div>' +
     '<input class="search" id="search" placeholder="🔍 دوّر على مجتمع">' +
     '<h2 class="section">📰 آخر المنشورات</h2><div id="discPosts">' +
@@ -995,7 +995,7 @@ function renderDiscoverHome() {
             ? '<div class="nearbyBox">' + r.people.map((pp) =>
               '<button type="button" class="mrow nearbyRow peopleRow" data-act="profile" data-user="' + esc(pp.username) + '">' +
               avaHtml(pp.avatar, pp.isOwner ? '👑' : '👤', pp.frame) +
-              '<span class="grow"><b>' + esc(pp.username) + '</b>' +
+              '<span class="grow"><b>' + esc(pp.username) + '</b>' + handleHtml(pp.handle) +
               (pp.isGuest ? ' <span class="badge mod">حساب زائر قديم</span>' : '') +
               (pp.isFriend ? ' <span class="badge mod">🤝 صديق</span>' : '') +
               '<div class="sub">⭐ مستوى ' + pp.level + ' · ' + pp.points + ' نقطة</div></span></button>').join('') + '</div>'
@@ -2822,6 +2822,8 @@ async function renderCommMembers(c) {
       ['members', '👥 باقي الأعضاء', 'ما في أعضاء ثانين لسا.'],
     ];
     body.innerHTML = '<h2 class="section">👥 أعضاء ' + esc(c.name) + '</h2>' +
+      '<input class="search" id="memberSearch" dir="ltr" autocomplete="off" placeholder="🔍 @ابحث عن عضو بالنك نيم">' +
+      '<div id="memberSearchResults"></div>' +
       '<p class="voiceStatus">👑 قائد المجتمع فوق الكل بمجتمعه · ⭐ القادة الثانين بعده · 🛡️ المنسقين بعدهم · 🌐 مشرف عام يعيّنه مالك المنصة وصلاحياته بكل المجتمعات والقروبات · 🎤 مضيف القروب' +
       (data.me && data.me.isOwner
         ? ' — إنت مالك المنصة: عند اسمك زر «👑 خود المجتمع لحالك»، وعند القائد الحالي «' + esc(c.owner) + '» زر «👑 خود المجتمع منه لحالك»، وعند كل عضو ثاني زر «👑 خود المجتمع واعطيه له» حتى تعطي المجتمع لشخص ثاني.'
@@ -2838,6 +2840,40 @@ async function renderCommMembers(c) {
           (list.length ? list.map(memberRow).join('')
             : '<p class="empty memberEmpty">' + emptyText + '</p>');
       }).join('');
+    const memberSearch = document.getElementById('memberSearch');
+    if (memberSearch) {
+      let memberTimer = null;
+      memberSearch.addEventListener('input', () => {
+        clearTimeout(memberTimer);
+        memberTimer = setTimeout(async () => {
+          const box = document.getElementById('memberSearchResults');
+          if (!box) return;
+          const q = memberSearch.value.trim().replace(/^@+/, '').toLowerCase();
+          if (!q) { box.innerHTML = ''; return; }
+          // أعضاء هالمجتمع أولًا، وبعدهم أي شخص بالبرنامج بنفس النك نيم
+          const local = r.members.filter((m) =>
+            (m.handle || '').toLowerCase().includes(q) || m.username.toLowerCase().includes(q));
+          let extra = [];
+          try {
+            const pr = await api('/api/community/people?q=' + encodeURIComponent(q));
+            const seenNames = new Set(local.map((m) => m.username.toLowerCase()));
+            extra = (pr.people || []).filter((pp) => !seenNames.has(pp.username.toLowerCase()));
+          } catch (e) { extra = []; }
+          const exactFirst = (a, b) =>
+            ((b.handle || '').toLowerCase() === q ? 1 : 0) - ((a.handle || '').toLowerCase() === q ? 1 : 0);
+          local.sort(exactFirst); extra.sort(exactFirst);
+          box.innerHTML = (local.length || extra.length)
+            ? '<h3 class="memberSection global">🔍 نتيجة البحث</h3>' +
+              local.map(memberRow).join('') +
+              extra.map((pp) =>
+                '<div class="mrow">' + avaHtml(pp.avatar, pp.isOwner ? '👑' : '👤', pp.frame) +
+                '<span class="grow"><button type="button" class="profileName" data-act="profile" data-user="' + esc(pp.username) + '"><b>' + esc(pp.username) + '</b>' + handleHtml(pp.handle) + '</button>' +
+                '<span class="badge lvl">⭐ مستوى ' + pp.level + ' · ' + (pp.points || 0) + ' نقطة</span></span>' +
+                '<button class="btn small" data-act="profile" data-user="' + esc(pp.username) + '">👤 ملفه</button></div>').join('')
+            : '<p class="empty">ما لقينا عضو بهالنك نيم. تأكد من الحروف بعد @.</p>';
+        }, 300);
+      });
+    }
   } catch (err) { body.innerHTML = '<p class="empty">' + esc(err.message) + '</p>'; }
 }
 function pollHtml(p) {
@@ -3188,11 +3224,14 @@ async function renderProfile(username) {
       (p.isGuest ? ' <span class="badge mod">حساب زائر قديم</span>' : '') + '</h2>' +
       (p.handle ? '<p class="handleBig" dir="ltr">@' + esc(p.handle) + '</p>' : '') +
       (data.me && data.me.username.toLowerCase() === p.username.toLowerCase() && !p.isGuest
-        ? '<div class="reports"><h3>🏷️ النك نيم تبعك</h3>' +
-          '<p class="sub">نك نيمك فريد مثل التيك توك، ما يتكرر عند حدا ثاني، ويبين بملفك وبجنب اسمك.</p>' +
-          '<div class="row"><input id="handleInput" class="growInput" dir="ltr" maxlength="24" value="' +
-          esc(p.handle || '') + '" placeholder="gjkl509">' +
-          '<button class="btn small" data-act="changeHandle">غيّر النك نيم</button></div></div>'
+        ? (data.me.isOwner
+          ? '<div class="reports"><h3>🏷️ النك نيم تبعك</h3>' +
+            '<p class="sub">نك نيمك فريد مثل التيك توك، ما يتكرر عند حدا ثاني. الأعضاء نك نيمهم ثابت ما يتغير، وإنت المالك تقدر تغيّر نك نيمك.</p>' +
+            '<div class="row"><input id="handleInput" class="growInput" dir="ltr" maxlength="24" value="' +
+            esc(p.handle || '') + '" placeholder="gjkl509">' +
+            '<button class="btn small" data-act="changeHandle">غيّر النك نيم</button></div></div>'
+          : '<div class="reports"><h3>🏷️ النك نيم تبعك 🔒</h3>' +
+            '<p class="sub">نك نيمك <b dir="ltr">@' + esc(p.handle || '') + '</b> ثابت وما يتغير بعد الدخول، وما يتكرر عند حدا ثاني. أي حدا يقدر يلقاك من خانة بحث الأعضاء بس يكتب نك نيمك.</p></div>')
         : '') +
       '<p>' + esc(p.bio || '') + '</p><p>⭐ المستوى ' + p.level +
       (p.xp ? ' · ' + p.xp.points + ' نقطة' + (p.xp.streak ? ' · 🔥 ' + p.xp.streak + ' يوم متتالي' : '') : '') + '</p>' +
