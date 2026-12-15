@@ -84,6 +84,9 @@ Object.assign(I18N.tr, {'قروبات نشطة ومتفاعلة':'Aktif gruplar'
 Object.assign(I18N.en, {'سهرات جاية':'Upcoming evenings','مسابقة الأسبوع':'Weekly contest','مجتمع الأسبوع':'Community of the week','ذكّرني':'Remind me','بنذكّرك':'Reminder on','ترجم':'Translate','إخفاء الترجمة':'Hide translation','رابط دعوتك':'Your invite link','شارات الإنجاز':'Achievement badges','حققتها':'Earned','جدوِل سهرة':'Schedule evening','انسخ':'Copy','شارك':'Share','تبدأ بعد':'Starts in','دقيقة':'min','ساعة':'h'});
 Object.assign(I18N.de, {'سهرات جاية':'Kommende Abende','مسابقة الأسبوع':'Wochenwettbewerb','مجتمع الأسبوع':'Community der Woche','ذكّرني':'Erinnere mich','بنذكّرك':'Erinnerung an','ترجم':'Übersetzen','إخفاء الترجمة':'Übersetzung ausblenden','رابط دعوتك':'Dein Einladungslink','شارات الإنجاز':'Abzeichen','حققتها':'Erreicht','جدوِل سهرة':'Abend planen','انسخ':'Kopieren','شارك':'Teilen','تبدأ بعد':'Beginnt in','دقيقة':'Min.','ساعة':'Std.'});
 Object.assign(I18N.tr, {'سهرات جاية':'Yaklaşan akşamlar','مسابقة الأسبوع':'Haftanın yarışması','مجتمع الأسبوع':'Haftanın topluluğu','ذكّرني':'Hatırlat','بنذكّرك':'Hatırlatma açık','ترجم':'Çevir','إخفاء الترجمة':'Çeviriyi gizle','رابط دعوتك':'Davet bağlantın','شارات الإنجاز':'Başarı rozetleri','حققتها':'Kazandın','جدوِل سهرة':'Akşam planla','انسخ':'Kopyala','شارك':'Paylaş','تبدأ بعد':'Başlamasına','دقيقة':'dk','ساعة':'sa'});
+Object.assign(I18N.en, {'رسائل أقدم':'Older messages','بداية المحادثة':'Start of conversation','عم نحمّل الأقدم':'Loading older messages','جاري تحميل الدردشة':'Loading chat','جاري فتح المراسلة الخاصة':'Opening private chat','ثبّت «مجتمعي» مع تطبيقاتك':'Install Mujtamaai with your apps','افتح هالرابط بمتصفح':'Open this link in','كبس زر':'Tap the','المشاركة':'Share','اختار':'Choose','إضافة إلى الشاشة الرئيسية':'Add to Home Screen','كبس':'Tap','إضافة':'Add','بيصير أيقونة مع تطبيقاتك':'It becomes an icon with your apps','كبس زر التثبيت فوق، وإذا ما طلع: قائمة ⋮ ←':'Tap the install button above; if it does not appear: menu ⋮ →','تثبيت التطبيق':'Install app','أو':'or','تمام، فهمت':'OK, got it'});
+Object.assign(I18N.de, {'رسائل أقدم':'Ältere Nachrichten','بداية المحادثة':'Anfang des Chats','عم نحمّل الأقدم':'Ältere Nachrichten werden geladen','جاري تحميل الدردشة':'Chat wird geladen','جاري فتح المراسلة الخاصة':'Privater Chat wird geöffnet','ثبّت «مجتمعي» مع تطبيقاتك':'Mujtamaai mit deinen Apps installieren','افتح هالرابط بمتصفح':'Öffne diesen Link in','كبس زر':'Tippe auf','المشاركة':'Teilen','اختار':'Wähle','إضافة إلى الشاشة الرئيسية':'Zum Home-Bildschirm hinzufügen','كبس':'Tippe auf','إضافة':'Hinzufügen','بيصير أيقونة مع تطبيقاتك':'Es wird ein Symbol bei deinen Apps','كبس زر التثبيت فوق، وإذا ما طلع: قائمة ⋮ ←':'Tippe oben auf Installieren; falls es fehlt: Menü ⋮ →','تثبيت التطبيق':'App installieren','أو':'oder','تمام، فهمت':'OK, verstanden'});
+Object.assign(I18N.tr, {'رسائل أقدم':'Daha eski mesajlar','بداية المحادثة':'Sohbetin başlangıcı','عم نحمّل الأقدم':'Eski mesajlar yükleniyor','جاري تحميل الدردشة':'Sohbet yükleniyor','جاري فتح المراسلة الخاصة':'Özel sohbet açılıyor','ثبّت «مجتمعي» مع تطبيقاتك':'Mujtamaaiyi uygulamalarınla kur','افتح هالرابط بمتصفح':'Bu bağlantıyı şurada aç:','كبس زر':'Şuna dokun:','المشاركة':'Paylaş','اختار':'Seç','إضافة إلى الشاشة الرئيسية':'Ana Ekrana Ekle','كبس':'Dokun:','إضافة':'Ekle','بيصير أيقونة مع تطبيقاتك':'Uygulamalarının arasında simge olur','كبس زر التثبيت فوق، وإذا ما طلع: قائمة ⋮ ←':'Yukarıdaki kur düğmesine dokun; görünmezse menü ⋮ →','تثبيت التطبيق':'Uygulamayı kur','أو':'veya','تمام، فهمت':'Tamam, anladım'});
 const LANGS = ['ar', 'en', 'de', 'tr'];
 let lang = 'ar';
 try {
@@ -201,6 +204,11 @@ function applyLang() {
   if (ib) ib.textContent = trText('📲 تثبيت البرنامج مع التطبيقات');
   const line = document.getElementById('ownerLine');
   if (line) line.textContent = trText('كل شي مجاني إلا الهدايا والإطارات والفقاعات والملصقات المتحركة 🎁🖼️💬🎨');
+  const installSteps = document.getElementById('installSteps');
+  if (installSteps) {
+    if (!installSteps.dataset.arHtml) installSteps.dataset.arHtml = installSteps.innerHTML;
+    installSteps.innerHTML = installSteps.dataset.arHtml;
+  }
   document.title = lang === 'ar' ? 'مجتمعي 🌟' : 'Mujtamaai 🌟 مجتمعي';
   scheduleTranslate();
 }
@@ -386,18 +394,21 @@ const timeAgo = (at) => {
   if (h < 24) return 'قبل ' + h + ' ساعة';
   return 'قبل ' + Math.floor(h / 24) + ' يوم';
 };
+let toastTimer = null;
 function toast(msg) {
   const t = document.getElementById('toast');
+  if (!t) return;
   t.textContent = trText(msg); t.hidden = false;
-  setTimeout(() => { t.hidden = true; }, 3200);
+  clearTimeout(toastTimer);
+  toastTimer = setTimeout(() => { t.hidden = true; }, 3200);
 }
 function inviteUrl(commId, groupId) {
-  return location.origin + '/videos.html?v=86&lang=' + lang + (commId ? '&comm=' + encodeURIComponent(commId) : '') +
+  return location.origin + '/videos.html?v=87&lang=' + lang + (commId ? '&comm=' + encodeURIComponent(commId) : '') +
     (groupId ? '&group=' + encodeURIComponent(groupId) : '') +
     (data.me && data.me.handle ? '&ref=@' + encodeURIComponent(data.me.handle) : '');
 }
 function referralUrl(handle) {
-  return location.origin + '/videos.html?v=86&ref=@' + encodeURIComponent(handle || '');
+  return location.origin + '/videos.html?v=87&ref=@' + encodeURIComponent(handle || '');
 }
 function startsInText(startsAt) {
   const ms = startsAt - Date.now();
@@ -411,7 +422,7 @@ function startsInText(startsAt) {
 }
 function eventRowHtml(e) {
   const when = new Date(e.startsAt);
-  const whenText = when.toLocaleDateString('ar', { weekday: 'long', day: 'numeric', month: 'long' }) +
+  const whenText = when.toLocaleDateString(lang === 'ar' ? 'ar' : lang, { weekday: 'long', day: 'numeric', month: 'long' }) +
     ' · ' + String(when.getHours()).padStart(2, '0') + ':' + String(when.getMinutes()).padStart(2, '0');
   return '<div class="mrow eventRow"><span class="grow"><b>🌙 ' + esc(e.title) + '</b>' +
     '<div class="sub">' + esc(e.commIcon) + ' ' + esc(e.commName) +
@@ -620,7 +631,7 @@ function commCard(c) {
     '" data-act="openComm" data-id="' + c.id + '">' +
     coverImg(c.cover, 'cardCover') +
     '<b>' + esc(c.icon) + ' ' + esc(c.name) + '</b>' +
-    '<p>' + esc(c.desc) + '</p>' +
+    '<p>' + esc(c.desc || '') + '</p>' +
     '<span class="meta">👥 ' + c.memberCount + ' عضو · 📝 ' + c.postsCount + ' منشور' +
     (c.voiceCount ? ' · 🎙️ ' + c.voiceCount + ' بالصوت هسه' : '') +
     (c.activityScore >= 10 ? ' · 🔥 نشط' : '') +
@@ -1140,8 +1151,10 @@ function renderDiscoverHome() {
   const peopleSearch = document.getElementById('peopleSearch');
   if (peopleSearch) {
     let peopleTimer = null;
+    let peopleSeq = 0;
     peopleSearch.addEventListener('input', () => {
       clearTimeout(peopleTimer);
+      const seq = ++peopleSeq;
       peopleTimer = setTimeout(async () => {
         const q = peopleSearch.value.trim();
         const box = document.getElementById('peopleResults');
@@ -1149,6 +1162,7 @@ function renderDiscoverHome() {
         if (q.length < 1) { box.innerHTML = ''; return; }
         try {
           const r = await api('/api/community/people?q=' + encodeURIComponent(q));
+          if (seq !== peopleSeq || peopleSearch.value.trim() !== q) return;
           box.innerHTML = r.people.length
             ? '<div class="nearbyBox">' + r.people.map((pp) =>
               '<button type="button" class="mrow nearbyRow peopleRow" data-act="profile" data-user="' + esc(pp.username) + '">' +
@@ -1158,7 +1172,7 @@ function renderDiscoverHome() {
               (pp.isFriend ? ' <span class="badge mod">🤝 صديق</span>' : '') +
               '<div class="sub">⭐ مستوى ' + pp.level + ' · ' + pp.points + ' نقطة</div></span></button>').join('') + '</div>'
             : '<p class="empty">ما لقينا شخص بهالاسم.</p>';
-        } catch (err) { box.innerHTML = '<p class="empty">' + esc(err.message) + '</p>'; }
+        } catch (err) { if (seq === peopleSeq) box.innerHTML = '<p class="empty">' + esc(err.message) + '</p>'; }
       }, 350);
     });
   }
@@ -1168,7 +1182,7 @@ function renderDiscoverHome() {
     if (!q) { paintDiscGrid(); }
     else {
       const list = discSorted(data.communities.filter((c) =>
-        c.name.includes(q) || c.desc.includes(q)))
+        (c.name || '').includes(q) || (c.desc || '').includes(q)))
         .sort((a, b) => (discIsOwn(b) ? 1 : 0) - (discIsOwn(a) ? 1 : 0));
       document.getElementById('discGrid').innerHTML =
         list.length ? list.map(commCard).join('') : '<p class="empty">ما لقينا مجتمع بهالاسم.</p>';
@@ -1311,7 +1325,7 @@ function paintComm(c) {
         ((c.leaders || []).length ? ' · ⭐ القادة ' + c.leaders.map((l) => esc(l.username) + ' (' + l.number + ')').join('، ') : '') +
         ((c.coordinators || []).length ? ' · 🛡️ المنسقون ' + c.coordinators.map((l) => esc(l.username) + ' (' + l.number + ')').join('، ') : '')) +
     (voiceN ? ' · 🎙️ ' + voiceN + ' بالصوت' : '') + '</p>' +
-    (!curGroup && c.desc ? '<p class="roomDesc">' + esc(c.desc) + '</p>' : '') + '</div>' +
+    (!curGroup && c.desc ? '<p class="roomDesc">' + esc(c.desc || '') + '</p>' : '') + '</div>' +
     '<button class="iconBtn" data-act="shareComm" data-id="' + c.id + '" data-name="' +
       esc(curGroup ? curGroup.name : c.name) + '" data-group="' + (curGroup ? curGroup.id : '') +
       '" title="ادعُ أصحابك" aria-label="ادعُ أصحابك">📤</button>' +
@@ -1463,7 +1477,7 @@ function renderCommGroups(c) {
       : '<p class="empty">لسا ما في قروبات بهالمجتمع. افتح أول قروب ➕</p>');
   const gn = document.getElementById('groupName');
   if (gn) gn.addEventListener('keydown', (e) => {
-    if (e.key !== 'Enter') return;
+    if (e.key !== 'Enter' || e.isComposing) return;
     e.preventDefault();
     const btn = document.getElementById('createGroupBtn');
     if (btn) btn.click();
@@ -1485,7 +1499,7 @@ function renderCommEdit(c) {
   const body = document.getElementById('commBody');
   body.innerHTML = '<h2 class="section">✏️ تعديل المجتمع</h2>' +
     '<label>الاسم</label><input id="editName" value="' + esc(c.name) + '">' +
-    '<label>الوصف</label><input id="editDesc" value="' + esc(c.desc) + '">' +
+    '<label>الوصف</label><input id="editDesc" value="' + esc(c.desc || '') + '">' +
     '<label>رسالة ترحيب / قوانين قصيرة</label><textarea id="editWelcome" placeholder="مثال: أهلًا بالكل، الاحترام أولًا 🌟">' +
     esc(c.welcome || '') + '</textarea>' +
     '<label>الأيقونة</label><select id="editIcon">' +
@@ -1544,7 +1558,7 @@ function paintComposer(c, prevText) {
       '" title="ابعت هدية" aria-label="ابعت هدية">🎁</button>' +
     '<button class="iconBtn' + (stickerBoxOpen ? ' on' : '') + '" data-act="stickerBox" data-id="' + rid +
       '" title="ملصقات متحركة" aria-label="ملصقات متحركة">🎨</button>' +
-    '<input id="chatText" placeholder="اكتب رسالتك…" autocomplete="off">' +
+    '<input id="chatText" placeholder="اكتب رسالتك…" autocomplete="off" maxlength="1000">' +
     '<button class="sendBtn" data-act="sendChat" data-id="' + rid + '">ابعت</button>' +
     (mine ? '<button class="iconBtn danger" data-act="voiceLeave" ' +
       'title="اطلع من الصوت" aria-label="اطلع من الصوت">📴</button>' : '') +
@@ -1553,7 +1567,7 @@ function paintComposer(c, prevText) {
   if (input) {
     input.value = value || '';
     input.addEventListener('keydown', (e) => {
-      if (e.key === 'Enter') sendChat(roomIdOf(c));
+      if (e.key === 'Enter' && !e.isComposing) sendChat(roomIdOf(c));
     });
     if (hadFocus) {
       input.focus();
@@ -3354,7 +3368,7 @@ async function loadOlderChat(id) {
   h.loading = true;
   const box0 = document.getElementById('chatBox');
   const btn0 = box0 ? box0.querySelector('.olderBtn') : null;
-  if (btn0) { btn0.disabled = true; btn0.textContent = '⏳ عم نحمّل الأقدم…'; }
+  if (btn0) { btn0.disabled = true; btn0.textContent = trText('⏳ عم نحمّل الأقدم…'); }
   try {
     const r = await api('/api/community/chat?comm=' + encodeURIComponent(id) +
       '&before=' + encodeURIComponent(h.oldestId) + '&limit=50');
@@ -3382,7 +3396,7 @@ async function loadOlderDm() {
   h.loading = true;
   const box0 = document.getElementById('dmBox');
   const btn0 = box0 ? box0.querySelector('.olderBtn') : null;
-  if (btn0) { btn0.disabled = true; btn0.textContent = '⏳ عم نحمّل الأقدم…'; }
+  if (btn0) { btn0.disabled = true; btn0.textContent = trText('⏳ عم نحمّل الأقدم…'); }
   try {
     const r = await api('/api/community/dm?thread=' + encodeURIComponent(currentDm) +
       '&before=' + encodeURIComponent(h.oldestId) + '&limit=50');
@@ -3538,7 +3552,7 @@ async function renderDm(ref, username, threadId) {
       '<div class="row dmComposer">' +
       '<button type="button" class="iconBtn' + (dmStickerBoxOpen ? ' on' : '') +
       '" data-act="dmStickerBox" title="ملصقات متحركة" aria-label="ملصقات متحركة">🎨</button>' +
-      '<input id="dmText" class="growInput" placeholder="اكتب رسالتك الخاصة">' +
+      '<input id="dmText" class="growInput" placeholder="اكتب رسالتك الخاصة" maxlength="1000">' +
       '<button class="btn green" data-act="dmSend" data-thread="' + r.thread.id + '">ابعت</button></div>';
     paintDmStickerBox();
     dmHistory = { thread: r.thread.id, older: [], hasMore: Boolean(r.hasMore),
@@ -5408,7 +5422,8 @@ document.addEventListener('click', async (e) => {
         toast('🎬 تشغيل الفيديو للقادة والمنسقين ومضيف القروب بس');
       } else {
         watchBoxOpen = !watchBoxOpen;
-        if (watchBoxOpen) watchSearch.wantFocus = true; else watchSearchReset();
+        if (watchBoxOpen) { giftBoxOpen = false; stickerBoxOpen = false; watchSearch.wantFocus = true; }
+        else watchSearchReset();
         if (cw) { paintWatch(cw); paintComposer(cw); }
       }
     } else if (act === 'nearbyOn') {
@@ -5502,6 +5517,7 @@ document.addEventListener('click', async (e) => {
       await renderProfile(t.dataset.user);
     } else if (act === 'giftBox') {
       giftBoxOpen = !giftBoxOpen;
+      if (giftBoxOpen) { stickerBoxOpen = false; watchBoxOpen = false; }
       const cg = parentCommOf(t.dataset.id);
       if (cg) { paintComposer(cg); if (giftBoxOpen) refreshGiftRecipients(cg); }
     } else if (act === 'sendGift') {
@@ -5549,7 +5565,7 @@ document.addEventListener('click', async (e) => {
       await load(); await renderProfile(t.dataset.user);
     } else if (act === 'stickerBox') {
       stickerBoxOpen = !stickerBoxOpen;
-      if (stickerBoxOpen) giftBoxOpen = false;
+      if (stickerBoxOpen) { giftBoxOpen = false; watchBoxOpen = false; }
       const cg = parentCommOf(t.dataset.id) || commById(currentComm);
       if (cg) paintComposer(cg);
     } else if (act === 'dmStickerBox') {
@@ -5704,7 +5720,7 @@ document.addEventListener('click', async (e) => {
   }
 });
 document.addEventListener('keydown', (e) => {
-  if (e.key !== 'Enter') return;
+  if (e.key !== 'Enter' || e.isComposing) return;
   if (e.target && (e.target.id === 'authPass' || e.target.id === 'authUser')) {
     const btn = document.querySelector('[data-act="login"]');
     if (btn) btn.click();

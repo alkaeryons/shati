@@ -60,7 +60,7 @@ label{display:block;padding:8px 16px 0;font-weight:bold}
 .profileCard h2{margin:6px 0;font-size:30px}
 .stats{display:flex;justify-content:space-around;margin:14px 0;font-size:17px}
 .stats b{display:block;font-size:24px}
-.toast{position:fixed;bottom:152px;right:16px;left:16px;background:#f59e0b;color:#111;padding:14px;border-radius:14px;text-align:center;font-weight:bold;font-size:18px;z-index:30}
+.toast{pointer-events:none;position:fixed;bottom:152px;right:16px;left:16px;background:#f59e0b;color:#111;padding:14px;border-radius:14px;text-align:center;font-weight:bold;font-size:18px;z-index:30}
 .search{margin-top:14px}
 
 /* ألوان المجتمعات بكلاسات (CSP يمنع inline style) */
@@ -917,3 +917,7 @@ button.msgAva.profileTap{border:0;padding:0;cursor:pointer;touch-action:manipula
   .giftFxArt .giftSvg *,.giftFxSparkles,.giftFxParticle,.giftFxBill,.giftFxRing{animation:none!important}
   .giftFxParticle,.giftFxBill{display:none}
 }
+
+/* v87 panel/composer guard */
+.giftPanel,.stickerPanel{max-height:min(52dvh,560px)}
+@media (max-width:430px){.composer input{flex:1 1 150px;min-width:132px}.composer .iconBtn{flex:0 0 36px;width:36px;height:38px}}

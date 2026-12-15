@@ -123,8 +123,16 @@ function safeHttpsUrl(value) {
   } catch { return ''; }
 }
 function showError(el, msg) { el.textContent = msg || ''; }
+let lastOfflineNoticeAt = 0;
 function send(obj) {
-  if (!ws || ws.readyState !== WebSocket.OPEN) return false;
+  const silent = obj && ['rtcSignal', 'mediaState', 'caption'].includes(obj.type);
+  if (!ws || ws.readyState !== WebSocket.OPEN) {
+    if (!silent && els.appError && Date.now() - lastOfflineNoticeAt > 5000) {
+      lastOfflineNoticeAt = Date.now();
+      showError(els.appError, 'الاتصال مقطوع هسه — ما انبعت شي. جرّب بعد ما يرجع الاتصال.');
+    }
+    return false;
+  }
   try { ws.send(JSON.stringify(obj)); return true; } catch { return false; }
 }
 const offlineMsg = 'الاتصال مقطوع هسه — ما انبعت شي، كلامك محفوظ. جرّب بعد ما يرجع الاتصال.';
@@ -184,6 +192,7 @@ async function boot() {
 function enterApp() {
   els.auth.hidden = true;
   els.app.hidden = false;
+  document.body.classList.add('loggedIn');
   connectWs();
 }
 let wsReconnectDelay = 1000;
@@ -843,8 +852,12 @@ function renderMessages() {
 function appendMessage(message) {
   const hint = els.messages.querySelector('.muted');
   if (hint) hint.remove();
+  const nearBottom = els.messages.scrollHeight - els.messages.scrollTop -
+    els.messages.clientHeight < 180;
+  const mine = self && message && (message.authorId === self.username ||
+    message.authorUsername === self.username || message.authorUsername === self.displayName);
   els.messages.appendChild(messageEl(message));
-  els.messages.scrollTop = els.messages.scrollHeight;
+  if (nearBottom || mine) els.messages.scrollTop = els.messages.scrollHeight;
 }
 
 /* ---------- الربح والملف والفعاليات ---------- */
@@ -1266,6 +1279,7 @@ function renderCommerceAdmin() {
 
 /* ---------- إجراءات الواجهة ---------- */
 els.roomSearch.addEventListener('input', renderRooms);
+if (els.messageInput) els.messageInput.maxLength = 1000;
 els.createRoom.addEventListener('click', () => {
   const name = els.newRoom.value.trim();
   if (!name) return showError(els.appError, 'اكتب اسم الغرفة أولًا.');
@@ -1276,7 +1290,7 @@ els.createRoom.addEventListener('click', () => {
   });
   els.newRoom.value = ''; els.newRoomTopic.value = ''; els.newRoomPassword.value = '';
 });
-els.newRoom.addEventListener('keydown', (e) => { if (e.key === 'Enter') els.createRoom.click(); });
+els.newRoom.addEventListener('keydown', (e) => { if (e.key === 'Enter' && !e.isComposing) els.createRoom.click(); });
 els.leaveRoom.addEventListener('click', () => { leaveVoice(false); send({ type: 'leaveRoom' }); });
 els.deleteRoom.addEventListener('click', () => {
   if (room && confirm(`حذف غرفة «${room.name}» نهائيًا؟`)) admin('deleteRoom');
@@ -1294,10 +1308,14 @@ els.roomSettings.addEventListener('click', () => {
   const capacity = prompt('سعة الغرفة (2 إلى 1000):', String(room.capacity));
   if (capacity === null) return;
   const password = prompt(room.hasPassword
-    ? 'كلمة سر جديدة، أو اتركها فارغة لإلغاء كلمة السر:' : 'كلمة سر الغرفة (اختيارية):', '');
+    ? 'كلمة سر جديدة، أو اتركها فارغة حتى تضل القديمة، أو اكتب «إلغاء» لحذفها:'
+    : 'كلمة سر الغرفة (اختيارية، اتركها فارغة بلا كلمة سر):', '');
   if (password === null) return;
-  admin('updateRoom', { topic: topic.trim(), category: category.trim(),
-    capacity: Number(capacity), password });
+  const patch = { topic: topic.trim(), category: category.trim(), capacity: Number(capacity) };
+  if (!room.hasPassword) patch.password = password;
+  else if (password.trim() === 'إلغاء') patch.password = '';
+  else if (password) patch.password = password;
+  admin('updateRoom', patch);
 });
 els.requestMic.addEventListener('click', async () => {
   if (!room) return alert('ادخل غرفة أولًا.');
@@ -1575,7 +1593,10 @@ let lkRoom = null;
 let lkConnecting = false;
 let lkLoadPromise = null;
 let meshPeers = new Map(); // connId -> {pc, username, polite, makingOffer, ignoreOffer, remoteStream, pendingIce}
-let localStream = new MediaStream();
+function emptyMediaStream() {
+  try { return new MediaStream(); } catch { return null; }
+}
+let localStream = emptyMediaStream();
 let meshJoinedAck = false;
 
 function loadLiveKit() {
@@ -1746,7 +1767,7 @@ function applyLocalTracks(peer) {
       ? transceiver.receiver.track.kind : null;
     if (kind !== 'audio' && kind !== 'video') continue;
     const track = kind === 'audio'
-      ? localStream.getAudioTracks()[0] : localStream.getVideoTracks()[0];
+      ? (localStream ? localStream.getAudioTracks()[0] : null) : (localStream ? localStream.getVideoTracks()[0] : null);
     if (transceiver.sender.track !== (track || null)) {
       transceiver.sender.replaceTrack(track || null).catch(() => { /* ignore */ });
     }
@@ -1876,8 +1897,8 @@ function leaveVoice(notifyServer = true) {
     roomToClose.disconnect().catch(() => { /* ignore */ });
   }
   for (const [peerId, peer] of [...meshPeers]) closeMeshPeer(peerId, peer);
-  for (const track of localStream.getTracks()) track.stop();
-  localStream = new MediaStream();
+  if (localStream) for (const track of localStream.getTracks()) track.stop();
+  localStream = emptyMediaStream();
   meshJoinedAck = false;
   document.querySelectorAll('[data-lk-audio]').forEach((el) => el.remove());
   els.videoGrid.innerHTML = '';
@@ -1924,14 +1945,14 @@ async function setMicInner(on) {
       if (on) {
         const me = room && room.users.find((u) => self && u.id === self.id);
         if (me && me.mutedByAdmin) throw new Error('المشرف كاتم مايكك في هذه الغرفة.');
-        if (!localStream.getAudioTracks().length) {
+        if (!localStream || !localStream.getAudioTracks().length) {
           const stream = await navigator.mediaDevices.getUserMedia({
             audio: { echoCancellation: true, noiseSuppression: true, autoGainControl: true },
           });
-          localStream.addTrack(stream.getAudioTracks()[0]);
+          if (!localStream) localStream = stream; else localStream.addTrack(stream.getAudioTracks()[0]);
         }
       } else {
-        for (const track of localStream.getAudioTracks()) { track.stop(); localStream.removeTrack(track); }
+        if (localStream) for (const track of localStream.getAudioTracks()) { track.stop(); localStream.removeTrack(track); }
       }
       micOn = on;
       for (const peer of meshPeers.values()) applyLocalTracks(peer);
@@ -1969,18 +1990,18 @@ async function setCamInner(on) {
   if (mediaMode === 'mesh') {
     try {
       if (on) {
-        if (!localStream.getVideoTracks().length) {
+        if (!localStream || !localStream.getVideoTracks().length) {
           let stream;
           try {
             stream = await navigator.mediaDevices.getUserMedia({
               video: { facingMode: 'user', width: { ideal: lowData ? 320 : 640 }, height: { ideal: lowData ? 180 : 360 } },
             });
           } catch { stream = await navigator.mediaDevices.getUserMedia({ video: true }); }
-          localStream.addTrack(stream.getVideoTracks()[0]);
+          if (!localStream) localStream = stream; else localStream.addTrack(stream.getVideoTracks()[0]);
         }
         els.videoSection.hidden = false; addLocalMeshTile();
       } else {
-        for (const track of localStream.getVideoTracks()) { track.stop(); localStream.removeTrack(track); }
+        if (localStream) for (const track of localStream.getVideoTracks()) { track.stop(); localStream.removeTrack(track); }
         removeTile('local');
       }
       camOn = on;
@@ -2105,9 +2126,11 @@ document.getElementById('liveBtn').addEventListener('click', async () => {
     }
     if (!room) return alert('ادخل غرفة أولًا.');
     if (!activeVoiceId && room.voiceRooms && room.voiceRooms[0]) await joinVoice(room.voiceRooms[0].id, room.voiceRooms[0].name);
+    await setMic(true);
     await setCam(true);
-    if (!camOn) {
-      showError(els.mediaError, 'ما بدأ اللايف لأن الكاميرا ما اشتغلت. اسمح للكاميرا وجرّب مجددًا.');
+    if (!camOn || !micOn) {
+      showError(els.mediaError, 'ما بدأ اللايف لأن المايك أو الكاميرا ما اشتغلوا. اسمح لهما وجرّب مجددًا.');
+      await setMic(false); await setCam(false);
       btn.textContent = 'لايف';
       return;
     }
@@ -2317,7 +2340,7 @@ document.getElementById('recordBtn').addEventListener('click', async (e) => {
 (function shareBtn() {
   const btn = document.createElement('button');
   btn.type = 'button'; btn.textContent = '📤 مشاركة الشات';
-  btn.style.cssText = 'position:fixed;left:96px;top:112px;z-index:8;min-height:40px;border-radius:14px;background:#1b2447;color:#fff;box-shadow:0 2px 8px rgba(0,0,0,.4)';
+  btn.className = 'floatBtn'; btn.style.cssText = 'position:fixed;left:96px;top:112px;z-index:8;min-height:40px;border-radius:14px;background:#1b2447;color:#fff;box-shadow:0 2px 8px rgba(0,0,0,.4)';
   btn.addEventListener('click', async () => {
     const url = location.origin + '/' + (room ? '?room=' + room.id : '');
     const text = 'تعال على شاتي 🎙️ غرف صوتية عربية ولايف: ' + url;
@@ -2336,7 +2359,7 @@ document.getElementById('recordBtn').addEventListener('click', async (e) => {
   window.addEventListener('beforeinstallprompt', (e) => { e.preventDefault(); deferred = e; });
   const btn = document.createElement('button');
   btn.type = 'button'; btn.textContent = '📲 تثبيت التطبيق';
-  btn.style.cssText = 'position:fixed;left:96px;top:160px;z-index:8;min-height:40px;border-radius:14px;background:#1b2447;color:#fff;box-shadow:0 2px 8px rgba(0,0,0,.4)';
+  btn.className = 'floatBtn'; btn.style.cssText = 'position:fixed;left:96px;top:160px;z-index:8;min-height:40px;border-radius:14px;background:#1b2447;color:#fff;box-shadow:0 2px 8px rgba(0,0,0,.4)';
   btn.addEventListener('click', async () => {
     if (deferred) { deferred.prompt(); await deferred.userChoice; deferred = null; return; }
     const ov=document.createElement('div');ov.style.cssText='position:fixed;inset:0;background:rgba(5,8,20,.96);z-index:99;color:#fff;padding:70px 20px;text-align:center;font-size:1.25rem;line-height:2';
@@ -2369,7 +2392,7 @@ document.getElementById('recordBtn').addEventListener('click', async (e) => {
     if (isOwner() && !document.getElementById('welcomeEditBtn')) {
       const b = document.createElement('button'); b.id = 'welcomeEditBtn'; b.type = 'button';
       b.textContent = '✏️ رسالة الترحيب';
-      b.style.cssText = 'position:fixed;left:96px;top:208px;z-index:8;min-height:40px;border-radius:14px;background:#1b2447;color:#fff';
+      b.className = 'floatBtn'; b.style.cssText = 'position:fixed;left:96px;top:208px;z-index:8;min-height:40px;border-radius:14px;background:#1b2447;color:#fff';
       b.addEventListener('click', () => { const t2 = prompt('اكتب رسالة الترحيب المتحركة:', inner.textContent); if (t2) send({ type: 'setWelcome', text: t2 }); });
       document.body.appendChild(b);
     }
@@ -2379,7 +2402,7 @@ document.getElementById('recordBtn').addEventListener('click', async (e) => {
 (function shortsFeed() {
   const btn = document.createElement('button');
   btn.type = 'button'; btn.textContent = '🎬 فيديوهات قصيرة';
-  btn.style.cssText = 'position:fixed;left:96px;top:256px;z-index:8;min-height:40px;border-radius:14px;background:#1b2447;color:#fff';
+  btn.className = 'floatBtn'; btn.style.cssText = 'position:fixed;left:96px;top:256px;z-index:8;min-height:40px;border-radius:14px;background:#1b2447;color:#fff';
   btn.addEventListener('click', () => {
     const vids = (window.__posts || []).filter((p) => p.videoId);
     const ov = document.createElement('div');
@@ -2408,7 +2431,7 @@ document.getElementById('recordBtn').addEventListener('click', async (e) => {
 (function market() {
   const btn = document.createElement('button');
   btn.type = 'button'; btn.textContent = '🛍️ السوق';
-  btn.style.cssText = 'position:fixed;left:96px;top:304px;z-index:8;min-height:40px;border-radius:14px;background:#1b2447;color:#fff';
+  btn.className = 'floatBtn'; btn.style.cssText = 'position:fixed;left:96px;top:304px;z-index:8;min-height:40px;border-radius:14px;background:#1b2447;color:#fff';
   btn.addEventListener('click', () => {
     const ov = document.createElement('div');
     ov.style.cssText = 'position:fixed;inset:0;background:#0b1226;z-index:98;overflow-y:auto;padding:60px 14px 20px;color:#fff';
@@ -2445,7 +2468,7 @@ document.getElementById('recordBtn').addEventListener('click', async (e) => {
 (function aiChat() {
   const btn = document.createElement('button');
   btn.type = 'button'; btn.textContent = '🤖 ذكاء اصطناعي';
-  btn.style.cssText = 'position:fixed;left:96px;top:352px;z-index:8;min-height:40px;border-radius:14px;background:#1b2447;color:#fff';
+  btn.className = 'floatBtn'; btn.style.cssText = 'position:fixed;left:96px;top:352px;z-index:8;min-height:40px;border-radius:14px;background:#1b2447;color:#fff';
   btn.addEventListener('click', () => {
     const ov = document.createElement('div');
     ov.style.cssText = 'position:fixed;inset:0;background:#0b1226;z-index:98;display:flex;flex-direction:column;padding:60px 14px 14px;color:#fff';
@@ -2481,7 +2504,7 @@ document.getElementById('recordBtn').addEventListener('click', async (e) => {
 (function radioYt() {
   const btn = document.createElement('button');
   btn.type = 'button'; btn.textContent = '📻 راديو وأغاني';
-  btn.style.cssText = 'position:fixed;left:96px;top:400px;z-index:8;min-height:40px;border-radius:14px;background:#1b2447;color:#fff';
+  btn.className = 'floatBtn'; btn.style.cssText = 'position:fixed;left:96px;top:400px;z-index:8;min-height:40px;border-radius:14px;background:#1b2447;color:#fff';
   btn.addEventListener('click', () => {
     const ov = document.createElement('div');
     ov.style.cssText = 'position:fixed;inset:0;background:#0b1226;z-index:98;overflow-y:auto;padding:60px 14px 90px;color:#fff';
@@ -2517,7 +2540,7 @@ document.getElementById('recordBtn').addEventListener('click', async (e) => {
 (function games() {
   const btn = document.createElement('button');
   btn.type = 'button'; btn.textContent = '🎮 ألعاب';
-  btn.style.cssText = 'position:fixed;left:96px;top:448px;z-index:8;min-height:40px;border-radius:14px;background:#1b2447;color:#fff';
+  btn.className = 'floatBtn'; btn.style.cssText = 'position:fixed;left:96px;top:448px;z-index:8;min-height:40px;border-radius:14px;background:#1b2447;color:#fff';
   btn.addEventListener('click', () => {
     const ov = document.createElement('div');
     ov.style.cssText = 'position:fixed;inset:0;background:#0b1226;z-index:98;overflow-y:auto;padding:60px 14px 90px;color:#fff;text-align:center';
