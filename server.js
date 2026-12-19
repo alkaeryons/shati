@@ -6941,8 +6941,8 @@ async function yonsPaypalCreateOrder(plan, origin, email) {
       }],
       application_context: {
         brand_name: 'Yons Chat', user_action: 'PAY_NOW',
-        return_url: origin + '/yons-chat.html?v=22&paypal=return',
-        cancel_url: origin + '/yons-chat.html?v=22&paypal=cancel',
+        return_url: origin + '/yons-chat.html?v=23&paypal=return',
+        cancel_url: origin + '/yons-chat.html?v=23&paypal=cancel',
       },
     }),
   });
