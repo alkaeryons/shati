@@ -1029,3 +1029,7 @@ label.btn.green{background:#16a34a}
 #livePanel{position:fixed}
 
 .panelHead{display:flex;align-items:center;justify-content:space-between;gap:10px;margin-bottom:10px}.closeX{width:38px;height:38px;border-radius:50%;border:0;background:#e63946;color:#fff;font-size:18px;font-weight:900;flex:0 0 auto}
+.composer{flex-wrap:wrap!important}
+.composer .iconBtn{order:-1}
+.composer #chatText{flex:1 1 60%!important;min-height:58px!important;font-size:19px!important;padding:14px 16px!important}
+.composer .sendBtn{min-height:58px!important;font-size:18px!important}
