@@ -209,7 +209,7 @@ async function handlePaypalReturn() {
   if (params.get("paypal") === "cancel") { toast(t("paypalCancelled")); return; }
   if (params.get("paypal") !== "return") return;
   const orderId = params.get("token") || "";
-  history.replaceState(null, "", location.pathname + "?v=19");
+  history.replaceState(null, "", location.pathname + "?v=20");
   if (!orderId) return;
   toast(t("paypalWorking"));
   try {
@@ -341,6 +341,10 @@ function startTimer() {
 function stopTimer() { clearInterval(timerInt); $("callTimer").textContent = "00:00:00"; }
 
 async function findNext() {
+  if ("speechSynthesis" in window) {
+    const prime = new SpeechSynthesisUtterance(" ");
+    prime.volume = 0; speechSynthesis.speak(prime);
+  }
   if (searching) return;
   searching = true; $("nextBtn").disabled = true;
   try {
@@ -450,11 +454,11 @@ $("blockBtn").onclick = doBlock;
 
 /* Failover: if the Yons Chat server stops, move to the Mujtamaai server copy. */
 const PRIMARY_HOST = "yons-chat-server.onrender.com";
-const FALLBACK_URL = "https://own-chat-server.onrender.com/yons-chat.html?v=19&fallback=1";
+const FALLBACK_URL = "https://own-chat-server.onrender.com/yons-chat.html?v=20&fallback=1";
 let failoverStarted = false;
 function registerFailoverCache() {
   if (location.hostname === PRIMARY_HOST && "serviceWorker" in navigator) {
-    navigator.serviceWorker.register("/yons-chat-sw.js?v=19", { scope: "/yons-chat.html" }).catch(() => {});
+    navigator.serviceWorker.register("/yons-chat-sw.js?v=20", { scope: "/yons-chat.html" }).catch(() => {});
   }
 }
 async function primaryAlive(timeoutMs) {
