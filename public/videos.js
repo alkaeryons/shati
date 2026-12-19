@@ -923,7 +923,17 @@ function paintOnlineStrips() {
   document.querySelectorAll('.liyanStatusText').forEach((el) => { el.textContent = liyanStatusText(); });
 }
 
+function armVideoFeed() {
+  const feed = document.querySelector('.videoFeed'); if (!feed) return;
+  const io = new IntersectionObserver((es) => es.forEach((e) => {
+    const v = e.target.querySelector('video'); if (!v) return;
+    if (e.isIntersecting) { if (!v.src && v.dataset.src) v.src = v.dataset.src; }
+    else if (!v.paused) v.pause();
+  }), { root: feed, threshold: 0.6 });
+  feed.querySelectorAll('.videoSlide').forEach((sl) => io.observe(sl));
+}
 function videoFeedHtml() {
+  setTimeout(armVideoFeed, 50);
   const vids = (data.posts || []).filter((p) => p.video);
   const help = '';
   if (!vids.length) return '<div class="videoFeedEmpty"><h2>🎬 فيديوهات</h2><p>لا يوجد فيديوهات بعد. انشر أول فيديو قصير.</p><button type="button" class="btn green" data-nav="publish">➕ أضف فيديو</button>' + help + '</div>';
@@ -933,7 +943,7 @@ function videoFeedHtml() {
         ((p.comments||[]).length ? p.comments.map((c) => '<div class="comment"><b>' + esc(c.author) + '</b> ' + esc(c.text) + '</div>').join('') : '<p>لا يوجد تعليقات بعد، كن أول شخص 💬</p>') +
         (data.me ? '<input id="comment-' + p.id + '" placeholder="اكتب تعليقك"><button class="btn small" data-act="comment" data-id="' + p.id + '">أرسل التعليق</button>' : '<p>سجّل دخولك حتى تعلّق.</p>') + '</div>'
       : '';
-    return '<div class="videoSlide"><video controls playsinline loop preload="metadata" src="' + esc(p.video) + '"></video>' +
+    return  '<div class="videoSlide"><video controls playsinline loop preload="none" data-src="' + esc(p.video) + '"></video>' +
     '<div class="videoMeta"><b>' + esc(p.author) + '</b> · ' + esc(p.title || 'منشور جديد') + '</div>' +
     '<div class="videoActions"><div class="videoAva">👑<i data-act="profile" data-user="' + esc(p.author) + '">+</i></div>' +
     '<button type="button" data-act="like" data-id="' + p.id + '"><span>' + (p.likedByMe ? '❤️' : '🤍') + '</span><small>' + (p.likes||0) + '</small></button>' +
