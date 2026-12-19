@@ -961,3 +961,5 @@ span.onlineChip{cursor:default}
   .dmComposer .sendBtn{padding:13px 15px;font-size:17px}
   .giftTab{font-size:14px;padding:9px 5px}
 }
+
+.zainCard{text-decoration:none;background:linear-gradient(135deg,#17102e,#7c3aed);min-height:96px;margin-top:12px}
