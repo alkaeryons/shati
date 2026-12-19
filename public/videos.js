@@ -5855,7 +5855,7 @@ document.addEventListener('click', async (e) => {
       if (v) { v.muted = !v.muted; v.dataset.sound = v.muted ? '0' : '1'; if (!v.muted) v.play().catch(() => {});
         t.querySelector('span').textContent = v.muted ? '🔇' : '🔊'; }
     } else if (act === 'shareVideo') {
-      const url = location.origin + '/videos.html?v=130';
+      const url = location.origin + '/videos.html?v=136';
       const text = 'شاهد هذا الفيديو في مجتمعي 🌟';
       let sp = document.getElementById('sharePanel');
       if (!sp) { sp = document.createElement('div'); sp.id = 'sharePanel'; sp.className = 'livePanel';
