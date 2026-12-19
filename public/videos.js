@@ -5759,7 +5759,7 @@ document.addEventListener('click', async (e) => {
       if (tab === 'live') {
         let panel = document.getElementById('livePanel');
         if (!panel) { panel = document.createElement('div'); panel.id = 'livePanel'; panel.className = 'livePanel';
-          panel.innerHTML = '<b>🔴 لايف مباشر</b><video id="liveVideo" autoplay playsinline muted></video>' +
+          panel.innerHTML = '<b>🔴 لايف مباشر</b><p id="liveCamStatus">📷 اضغط ابدأ اللايف تفتح الكاميرا</p><video id="liveVideo" autoplay playsinline muted></video>' +
             '<div class="liveBtns"><button type="button" class="btn green" data-act="startLive">▶️ ابدأ اللايف</button>' +
             '<button type="button" class="btn" data-act="liveGuest">👥 ادعُ ضيف Guest</button>' +
             '<button type="button" class="btn" data-act="guestCam">📹 أنا ضيف، افتح كاميرتي</button>' +
@@ -5770,10 +5770,9 @@ document.addEventListener('click', async (e) => {
             '<div id="liveComments" class="liveComments"></div>' +
             '<div class="row"><input id="liveText" class="growInput" placeholder="اكتب تعليق باللايف"><button class="sendBtn" data-act="liveComment">إرسال</button></div>';
           const top = document.querySelector('.videoTop'); if (top) top.after(panel); }
+        document.querySelectorAll('video').forEach((v) => { if (v.id !== 'liveVideo') { try { v.pause(); v.muted = true; } catch (e) {} } });
         panel.scrollIntoView({ behavior: 'smooth' });
-        try { const stream = await navigator.mediaDevices.getUserMedia({ video: { facingMode: 'user' }, audio: true });
-          window.__liveStream = stream; const v = document.getElementById('liveVideo'); if (v) v.srcObject = stream;
-        } catch (e) { toast('اسمح بالكاميرا حتى تبين صورتك باللايف'); }
+        const sb = panel.querySelector('[data-act="startLive"]'); if (sb) sb.click();
       } else if (tab === 'comm') {
         const el = document.querySelector('.helpFirst, .commGrid, h2');
         const heads = [...document.querySelectorAll('h2')];
@@ -5801,11 +5800,19 @@ document.addEventListener('click', async (e) => {
         const inp2 = box.querySelector('input'); if (inp2) inp2.focus();
       }
       else window.scrollTo({ top: 0, behavior: 'smooth' });
-    } else if (act === 'startLive') {
-      try { const stream = await navigator.mediaDevices.getUserMedia({ video: true, audio: true });
-        window.__liveStream = stream; const v = document.getElementById('liveVideo'); if (v) v.srcObject = stream;
-        toast('🔴 اللايف بدأ، الناس تقدر تدخل وتعلّق وتبعت هدايا');
-      } catch (e) { toast('اسمح بالكاميرا والمايك حتى تبدأ اللايف'); }
+    } else if (act === 'openLiveCam' || act === 'startLive') {
+      document.querySelectorAll('video').forEach((v) => { if (v.id !== 'liveVideo' && v.id !== 'guestVideo') { try { v.pause(); v.muted = true; } catch (e) {} } });
+      const st = document.getElementById('liveCamStatus');
+      if (st) st.textContent = '📷 عم أفتح الكاميرا...';
+      let stream = null; let lastErr = null;
+      for (const cons of [{ video: { facingMode: 'user' }, audio: true }, { video: true, audio: true }, { video: true, audio: false }]) {
+        try { stream = await navigator.mediaDevices.getUserMedia(cons); break; } catch (e) { lastErr = e; }
+      }
+      if (!stream) { if (st) st.textContent = '⚠️ الكاميرا ما فتحت: اسمح بالكاميرا من إعدادات المتصفح ثم اضغط الزر مرة ثانية'; toast('اسمح بالكاميرا والمايك حتى تبدأ اللايف'); return; }
+      window.__liveStream = stream; const v = document.getElementById('liveVideo');
+      if (v) { v.srcObject = stream; v.muted = true; try { await v.play(); } catch (e) {} }
+      if (st) st.textContent = '✅ الكاميرا شغالة';
+      toast('🔴 اللايف بدأ');
     } else if (act === 'liveFlip') {
       window.__liveFacing = window.__liveFacing === 'environment' ? 'user' : 'environment';
       try { if (window.__liveStream) window.__liveStream.getTracks().forEach((x) => x.stop());
