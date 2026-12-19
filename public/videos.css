@@ -972,8 +972,8 @@ span.onlineChip{cursor:default}
 label.btn{display:block;text-align:center;padding:18px;font-size:20px;border-radius:16px;margin:10px 0;cursor:pointer;background:#7c3aed;color:#fff}
 label.btn.green{background:#16a34a}
 
-.videoActions{position:absolute;left:10px;bottom:70px;display:flex;flex-direction:column;gap:14px;z-index:5}
-.videoActions button{background:rgba(0,0,0,.45);border:0;color:#fff;border-radius:50%;width:56px;height:56px;display:flex;flex-direction:column;align-items:center;justify-content:center;font-size:24px;cursor:pointer}
+.videoActions{position:absolute;left:10px;bottom:95px;display:flex;flex-direction:column;gap:9px;z-index:5}
+.videoActions button{background:rgba(0,0,0,.45);border:0;color:#fff;border-radius:50%;width:48px;height:48px;display:flex;flex-direction:column;align-items:center;justify-content:center;font-size:20px;cursor:pointer}
 .videoActions small{font-size:11px}
 .videoComments{position:absolute;left:0;right:0;bottom:0;max-height:45%;overflow:auto;background:rgba(10,15,35,.94);color:#fff;padding:14px;z-index:6;border-radius:18px 18px 0 0}
 .videoComments input{width:70%;padding:10px;border-radius:10px}
