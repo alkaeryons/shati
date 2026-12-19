@@ -49,7 +49,7 @@ const GIFTS = [
 ];
 const STICKERS = ["😊","😂","😍","🥰","😎","🤩","👍","❤️","🔥","🎉","👑","🌹","😘","🤔","😴","🙏","💯","✨"];
 
-let localStream = null, peer = null, matched = false, searching = false;
+let localStream = null, peer = null, matched = false, searching = false, isOwner = false, isMod = false;
 let pendingIce = [], mode = localStorage.getItem("yons-mode") || "video";
 let peerName = "", callStartedAt = null, timerInt = null, selectedGift = GIFTS[0];
 let coins = Number(localStorage.getItem("yons-coins"));
@@ -148,7 +148,26 @@ $("installBtn").onclick = async () => {
   }
   showSheet(t("installTitle"), `<p>${t("installBody")}</p>`);
 };
-$("settingsBtn").onclick = () => showSheet(t("settings"), `<p>${t("settingsBody")}</p>`);
+$("settingsBtn").onclick = () => showSheet(t("settings"),
+  `<p>${t("settingsBody")}</p>
+   <h3>👑 المالك</h3>
+   <input class="text-input" id="ownerPw" type="password" placeholder="كلمة سر المالك" autocomplete="current-password">
+   <button class="primary-btn" id="ownerLoginBtn">دخول المالك</button>
+   <div id="ownerPanel" ${isOwner ? "" : "hidden"}>
+     <p>✅ أنت المالك: هداياك مجانية.</p>
+     <input class="text-input" id="modName" placeholder="اسم الشخص للإشراف">
+     <button class="ghost-btn" id="makeModBtn">🛡️ تعيين مشرف</button>
+     <button class="ghost-btn" id="removeModBtn">إزالة الإشراف</button>
+     <button class="ghost-btn" id="unbanAllBtn">🔓 فك حظر الجميع</button>
+     <button class="ghost-btn" id="banPartnerBtn">🚫 حظر الطرف الحالي</button>
+   </div>`,
+  () => {
+    $("ownerLoginBtn").onclick = () => socket.emit("owner-login", { password: $("ownerPw").value });
+    $("makeModBtn").onclick = () => socket.emit("owner-action", { action: "make-mod", nickname: $("modName").value.trim() });
+    $("removeModBtn").onclick = () => socket.emit("owner-action", { action: "remove-mod", nickname: $("modName").value.trim() });
+    $("unbanAllBtn").onclick = () => socket.emit("owner-action", { action: "unban-all" });
+    $("banPartnerBtn").onclick = () => socket.emit("owner-action", { action: "ban-partner" });
+  });
 $("helpBtn").onclick = () => showSheet(t("support"), `<p>${t("helpBody")}</p>`);
 $("aboutBtn").onclick = () => showSheet(t("aboutApp"), `<p>${t("aboutBody")}</p>`);
 $("logoutBtn").onclick = () => { localStorage.removeItem("yons-nickname"); profile(); toast(t("logoutDone")); go("home"); };
@@ -186,7 +205,7 @@ async function handlePaypalReturn() {
   if (params.get("paypal") === "cancel") { toast(t("paypalCancelled")); return; }
   if (params.get("paypal") !== "return") return;
   const orderId = params.get("token") || "";
-  history.replaceState(null, "", location.pathname + "?v=12");
+  history.replaceState(null, "", location.pathname + "?v=13");
   if (!orderId) return;
   toast(t("paypalWorking"));
   try {
@@ -412,8 +431,8 @@ $("dailyBtn").onclick = () => {
 };
 $("sendGiftBtn").onclick = () => {
   if (!matched) return toast(t("needPartner"));
-  if (coins < selectedGift.cost) return toast(t("noCoins"));
-  coins -= selectedGift.cost; saveCoins();
+  if (!isOwner && coins < selectedGift.cost) return toast(t("noCoins"));
+  if (!isOwner) { coins -= selectedGift.cost; saveCoins(); }
   socket.emit("gift", { id: selectedGift.id });
   giftBurst(selectedGift.ico);
   addMessage(`${t("gift")}: ${selectedGift.ico} ${selectedGift.names[lang] || ""}`, true);
@@ -427,11 +446,11 @@ $("blockBtn").onclick = doBlock;
 
 /* Failover: if the Yons Chat server stops, move to the Mujtamaai server copy. */
 const PRIMARY_HOST = "yons-chat-server.onrender.com";
-const FALLBACK_URL = "https://own-chat-server.onrender.com/yons-chat.html?v=12&fallback=1";
+const FALLBACK_URL = "https://own-chat-server.onrender.com/yons-chat.html?v=13&fallback=1";
 let failoverStarted = false;
 function registerFailoverCache() {
   if (location.hostname === PRIMARY_HOST && "serviceWorker" in navigator) {
-    navigator.serviceWorker.register("/yons-chat-sw.js?v=12", { scope: "/yons-chat.html" }).catch(() => {});
+    navigator.serviceWorker.register("/yons-chat-sw.js?v=13", { scope: "/yons-chat.html" }).catch(() => {});
   }
 }
 async function primaryAlive(timeoutMs) {
@@ -517,6 +536,12 @@ socket.on("auto-banned", ({ until }) => {
   showSheet("🚫", `<p>${t("autoBanned")} ${new Date(until).toLocaleString()}</p>`);
 });
 socket.on("message-blocked", () => toast(t("messageBlocked")));
+socket.on("owner-status", ({ owner, mod }) => {
+  isOwner = Boolean(owner); isMod = Boolean(mod);
+  const panel = $("ownerPanel"); if (panel) panel.hidden = !isOwner;
+  toast(isOwner ? "👑 أنت المالك، هداياك مجانية" : isMod ? "🛡️ صرت مشرفًا" : "كلمة السر غير صحيحة");
+});
+socket.on("owner-done", ({ notFound }) => toast(notFound ? "الشخص غير متصل الآن" : "✅ تم"));
 socket.on("disconnect", () => { cleanupPeer(); toast(t("disconnected")); startFailover(); });
 
 applyLang();

@@ -1,7 +1,7 @@
 {
   "name": "Yons Chat",
   "short_name": "Yons Chat",
-  "start_url": "/yons-chat.html?v=12",
+  "start_url": "/yons-chat.html?v=13",
   "display": "standalone",
   "background_color": "#160a33",
   "theme_color": "#160a33",

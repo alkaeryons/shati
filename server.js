@@ -6941,8 +6941,8 @@ async function yonsPaypalCreateOrder(plan, origin, email) {
       }],
       application_context: {
         brand_name: 'Yons Chat', user_action: 'PAY_NOW',
-        return_url: origin + '/yons-chat.html?v=12&paypal=return',
-        cancel_url: origin + '/yons-chat.html?v=12&paypal=cancel',
+        return_url: origin + '/yons-chat.html?v=13&paypal=return',
+        cancel_url: origin + '/yons-chat.html?v=13&paypal=cancel',
       },
     }),
   });
@@ -7197,7 +7197,7 @@ function handleYonsChatMessage(conn, msg) {
       yonsReportCounts.get(key).add(reporterKey);
       if (yonsReportCounts.get(key).size >= 3) shouldBan = true;
     }
-    if (shouldBan) yonsAutoBan(other, 7);
+    if (shouldBan || conn.yonsOwner || conn.yonsMod) yonsAutoBan(other, 7);
     yonsDisconnectPair(conn.id, 'reported');
     yonsSend(conn, 'report-received');
     return;
@@ -7210,6 +7210,39 @@ function handleYonsChatMessage(conn, msg) {
     yonsDisconnectPair(conn.id, 'blocked');
     yonsSend(conn, 'user-blocked');
     return;
+  }
+  if (msg.type === 'owner-login') {
+    if (yonsRateLimited(conn, 'owner-login', 5, 600_000)) return yonsSend(conn, 'rate-limited');
+    const password = payload && typeof payload === 'object' ? String(payload.password || '') : '';
+    const cleanPw = (v) => String(v || '').normalize('NFC').replace(/[\u200B-\u200F\u202A-\u202E\u2060\uFEFF]/g, '').trim();
+    conn.yonsOwner = Boolean(OWNER_PASSWORD) && timingSafeEqualStr(cleanPw(password), cleanPw(OWNER_PASSWORD));
+    return yonsSend(conn, 'owner-status', { owner: conn.yonsOwner, mod: Boolean(conn.yonsMod) });
+  }
+  if (msg.type === 'owner-action') {
+    if (!conn.yonsOwner) return yonsSend(conn, 'owner-status', { owner: false, mod: Boolean(conn.yonsMod) });
+    const action = payload && typeof payload === 'object' ? String(payload.action || '') : '';
+    const nickname = yonsCleanText(payload && payload.nickname, 24);
+    if (action === 'unban-all') {
+      yonsAutoBans.clear(); yonsReportCounts.clear();
+      return yonsSend(conn, 'owner-done', { action });
+    }
+    const target = [...yonsChatConns.values()].find((c) => (c.yonsNickname || '') === nickname);
+    if (action === 'make-mod' && target) {
+      target.yonsMod = true;
+      yonsSend(target, 'owner-status', { owner: Boolean(target.yonsOwner), mod: true });
+      return yonsSend(conn, 'owner-done', { action, nickname });
+    }
+    if (action === 'remove-mod' && target) {
+      target.yonsMod = false;
+      yonsSend(target, 'owner-status', { owner: Boolean(target.yonsOwner), mod: false });
+      return yonsSend(conn, 'owner-done', { action, nickname });
+    }
+    if (action === 'ban-partner') {
+      const other = partner();
+      if (other) yonsAutoBan(other, 7);
+      return yonsSend(conn, 'owner-done', { action });
+    }
+    return yonsSend(conn, 'owner-done', { action, notFound: true });
   }
   if (msg.type === 'leave-chat') {
     conn.yonsAiPartner = false; clearTimeout(conn.yonsAiTimer);
