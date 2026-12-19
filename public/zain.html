@@ -30,7 +30,13 @@
 <li>502 يعني الخادم المجاني نائم/متوقف لحظيًا: انتظر دقيقة وأعد الفتح. بياناتك محفوظة.</li>
 <li>لا تدفع لأي رسالة ترقية لاستمرار برامجك؛ لا تحتاج اشتراك زين.</li>
 <li>لا ترسل كلمة سرك أو رابط قاعدة البيانات لأحد، ولا تنشر PayPal علنًا.</li>
-<li>الاشتراك المجاني يتجدد وحده، ويرجع زين الأصلي. أخبره بما حدث.</li></ol></section>
+<li>الاشتراك المجاني يتجدد وحده، ويرجع زين الأصلي. أخبره بما حدث.</li></ol>
+<h3>إذا توقف الخادم نهائيًا</h3><p>بصراحة: لا يوجد نقل تلقائي إلى خادم آخر، لأن ذلك يحتاج خادمًا احتياطيًا مهيأً مسبقًا باسمك. لكن برنامجك لا يضيع: الكود محفوظ في GitHub عندك، والبيانات في قاعدة Neon عندك، وصفحة زين هذه تعمل من النسخة المحفوظة على هاتفك.</p>
+<ol class="steps"><li>افحص الحالة من قسم «حالة برامجي» هنا؛ 502 مؤقتًا يعني نوم الخادم المجاني غالبًا.</li>
+<li>إن توقف نهائيًا، أنشئ خدمة جديدة بحسابك على Render أو غيره من مستودع GitHub نفسه alkaeryons/shati.</li>
+<li>ضع متغيرات البيئة نفسها بنفسك في الخدمة الجديدة (لا ترسلها لأحد في المحادثة)، واربط قاعدة Neon نفسها.</li>
+<li>انشر، ثم افتح الرابط الجديد وافحص /healthz و /zain.html و /videos.html.</li></ol>
+<div class="cards"><a target="_blank" rel="noopener" href="https://github.com/alkaeryons/shati">💾 كودي في GitHub<small>منه يُنقل البرنامج</small></a></div></section>
 <section id="tab-search" class="tab"><h2>بحث في محادثتي وملاحظاتي ومهامي</h2><input id="searchInput" placeholder="اكتب كلمة للبحث…"><ul id="searchList"></ul></section>
 <section id="tab-drafts" class="tab"><h2>مسودة رسالة</h2><select id="draftKind"><option value="mod">طلب إذن مشرف للنشر</option><option value="thanks">شكر</option><option value="invite">دعوة صديق</option><option value="support">طلب مساعدة</option></select><input id="draftName" placeholder="اسم الشخص/المكان (اختياري)"><button id="draftBtn" class="wide">جهّز المسودة</button><textarea id="draftOut" rows="7"></textarea><button id="draftCopy" class="wide">نسخ المسودة</button></section>
 </main><div id="toast"></div><script src="zain.js?v=1"></script></body></html>
