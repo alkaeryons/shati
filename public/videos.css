@@ -989,3 +989,7 @@ label.btn.green{background:#16a34a}
 
 .videoTop button{background:none;border:0;color:#fff;font-size:17px;cursor:pointer;padding:4px 6px}
 .videoTop button.on{border-bottom:3px solid #fff;font-weight:800}
+
+.videoSearchBox{background:#111827;padding:12px;border-radius:0 0 14px 14px}
+.videoSearchBox input{width:100%;padding:13px;border-radius:12px;font-size:17px;box-sizing:border-box}
+.videoSearchBox button{display:block;width:100%;text-align:right;background:#1f2937;color:#fff;border:0;padding:12px;margin-top:8px;border-radius:10px;font-size:16px;cursor:pointer}

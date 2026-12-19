@@ -5731,8 +5731,25 @@ document.addEventListener('click', async (e) => {
         if (target) target.scrollIntoView({ behavior: 'smooth' });
         toast(tab === 'live' ? '🔴 هاي المجموعات النشطة، ادخل وافتح مايك وكاميرا' : 'المجتمعات تحت 👇');
       } else if (tab === 'following') toast('أتابعه: فيديوهات الناس يلي تتابعهم تبين هون');
-      else if (tab === 'search') { const q = document.querySelector('input[type="search"], .searchBox input, input[placeholder*="ابحث"]');
-        if (q) { q.scrollIntoView({ behavior: 'smooth' }); q.focus(); } else toast('🔍 البحث تحت بالمجتمعات'); }
+      else if (tab === 'search') {
+        let box = document.getElementById('videoSearchBox');
+        if (!box) { box = document.createElement('div'); box.id = 'videoSearchBox'; box.className = 'videoSearchBox';
+          box.innerHTML = '<input id="videoSearchInput" placeholder="ابحث عن فيديو أو شخص أو مجتمع"><div id="videoSearchRes"></div>';
+          const top = document.querySelector('.videoTop'); if (top) top.after(box);
+          const inp = box.querySelector('input');
+          inp.addEventListener('input', () => {
+            const q = inp.value.trim().toLowerCase(); const res = box.querySelector('#videoSearchRes');
+            if (!q) { res.innerHTML = ''; return; }
+            const vids = (data.posts || []).filter((x) => x.video && ((x.title||'') + ' ' + x.author).toLowerCase().includes(q));
+            const comms = (data.communities || []).filter((c) => (c.name||'').toLowerCase().includes(q));
+            res.innerHTML = vids.map((x) => '<button type="button" data-act="videoTab" data-tab="foryou">🎬 ' + esc(x.title || 'فيديو') + ' · ' + esc(x.author) + '</button>').join('') +
+              comms.map((c) => '<button type="button" data-act="openComm" data-id="' + c.id + '">' + esc(c.icon || '🌟') + ' ' + esc(c.name) + '</button>').join('') ||
+              '<p>ما لقينا شي بهالاسم</p>';
+          });
+        }
+        box.scrollIntoView({ behavior: 'smooth' });
+        const inp2 = box.querySelector('input'); if (inp2) inp2.focus();
+      }
       else window.scrollTo({ top: 0, behavior: 'smooth' });
     } else if (act === 'videoSave') {
       let saved = []; try { saved = JSON.parse(localStorage.getItem('mujtamaaiSaved') || '[]'); } catch (e) {}
