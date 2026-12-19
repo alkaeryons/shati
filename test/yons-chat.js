@@ -113,21 +113,22 @@ async function main() {
     }
     assert.ok(health && health.ok, `healthz failed: ${log}`);
 
-    const page = await request('/yons-chat.html?v=3');
+    const page = await request('/yons-chat.html?v=4');
     assert.strictEqual(page.status, 200);
-    assert.ok(page.text.includes('Yons') && page.text.includes('yons-chat.js?v=3'));
+    assert.ok(page.text.includes('Yons') && page.text.includes('yons-chat.js?v=4'));
     assert.ok(!page.text.includes('socket.io'));
     assert.ok(String(page.headers['content-security-policy'] || '').includes("script-src 'self'"));
-    for (const asset of ['/yons-chat.css?v=1', '/yons-chat.js?v=3', '/yons-chat.webmanifest?v=1', '/videos.html?v=99', '/zain.html?v=3', '/']) {
+    for (const asset of ['/yons-chat.css?v=1', '/yons-chat.js?v=4', '/yons-chat.webmanifest?v=1', '/videos.html?v=99', '/zain.html?v=4', '/']) {
       const r = await request(asset);
       assert.strictEqual(r.status, 200, `${asset} -> ${r.status}`);
     }
-    const client = await request('/yons-chat.js?v=3');
-    assert.ok(client.text.includes('own-chat-server.onrender.com/yons-chat.html?v=3&fallback=1'), 'failover target missing');
+    const client = await request('/yons-chat.js?v=4');
+    assert.ok(client.text.includes('own-chat-server.onrender.com/yons-chat.html?v=4&fallback=1'), 'failover target missing');
     assert.ok(client.text.includes('startFailover'), 'failover watchdog missing');
     assert.ok(page.text.includes('id="installBtn"') && client.text.includes('beforeinstallprompt'), 'small install option missing');
-    const sw = await request('/yons-chat-sw.js?v=3');
-    assert.ok(sw.text.includes('yons-chat-v3') && sw.text.includes('own-chat-server.onrender.com'), 'failover cache missing');
+    assert.ok(page.text.includes('id="vipActivateBtn"') && page.text.includes('id="vipOwnerBtn"'), 'VIP activation controls missing');
+    const sw = await request('/yons-chat-sw.js?v=4');
+    assert.ok(sw.text.includes('yons-chat-v4') && sw.text.includes('own-chat-server.onrender.com'), 'failover cache missing');
     const mujtamaai = await request('/videos.js?v=99');
     assert.ok(!mujtamaai.text.includes('/yons-chat.html'), 'Yons Chat must stay standalone, not inside Mujtamaai');
 
@@ -172,6 +173,26 @@ async function main() {
     await new Promise((r) => setTimeout(r, 300));
     assert.ok(!a.messages.some((m) => m.type === 'matched'), 'blocked pair must not rematch (a)');
     assert.ok(!b.messages.some((m) => m.type === 'matched'), 'blocked pair must not rematch (b)');
+
+    // VIP: wrong owner password rejected, owner code activates another client.
+    a.clear(); b.clear();
+    a.send('vip-owner', { password: 'wrong-password', plan: 'month', self: true });
+    const badOwner = await a.waitFor('vip-owner-result', 'vip owner reject');
+    assert.strictEqual(badOwner.payload.ok, false);
+    a.clear();
+    a.send('vip-owner', { password: 'test-owner-password-123', plan: 'month', self: false });
+    const made = await a.waitFor('vip-owner-result', 'vip code made');
+    assert.strictEqual(made.payload.ok, true);
+    assert.ok(String(made.payload.code).startsWith('YC-'));
+    b.send('vip-activate', { code: 'YC-invalid.invalid' });
+    const badCode = await b.waitFor('vip-status', 'vip bad code');
+    assert.strictEqual(badCode.payload.active, false);
+    assert.strictEqual(badCode.payload.invalid, true);
+    b.clear();
+    b.send('vip-activate', { code: made.payload.code });
+    const vipOn = await b.waitFor('vip-status', 'vip activated');
+    assert.strictEqual(vipOn.payload.active, true);
+    assert.ok(vipOn.payload.until > Date.now());
 
     console.log('yons-chat test: PASS');
   } finally {

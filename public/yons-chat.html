@@ -10,8 +10,8 @@
 <meta name="apple-mobile-web-app-title" content="Yons Chat">
 <link rel="apple-touch-icon" href="mujtamaai-icon-192.png">
 <title>Yons Chat</title>
-<link rel="manifest" href="yons-chat.webmanifest?v=3">
-<link rel="stylesheet" href="yons-chat.css?v=3">
+<link rel="manifest" href="yons-chat.webmanifest?v=4">
+<link rel="stylesheet" href="yons-chat.css?v=4">
 </head>
 <body>
 <div class="phone">
@@ -101,8 +101,14 @@
     </ul>
     <button class="plan selected" data-plan="month"><span>👑</span><span class="plan-txt"><b data-i18n="oneMonth">شهر واحد</b><small>€4.99</small></span><span class="plan-check">✓</span></button>
     <button class="plan" data-plan="quarter"><span class="save-badge" data-i18n="save20">وفّر 20%</span><span class="plan-txt"><b data-i18n="threeMonths">3 أشهر</b><small>€11.99</small></span><span class="plan-check">✓</span></button>
+    <p class="vip-status" id="vipStatus"></p>
     <button class="gold-btn" id="subscribeBtn">👑 <span data-i18n="subscribeNow">اشترك الآن</span></button>
-    <p class="tiny center" data-i18n="vipDemo">هذه واجهة عرض فقط، لا يوجد دفع حقيقي ولا تفعيل اشتراك.</p>
+    <div class="vip-code-row">
+      <input id="vipCodeInput" autocomplete="off" autocapitalize="none" placeholder="YC-...">
+      <button id="vipActivateBtn" data-i18n="vipActivate">تفعيل بالكود</button>
+    </div>
+    <button class="vip-owner-link" id="vipOwnerBtn" data-i18n="vipOwner">أنا المالك</button>
+    <p class="tiny center" data-i18n="vipDemo">الدفع يدوي عند المالك، ثم يصلك كود تفعيل تدخله هنا.</p>
   </section>
 
   <section class="screen" id="screen-profile">
@@ -110,7 +116,7 @@
     <div class="profile-card">
       <div class="avatar-ring"><div class="avatar" id="avatar">Y</div><span class="cam-badge">📷</span></div>
       <h3><span id="profileName">Yons Alkaer</span> <span class="verified">✔</span></h3>
-      <span class="vip-badge">👑 VIP</span>
+      <span class="vip-badge" id="vipBadge" hidden>👑 VIP</span>
       <div class="stats"><div><b>1.2K</b><small data-i18n="followers">متابع</small></div><div><b>248</b><small data-i18n="friends">الأصدقاء</small></div><div><b>12K</b><small data-i18n="level">مستوى</small></div></div>
       <div class="wallet-row"><span class="coins-pill">🪙 <b class="coins-val">100</b></span><button class="vip-mini" data-go="vip">👑 VIP</button></div>
     </div>
@@ -151,6 +157,6 @@
 </div>
 <div class="gift-burst" id="giftBurst" hidden></div>
 <div class="toast" id="toast" role="status"></div>
-<script src="yons-chat.js?v=3"></script>
+<script src="yons-chat.js?v=4"></script>
 </body>
 </html>

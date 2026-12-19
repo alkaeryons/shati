@@ -131,3 +131,12 @@ button{font:inherit;color:inherit;background:none;border:0;cursor:pointer}
 .gift-burst[hidden]{display:none}
 @keyframes burst{0%{transform:scale(.3);opacity:0}35%{transform:scale(1.15);opacity:1}100%{transform:scale(1) translateY(-70px);opacity:0}}
 [dir="ltr"] .chev{transform:scaleX(-1)}
+
+.vip-status{text-align:center;font-weight:900;color:#fbbf24;min-height:22px;margin:4px 0}
+.vip-code-row{display:flex;gap:8px;margin:10px 0 4px}
+.vip-code-row input{flex:1;min-width:0;background:#ffffff10;border:1px solid #7c3aed66;border-radius:999px;color:#fff;padding:12px 16px;font:inherit;direction:ltr;text-align:left}
+.vip-code-row button{background:linear-gradient(90deg,#7c3aed,#c026d3);border-radius:999px;padding:12px 18px;font-weight:900;white-space:nowrap}
+.vip-owner-link{display:block;margin:8px auto 2px;color:#c4b5fd;font-size:13px;text-decoration:underline}
+.avatar-ring.vip .avatar{border:4px solid #fbbf24;box-shadow:0 0 22px #f59e0baa}
+.sheet input[type=password]{width:100%;background:#ffffff10;border:1px solid #7c3aed66;border-radius:14px;color:#fff;padding:13px 16px;font:inherit;margin:8px 0}
+.sheet .vip-generated{direction:ltr;text-align:left;word-break:break-all;background:#ffffff10;border:1px dashed #fbbf24;border-radius:14px;padding:12px;font-size:13px}

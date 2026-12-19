@@ -6812,7 +6812,7 @@ function handleCommunityVoiceMessage(conn, msg) {
 
 /* ---------------- Yons Chat (صفحة مستقلة /yons-chat.html) ----------------
  * دردشة عشوائية واحد-لواحد: مطابقة وإشارات WebRTC ورسائل وهدايا
- * تجريبية وحظر/إبلاغ للجلسة. VIP واجهة فقط بلا دفع حقيقي.
+ * تجريبية وحظر/إبلاغ للجلسة. VIP يفعّل بكود موقّع من المالك بعد دفع يدوي.
  * الحالة بالذاكرة فقط وتضيع عند إعادة تشغيل الخادم. */
 const yonsChatConns = new Map(); // connId -> conn
 const yonsChatWaiting = new Map(); // connId -> conn
@@ -6835,6 +6835,32 @@ function yonsRateLimited(conn, key, limit, windowMs) {
   return hits.length > limit;
 }
 function yonsSend(conn, type, payload) { conn.send({ type, payload }); }
+const YONS_VIP_PLANS = { month: 30, quarter: 90 };
+function yonsVipSign(body) {
+  return crypto.createHmac('sha256', 'yons-vip:' + OWNER_PASSWORD).update(body).digest('base64url');
+}
+function yonsVipMakeCode(plan) {
+  const days = YONS_VIP_PLANS[plan] || 30;
+  const payload = { p: YONS_VIP_PLANS[plan] ? plan : 'month', exp: Date.now() + days * 86400000, n: crypto.randomBytes(6).toString('hex') };
+  const body = Buffer.from(JSON.stringify(payload)).toString('base64url');
+  return { code: 'YC-' + body + '.' + yonsVipSign(body), until: payload.exp, plan: payload.p };
+}
+function yonsVipVerify(code) {
+  if (!OWNER_PASSWORD || typeof code !== 'string' || code.length > 300) return null;
+  const raw = code.trim().replace(/^YC-/, '');
+  const dot = raw.lastIndexOf('.');
+  if (dot < 1) return null;
+  const body = raw.slice(0, dot); const sig = raw.slice(dot + 1);
+  const expected = yonsVipSign(body);
+  const a = Buffer.from(sig); const b = Buffer.from(expected);
+  if (a.length !== b.length || !crypto.timingSafeEqual(a, b)) return null;
+  try {
+    const payload = JSON.parse(Buffer.from(body, 'base64url').toString('utf8'));
+    if (!YONS_VIP_PLANS[payload.p] || !(payload.exp > Date.now())) return null;
+    return payload;
+  } catch { return null; }
+}
+function yonsIsVip(conn) { return Boolean(conn.yonsVipUntil && conn.yonsVipUntil > Date.now()); }
 function yonsBroadcastOnline() {
   for (const conn of yonsChatConns.values()) yonsSend(conn, 'online-count', yonsChatConns.size);
 }
@@ -6862,15 +6888,17 @@ function yonsCompatible(a, b) {
     !(yonsChatBlocked.get(b.id) || new Set()).has(a.id);
 }
 function yonsFindPartner(conn) {
-  for (const [id, candidate] of yonsChatWaiting) {
+  const waiting = [...yonsChatWaiting.entries()]
+    .sort((x, y) => Number(yonsIsVip(y[1])) - Number(yonsIsVip(x[1])));
+  for (const [id, candidate] of waiting) {
     if (id === conn.id) continue;
     if (candidate.closed || !yonsChatConns.has(id)) { yonsChatWaiting.delete(id); continue; }
     if (yonsCompatible(conn, candidate)) {
       yonsChatWaiting.delete(id);
       yonsChatPartners.set(conn.id, id);
       yonsChatPartners.set(id, conn.id);
-      yonsSend(conn, 'matched', { initiator: true, nickname: candidate.yonsNickname || 'ضيف' });
-      yonsSend(candidate, 'matched', { initiator: false, nickname: conn.yonsNickname || 'ضيف' });
+      yonsSend(conn, 'matched', { initiator: true, nickname: candidate.yonsNickname || 'ضيف', vip: yonsIsVip(candidate) });
+      yonsSend(candidate, 'matched', { initiator: false, nickname: conn.yonsNickname || 'ضيف', vip: yonsIsVip(conn) });
       return true;
     }
   }
@@ -6899,6 +6927,26 @@ function handleYonsChatMessage(conn, msg) {
       conn.yonsNickname = yonsCleanText(payload.nickname, 24) || 'ضيف';
     }
     return;
+  }
+  if (msg.type === 'vip-activate' || msg.type === 'vip-status') {
+    if (yonsRateLimited(conn, 'vip', 20, 60_000)) return yonsSend(conn, 'rate-limited');
+    const payloadCode = payload && typeof payload === 'object' ? payload.code : '';
+    const verified = yonsVipVerify(payloadCode);
+    if (verified) conn.yonsVipUntil = verified.exp;
+    return yonsSend(conn, 'vip-status', { active: yonsIsVip(conn), until: conn.yonsVipUntil || 0, invalid: Boolean(payloadCode) && !verified });
+  }
+  if (msg.type === 'vip-owner') {
+    if (yonsRateLimited(conn, 'vip-owner', 5, 600_000)) return yonsSend(conn, 'rate-limited');
+    const password = payload && typeof payload === 'object' ? String(payload.password || '') : '';
+    const plan = payload && YONS_VIP_PLANS[payload.plan] ? payload.plan : 'month';
+    const selfActivate = Boolean(payload && payload.self);
+    const cleanPw = (v) => String(v || '').normalize('NFC').replace(/[\u200B-\u200F\u202A-\u202E\u2060\uFEFF]/g, '').trim();
+    if (!OWNER_PASSWORD || !timingSafeEqualStr(cleanPw(password), cleanPw(OWNER_PASSWORD))) {
+      return yonsSend(conn, 'vip-owner-result', { ok: false });
+    }
+    const made = yonsVipMakeCode(plan);
+    if (selfActivate) conn.yonsVipUntil = made.until;
+    return yonsSend(conn, 'vip-owner-result', { ok: true, code: made.code, plan: made.plan, until: made.until, active: yonsIsVip(conn) });
   }
   if (msg.type === 'find-partner') {
     if (yonsRateLimited(conn, 'find', 20, 60_000)) return yonsSend(conn, 'rate-limited');
