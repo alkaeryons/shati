@@ -1245,29 +1245,12 @@ function renderDiscoverHome() {
           '<button type="button" class="chip ' + colorClass(c) + '" data-act="openComm" data-id="' + c.id +
           '">' + esc(c.icon) + ' ' + esc(c.name) +
           (c.voiceCount ? ' 🎙️' + c.voiceCount : ' 🔥') + '</button>').join('') + '</div>' : '') +
-    eventsHtml() + weeklyContestHtml() +
     (mine.length ? '<h2 class="section">🏠 مجتمعاتي</h2><div class="strip">' +
       mine.map((c) => '<button type="button" class="chip ' + colorClass(c) + '" data-act="openComm" data-id="' + c.id +
         '">' + esc(c.icon) + ' ' + esc(c.name) + '</button>').join('') +
       '</div>' : '') +
-    '<div class="hero"><h2>🌟 أهلًا بك في مجتمعي</h2>' +
-    '<p>مجتمعات ودردشة كتابية وصوت وكاميرا ومنشورات — كل شيء مجاني إلا الهدايا والإطارات والفقاعات والملصقات المتحركة، والدخول بحساب مسجل فقط حتى تثبت ملكيتك ومنصبك.</p>' +
-    '<div class="actions"><button class="btn green" data-act="shareApp">📤 ادعُ أصدقائك</button>' +
-    (data.me ? '<button class="btn ghost" data-act="notifsToggle">🔔 إشعاراتي' +
-      (data.notifUnread ? ' 🔴' + data.notifUnread : '') + '</button>' : '') +
-    (data.me
-      ? '<button class="btn" data-act="checkin">' +
-        (xp && xp.checkedInToday ? '✅ سجّلت حضورك اليوم 🔥' + (xp.streak || 0)
-          : '🎁 تسجيل حضور اليوم +نقاط') + '</button>'
-      : '<button class="btn" data-act="focusAuth">🔐 أنشئ حسابًا مجاني</button>') +
-    '</div></div>' + notifsHtml() + storiesHtml() + challengeHtml() +
-    '<input class="search" id="peopleSearch" placeholder="🔍 ابحث على شخص بالنك نيم @ أو باسمه">' +
-    '<div id="peopleResults"></div>' +
-    '<input class="search" id="search" placeholder="🔍 ابحث على مجتمع">' +
-    '<h2 class="section">📰 آخر المنشورات</h2><div id="discPosts">' +
-    (data.posts.length ? data.posts.map(postHtml).join('')
-      : '<p class="empty">لا يوجد منشورات بعد. انضم لمجتمع وانشر أول منشور 🌟</p>') + '</div>' +
-    nearbyHtml();
+    '<input class="search" id="search" placeholder="🔍 ابحث على مجتمع">';
+
   paintChatBadge(); paintNotifBadge(); bindCreateComm();
   paintDiscGrid(); startDiscRotation(); paintHotGroups(); startHotRotation();
   const discGridEl = document.getElementById('discGrid');
