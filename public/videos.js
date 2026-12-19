@@ -3472,7 +3472,8 @@ function renderCommPosts(c) {
         '<input id="postTitle" placeholder="عنوان المنشور">' +
         '<textarea id="postBody" placeholder="اكتب منشورك هنا"></textarea>' +
          '<label>📷 صورة (اختياري)</label><input type="file" id="postImage" accept="image/*">' +
-    '<label>🎬 فيديو قصير (اختياري)</label><input type="file" id="postVideo" accept="video/*">' +
+     '<label>🎬 فيديو من الاستوديو</label><input type="file" id="postVideo" accept="video/*">' +
+    '<label>📹 تصوير فيديو الآن</label><input type="file" id="postVideoCam" accept="video/*" capture="environment">' +
         '<button class="btn marginBtn" data-act="publishHere" data-id="' + c.id + '">انشر</button>'
       : '<p class="empty">' + (data.me ? 'انضم للمجتمع حتى تنشر فيه.' : 'سجّل دخولك وانضم حتى تنشر.') + '</p>') +
     (data.posts.length ? data.posts.map(postHtml).join('')
@@ -3826,7 +3827,8 @@ function renderPublish() {
     '<label>العنوان</label><input id="postTitle" placeholder="عنوان المنشور">' +
     '<label>النص</label><textarea id="postBody" placeholder="اكتب منشورك هنا"></textarea>' +
      '<label>📷 صورة (اختياري)</label><input type="file" id="postImage" accept="image/*">' +
-    '<label>🎬 فيديو قصير (اختياري)</label><input type="file" id="postVideo" accept="video/*">' +
+     '<label>🎬 فيديو من الاستوديو</label><input type="file" id="postVideo" accept="video/*">' +
+    '<label>📹 تصوير فيديو الآن</label><input type="file" id="postVideoCam" accept="video/*" capture="environment">' +
     '<button class="btn marginBtn" data-act="publishPick">انشر</button>';
   document.getElementById('postImage').addEventListener('change', (e) => compressImage(e.target.files[0]));
 }
@@ -6216,7 +6218,7 @@ if (dismissBtn) dismissBtn.addEventListener('click', () => {
 })();
 
 document.addEventListener('change', (e) => {
-  if (e.target && e.target.id === 'postVideo' && e.target.files[0]) {
+  if (e.target && (e.target.id === 'postVideo' || e.target.id === 'postVideoCam') && e.target.files[0]) {
     const f = e.target.files[0];
     if (f.size > 25000000) { toast('الفيديو كبير، اختر فيديو قصير أصغر من 25 ميغا.'); return; }
     const r = new FileReader();
