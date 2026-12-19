@@ -5744,7 +5744,7 @@ document.addEventListener('click', async (e) => {
       if (panel) { panel.remove(); return; }
       panel = document.createElement('div'); panel.className = 'videoGiftPanel';
       const ownerFree = data.me && data.me.isOwner;
-      panel.innerHTML = '<b>🎁 أرسل هدية إلى ' + esc(t.dataset.user) + (ownerFree ? ' مجانًا 👑' : ' · رصيدك ' + (data.balance || 0) + ' عملة') + '</b><div class="giftGrid">' +
+      panel.innerHTML = '<b>🎁 أرسل هدية إلى ' + esc(t.dataset.user) + (ownerFree ? ' مجانًا 👑' : ' · رصيدك ' + (data.balance || 0) + ' عملة') + '</b><button type="button" class="closeX" data-act="closeLiveGifts" aria-label="إغلاق">✖</button></div><div class="giftGrid">' +
         (data.gifts || []).map((g) => '<button type="button" class="giftBtn" data-act="sendVideoGift" data-comm="' + t.dataset.comm + '" data-user="' + esc(t.dataset.user) + '" data-gift="' + g.id + '"><span class="giftIcon">' + (g.animated ? giftSvg(g.animated, 'vid-' + g.id) : g.icon) + '</span><span class="giftName">' + esc(g.name) + '</span><span class="giftCost">' + (ownerFree ? 'مجانًا' : g.cost + ' عملة') + '</span></button>').join('') + '</div>';
       if (slide) slide.appendChild(panel);
     } else if (act === 'sendVideoGift') {
@@ -5820,12 +5820,15 @@ document.addEventListener('click', async (e) => {
           const panel = document.getElementById('livePanel'); if (panel) panel.appendChild(gv); }
         gv.srcObject = stream; window.__guestStream = stream; toast('📹 كاميرتك فتحت كضيف Guest');
       } catch (e) { toast('اسمح بالكاميرا حتى تفتح كضيف'); }
+    } else if (act === 'closeLiveGifts') {
+      const gp = document.getElementById('liveGiftPanel'); if (gp) gp.remove();
+      document.querySelectorAll('.videoGiftPanel').forEach((x) => x.remove());
     } else if (act === 'liveGift') {
       let gp = document.getElementById('liveGiftPanel');
       if (gp) { gp.remove(); return; }
       gp = document.createElement('div'); gp.id = 'liveGiftPanel'; gp.className = 'videoGiftPanel';
       const ownerFree = data.me && data.me.isOwner;
-      gp.innerHTML = '<b>🎁 هدايا اللايف' + (ownerFree ? ' مجانًا 👑' : ' · رصيدك ' + (data.balance || 0)) + '</b><div class="giftGrid">' +
+      gp.innerHTML = '<div class="panelHead"><b>🎁 هدايا اللايف' + (ownerFree ? ' مجانًا 👑' : ' · رصيدك ' + (data.balance || 0)) + '</b><button type="button" class="closeX" data-act="closeLiveGifts" aria-label="إغلاق">✖</button></div><div class="giftGrid">' +
         (data.gifts || []).map((g) => '<button type="button" class="giftBtn" data-act="sendLiveGift" data-gift="' + g.id + '"><span class="giftIcon">' + (g.animated ? giftSvg(g.animated, 'live-' + g.id) : g.icon) + '</span><span class="giftName">' + esc(g.name) + '</span><span class="giftCost">' + (ownerFree ? 'مجانًا' : g.cost) + '</span></button>').join('') + '</div>';
       const panel = document.getElementById('livePanel'); if (panel) panel.appendChild(gp);
     } else if (act === 'sendLiveGift') {
