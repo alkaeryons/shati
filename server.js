@@ -6478,7 +6478,8 @@ const server = http.createServer(async (req, res) => {
       const plan = YONS_VIP_PLANS[body.plan] ? body.plan : 'month';
       const proto = isSecureRequest(req) ? 'https' : 'http';
       try {
-        const created = await yonsPaypalCreateOrder(plan, proto + '://' + req.headers.host);
+        const email = typeof body.email === 'string' && /^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(body.email) ? body.email.slice(0, 120) : '';
+        const created = await yonsPaypalCreateOrder(plan, proto + '://' + req.headers.host, email);
         return sendJson(res, 200, created);
       } catch { return sendJson(res, 502, { error: 'paypal-create-failed' }); }
     }
@@ -6925,7 +6926,7 @@ async function yonsPaypalToken() {
   const data = await res.json();
   return data.access_token;
 }
-async function yonsPaypalCreateOrder(plan, origin) {
+async function yonsPaypalCreateOrder(plan, origin, email) {
   const amount = YONS_VIP_PRICES[plan] || YONS_VIP_PRICES.month;
   const token = await yonsPaypalToken();
   const res = await fetch(yonsPaypalBase() + '/v2/checkout/orders', {
@@ -6940,8 +6941,8 @@ async function yonsPaypalCreateOrder(plan, origin) {
       }],
       application_context: {
         brand_name: 'Yons Chat', user_action: 'PAY_NOW',
-        return_url: origin + '/yons-chat.html?v=9&paypal=return',
-        cancel_url: origin + '/yons-chat.html?v=9&paypal=cancel',
+        return_url: origin + '/yons-chat.html?v=10&paypal=return',
+        cancel_url: origin + '/yons-chat.html?v=10&paypal=cancel',
       },
     }),
   });
@@ -6949,7 +6950,7 @@ async function yonsPaypalCreateOrder(plan, origin) {
   const order = await res.json();
   const approve = (order.links || []).find((l) => l.rel === 'approve' || l.rel === 'payer-action');
   if (!order.id || !approve) throw new Error('paypal-create');
-  yonsPaypalPending.set(order.id, { plan, amount, at: Date.now() });
+  yonsPaypalPending.set(order.id, { plan, amount, email: email || '', at: Date.now() });
   if (yonsPaypalPending.size > 1000) {
     for (const [id, v] of yonsPaypalPending) if (Date.now() - v.at > 86400000) yonsPaypalPending.delete(id);
   }
@@ -6974,7 +6975,19 @@ async function yonsPaypalCaptureOrder(orderId) {
       paidAmount !== pending.amount || paidCurrency !== 'EUR' ||
       unit.custom_id !== 'yons-vip-' + pending.plan) return null;
   yonsPaypalPending.delete(orderId);
-  return yonsVipMakeCode(pending.plan);
+  const made = yonsVipMakeCode(pending.plan);
+  if (pending.email && process.env.RESEND_API_KEY && process.env.RESEND_FROM) {
+    fetch('https://api.resend.com/emails', {
+      method: 'POST',
+      headers: { Authorization: 'Bearer ' + process.env.RESEND_API_KEY, 'Content-Type': 'application/json' },
+      body: JSON.stringify({
+        from: process.env.RESEND_FROM, to: [pending.email],
+        subject: 'Yons Chat VIP Code',
+        text: 'Your Yons Chat VIP activation code: ' + made.code,
+      }),
+    }).catch(() => {});
+  }
+  return made;
 }
 function yonsBroadcastOnline() {
   for (const conn of yonsChatConns.values()) yonsSend(conn, 'online-count', yonsChatConns.size);
