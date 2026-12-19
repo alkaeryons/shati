@@ -5762,6 +5762,7 @@ document.addEventListener('click', async (e) => {
           panel.innerHTML = '<b>🔴 لايف مباشر</b><video id="liveVideo" autoplay playsinline muted></video>' +
             '<div class="liveBtns"><button type="button" class="btn green" data-act="startLive">▶️ ابدأ اللايف</button>' +
             '<button type="button" class="btn" data-act="liveGuest">👥 ادعُ ضيف Guest</button>' +
+            '<button type="button" class="btn" data-act="guestCam">📹 أنا ضيف، افتح كاميرتي</button>' +
             '<button type="button" class="btn" data-act="liveFlip">🔄 أمامية/خلفية</button>' +
             '<button type="button" class="btn" data-act="liveGift">🎁 هدايا</button>' +
             '<button type="button" class="btn" data-act="liveHeart">❤️</button>' +
@@ -5812,6 +5813,13 @@ document.addEventListener('click', async (e) => {
         window.__liveStream = stream; const v = document.getElementById('liveVideo'); if (v) v.srcObject = stream;
         toast(window.__liveFacing === 'environment' ? '📷 الكاميرا الخلفية' : '🤳 الكاميرا الأمامية');
       } catch (e) { toast('ما قدرت أبدّل الكاميرا'); }
+    } else if (act === 'guestCam') {
+      try { const stream = await navigator.mediaDevices.getUserMedia({ video: { facingMode: 'user' }, audio: true });
+        let gv = document.getElementById('guestVideo');
+        if (!gv) { gv = document.createElement('video'); gv.id = 'guestVideo'; gv.className = 'guestVideo'; gv.autoplay = true; gv.playsInline = true; gv.muted = true;
+          const panel = document.getElementById('livePanel'); if (panel) panel.appendChild(gv); }
+        gv.srcObject = stream; window.__guestStream = stream; toast('📹 كاميرتك فتحت كضيف Guest');
+      } catch (e) { toast('اسمح بالكاميرا حتى تفتح كضيف'); }
     } else if (act === 'liveGift') {
       let gp = document.getElementById('liveGiftPanel');
       if (gp) { gp.remove(); return; }
