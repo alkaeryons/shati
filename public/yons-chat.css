@@ -149,3 +149,7 @@ button{font:inherit;color:inherit;background:none;border:0;cursor:pointer}
 .ai-face{width:190px;height:190px;object-fit:cover;border-radius:50%;background:linear-gradient(145deg,#ff9de2,#7b2ff7);display:flex;align-items:center;justify-content:center;font-size:74px;animation:aiPulse 2.2s ease-in-out infinite;box-shadow:0 0 60px #b537f2}
 .ai-avatar p{color:#fff;font-weight:700}
 @keyframes aiPulse{0%,100%{transform:scale(1)}50%{transform:scale(1.06)}}
+
+html,body{touch-action:manipulation;overscroll-behavior:none;-webkit-text-size-adjust:100%}
+#localVideo{z-index:5}
+.ai-avatar{z-index:2}
