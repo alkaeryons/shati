@@ -5762,6 +5762,7 @@ document.addEventListener('click', async (e) => {
           panel.innerHTML = '<b>🔴 لايف مباشر</b><video id="liveVideo" autoplay playsinline muted></video>' +
             '<div class="liveBtns"><button type="button" class="btn green" data-act="startLive">▶️ ابدأ اللايف</button>' +
             '<button type="button" class="btn" data-act="liveGuest">👥 ادعُ ضيف Guest</button>' +
+            '<button type="button" class="btn" data-act="liveFlip">🔄 أمامية/خلفية</button>' +
             '<button type="button" class="btn" data-act="liveHeart">❤️</button>' +
             '<button type="button" class="btn red" data-act="endLive">⏹️ إنهاء</button></div>' +
             '<div id="liveComments" class="liveComments"></div>' +
@@ -5800,6 +5801,13 @@ document.addEventListener('click', async (e) => {
         window.__liveStream = stream; const v = document.getElementById('liveVideo'); if (v) v.srcObject = stream;
         toast('🔴 اللايف بدأ، الناس تقدر تدخل وتعلّق وتبعت هدايا');
       } catch (e) { toast('اسمح بالكاميرا والمايك حتى تبدأ اللايف'); }
+    } else if (act === 'liveFlip') {
+      window.__liveFacing = window.__liveFacing === 'environment' ? 'user' : 'environment';
+      try { if (window.__liveStream) window.__liveStream.getTracks().forEach((x) => x.stop());
+        const stream = await navigator.mediaDevices.getUserMedia({ video: { facingMode: window.__liveFacing }, audio: true });
+        window.__liveStream = stream; const v = document.getElementById('liveVideo'); if (v) v.srcObject = stream;
+        toast(window.__liveFacing === 'environment' ? '📷 الكاميرا الخلفية' : '🤳 الكاميرا الأمامية');
+      } catch (e) { toast('ما قدرت أبدّل الكاميرا'); }
     } else if (act === 'liveGuest') {
       toast('👥 دعوة ضيف: ابعتله رابط البرنامج وقلّه ادخل اللايف واضغط Guest');
       try { await navigator.clipboard.writeText(location.origin + '/videos.html?v=131'); toast('اننسخ رابط اللايف 📤 ابعته للضيف'); } catch (e) {}
