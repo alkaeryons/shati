@@ -6941,8 +6941,8 @@ async function yonsPaypalCreateOrder(plan, origin, email) {
       }],
       application_context: {
         brand_name: 'Yons Chat', user_action: 'PAY_NOW',
-        return_url: origin + '/yons-chat.html?v=20&paypal=return',
-        cancel_url: origin + '/yons-chat.html?v=20&paypal=cancel',
+        return_url: origin + '/yons-chat.html?v=21&paypal=return',
+        cancel_url: origin + '/yons-chat.html?v=21&paypal=cancel',
       },
     }),
   });
@@ -7050,6 +7050,17 @@ function yonsMatchAi(conn) {
   yonsChatWaiting.delete(conn.id);
   conn.yonsAiPartner = true;
   yonsSend(conn, 'matched', { initiator: false, nickname: 'ليان 🤖', vip: false, ai: true });
+  clearInterval(conn.yonsAiChatTimer);
+  const aiLines = [
+    'شو تحب نسولف عنه؟ بلدك، شغلك، ولا هواياتك؟ 🌸',
+    'إذا حبيت، ابعث لي هدية من زر الهدايا 🎁',
+    'أنا موجودة معك لين يجي شخص حقيقي، ما أتركك وحدك 😊',
+  ];
+  let aiLineIdx = 0;
+  conn.yonsAiChatTimer = setInterval(() => {
+    if (conn.closed || !conn.yonsAiPartner) { clearInterval(conn.yonsAiChatTimer); return; }
+    yonsSend(conn, 'chat-message', { text: aiLines[aiLineIdx++ % aiLines.length], nickname: 'ليان 🤖' });
+  }, 45000);
   setTimeout(() => {
     if (!conn.closed && conn.yonsAiPartner) {
       yonsSend(conn, 'chat-message', { text: 'هلا فيك 🌸 أنا ليان، مساعدة ذكية بالبرنامج. أتحدث معك لين يجي شخص حقيقي، كيفك؟', nickname: 'ليان 🤖' });
@@ -7074,7 +7085,7 @@ function yonsFindPartner(conn) {
   for (const candidate of yonsChatConns.values()) {
     if (candidate.id === conn.id || !candidate.yonsAiPartner || candidate.closed) continue;
     if (!yonsCompatible(conn, candidate)) continue;
-    candidate.yonsAiPartner = false;
+    candidate.yonsAiPartner = false; clearInterval(candidate.yonsAiChatTimer);
     yonsSend(candidate, 'chat-message', { text: 'وصل شخص حقيقي 🌸 أترككم مع بعض، وأرجع إذا احتجتني.', nickname: 'ليان 🤖' });
     yonsChatPartners.set(conn.id, candidate.id);
     yonsChatPartners.set(candidate.id, conn.id);
@@ -7141,7 +7152,7 @@ function handleYonsChatMessage(conn, msg) {
     if (bannedUntil) return yonsSend(conn, 'auto-banned', { until: bannedUntil });
     const prefs = payload && typeof payload === 'object' ? payload : {};
     yonsDisconnectPair(conn.id, 'next');
-    conn.yonsAiPartner = false; clearTimeout(conn.yonsAiTimer);
+    conn.yonsAiPartner = false; clearTimeout(conn.yonsAiTimer); clearInterval(conn.yonsAiChatTimer);
     yonsChatWaiting.delete(conn.id);
     conn.yonsPrefs = {
       mode: YONS_MODES.has(prefs.mode) ? prefs.mode : 'video',
@@ -7269,13 +7280,13 @@ function handleYonsChatMessage(conn, msg) {
     return yonsSend(conn, 'owner-done', { action, notFound: true });
   }
   if (msg.type === 'leave-chat') {
-    conn.yonsAiPartner = false; clearTimeout(conn.yonsAiTimer);
+    conn.yonsAiPartner = false; clearTimeout(conn.yonsAiTimer); clearInterval(conn.yonsAiChatTimer);
     yonsChatWaiting.delete(conn.id);
     yonsDisconnectPair(conn.id);
   }
 }
 function handleYonsChatDisconnect(conn) {
-  conn.yonsAiPartner = false; clearTimeout(conn.yonsAiTimer);
+  conn.yonsAiPartner = false; clearTimeout(conn.yonsAiTimer); clearInterval(conn.yonsAiChatTimer);
   yonsChatWaiting.delete(conn.id);
   yonsChatBlocked.delete(conn.id);
   yonsDisconnectPair(conn.id);
