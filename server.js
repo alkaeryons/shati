@@ -6940,8 +6940,8 @@ async function yonsPaypalCreateOrder(plan, origin) {
       }],
       application_context: {
         brand_name: 'Yons Chat', user_action: 'PAY_NOW',
-        return_url: origin + '/yons-chat.html?v=8&paypal=return',
-        cancel_url: origin + '/yons-chat.html?v=8&paypal=cancel',
+        return_url: origin + '/yons-chat.html?v=9&paypal=return',
+        cancel_url: origin + '/yons-chat.html?v=9&paypal=cancel',
       },
     }),
   });
@@ -7054,13 +7054,6 @@ function handleYonsChatMessage(conn, msg) {
     const verified = yonsVipVerify(payloadCode);
     if (verified) conn.yonsVipUntil = verified.exp;
     return yonsSend(conn, 'vip-status', { active: yonsIsVip(conn), until: conn.yonsVipUntil || 0, invalid: Boolean(payloadCode) && !verified });
-  }
-  if (msg.type === 'vip-free') {
-    if (yonsRateLimited(conn, 'vip-free', 5, 86400000)) return yonsSend(conn, 'rate-limited');
-    const plan = payload && YONS_VIP_PLANS[payload.plan] ? payload.plan : 'month';
-    const made = yonsVipMakeCode(plan);
-    conn.yonsVipUntil = made.until;
-    return yonsSend(conn, 'vip-owner-result', { ok: true, code: made.code, plan: made.plan, until: made.until, active: true, free: true });
   }
   if (msg.type === 'vip-owner') {
     if (yonsRateLimited(conn, 'vip-owner', 5, 600_000)) return yonsSend(conn, 'rate-limited');
