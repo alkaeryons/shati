@@ -6842,6 +6842,28 @@ const yonsChatWaiting = new Map(); // connId -> conn
 const yonsChatPartners = new Map(); // connId -> connId
 const yonsChatBlocked = new Map(); // connId -> Set<connId> (هذه الجلسة فقط)
 const yonsChatReports = [];
+const yonsAutoBans = new Map(); // key (ip/device) -> until timestamp
+const yonsReportCounts = new Map(); // reported key -> Set<reporter key>
+const YONS_SEVERE_WORDS = ['كس امك','كس اختك','ابن القحبة','قحبة','شرموطة','منيوك','fuck you','motherfucker','hurensohn','wichser','fotze'];
+function yonsIdentityKeys(conn) {
+  const keys = [];
+  if (conn.ip) keys.push('ip:' + conn.ip);
+  if (conn.yonsDeviceId) keys.push('dev:' + conn.yonsDeviceId);
+  return keys;
+}
+function yonsBannedUntil(conn) {
+  let until = 0;
+  for (const key of yonsIdentityKeys(conn)) until = Math.max(until, yonsAutoBans.get(key) || 0);
+  return until > Date.now() ? until : 0;
+}
+function yonsAutoBan(conn, days) {
+  const until = Date.now() + days * 86400000;
+  for (const key of yonsIdentityKeys(conn)) yonsAutoBans.set(key, until);
+  yonsChatWaiting.delete(conn.id);
+  yonsDisconnectPair(conn.id, 'banned');
+  yonsSend(conn, 'auto-banned', { until });
+  return until;
+}
 const YONS_LANGUAGES = new Set(['any', 'ar', 'de', 'en']);
 const YONS_MODES = new Set(['video', 'voice', 'text']);
 const YONS_GIFT_IDS = new Set(['rose', 'heart', 'bear', 'crown', 'car', 'diamond']);
@@ -6918,8 +6940,8 @@ async function yonsPaypalCreateOrder(plan, origin) {
       }],
       application_context: {
         brand_name: 'Yons Chat', user_action: 'PAY_NOW',
-        return_url: origin + '/yons-chat.html?v=6&paypal=return',
-        cancel_url: origin + '/yons-chat.html?v=6&paypal=cancel',
+        return_url: origin + '/yons-chat.html?v=7&paypal=return',
+        cancel_url: origin + '/yons-chat.html?v=7&paypal=cancel',
       },
     }),
   });
@@ -7018,6 +7040,11 @@ function handleYonsChatMessage(conn, msg) {
   if (msg.type === 'profile') {
     if (payload && typeof payload === 'object') {
       conn.yonsNickname = yonsCleanText(payload.nickname, 24) || 'ضيف';
+      if (typeof payload.deviceId === 'string' && /^[a-zA-Z0-9-]{8,64}$/.test(payload.deviceId)) {
+        conn.yonsDeviceId = payload.deviceId;
+      }
+      const bannedUntil = yonsBannedUntil(conn);
+      if (bannedUntil) yonsSend(conn, 'auto-banned', { until: bannedUntil });
     }
     return;
   }
@@ -7043,6 +7070,8 @@ function handleYonsChatMessage(conn, msg) {
   }
   if (msg.type === 'find-partner') {
     if (yonsRateLimited(conn, 'find', 20, 60_000)) return yonsSend(conn, 'rate-limited');
+    const bannedUntil = yonsBannedUntil(conn);
+    if (bannedUntil) return yonsSend(conn, 'auto-banned', { until: bannedUntil });
     const prefs = payload && typeof payload === 'object' ? payload : {};
     yonsDisconnectPair(conn.id, 'next');
     yonsChatWaiting.delete(conn.id);
@@ -7066,7 +7095,18 @@ function handleYonsChatMessage(conn, msg) {
     const other = partner();
     if (!other || yonsRateLimited(conn, 'chat', 60, 60_000)) return;
     const clean = yonsCleanText(payload, 1000);
-    if (clean) yonsSend(other, 'chat-message', { text: clean, nickname: conn.yonsNickname || 'ضيف' });
+    if (!clean) return;
+    const lowerText = clean.toLowerCase();
+    conn.yonsLastMessages = (conn.yonsLastMessages || []).filter((m) => Date.now() - m.at < 30000);
+    conn.yonsLastMessages.push({ text: lowerText, at: Date.now() });
+    const repeats = conn.yonsLastMessages.filter((m) => m.text === lowerText).length;
+    if (repeats >= 5) { yonsAutoBan(conn, 1); return; }
+    if (YONS_SEVERE_WORDS.some((w) => lowerText.includes(w))) {
+      conn.yonsWarnings = (conn.yonsWarnings || 0) + 1;
+      if (conn.yonsWarnings >= 3) { yonsAutoBan(conn, 1); return; }
+      return yonsSend(conn, 'message-blocked', { warnings: conn.yonsWarnings });
+    }
+    yonsSend(other, 'chat-message', { text: clean, nickname: conn.yonsNickname || 'ضيف' });
     return;
   }
   if (msg.type === 'gift') {
@@ -7095,6 +7135,15 @@ function handleYonsChatMessage(conn, msg) {
       at: new Date().toISOString(),
     });
     if (yonsChatReports.length > 1000) yonsChatReports.splice(0, yonsChatReports.length - 1000);
+    const reportedKeys = yonsIdentityKeys(other);
+    const reporterKey = (yonsIdentityKeys(conn)[1] || yonsIdentityKeys(conn)[0] || conn.id);
+    let shouldBan = false;
+    for (const key of reportedKeys) {
+      if (!yonsReportCounts.has(key)) yonsReportCounts.set(key, new Set());
+      yonsReportCounts.get(key).add(reporterKey);
+      if (yonsReportCounts.get(key).size >= 3) shouldBan = true;
+    }
+    if (shouldBan) yonsAutoBan(other, 7);
     yonsDisconnectPair(conn.id, 'reported');
     yonsSend(conn, 'report-received');
     return;
