@@ -4024,7 +4024,8 @@ async function renderProfile(username) {
         : '') +
       referralHtml(p) + badgesHtml(p) +
       (data.me && data.me.username.toLowerCase() === p.username.toLowerCase()
-        ? '<div class="row"><button class="btn red small" data-act="logout">تسجيل الخروج</button></div>' : '') +
+        ? '<div class="reports"><h3>⚙️ حسابي</h3><p class="sub">كل شي يتعلق بحسابك هون: رصيدك ' + (data.balance || 0) + ' عملة 🪙 · اسمك @' + esc(p.handle || '') + '</p>' +
+          '<div class="row"><button class="btn red small" data-act="logout">تسجيل الخروج</button></div></div>' : '') +
       '<p>' + esc(p.bio || '') + '</p><p>⭐ المستوى ' + p.level +
       (p.xp ? ' · ' + p.xp.points + ' نقطة' + (p.xp.streak ? ' · 🔥 ' + p.xp.streak + ' يوم متتالي' : '') : '') + '</p>' +
       (data.me && !p.isGuest && data.me.username.toLowerCase() !== p.username.toLowerCase()
