@@ -779,7 +779,7 @@ function actionBtn(label, fn) {
   const btn = document.createElement('button');
   btn.className = 'icon-btn';
   btn.textContent = label;
-  btn.addEventListener('click', fn);
+  btn.addEventListener('click', () => fn(btn));
   return btn;
 }
 function renderBans() {
@@ -2257,8 +2257,8 @@ function renderHomeMenu() {
   }
   const actions = [
     ['🎲 غرفة عشوائية', () => document.getElementById('randomRoomBtn').click()],
-    ['📹 مكالمة فيديو عشوائية', () => send({ type: 'randomCall', mode: 'video' })],
-    ['🎙️ مكالمة صوت عشوائية', () => send({ type: 'randomCall', mode: 'voice' })],
+    ['📹 مكالمة فيديو عشوائية', (b) => { b.textContent = '⏳ جارٍ البحث عن شخص… اضغط للإلغاء'; send({ type: 'randomCall', mode: 'video' }); }],
+    ['🎙️ مكالمة صوت عشوائية', (b) => { b.textContent = '⏳ جارٍ البحث عن شخص… اضغط للإلغاء'; send({ type: 'randomCall', mode: 'voice' }); }],
     ['📰 المنشورات والقصص', () => document.querySelector('[data-tab="posts"]').click()],
     ['👤 ملفي والعملات', () => document.querySelector('[data-tab="me"]').click()],
   ];
@@ -2271,7 +2271,7 @@ function renderHomeMenu() {
   for (const [label, fn] of actions) {
     const btn = document.createElement('button');
     btn.type = 'button'; btn.style.cssText = 'width:100%;min-height:52px;margin:6px 0;font-size:17px';
-    btn.textContent = label; btn.addEventListener('click', fn); box.appendChild(btn);
+    btn.textContent = label; btn.addEventListener('click', () => fn(btn)); box.appendChild(btn);
   }
 }
 setInterval(renderHomeMenu, 3000);
