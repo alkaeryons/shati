@@ -1013,3 +1013,7 @@ label.btn.green{background:#16a34a}
 .livePanel video{width:100%;max-height:420px;background:#111;border-radius:12px;margin:10px 0}
 .liveBtns{display:flex;gap:8px;flex-wrap:wrap}
 .liveComments{max-height:160px;overflow:auto;margin:10px 0}
+
+.heartBurst{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;font-size:110px;pointer-events:none;animation:heartPop .9s ease both}
+@keyframes heartPop{0%{transform:scale(.4);opacity:0}40%{transform:scale(1.2);opacity:1}100%{transform:scale(1.5);opacity:0}}
+.videoSlide{position:relative}

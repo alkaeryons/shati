@@ -927,6 +927,11 @@ function paintOnlineStrips() {
 }
 
 function armVideoFeed() {
+  document.querySelectorAll('.videoSlide video').forEach((v) => {
+    if (v.dataset.arm) return; v.dataset.arm = '1';
+    v.addEventListener('dblclick', () => { const h = document.createElement('div'); h.className = 'heartBurst'; h.textContent = '❤️';
+      v.parentElement.appendChild(h); setTimeout(() => h.remove(), 900); });
+  });
   const feed = document.querySelector('.videoFeed'); if (!feed) return;
   const io = new IntersectionObserver((es) => es.forEach((e) => {
     const v = e.target.querySelector('video'); if (!v) return;
