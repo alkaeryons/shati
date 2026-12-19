@@ -2271,7 +2271,7 @@ function renderHomeMenu() {
   for (const [label, fn] of actions) {
     const btn = document.createElement('button');
     btn.type = 'button'; btn.style.cssText = 'width:100%;min-height:52px;margin:6px 0;font-size:17px';
-    btn.textContent = label; btn.addEventListener('click', () => fn(btn)); box.appendChild(btn);
+    btn.textContent = (label.includes('فيديو عشوائية') && window.__randomSearching === 'video') || (label.includes('صوت عشوائية') && window.__randomSearching === 'voice') ? '⏳ جارٍ البحث عن شخص… اضغط للإلغاء' : label; btn.addEventListener('click', () => fn(btn)); box.appendChild(btn);
   }
 }
 setInterval(renderHomeMenu, 3000);
