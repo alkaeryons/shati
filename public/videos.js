@@ -5813,7 +5813,7 @@ document.addEventListener('click', async (e) => {
       if (!stream) { if (st) st.textContent = '⚠️ الكاميرا ما فتحت: اسمح بالكاميرا من إعدادات المتصفح ثم اضغط الزر مرة ثانية'; toast('اسمح بالكاميرا والمايك حتى تبدأ اللايف'); return; }
       window.__liveStream = stream; const v = document.getElementById('liveVideo');
       if (v) { v.srcObject = stream; v.muted = true; try { await v.play(); } catch (e) {} }
-      if (st) st.textContent = '✅ الكاميرا شغالة';
+      if (st) st.textContent = '✅ الكاميرا شغالة'; const lp = document.getElementById('livePanel'); if (lp) lp.classList.add('liveOn');
       toast('🔴 اللايف بدأ');
     } else if (act === 'liveFlip') {
       const want = window.__liveFacing === 'environment' ? 'user' : 'environment';

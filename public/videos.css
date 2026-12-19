@@ -1060,3 +1060,8 @@ label.btn.green{background:#16a34a}
 .liveBottom button{width:48px;height:48px;border-radius:50%;border:0;background:rgba(0,0,0,.45);font-size:22px}
 .liveFx{position:absolute;inset:18% 0 auto;z-index:2;text-align:center;font-size:28px;pointer-events:none;animation:liveFxFloat 2.4s ease-in-out infinite alternate}
 @keyframes liveFxFloat{from{transform:translateY(0)}to{transform:translateY(26px)}}
+#livePanel .liveComments,#livePanel .row,#livePanel .liveBottom{display:none!important}
+#livePanel.liveOn .liveTools,#livePanel.liveOn .liveTitleRow,#livePanel.liveOn .liveBtns{display:none!important}
+#livePanel.liveOn .liveComments,#livePanel.liveOn .row{display:flex!important}
+#livePanel.liveOn .liveComments{display:block!important}
+#livePanel.liveOn .liveBottom{display:flex!important}
