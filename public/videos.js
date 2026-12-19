@@ -926,7 +926,7 @@ function paintOnlineStrips() {
 
 function videoFeedHtml() {
   const vids = (data.posts || []).filter((p) => p.video);
-  const help = '<button type="button" class="btn ghost small" data-act="openAi">🛟 غرفة المساعدة — ليان</button>';
+  const help = '';
   if (!vids.length) return '<div class="videoFeedEmpty"><h2>🎬 فيديوهات</h2><p>لا يوجد فيديوهات بعد. انشر أول فيديو قصير من ➕ انشر.</p>' + help + '</div>';
   return '<div class="videoFeed">' + vids.map((p) =>
     '<div class="videoSlide"><video controls playsinline loop src="' + esc(p.video) + '"></video>' +
@@ -1244,7 +1244,7 @@ function renderDiscoverHome() {
     .sort((a, b) => (b.activityScore || 0) - (a.activityScore || 0)).slice(0, 4);
   const xp = data.me && data.me.xp;
   app.innerHTML = videoFeedHtml() +
-    '<h2 class="section">🧭 اكتشف المجتمعات</h2>' + hotGroupsHtml() +
+     '<h2 class="section">🧭 اكتشف المجتمعات</h2><button type="button" class="btn ghost" data-act="openAi">🛟 غرفة المساعدة — ليان (ثابتة مع المجموعات)</button>' + hotGroupsHtml() +
     (data.communities.length > DISC_PAGE_SIZE
       ? '<p class="discHint">🔄 أربعة أربعة يتبدلوا لحالهم حسب تفاعل المجتمع 🔥' +
         (data.communities.some((c) => discIsOwn(c) || c.joined) ? ' · ومجتمعك والذي منضم لهم يضلوا يبينولك 👑' : '') + '</p>' : '') +
