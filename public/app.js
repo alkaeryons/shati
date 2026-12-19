@@ -1421,16 +1421,16 @@ document.getElementById('locationBtn').addEventListener('click', () => {
   const loc = document.createElement('button');
   loc.type = 'button'; loc.textContent = '📍 مشاركة موقعي';
   loc.style.cssText = 'display:block;width:100%;margin:10px 0;min-height:52px;border-radius:16px;background:#1b2447;color:#fff;font-size:1.1rem';
-  loc.addEventListener('click', () => { ov.remove(); shareLocationOnce(); });
+  loc.addEventListener('click', () => { ov.remove(); shareMyLocation(); });
   ov.appendChild(loc);
   const c = document.createElement('button'); c.textContent = '✕ إغلاق';
   c.addEventListener('click', () => ov.remove()); ov.appendChild(c);
   document.body.appendChild(ov);
 });
-function shareLocationOnce() {
+function shareMyLocation() {
   if(!room || !activeChannelId) return;
   shareLocationOnce((link)=>send({type:'chat',channelId:activeChannelId,text:link}));
-});
+}
 document.getElementById('postLocationBtn').addEventListener('click', () => {
   shareLocationOnce((link)=>{ els.postText.value=(els.postText.value.trim()+'\n'+link).trim().slice(0,1000); alert('أُضيف رابط موقعك للمنشور. اضغط نشر إذا بدك تنشره.'); });
 });
