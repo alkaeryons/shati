@@ -986,3 +986,6 @@ label.btn.green{background:#16a34a}
 .videoAva{position:relative;width:48px;height:48px;border-radius:50%;background:linear-gradient(135deg,#7c3aed,#ec4899);display:flex;align-items:center;justify-content:center;font-size:24px;border:2px solid #fff}
 .videoAva i{position:absolute;bottom:-9px;left:50%;transform:translateX(-50%);background:#fe2c55;color:#fff;width:20px;height:20px;border-radius:50%;font-style:normal;font-size:16px;line-height:20px;text-align:center;cursor:pointer}
 .videoMeta{bottom:18px;right:14px;left:76px;font-size:17px;line-height:1.5}
+
+.videoTop button{background:none;border:0;color:#fff;font-size:17px;cursor:pointer;padding:4px 6px}
+.videoTop button.on{border-bottom:3px solid #fff;font-weight:800}

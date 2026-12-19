@@ -5718,6 +5718,19 @@ document.addEventListener('click', async (e) => {
       await publishPost(t.dataset.id);
     } else if (act === 'publishPick') {
       await publishPost(document.getElementById('pubComm').value);
+    } else if (act === 'videoTab') {
+      const tab = t.dataset.tab;
+      document.querySelectorAll('.videoTop button').forEach((b) => b.classList.toggle('on', b === t));
+      if (tab === 'live' || tab === 'comm') {
+        const el = document.querySelector('.helpFirst, .commGrid, h2');
+        const heads = [...document.querySelectorAll('h2')];
+        const target = heads.find((h) => /مجموعات|مجتمعات/.test(h.textContent)) || el;
+        if (target) target.scrollIntoView({ behavior: 'smooth' });
+        toast(tab === 'live' ? '🔴 هاي المجموعات النشطة، ادخل وافتح مايك وكاميرا' : 'المجتمعات تحت 👇');
+      } else if (tab === 'following') toast('أتابعه: فيديوهات الناس يلي تتابعهم تبين هون');
+      else if (tab === 'search') { const q = document.querySelector('input[type="search"], .searchBox input, input[placeholder*="ابحث"]');
+        if (q) { q.scrollIntoView({ behavior: 'smooth' }); q.focus(); } else toast('🔍 البحث تحت بالمجتمعات'); }
+      else window.scrollTo({ top: 0, behavior: 'smooth' });
     } else if (act === 'videoSave') {
       let saved = []; try { saved = JSON.parse(localStorage.getItem('mujtamaaiSaved') || '[]'); } catch (e) {}
       const i = saved.indexOf(t.dataset.id);
