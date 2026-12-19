@@ -927,7 +927,7 @@ function paintOnlineStrips() {
 function videoFeedHtml() {
   const vids = (data.posts || []).filter((p) => p.video);
   const help = '';
-  if (!vids.length) return '<div class="videoFeedEmpty"><h2>🎬 فيديوهات</h2><p>لا يوجد فيديوهات بعد. انشر أول فيديو قصير من ➕ انشر.</p>' + help + '</div>';
+  if (!vids.length) return '<div class="videoFeedEmpty"><h2>🎬 فيديوهات</h2><p>لا يوجد فيديوهات بعد. انشر أول فيديو قصير.</p><button type="button" class="btn green" data-nav="publish">➕ أضف فيديو</button>' + help + '</div>';
   return '<div class="videoFeed">' + vids.map((p) =>
     '<div class="videoSlide"><video controls playsinline loop src="' + esc(p.video) + '"></video>' +
     '<div class="videoMeta"><b>' + esc(p.author) + '</b> · ' + esc(p.title || '') + '</div></div>').join('') +
