@@ -923,6 +923,17 @@ function paintOnlineStrips() {
   document.querySelectorAll('.onlineStrip').forEach((el) => { el.innerHTML = onlineStripInner(); });
   document.querySelectorAll('.liyanStatusText').forEach((el) => { el.textContent = liyanStatusText(); });
 }
+
+function videoFeedHtml() {
+  const vids = (data.posts || []).filter((p) => p.video);
+  const help = '<button type="button" class="btn ghost small" data-act="openAi">🛟 غرفة المساعدة — ليان</button>';
+  if (!vids.length) return '<div class="videoFeedEmpty"><h2>🎬 فيديوهات</h2><p>لا يوجد فيديوهات بعد. انشر أول فيديو قصير من ➕ انشر.</p>' + help + '</div>';
+  return '<div class="videoFeed">' + vids.map((p) =>
+    '<div class="videoSlide"><video controls playsinline loop src="' + esc(p.video) + '"></video>' +
+    '<div class="videoMeta"><b>' + esc(p.author) + '</b> · ' + esc(p.title || '') + '</div></div>').join('') +
+    '</div>' + help;
+}
+
 function aiCardHtml() {
   let visited = false;
   try { visited = Boolean(localStorage.getItem('majtamaiAiVisited')); } catch (e) {}
@@ -1232,7 +1243,7 @@ function renderDiscoverHome() {
   const trending = [...data.communities]
     .sort((a, b) => (b.activityScore || 0) - (a.activityScore || 0)).slice(0, 4);
   const xp = data.me && data.me.xp;
-  app.innerHTML = aiCardHtml() +
+  app.innerHTML = videoFeedHtml() +
     '<h2 class="section">🧭 اكتشف المجتمعات</h2>' + hotGroupsHtml() +
     (data.communities.length > DISC_PAGE_SIZE
       ? '<p class="discHint">🔄 أربعة أربعة يتبدلوا لحالهم حسب تفاعل المجتمع 🔥' +
