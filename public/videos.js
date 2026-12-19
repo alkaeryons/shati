@@ -3472,8 +3472,8 @@ function renderCommPosts(c) {
         '<input id="postTitle" placeholder="عنوان المنشور">' +
         '<textarea id="postBody" placeholder="اكتب منشورك هنا"></textarea>' +
          '<label>📷 صورة (اختياري)</label><input type="file" id="postImage" accept="image/*">' +
-     '<label>🎬 فيديو من الاستوديو</label><input type="file" id="postVideo" accept="video/*">' +
-    '<label>📹 تصوير فيديو الآن</label><input type="file" id="postVideoCam" accept="video/*" capture="environment">' +
+      '<label class="btn green">🎬 من الاستوديو<input type="file" id="postVideo" accept="video/*" hidden></label>' +
+     '<label class="btn">📹 تصوير الآن<input type="file" id="postVideoCam" accept="video/*" capture="environment" hidden></label>' +
         '<button class="btn marginBtn" data-act="publishHere" data-id="' + c.id + '">انشر</button>'
       : '<p class="empty">' + (data.me ? 'انضم للمجتمع حتى تنشر فيه.' : 'سجّل دخولك وانضم حتى تنشر.') + '</p>') +
     (data.posts.length ? data.posts.map(postHtml).join('')
@@ -3827,8 +3827,8 @@ function renderPublish() {
     '<label>العنوان</label><input id="postTitle" placeholder="عنوان المنشور">' +
     '<label>النص</label><textarea id="postBody" placeholder="اكتب منشورك هنا"></textarea>' +
      '<label>📷 صورة (اختياري)</label><input type="file" id="postImage" accept="image/*">' +
-     '<label>🎬 فيديو من الاستوديو</label><input type="file" id="postVideo" accept="video/*">' +
-    '<label>📹 تصوير فيديو الآن</label><input type="file" id="postVideoCam" accept="video/*" capture="environment">' +
+      '<label class="btn green">🎬 من الاستوديو<input type="file" id="postVideo" accept="video/*" hidden></label>' +
+     '<label class="btn">📹 تصوير الآن<input type="file" id="postVideoCam" accept="video/*" capture="environment" hidden></label>' +
     '<button class="btn marginBtn" data-act="publishPick">انشر</button>';
   document.getElementById('postImage').addEventListener('change', (e) => compressImage(e.target.files[0]));
 }
