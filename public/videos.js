@@ -5763,6 +5763,7 @@ document.addEventListener('click', async (e) => {
             '<div class="liveBtns"><button type="button" class="btn green" data-act="startLive">▶️ ابدأ اللايف</button>' +
             '<button type="button" class="btn" data-act="liveGuest">👥 ادعُ ضيف Guest</button>' +
             '<button type="button" class="btn" data-act="liveFlip">🔄 أمامية/خلفية</button>' +
+            '<button type="button" class="btn" data-act="liveGift">🎁 هدايا</button>' +
             '<button type="button" class="btn" data-act="liveHeart">❤️</button>' +
             '<button type="button" class="btn red" data-act="endLive">⏹️ إنهاء</button></div>' +
             '<div id="liveComments" class="liveComments"></div>' +
@@ -5811,6 +5812,21 @@ document.addEventListener('click', async (e) => {
         window.__liveStream = stream; const v = document.getElementById('liveVideo'); if (v) v.srcObject = stream;
         toast(window.__liveFacing === 'environment' ? '📷 الكاميرا الخلفية' : '🤳 الكاميرا الأمامية');
       } catch (e) { toast('ما قدرت أبدّل الكاميرا'); }
+    } else if (act === 'liveGift') {
+      let gp = document.getElementById('liveGiftPanel');
+      if (gp) { gp.remove(); return; }
+      gp = document.createElement('div'); gp.id = 'liveGiftPanel'; gp.className = 'videoGiftPanel';
+      const ownerFree = data.me && data.me.isOwner;
+      gp.innerHTML = '<b>🎁 هدايا اللايف' + (ownerFree ? ' مجانًا 👑' : ' · رصيدك ' + (data.balance || 0)) + '</b><div class="giftGrid">' +
+        (data.gifts || []).map((g) => '<button type="button" class="giftBtn" data-act="sendLiveGift" data-gift="' + g.id + '"><span class="giftIcon">' + (g.animated ? giftSvg(g.animated, 'live-' + g.id) : g.icon) + '</span><span class="giftName">' + esc(g.name) + '</span><span class="giftCost">' + (ownerFree ? 'مجانًا' : g.cost) + '</span></button>').join('') + '</div>';
+      const panel = document.getElementById('livePanel'); if (panel) panel.appendChild(gp);
+    } else if (act === 'sendLiveGift') {
+      const c = document.getElementById('liveComments');
+      const g = (data.gifts || []).find((x) => x.id === t.dataset.gift);
+      try { giftAudio(); } catch (e) {}
+      if (g && g.animated) playGiftAnimation(g, data.me ? data.me.username : '', 'اللايف');
+      if (c) c.innerHTML += '<p>🎁 ' + esc(g ? g.name : 'هدية') + '</p>';
+      toast('انبعتت الهدية باللايف 🎁');
     } else if (act === 'liveGuest') {
       toast('👥 دعوة ضيف: ابعتله رابط البرنامج وقلّه ادخل اللايف واضغط Guest');
       try { await navigator.clipboard.writeText(location.origin + '/videos.html?v=131'); toast('اننسخ رابط اللايف 📤 ابعته للضيف'); } catch (e) {}
