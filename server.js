@@ -6941,8 +6941,8 @@ async function yonsPaypalCreateOrder(plan, origin, email) {
       }],
       application_context: {
         brand_name: 'Yons Chat', user_action: 'PAY_NOW',
-        return_url: origin + '/yons-chat.html?v=23&paypal=return',
-        cancel_url: origin + '/yons-chat.html?v=23&paypal=cancel',
+        return_url: origin + '/yons-chat.html?v=24&paypal=return',
+        cancel_url: origin + '/yons-chat.html?v=24&paypal=cancel',
       },
     }),
   });
@@ -7096,7 +7096,7 @@ function yonsFindPartner(conn) {
   yonsChatWaiting.set(conn.id, conn);
   yonsSend(conn, 'searching');
   clearTimeout(conn.yonsAiTimer);
-  conn.yonsAiTimer = setTimeout(() => yonsMatchAi(conn), 5000);
+  // ليان ملغية في Yons Chat بقرار المالك
   return false;
 }
 function yonsValidSignal(payload) {
