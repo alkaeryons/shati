@@ -5854,11 +5854,11 @@ document.addEventListener('click', async (e) => {
       box = document.createElement('div'); box.id = 'liveOptPanel'; box.className = 'liveOptPanel';
       if (act === 'liveSettings') box.innerHTML = '<b>⚙️ إعدادات اللايف</b><button type="button" data-act="liveBeauty">🪄 التحسين</button><button type="button" data-act="liveEffects">✨ المؤثرات</button><button type="button" data-act="liveFlip">🔄 قلب الكاميرا</button><button type="button" data-act="liveOptClose">✖ إغلاق</button>';
       else if (act === 'liveBoards') box.innerHTML = '<b>🗂️ لوحات البث</b><button type="button" data-act="liveBoardPick" data-text="أهلًا بالجميع ❤️">أهلًا بالجميع ❤️</button><button type="button" data-act="liveBoardPick" data-text="ادعموني بالقلوب والهدايا 🎁">ادعموني بالقلوب والهدايا 🎁</button><button type="button" data-act="liveBoardPick" data-text="بث مباشر الآن 🔴">بث مباشر الآن 🔴</button><button type="button" data-act="liveOptClose">✖ إغلاق</button>';
-      else box.innerHTML = '<b>🎯 هدف البث</b><input id="liveGoalInput" type="number" min="10" value="' + (window.__liveGoal || 100) + '"><span>قلب</span><button type="button" data-act="liveGoalSave">حفظ الهدف</button><button type="button" data-act="liveOptClose">✖ إغلاق</button>';
+      else box.innerHTML = '<b>🎯 هدف البث</b><input id="liveGoalInput" type="number" min="10" value="' + (window.__liveGoal || localStorage.getItem('liveGoal') || 100) + '"><span>قلب</span><button type="button" data-act="liveGoalSave">حفظ الهدف</button><button type="button" data-act="liveOptClose">✖ إغلاق</button>';
       const panel = document.getElementById('livePanel'); if (panel) panel.appendChild(box);
     } else if (act === 'liveOptClose') { const b = document.getElementById('liveOptPanel'); if (b) b.remove();
     } else if (act === 'liveBoardPick') { const titleEl = document.getElementById('liveTitle'); if (titleEl) titleEl.value = t.dataset.text || ''; const b = document.getElementById('liveOptPanel'); if (b) b.remove(); toast('🗂️ انحطت اللوحة عنوان للبث');
-    } else if (act === 'liveGoalSave') { const i = document.getElementById('liveGoalInput'); window.__liveGoal = (i && i.value) || 100; toast('🎯 هدف البث: ' + window.__liveGoal + ' قلب'); const b = document.getElementById('liveOptPanel'); if (b) b.remove();
+    } else if (act === 'liveGoalSave') { const i = document.getElementById('liveGoalInput'); window.__liveGoal = (i && i.value) || 100; try { localStorage.setItem('liveGoal', window.__liveGoal); } catch (e) {} toast('🎯 هدف البث: ' + window.__liveGoal + ' قلب'); const b = document.getElementById('liveOptPanel'); if (b) b.remove();
     } else if (act === 'liveGift') {
       let gp = document.getElementById('liveGiftPanel');
       if (gp) { gp.remove(); return; }
