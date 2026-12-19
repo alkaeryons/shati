@@ -5718,8 +5718,10 @@ document.addEventListener('click', async (e) => {
     } else if (act === 'shareVideo') {
       const url = location.origin + '/videos.html?v=112';
       const text = 'شاهد هذا الفيديو في مجتمعي 🌟';
-      try { if (navigator.share) await navigator.share({ title: 'مجتمعي 🌟', text, url });
-        else { await navigator.clipboard.writeText(url); toast('تم نسخ الرابط 📤'); } } catch (e) {}
+      try { if (navigator.share) { await navigator.share({ title: 'مجتمعي 🌟', text, url }); toast('تمت المشاركة 📤'); }
+        else { await navigator.clipboard.writeText(url); toast('تم نسخ الرابط 📤'); } }
+      catch (e) { try { await navigator.clipboard.writeText(url); toast('تم نسخ الرابط 📤'); }
+        catch (e2) { toast('رابط الفيديو: ' + url); } }
     } else if (act === 'like') {
       if (!data.me) { toast('سجّل دخولك أو أنشئ حسابًا مجاني من الأعلى حتى تحط إعجاب.'); return; }
       const y = window.scrollY;
