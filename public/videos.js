@@ -1111,7 +1111,7 @@ async function aiAsk(text) {
  * لصاحب المجتمع وللي منضم لمجتمعه بكل دفعة. مجتمعات الأساس بملكية مالك المنصة ما تنحجز له
  * حتى يرى مجتمعات الناس كمان؛ إذا انتقلت قيادتها لشخص تنحجز لصاحبها. */
 const DISC_PAGE_SIZE = 4;
-const DISC_ROTATE_MS = 4000;
+const DISC_ROTATE_MS = 6000;
 function discIsOwn(c) {
   return Boolean(data.me && c && c.owner &&
     String(c.owner).toLowerCase() === String(data.me.username).toLowerCase() &&
@@ -1193,7 +1193,7 @@ function hotGroupRows() {
       const score = typeof g.activityScore === 'number' ? g.activityScore
         : (g.voiceCount || 0) * 20 + (g.watchActive ? 10 : 0) +
           (g.lastChat && Date.now() - g.lastChat.at < 864e5 ? 5 : 0);
-      if (score > 0) rows.push({ c, g, score });
+      rows.push({ c, g, score });
     }
   }
   rows.sort((a, b) => b.score - a.score ||
@@ -1265,7 +1265,7 @@ function hotGroupsHtml() {
   return '<h3 class="section hotTitle">🔥 مجموعات نشطة ومتفاعلة</h3>' +
     (rows.length
       ? (rows.length > DISC_PAGE_SIZE
-          ? '<p class="discHint">🔄 المجموعات كلهم يتبدلوا لحالهم حسب التفاعل 🔥</p>' : '') +
+          ? '<p class="discHint">🔄 كل أربعة مجموعات يتبدلوا لحالهم كل ست ثواني 🔥</p>' : '') +
         '<div id="hotRotate"></div><div class="discDots" id="hotDots"></div>'
       : '<p class="empty">لا يوجد مجموعات بعد نشطة هسه، ادخل مجتمع وافتح مجموعة وحرّكه 🌟</p>');
 }
