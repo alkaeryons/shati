@@ -1407,6 +1407,27 @@ document.getElementById('capturePhotoBtn').addEventListener('click', () => {
   alert(send({type:'chat',channelId:activeChannelId,text:'📸',image:canvas.toDataURL('image/jpeg',0.5)}) ? 'انبعثت الصورة للغرفة 📸' : offlineMsg);
 });
 document.getElementById('locationBtn').addEventListener('click', () => {
+  const ov = document.createElement('div');
+  ov.style.cssText = 'position:fixed;inset:0;background:rgba(5,8,20,.96);z-index:99;color:#fff;padding:70px 20px;text-align:center;overflow-y:auto';
+  ov.innerHTML = '<h2>➕ خيارات</h2>';
+  const items = [...document.querySelectorAll('.floatBtn')].filter((b) => b.id !== 'installFloatBtn');
+  for (const b of items) {
+    const item = document.createElement('button');
+    item.type = 'button'; item.textContent = b.textContent;
+    item.style.cssText = 'display:block;width:100%;margin:10px 0;min-height:52px;border-radius:16px;background:#1b2447;color:#fff;font-size:1.1rem';
+    item.addEventListener('click', () => { ov.remove(); b.click(); });
+    ov.appendChild(item);
+  }
+  const loc = document.createElement('button');
+  loc.type = 'button'; loc.textContent = '📍 مشاركة موقعي';
+  loc.style.cssText = 'display:block;width:100%;margin:10px 0;min-height:52px;border-radius:16px;background:#1b2447;color:#fff;font-size:1.1rem';
+  loc.addEventListener('click', () => { ov.remove(); shareLocationOnce(); });
+  ov.appendChild(loc);
+  const c = document.createElement('button'); c.textContent = '✕ إغلاق';
+  c.addEventListener('click', () => ov.remove()); ov.appendChild(c);
+  document.body.appendChild(ov);
+});
+function shareLocationOnce() {
   if(!room || !activeChannelId) return;
   shareLocationOnce((link)=>send({type:'chat',channelId:activeChannelId,text:link}));
 });
@@ -2359,7 +2380,7 @@ document.getElementById('recordBtn').addEventListener('click', async (e) => {
   window.addEventListener('beforeinstallprompt', (e) => { e.preventDefault(); deferred = e; });
   const btn = document.createElement('button');
   btn.type = 'button'; btn.textContent = '📲 تثبيت التطبيق';
-  btn.className = 'floatBtn'; btn.style.cssText = 'position:fixed;left:96px;top:160px;z-index:8;min-height:40px;border-radius:14px;background:#1b2447;color:#fff;box-shadow:0 2px 8px rgba(0,0,0,.4)';
+  btn.id = 'installFloatBtn'; btn.className = 'floatBtn'; btn.style.cssText = 'position:fixed;left:96px;top:112px;z-index:8;min-height:40px;border-radius:14px;background:#1b2447;color:#fff;box-shadow:0 2px 8px rgba(0,0,0,.4)';
   btn.addEventListener('click', async () => {
     if (deferred) { deferred.prompt(); await deferred.userChoice; deferred = null; return; }
     const ov=document.createElement('div');ov.style.cssText='position:fixed;inset:0;background:rgba(5,8,20,.96);z-index:99;color:#fff;padding:70px 20px;text-align:center;font-size:1.25rem;line-height:2';
@@ -2559,4 +2580,10 @@ document.getElementById('recordBtn').addEventListener('click', async (e) => {
     document.body.appendChild(ov);
   });
   document.body.appendChild(btn);
+})();
+
+(function hideFloatButtons() {
+  const style = document.createElement('style');
+  style.textContent = '.floatBtn{display:none!important}#installFloatBtn{display:block!important}';
+  document.head.appendChild(style);
 })();
