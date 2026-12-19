@@ -2092,8 +2092,8 @@ document.getElementById('randomRoomBtn').addEventListener('click', () => {
   const pick = open[Math.floor(Math.random() * open.length)];
   send({ type: 'joinRoom', roomId: pick.id });
 });
-document.getElementById('randomCallBtn').addEventListener('click', () => send({ type: 'randomCall', mode: 'video' }));
-document.getElementById('randomVoiceBtn').addEventListener('click', () => send({ type: 'randomCall', mode: 'voice' }));
+document.getElementById('randomCallBtn').addEventListener('click', (e) => { e.currentTarget.textContent = '⏳ جارٍ البحث عن شخص… اضغط للإلغاء'; send({ type: 'randomCall', mode: 'video' }); });
+document.getElementById('randomVoiceBtn').addEventListener('click', (e) => { e.currentTarget.textContent = '⏳ جارٍ البحث عن شخص… اضغط للإلغاء'; send({ type: 'randomCall', mode: 'voice' }); });
 document.getElementById('dailyRewardBtn').addEventListener('click', () => send({ type: 'dailyReward' }));
 document.getElementById('roomBoostBtn').addEventListener('click', () => {
   if (confirm('رفع غرفتك لأعلى القائمة ساعة مجانًا؟')) send({ type: 'roomBoost' });
