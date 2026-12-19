@@ -149,7 +149,8 @@ $("installBtn").onclick = async () => {
   showSheet(t("installTitle"), `<p>${t("installBody")}</p>`);
 };
 $("settingsBtn").onclick = () => showSheet(t("settings"),
-  `<p>${t("settingsBody")}</p>
+  `<p id="settingsSecret">${t("settingsBody")}</p>
+   <div id="ownerSection" hidden>
    <h3>👑 المالك</h3>
    <input class="text-input" id="ownerPw" type="password" placeholder="كلمة سر المالك" autocomplete="current-password">
    <button class="primary-btn" id="ownerLoginBtn">دخول المالك</button>
@@ -160,8 +161,12 @@ $("settingsBtn").onclick = () => showSheet(t("settings"),
      <button class="ghost-btn" id="removeModBtn">إزالة الإشراف</button>
      <button class="ghost-btn" id="unbanAllBtn">🔓 فك حظر الجميع</button>
      <button class="ghost-btn" id="banPartnerBtn">🚫 حظر الطرف الحالي</button>
+   </div>
    </div>`,
   () => {
+    let taps = 0;
+    $("settingsSecret").onclick = () => { taps += 1; if (taps >= 5) $("ownerSection").hidden = false; };
+    if (isOwner) $("ownerSection").hidden = false;
     $("ownerLoginBtn").onclick = () => socket.emit("owner-login", { password: $("ownerPw").value });
     $("makeModBtn").onclick = () => socket.emit("owner-action", { action: "make-mod", nickname: $("modName").value.trim() });
     $("removeModBtn").onclick = () => socket.emit("owner-action", { action: "remove-mod", nickname: $("modName").value.trim() });
@@ -205,7 +210,7 @@ async function handlePaypalReturn() {
   if (params.get("paypal") === "cancel") { toast(t("paypalCancelled")); return; }
   if (params.get("paypal") !== "return") return;
   const orderId = params.get("token") || "";
-  history.replaceState(null, "", location.pathname + "?v=13");
+  history.replaceState(null, "", location.pathname + "?v=14");
   if (!orderId) return;
   toast(t("paypalWorking"));
   try {
@@ -446,11 +451,11 @@ $("blockBtn").onclick = doBlock;
 
 /* Failover: if the Yons Chat server stops, move to the Mujtamaai server copy. */
 const PRIMARY_HOST = "yons-chat-server.onrender.com";
-const FALLBACK_URL = "https://own-chat-server.onrender.com/yons-chat.html?v=13&fallback=1";
+const FALLBACK_URL = "https://own-chat-server.onrender.com/yons-chat.html?v=14&fallback=1";
 let failoverStarted = false;
 function registerFailoverCache() {
   if (location.hostname === PRIMARY_HOST && "serviceWorker" in navigator) {
-    navigator.serviceWorker.register("/yons-chat-sw.js?v=13", { scope: "/yons-chat.html" }).catch(() => {});
+    navigator.serviceWorker.register("/yons-chat-sw.js?v=14", { scope: "/yons-chat.html" }).catch(() => {});
   }
 }
 async function primaryAlive(timeoutMs) {
