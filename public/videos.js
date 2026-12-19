@@ -5816,12 +5816,14 @@ document.addEventListener('click', async (e) => {
     } else if (act === 'liveFlip') {
       const want = window.__liveFacing === 'environment' ? 'user' : 'environment';
       const st = document.getElementById('liveCamStatus'); if (st) st.textContent = '📷 عم أبدّل الكاميرا...';
+      if (window.__liveStream) { window.__liveStream.getTracks().forEach((x) => x.stop()); window.__liveStream = null; }
+      const v0 = document.getElementById('liveVideo'); if (v0) v0.srcObject = null;
+      await new Promise((r) => setTimeout(r, 350));
       let stream = null;
-      for (const cons of [{ video: { facingMode: { exact: want } }, audio: true }, { video: { facingMode: want }, audio: true }, { video: { facingMode: want }, audio: false }]) {
+      for (const cons of [{ video: { facingMode: want }, audio: true }, { video: { facingMode: want }, audio: false }, { video: true, audio: true }, { video: true, audio: false }]) {
         try { stream = await navigator.mediaDevices.getUserMedia(cons); break; } catch (e) {}
       }
-      if (!stream) { if (st) st.textContent = '⚠️ ما قدرت أبدّل، الكاميرا الحالية بعدها شغالة'; toast('ما قدرت أبدّل الكاميرا'); return; }
-      if (window.__liveStream) window.__liveStream.getTracks().forEach((x) => x.stop());
+      if (!stream) { if (st) st.textContent = '⚠️ الكاميرا وقفت، اضغط ابدأ اللايف ترجع تشتغل'; toast('اضغط ابدأ اللايف ترجع الكاميرا'); return; }
       window.__liveFacing = want; window.__liveStream = stream;
       const v = document.getElementById('liveVideo'); if (v) { v.srcObject = stream; v.muted = true; try { await v.play(); } catch (e) {} }
       if (st) st.textContent = want === 'environment' ? '✅ الكاميرا الخلفية شغالة' : '✅ الكاميرا الأمامية شغالة';
