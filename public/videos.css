@@ -963,8 +963,9 @@ span.onlineChip{cursor:default}
 }
 
 
-.videoFeed{height:70vh;overflow-y:auto;scroll-snap-type:y mandatory;border-radius:18px;background:#000;margin:8px 0}
-.videoSlide{height:70vh;scroll-snap-align:start;position:relative}
+.videoFeed{height:calc(100dvh - 210px);min-height:420px;overflow-y:auto;scroll-snap-type:y mandatory;border-radius:18px;background:#000;margin:8px 0}
+.videoSlide{height:calc(100dvh - 210px);min-height:420px;scroll-snap-align:start;position:relative}
 .videoSlide video{width:100%;height:100%;object-fit:cover}
 .videoMeta{position:absolute;bottom:12px;right:12px;color:#fff;text-shadow:0 1px 4px #000}
 .videoFeedEmpty{padding:18px;text-align:center}
+.videoFeedEmpty{height:calc(100dvh - 210px);min-height:420px;display:flex;flex-direction:column;align-items:center;justify-content:center;background:#000;border-radius:18px;margin:8px 0}
