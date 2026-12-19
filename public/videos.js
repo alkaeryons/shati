@@ -5769,6 +5769,9 @@ document.addEventListener('click', async (e) => {
             '<div class="row"><input id="liveText" class="growInput" placeholder="اكتب تعليق باللايف"><button class="sendBtn" data-act="liveComment">إرسال</button></div>';
           const top = document.querySelector('.videoTop'); if (top) top.after(panel); }
         panel.scrollIntoView({ behavior: 'smooth' });
+        try { const stream = await navigator.mediaDevices.getUserMedia({ video: { facingMode: 'user' }, audio: true });
+          window.__liveStream = stream; const v = document.getElementById('liveVideo'); if (v) v.srcObject = stream;
+        } catch (e) { toast('اسمح بالكاميرا حتى تبين صورتك باللايف'); }
       } else if (tab === 'comm') {
         const el = document.querySelector('.helpFirst, .commGrid, h2');
         const heads = [...document.querySelectorAll('h2')];
