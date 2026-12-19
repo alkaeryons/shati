@@ -4237,7 +4237,7 @@ async function refreshAndRender() {
 async function publishPost(commId) {
   const title = document.getElementById('postTitle').value.trim();
   const body = document.getElementById('postBody').value.trim();
-  if (!title && !body) { toast('اكتب عنوان أو نص المنشور.'); return; }
+  if (!title && !body && !window.__pendingVideo) { toast('اكتب عنوان أو اختر فيديو.'); return; }
   await api('/api/community/post', { commId, title, body, image: pendingImage, video: window.__pendingVideo || '' }); window.__pendingVideo = '';
   pendingImage = '';
   toast('✅ اننشر منشورك');
@@ -6218,7 +6218,7 @@ if (dismissBtn) dismissBtn.addEventListener('click', () => {
 document.addEventListener('change', (e) => {
   if (e.target && e.target.id === 'postVideo' && e.target.files[0]) {
     const f = e.target.files[0];
-    if (f.size > 8000000) { toast('الفيديو كبير، اختر فيديو قصير أصغر من 8 ميغا.'); return; }
+    if (f.size > 25000000) { toast('الفيديو كبير، اختر فيديو قصير أصغر من 25 ميغا.'); return; }
     const r = new FileReader();
     r.onload = () => { window.__pendingVideo = r.result; toast('🎬 الفيديو جاهز مع المنشور'); };
     r.readAsDataURL(f);

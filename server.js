@@ -4478,7 +4478,7 @@ async function handleCommunityApi(req, res, url) {
     if (!commAutoJoin(c, me, meLower)) return sendJson(res, 403, { error: 'أنت محظور من هذا المجتمع.' });
     const title = cleanText(body.title, 120);
     const text = cleanText(body.body, 2000);
-    if (!title && !text) return sendJson(res, 400, { error: 'اكتب عنوانًا أو نص المنشور.' });
+    if (!title && !text && !body.video) return sendJson(res, 400, { error: 'اكتب عنوانًا أو اختر فيديو.' });
     let image = '';
     if (body.image) {
       if (typeof body.image !== 'string' || body.image.length > 500000 ||
@@ -4492,7 +4492,7 @@ async function handleCommunityApi(req, res, url) {
     }
     let video = '';
     if (body.video) {
-      if (typeof body.video !== 'string' || body.video.length > 12000000 ||
+      if (typeof body.video !== 'string' || body.video.length > 35000000 ||
           !/^data:video\/(mp4|webm|quicktime);base64,[a-zA-Z0-9+/=]+$/.test(body.video)) {
         return sendJson(res, 400, { error: 'الفيديو كبير أو غير مدعوم، جرّب فيديو قصير أصغر.' });
       }
