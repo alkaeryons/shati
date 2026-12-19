@@ -188,7 +188,7 @@ async function handlePaypalReturn() {
   if (params.get("paypal") === "cancel") { toast(t("paypalCancelled")); return; }
   if (params.get("paypal") !== "return") return;
   const orderId = params.get("token") || "";
-  history.replaceState(null, "", location.pathname + "?v=10");
+  history.replaceState(null, "", location.pathname + "?v=11");
   if (!orderId) return;
   toast(t("paypalWorking"));
   try {
@@ -429,11 +429,11 @@ $("blockBtn").onclick = doBlock;
 
 /* Failover: if the Yons Chat server stops, move to the Mujtamaai server copy. */
 const PRIMARY_HOST = "yons-chat-server.onrender.com";
-const FALLBACK_URL = "https://own-chat-server.onrender.com/yons-chat.html?v=10&fallback=1";
+const FALLBACK_URL = "https://own-chat-server.onrender.com/yons-chat.html?v=11&fallback=1";
 let failoverStarted = false;
 function registerFailoverCache() {
   if (location.hostname === PRIMARY_HOST && "serviceWorker" in navigator) {
-    navigator.serviceWorker.register("/yons-chat-sw.js?v=10", { scope: "/yons-chat.html" }).catch(() => {});
+    navigator.serviceWorker.register("/yons-chat-sw.js?v=11", { scope: "/yons-chat.html" }).catch(() => {});
   }
 }
 async function primaryAlive(timeoutMs) {
@@ -466,7 +466,7 @@ socket.on("connect", () => {
 socket.on("online-count", (count) => { $("onlineCount").textContent = count; });
 socket.on("searching", () => callStatus(t("searching")));
 socket.on("rate-limited", () => toast(t("rateLimited")));
-socket.on("matched", async ({ initiator, nickname: name, vip }) => {
+socket.on("matched", async ({ initiator, nickname: name, vip, ai }) => {
   if (!peer) makePeer();
   matched = true; peerName = (vip ? "👑 " : "") + (name || t("guest"));
   callStatus(t("connected")); startTimer();
@@ -475,7 +475,8 @@ socket.on("matched", async ({ initiator, nickname: name, vip }) => {
   $("peerAvatar").textContent = [...peerName][0]?.toUpperCase() || "?";
   const empty = document.querySelector(".empty-message"); if (empty) empty.remove();
   toast(t("connected"));
-  if (initiator && mode !== "text") {
+  if (ai) go("textChat");
+  if (initiator && !ai && mode !== "text") {
     try {
       const offer = await peer.createOffer();
       await peer.setLocalDescription(offer);

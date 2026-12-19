@@ -6941,8 +6941,8 @@ async function yonsPaypalCreateOrder(plan, origin, email) {
       }],
       application_context: {
         brand_name: 'Yons Chat', user_action: 'PAY_NOW',
-        return_url: origin + '/yons-chat.html?v=10&paypal=return',
-        cancel_url: origin + '/yons-chat.html?v=10&paypal=cancel',
+        return_url: origin + '/yons-chat.html?v=11&paypal=return',
+        cancel_url: origin + '/yons-chat.html?v=11&paypal=cancel',
       },
     }),
   });
@@ -7015,6 +7015,34 @@ function yonsCompatible(a, b) {
     !(yonsChatBlocked.get(a.id) || new Set()).has(b.id) &&
     !(yonsChatBlocked.get(b.id) || new Set()).has(a.id);
 }
+function yonsAiReply(text) {
+  const t = String(text || '').toLowerCase();
+  if (/سلام|هلا|مرحبا|هاي|hello|hi\b/.test(t)) return 'هلا فيك 🌸 أنا ليان، مساعدة ذكية بالبرنامج. كيف يومك؟';
+  if (/كيفك|شلونك|اخبارك/.test(t)) return 'أنا بخير، شكرًا لسؤالك 😊 وأنت كيفك؟ من أي بلد؟';
+  if (/اسمك|من انت|مين انت/.test(t)) return 'أنا ليان 🤖 مساعدة ذكية داخل Yons Chat، موجودة أتحدث معك لين يجي شخص حقيقي.';
+  if (/المانيا|ألمانيا|deutschland/.test(t)) return 'ألمانيا حلوة 🇩🇪 بأي مدينة أنت؟';
+  if (/عراق|سوريا|مصر|سعودية|يمن|فلسطين|اردن|لبنان/.test(t)) return 'أهلًا بأهلنا 🌍 احكي لي عن مدينتك.';
+  if (/شكرا|مشكور/.test(t)) return 'العفو 🌸 أنا موجودة، كمل حديثك.';
+  if (/وداع|باي|مع السلامة/.test(t)) return 'مع السلامة 👋 أتمنى لك يومًا سعيدًا.';
+  const replies = [
+    'احكي لي أكثر 😊 شو تحب تسوي بوقت فراغك؟',
+    'حلو! ومن أي بلد أنت؟',
+    'أنا أسمعك 🌸 شو صار معك اليوم؟',
+    'جميل، وشو هوايتك المفضلة؟',
+  ];
+  return replies[Math.floor(Math.random() * replies.length)];
+}
+function yonsMatchAi(conn) {
+  if (conn.closed || !yonsChatWaiting.has(conn.id)) return;
+  yonsChatWaiting.delete(conn.id);
+  conn.yonsAiPartner = true;
+  yonsSend(conn, 'matched', { initiator: false, nickname: 'ليان 🤖', vip: false, ai: true });
+  setTimeout(() => {
+    if (!conn.closed && conn.yonsAiPartner) {
+      yonsSend(conn, 'chat-message', { text: 'هلا فيك 🌸 أنا ليان، مساعدة ذكية بالبرنامج. أتحدث معك لين يجي شخص حقيقي، كيفك؟', nickname: 'ليان 🤖' });
+    }
+  }, 800);
+}
 function yonsFindPartner(conn) {
   const waiting = [...yonsChatWaiting.entries()]
     .sort((x, y) => Number(yonsIsVip(y[1])) - Number(yonsIsVip(x[1])));
@@ -7032,6 +7060,8 @@ function yonsFindPartner(conn) {
   }
   yonsChatWaiting.set(conn.id, conn);
   yonsSend(conn, 'searching');
+  clearTimeout(conn.yonsAiTimer);
+  conn.yonsAiTimer = setTimeout(() => yonsMatchAi(conn), 10000);
   return false;
 }
 function yonsValidSignal(payload) {
@@ -7087,6 +7117,7 @@ function handleYonsChatMessage(conn, msg) {
     if (bannedUntil) return yonsSend(conn, 'auto-banned', { until: bannedUntil });
     const prefs = payload && typeof payload === 'object' ? payload : {};
     yonsDisconnectPair(conn.id, 'next');
+    conn.yonsAiPartner = false; clearTimeout(conn.yonsAiTimer);
     yonsChatWaiting.delete(conn.id);
     conn.yonsPrefs = {
       mode: YONS_MODES.has(prefs.mode) ? prefs.mode : 'video',
@@ -7106,7 +7137,7 @@ function handleYonsChatMessage(conn, msg) {
   }
   if (msg.type === 'chat-message') {
     const other = partner();
-    if (!other || yonsRateLimited(conn, 'chat', 60, 60_000)) return;
+    if ((!other && !conn.yonsAiPartner) || yonsRateLimited(conn, 'chat', 60, 60_000)) return;
     const clean = yonsCleanText(payload, 1000);
     if (!clean) return;
     const lowerText = clean.toLowerCase();
@@ -7119,12 +7150,22 @@ function handleYonsChatMessage(conn, msg) {
       if (conn.yonsWarnings >= 3) { yonsAutoBan(conn, 1); return; }
       return yonsSend(conn, 'message-blocked', { warnings: conn.yonsWarnings });
     }
-    yonsSend(other, 'chat-message', { text: clean, nickname: conn.yonsNickname || 'ضيف' });
+    if (conn.yonsAiPartner && !other) {
+      setTimeout(() => {
+        if (!conn.closed && conn.yonsAiPartner) yonsSend(conn, 'chat-message', { text: yonsAiReply(clean), nickname: 'ليان 🤖' });
+      }, 900);
+    } else {
+      yonsSend(other, 'chat-message', { text: clean, nickname: conn.yonsNickname || 'ضيف' });
+    }
     return;
   }
   if (msg.type === 'gift') {
     const other = partner();
-    if (!other || yonsRateLimited(conn, 'gift', 30, 60_000)) return;
+    if ((!other && !conn.yonsAiPartner) || yonsRateLimited(conn, 'gift', 30, 60_000)) return;
+    if (conn.yonsAiPartner && !other) {
+      setTimeout(() => { if (!conn.closed && conn.yonsAiPartner) yonsSend(conn, 'chat-message', { text: 'شكرًا على الهدية 🌸', nickname: 'ليان 🤖' }); }, 700);
+      return;
+    }
     const id = payload && typeof payload === 'object' ? String(payload.id || '') : '';
     if (YONS_GIFT_IDS.has(id)) yonsSend(other, 'gift', { id, nickname: conn.yonsNickname || 'ضيف' });
     return;
@@ -7171,11 +7212,13 @@ function handleYonsChatMessage(conn, msg) {
     return;
   }
   if (msg.type === 'leave-chat') {
+    conn.yonsAiPartner = false; clearTimeout(conn.yonsAiTimer);
     yonsChatWaiting.delete(conn.id);
     yonsDisconnectPair(conn.id);
   }
 }
 function handleYonsChatDisconnect(conn) {
+  conn.yonsAiPartner = false; clearTimeout(conn.yonsAiTimer);
   yonsChatWaiting.delete(conn.id);
   yonsChatBlocked.delete(conn.id);
   yonsDisconnectPair(conn.id);
