@@ -2257,8 +2257,8 @@ function renderHomeMenu() {
   }
   const actions = [
     ['🎲 غرفة عشوائية', () => document.getElementById('randomRoomBtn').click()],
-    ['📹 مكالمة فيديو عشوائية', (b) => { b.textContent = '⏳ جارٍ البحث عن شخص… اضغط للإلغاء'; send({ type: 'randomCall', mode: 'video' }); }],
-    ['🎙️ مكالمة صوت عشوائية', (b) => { b.textContent = '⏳ جارٍ البحث عن شخص… اضغط للإلغاء'; send({ type: 'randomCall', mode: 'voice' }); }],
+    ['📹 مكالمة فيديو عشوائية', (b) => { window.__randomSearching = window.__randomSearching === 'video' ? null : 'video'; b.textContent = window.__randomSearching ? '⏳ جارٍ البحث عن شخص… اضغط للإلغاء' : '📹 مكالمة فيديو عشوائية'; send({ type: 'randomCall', mode: 'video' }); }],
+    ['🎙️ مكالمة صوت عشوائية', (b) => { window.__randomSearching = window.__randomSearching === 'voice' ? null : 'voice'; b.textContent = window.__randomSearching ? '⏳ جارٍ البحث عن شخص… اضغط للإلغاء' : '🎙️ مكالمة صوت عشوائية'; send({ type: 'randomCall', mode: 'voice' }); }],
     ['📰 المنشورات والقصص', () => document.querySelector('[data-tab="posts"]').click()],
     ['👤 ملفي والعملات', () => document.querySelector('[data-tab="me"]').click()],
   ];
@@ -2603,4 +2603,20 @@ document.getElementById('recordBtn').addEventListener('click', async (e) => {
     }
   };
   fill(); setInterval(fill, 2000);
+})();
+
+(function panelSwipe() {
+  const sb = document.getElementById('sidebar');
+  if (!sb) return;
+  let startX = null, startY = null;
+  sb.addEventListener('touchstart', (e) => { const t = e.changedTouches[0]; startX = t.clientX; startY = t.clientY; }, { passive: true });
+  sb.addEventListener('touchend', (e) => {
+    if (startX === null) return;
+    const t = e.changedTouches[0];
+    const dx = t.clientX - startX, dy = t.clientY - startY;
+    startX = null;
+    if (Math.abs(dx) < 70 || Math.abs(dy) > 60) return;
+    if (dx > 0) { sb.classList.remove('open','full'); sb.style.display = 'none'; document.body.classList.add('panel-hidden'); }
+    else { sb.classList.add('full'); }
+  }, { passive: true });
 })();
