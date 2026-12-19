@@ -4275,7 +4275,7 @@ async function handleCommunityApi(req, res, url) {
   }
   if (req.method !== 'POST') return sendJson(res, 404, { error: 'غير موجود.' });
   if (!me) return needLogin();
-  const body = await readJsonBody(req, 900 * 1024); // يكفي GIF واجهة متحركة بحدّها (800 ألف حرف) مع بقية الطلب
+  const body = await readJsonBody(req, 36 * 1024 * 1024); // فيديو قصير حتى 25 ميغا (base64 أكبر)
 
   if (url.pathname === '/api/community/watch/search') {
     const room = resolveRoom(body.commId || body.id);
@@ -6052,7 +6052,7 @@ function readJsonBody(req, limit = 16 * 1024) {
     let size = 0; const chunks = []; let settled = false;
     const timer = setTimeout(() => {
       if (!settled) { settled = true; req.destroy(); reject(new Error('body-timeout')); }
-    }, 15000);
+    }, limit > 1024 * 1024 ? 120000 : 15000);
     const done = (fn, value) => {
       if (settled) return;
       settled = true; clearTimeout(timer); fn(value);
