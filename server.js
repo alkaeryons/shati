@@ -6556,6 +6556,7 @@ class WsConnection {
     if (this.closed) return;
     this.closed = true;
     if (this.kind === 'community') handleCommunityVoiceDisconnect(this);
+    else if (this.kind === 'yonschat') handleYonsChatDisconnect(this);
     else handleDisconnect(this);
   }
   onData(chunk) {
@@ -6612,12 +6613,13 @@ class WsConnection {
         this.fragments = []; this.fragmentOpcode = null;
         let msg;
         try { msg = JSON.parse(text); } catch { this.send({ type: 'error', error: 'رسالة غير صالحة.' }); continue; }
-        if (!sessionStillValid(this.account.sessionHash)) {
+        if (this.kind !== 'yonschat' && !sessionStillValid(this.account.sessionHash)) {
           this.send({ type: 'error', error: 'انتهت جلستك، سجّل دخولك من جديد.' });
           return this.close(1000, 'session-expired');
         }
         try {
           if (this.kind === 'community') handleCommunityVoiceMessage(this, msg);
+          else if (this.kind === 'yonschat') handleYonsChatMessage(this, msg);
           else handleMessage(this, msg);
         }
         catch (err) { console.error('خطأ في معالجة رسالة:', err); this.send({ type: 'error', error: 'حدث خطأ في الخادم.' }); }
@@ -6807,6 +6809,177 @@ function handleCommunityVoiceMessage(conn, msg) {
     });
   }
 }
+
+/* ---------------- Yons Chat (صفحة مستقلة /yons-chat.html) ----------------
+ * دردشة عشوائية واحد-لواحد: مطابقة وإشارات WebRTC ورسائل وهدايا
+ * تجريبية وحظر/إبلاغ للجلسة. VIP واجهة فقط بلا دفع حقيقي.
+ * الحالة بالذاكرة فقط وتضيع عند إعادة تشغيل الخادم. */
+const yonsChatConns = new Map(); // connId -> conn
+const yonsChatWaiting = new Map(); // connId -> conn
+const yonsChatPartners = new Map(); // connId -> connId
+const yonsChatBlocked = new Map(); // connId -> Set<connId> (هذه الجلسة فقط)
+const yonsChatReports = [];
+const YONS_LANGUAGES = new Set(['any', 'ar', 'de', 'en']);
+const YONS_MODES = new Set(['video', 'voice', 'text']);
+const YONS_GIFT_IDS = new Set(['rose', 'heart', 'bear', 'crown', 'car', 'diamond']);
+const YONS_COUNTRIES = new Set(['any', 'DE', 'SY', 'JO', 'TR', 'IQ', 'EG', 'SA', 'AE', 'KW', 'LB', 'PS', 'YE', 'DZ', 'MA', 'TN', 'LY', 'SD']);
+function yonsCleanText(value, max) {
+  return String(value ?? '').replace(/[\u0000-\u001f\u007f]/g, ' ').trim().slice(0, max);
+}
+function yonsRateLimited(conn, key, limit, windowMs) {
+  const now = Date.now();
+  conn.yonsRates ||= {};
+  const hits = (conn.yonsRates[key] || []).filter((t) => now - t < windowMs);
+  hits.push(now);
+  conn.yonsRates[key] = hits;
+  return hits.length > limit;
+}
+function yonsSend(conn, type, payload) { conn.send({ type, payload }); }
+function yonsBroadcastOnline() {
+  for (const conn of yonsChatConns.values()) yonsSend(conn, 'online-count', yonsChatConns.size);
+}
+function yonsDisconnectPair(id, reason = 'left', notifyOther = true) {
+  const otherId = yonsChatPartners.get(id);
+  yonsChatPartners.delete(id);
+  if (otherId) {
+    yonsChatPartners.delete(otherId);
+    const other = yonsChatConns.get(otherId);
+    if (other && notifyOther) yonsSend(other, 'partner-left', { reason });
+  }
+  return otherId;
+}
+function yonsCompatible(a, b) {
+  const pa = a.yonsPrefs || {}; const pb = b.yonsPrefs || {};
+  const languageOk =
+    (pa.language === 'any' || pa.language === pb.ownLanguage) &&
+    (pb.language === 'any' || pb.language === pa.ownLanguage);
+  const countryOk =
+    (pa.country === 'any' || pa.country === pb.ownCountry) &&
+    (pb.country === 'any' || pb.country === pa.ownCountry);
+  const modeOk = !pa.mode || !pb.mode || pa.mode === pb.mode;
+  return modeOk && languageOk && countryOk &&
+    !(yonsChatBlocked.get(a.id) || new Set()).has(b.id) &&
+    !(yonsChatBlocked.get(b.id) || new Set()).has(a.id);
+}
+function yonsFindPartner(conn) {
+  for (const [id, candidate] of yonsChatWaiting) {
+    if (id === conn.id) continue;
+    if (candidate.closed || !yonsChatConns.has(id)) { yonsChatWaiting.delete(id); continue; }
+    if (yonsCompatible(conn, candidate)) {
+      yonsChatWaiting.delete(id);
+      yonsChatPartners.set(conn.id, id);
+      yonsChatPartners.set(id, conn.id);
+      yonsSend(conn, 'matched', { initiator: true, nickname: candidate.yonsNickname || 'ضيف' });
+      yonsSend(candidate, 'matched', { initiator: false, nickname: conn.yonsNickname || 'ضيف' });
+      return true;
+    }
+  }
+  yonsChatWaiting.set(conn.id, conn);
+  yonsSend(conn, 'searching');
+  return false;
+}
+function yonsValidSignal(payload) {
+  if (!payload || typeof payload !== 'object') return false;
+  if (payload.type === 'ice-candidate') {
+    return !!payload.candidate && typeof payload.candidate === 'object' &&
+      typeof payload.candidate.candidate === 'string' && payload.candidate.candidate.length <= 4096;
+  }
+  if (payload.type === 'offer' || payload.type === 'answer') {
+    return !!payload.sdp && payload.sdp.type === payload.type &&
+      typeof payload.sdp.sdp === 'string' && payload.sdp.sdp.length <= 32768;
+  }
+  return false;
+}
+function handleYonsChatMessage(conn, msg) {
+  if (!msg || typeof msg.type !== 'string') return;
+  const payload = msg.payload;
+  const partner = () => yonsChatConns.get(yonsChatPartners.get(conn.id));
+  if (msg.type === 'profile') {
+    if (payload && typeof payload === 'object') {
+      conn.yonsNickname = yonsCleanText(payload.nickname, 24) || 'ضيف';
+    }
+    return;
+  }
+  if (msg.type === 'find-partner') {
+    if (yonsRateLimited(conn, 'find', 20, 60_000)) return yonsSend(conn, 'rate-limited');
+    const prefs = payload && typeof payload === 'object' ? payload : {};
+    yonsDisconnectPair(conn.id, 'next');
+    yonsChatWaiting.delete(conn.id);
+    conn.yonsPrefs = {
+      mode: YONS_MODES.has(prefs.mode) ? prefs.mode : 'video',
+      language: YONS_LANGUAGES.has(prefs.language) ? prefs.language : 'any',
+      ownLanguage: YONS_LANGUAGES.has(prefs.ownLanguage) && prefs.ownLanguage !== 'any' ? prefs.ownLanguage : 'ar',
+      country: YONS_COUNTRIES.has(prefs.country) ? prefs.country : 'any',
+      ownCountry: YONS_COUNTRIES.has(prefs.ownCountry) ? prefs.ownCountry : 'any',
+    };
+    yonsFindPartner(conn);
+    return;
+  }
+  if (msg.type === 'signal') {
+    const other = partner();
+    if (!other || yonsRateLimited(conn, 'signal', 300, 60_000)) return;
+    if (yonsValidSignal(payload)) yonsSend(other, 'signal', payload);
+    return;
+  }
+  if (msg.type === 'chat-message') {
+    const other = partner();
+    if (!other || yonsRateLimited(conn, 'chat', 60, 60_000)) return;
+    const clean = yonsCleanText(payload, 1000);
+    if (clean) yonsSend(other, 'chat-message', { text: clean, nickname: conn.yonsNickname || 'ضيف' });
+    return;
+  }
+  if (msg.type === 'gift') {
+    const other = partner();
+    if (!other || yonsRateLimited(conn, 'gift', 30, 60_000)) return;
+    const id = payload && typeof payload === 'object' ? String(payload.id || '') : '';
+    if (YONS_GIFT_IDS.has(id)) yonsSend(other, 'gift', { id, nickname: conn.yonsNickname || 'ضيف' });
+    return;
+  }
+  if (msg.type === 'voice-message') {
+    const other = partner();
+    if (!other || yonsRateLimited(conn, 'voice', 20, 60_000)) return;
+    if (!payload || typeof payload !== 'object') return;
+    const data = typeof payload.data === 'string' ? payload.data : '';
+    if (!/^data:audio\/[a-z0-9.+-]+;base64,[A-Za-z0-9+/=]+$/i.test(data) || data.length > 340_000) return;
+    const seconds = Math.min(30, Math.max(0, Number(payload.seconds) || 0));
+    yonsSend(other, 'voice-message', { data, seconds, nickname: conn.yonsNickname || 'ضيف' });
+    return;
+  }
+  if (msg.type === 'report-user') {
+    const other = partner();
+    if (!other || yonsRateLimited(conn, 'report', 10, 60_000)) return;
+    yonsChatReports.push({
+      reporter: conn.id, reported: other.id,
+      reason: yonsCleanText(payload, 80) || 'other',
+      at: new Date().toISOString(),
+    });
+    if (yonsChatReports.length > 1000) yonsChatReports.splice(0, yonsChatReports.length - 1000);
+    yonsDisconnectPair(conn.id, 'reported');
+    yonsSend(conn, 'report-received');
+    return;
+  }
+  if (msg.type === 'block-user') {
+    const other = partner();
+    if (!other) return;
+    if (!yonsChatBlocked.has(conn.id)) yonsChatBlocked.set(conn.id, new Set());
+    yonsChatBlocked.get(conn.id).add(other.id);
+    yonsDisconnectPair(conn.id, 'blocked');
+    yonsSend(conn, 'user-blocked');
+    return;
+  }
+  if (msg.type === 'leave-chat') {
+    yonsChatWaiting.delete(conn.id);
+    yonsDisconnectPair(conn.id);
+  }
+}
+function handleYonsChatDisconnect(conn) {
+  yonsChatWaiting.delete(conn.id);
+  yonsChatBlocked.delete(conn.id);
+  yonsDisconnectPair(conn.id);
+  yonsChatConns.delete(conn.id);
+  yonsBroadcastOnline();
+}
+
 server.on('upgrade', (req, socket) => {
   const url = new URL(req.url, 'http://localhost');
   if (url.pathname === '/ws-community') {
@@ -6866,6 +7039,26 @@ server.on('upgrade', (req, socket) => {
       iceServers: ice.length ? ice : [{ urls: ['stun:stun.l.google.com:19302'] }],
     });
     commVoiceBroadcast(voiceRoomId);
+    return;
+  }
+  if (url.pathname === '/ws-yons-chat') {
+    const ip = clientIp(req);
+    let sameIp = 0;
+    for (const c of yonsChatConns.values()) if (c.ip === ip) sameIp++;
+    if (yonsChatConns.size >= 500 || sameIp >= 20) {
+      socket.write('HTTP/1.1 429 Too Many Requests\r\n\r\n'); socket.destroy(); return;
+    }
+    const key = req.headers['sec-websocket-key'];
+    if (!key) { socket.destroy(); return; }
+    const accept = crypto.createHash('sha1').update(key + WS_GUID).digest('base64');
+    socket.write('HTTP/1.1 101 Switching Protocols\r\nUpgrade: websocket\r\nConnection: Upgrade\r\n' +
+      `Sec-WebSocket-Accept: ${accept}\r\n\r\n`);
+    const conn = new WsConnection(socket, { username: 'yons-guest', displayName: 'ضيف', role: 'guest' });
+    conn.kind = 'yonschat';
+    conn.ip = ip;
+    conn.yonsNickname = 'ضيف';
+    yonsChatConns.set(conn.id, conn);
+    yonsBroadcastOnline();
     return;
   }
   if (url.pathname !== '/ws') { socket.destroy(); return; }

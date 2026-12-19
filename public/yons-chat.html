@@ -1,0 +1,151 @@
+<!doctype html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#160a33">
+<title>Yons Chat</title>
+<link rel="manifest" href="yons-chat.webmanifest?v=1">
+<link rel="stylesheet" href="yons-chat.css?v=1">
+</head>
+<body>
+<div class="phone">
+  <section class="screen active" id="screen-home">
+    <div class="home-top"><span class="online-pill"><i></i><span data-i18n="onlineNow">المتصلون الآن</span>: <b id="onlineCount">0</b></span>
+    <button class="icon-btn" data-go="language" aria-label="Language">🌐</button></div>
+    <div class="logo-wrap">
+      <div class="crown">👑</div>
+      <div class="logo-bubbles"><span class="bubble-logo b1">☺</span><span class="bubble-logo b2">•••</span></div>
+      <h1>Yons <span>Chat</span></h1>
+      <p class="tagline" data-i18n="tagline">تحدث .. تعرف .. أصدقاء جدد</p>
+    </div>
+    <div class="globe" aria-hidden="true"><div class="globe-grid"></div></div>
+    <div class="mode-row">
+      <button class="mode-card selected" data-mode="video"><span class="mode-ico">📹</span><span data-i18n="videoChat">محادثة فيديو</span></button>
+      <button class="mode-card" data-mode="voice"><span class="mode-ico">🎙️</span><span data-i18n="voiceChat">محادثة صوت</span></button>
+      <button class="mode-card" data-mode="text"><span class="mode-ico">💬</span><span data-i18n="textChat">دردشة كتابية</span></button>
+    </div>
+    <button class="primary-btn" id="startBtn"><span data-i18n="startNow">ابدأ الآن</span><span class="chev">›</span></button>
+    <button class="ghost-btn" id="createAccountBtn"><span data-i18n="createAccount">إنشاء حساب</span> 👤+</button>
+    <div class="pref-card">
+      <label><span data-i18n="myLanguage">لغتي</span><select id="ownLanguage"><option value="ar">العربية</option><option value="de">Deutsch</option><option value="en">English</option></select></label>
+      <label><span data-i18n="searchLanguage">أبحث عن شخص يتكلم</span><select id="language"><option value="any">أي لغة</option><option value="ar">العربية</option><option value="de">Deutsch</option><option value="en">English</option></select></label>
+      <label><span data-i18n="myCountry">بلدي</span><select id="ownCountry"><option value="any">لا أريد التحديد</option><option value="DE">ألمانيا 🇩🇪</option><option value="SY">سوريا</option><option value="IQ">العراق</option><option value="JO">الأردن</option><option value="TR">تركيا</option><option value="EG">مصر</option><option value="SA">السعودية</option><option value="AE">الإمارات</option><option value="KW">الكويت</option><option value="LB">لبنان</option><option value="PS">فلسطين</option></select></label>
+      <label><span data-i18n="prefCountry">الدولة المفضلة</span><select id="country"><option value="any">كل الدول</option><option value="DE">ألمانيا 🇩🇪</option><option value="SY">سوريا</option><option value="IQ">العراق</option><option value="JO">الأردن</option><option value="TR">تركيا</option><option value="EG">مصر</option><option value="SA">السعودية</option><option value="AE">الإمارات</option><option value="KW">الكويت</option><option value="LB">لبنان</option><option value="PS">فلسطين</option></select></label>
+    </div>
+    <p class="home-foot">Yons Chat ❤️ <span data-i18n="moreThanChat">أكثر من مجرد دردشة</span></p>
+  </section>
+
+  <section class="screen call-screen" id="screen-call">
+    <div class="video-stage">
+      <video id="remoteVideo" autoplay playsinline></video>
+      <div class="video-placeholder" id="remotePlaceholder"><div class="pulse-ring">👤</div><b id="callStatus">بانتظار شخص جديد</b><span data-i18n="pressStart">اضغط «شخص جديد» للتواصل</span></div>
+      <video id="localVideo" autoplay muted playsinline></video>
+      <div class="live-badge"><span class="live-dot"></span><span data-i18n="live">مباشر</span><b id="callTimer">00:00:00</b></div>
+      <div class="peer-chip" id="peerLabel">Yons Chat</div>
+    </div>
+    <div class="call-controls">
+      <button class="round" id="micBtn" aria-label="Mic">🎙️</button>
+      <button class="round" id="cameraBtn" aria-label="Camera">📹</button>
+      <button class="round gift-round" data-go="gifts" aria-label="Gift">🎁</button>
+      <button class="round danger" id="leaveBtn" aria-label="End">📞</button>
+    </div>
+    <button class="primary-btn" id="nextBtn"><span data-i18n="newPerson">شخص جديد</span> ⟳</button>
+    <div class="safety-row"><button id="reportBtn">🚩 <span data-i18n="report">إبلاغ</span></button><button id="blockBtn">🚫 <span data-i18n="block">حظر</span></button></div>
+  </section>
+
+  <section class="screen" id="screen-chat">
+    <header class="chat-head">
+      <button class="icon-btn" data-go="home">‹</button>
+      <div class="peer-avatar" id="peerAvatar">?</div>
+      <div class="peer-info"><b id="chatPeerName">—</b><span class="peer-online"><i></i><span data-i18n="online">متصل الآن</span></span></div>
+      <button class="icon-btn" id="chatMenuBtn">⋮</button>
+    </header>
+    <div class="chat-messages" id="messages"><div class="empty-message">رسائلك ستظهر هنا ✨</div></div>
+    <div class="sticker-panel" id="stickerPanel" hidden></div>
+    <form class="composer" id="messageForm">
+      <button type="button" class="icon-btn" id="stickerBtn" aria-label="Stickers">😊</button>
+      <input id="messageInput" maxlength="1000" autocomplete="off" placeholder="اكتب رسالة...">
+      <button type="button" class="icon-btn" id="voiceMsgBtn" aria-label="Voice message">🎙️</button>
+      <button type="submit" class="send-btn" aria-label="Send">➤</button>
+    </form>
+    <div class="chat-actions">
+      <button data-go="gifts"><span>🎁</span><span data-i18n="gift">هدية</span></button>
+      <button data-go="vip"><span>⭐</span><span data-i18n="vipMembership">عضوية VIP</span></button>
+      <button id="stickersAction"><span>😊</span><span data-i18n="stickers">ملصقات</span></button>
+    </div>
+  </section>
+
+  <section class="screen" id="screen-gifts">
+    <header class="page-head"><button class="icon-btn back-btn">‹</button><h2 data-i18n="gifts">الهدايا</h2>
+      <span class="coins-pill">🪙 <b class="coins-val">100</b><button id="dailyBtn" aria-label="Daily">+</button></span></header>
+    <div class="gift-grid" id="giftGrid"></div>
+    <p class="tiny center" data-i18n="demoCoins">العملات والهدايا تجريبية، لا يوجد دفع حقيقي.</p>
+    <button class="primary-btn" id="sendGiftBtn">🎁 <span data-i18n="sendGift">إرسال هدية</span></button>
+  </section>
+
+  <section class="screen" id="screen-vip">
+    <header class="page-head"><button class="icon-btn back-btn">‹</button><h2></h2><span></span></header>
+    <div class="vip-hero"><div class="crown big">👑</div><div class="vip-word">VIP</div>
+      <h2 data-i18n="vipMembership">عضوية VIP</h2><p data-i18n="vipSub">مزايا حصرية وتجربة أفضل</p></div>
+    <ul class="vip-perks">
+      <li>✅ <span data-i18n="perk1">دردشة بدون إعلانات</span></li>
+      <li>✅ <span data-i18n="perk2">أولوية في المحادثات</span></li>
+      <li>✅ <span data-i18n="perk3">إطارات مميزة للحساب</span></li>
+      <li>✅ <span data-i18n="perk4">هدايا مجانية يومية</span></li>
+    </ul>
+    <button class="plan selected" data-plan="month"><span>👑</span><span class="plan-txt"><b data-i18n="oneMonth">شهر واحد</b><small>€4.99</small></span><span class="plan-check">✓</span></button>
+    <button class="plan" data-plan="quarter"><span class="save-badge" data-i18n="save20">وفّر 20%</span><span class="plan-txt"><b data-i18n="threeMonths">3 أشهر</b><small>€11.99</small></span><span class="plan-check">✓</span></button>
+    <button class="gold-btn" id="subscribeBtn">👑 <span data-i18n="subscribeNow">اشترك الآن</span></button>
+    <p class="tiny center" data-i18n="vipDemo">هذه واجهة عرض فقط، لا يوجد دفع حقيقي ولا تفعيل اشتراك.</p>
+  </section>
+
+  <section class="screen" id="screen-profile">
+    <header class="page-head"><span></span><h2 data-i18n="myProfile">ملفي الشخصي</h2><button class="icon-btn" data-go="language">⚙️</button></header>
+    <div class="profile-card">
+      <div class="avatar-ring"><div class="avatar" id="avatar">Y</div><span class="cam-badge">📷</span></div>
+      <h3><span id="profileName">Yons Alkaer</span> <span class="verified">✔</span></h3>
+      <span class="vip-badge">👑 VIP</span>
+      <div class="stats"><div><b>1.2K</b><small data-i18n="followers">متابع</small></div><div><b>248</b><small data-i18n="friends">الأصدقاء</small></div><div><b>12K</b><small data-i18n="level">مستوى</small></div></div>
+      <div class="wallet-row"><span class="coins-pill">🪙 <b class="coins-val">100</b></span><button class="vip-mini" data-go="vip">👑 VIP</button></div>
+    </div>
+    <nav class="menu">
+      <button data-go="chat"><span>💬</span><span data-i18n="myChats">محادثاتي</span><i>›</i></button>
+      <button data-go="gifts"><span>🎁</span><span data-i18n="gifts">الهدايا</span><i>›</i></button>
+      <button id="settingsBtn"><span>⚙️</span><span data-i18n="settings">الإعدادات</span><i>›</i></button>
+      <button id="helpBtn"><span>🎧</span><span data-i18n="support">المساعدة والدعم</span><i>›</i></button>
+      <button id="aboutBtn"><span>ℹ️</span><span data-i18n="aboutApp">حول التطبيق</span><i>›</i></button>
+      <button id="logoutBtn" class="logout"><span>🚪</span><span data-i18n="logout">تسجيل الخروج</span><i>›</i></button>
+    </nav>
+  </section>
+
+  <section class="screen" id="screen-language">
+    <header class="page-head"><button class="icon-btn back-btn">‹</button><h2><span data-i18n="language">اللغة</span> 🌐</h2><span></span></header>
+    <div class="lang-list">
+      <button class="lang-opt" data-lang="ar"><span>🇸🇦</span> العربية <i class="lang-check">✓</i></button>
+      <button class="lang-opt" data-lang="de"><span>🇩🇪</span> Deutsch <i class="lang-check">✓</i></button>
+      <button class="lang-opt" data-lang="en"><span>🇬🇧</span> English <i class="lang-check">✓</i></button>
+    </div>
+    <button class="primary-btn" id="saveLangBtn" data-i18n="save">حفظ</button>
+  </section>
+
+  <nav class="bottom-nav">
+    <button data-go="home" class="nav-btn active"><span>🏠</span><small data-i18n="home">الرئيسية</small></button>
+    <button data-go="call" class="nav-btn"><span>📹</span><small data-i18n="call">مكالمة</small></button>
+    <button data-go="chat" class="nav-btn"><span>💬</span><small data-i18n="chat">دردشة</small></button>
+    <button data-go="gifts" class="nav-btn"><span>🎁</span><small data-i18n="gifts">الهدايا</small></button>
+    <button data-go="profile" class="nav-btn"><span>👤</span><small data-i18n="profile">ملفي</small></button>
+  </nav>
+</div>
+
+<div class="sheet-backdrop" id="sheetBackdrop" hidden>
+  <div class="sheet" role="dialog" aria-modal="true">
+    <h3 id="sheetTitle"></h3><div id="sheetBody"></div>
+    <button class="primary-btn" id="sheetClose">إغلاق</button>
+  </div>
+</div>
+<div class="gift-burst" id="giftBurst" hidden></div>
+<div class="toast" id="toast" role="status"></div>
+<script src="yons-chat.js?v=1"></script>
+</body>
+</html>

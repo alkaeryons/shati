@@ -1,0 +1,20 @@
+{
+  "name": "Yons Chat",
+  "short_name": "Yons Chat",
+  "start_url": "/yons-chat.html?v=1",
+  "display": "standalone",
+  "background_color": "#160a33",
+  "theme_color": "#160a33",
+  "icons": [
+    {
+      "src": "/mujtamaai-icon-192.png",
+      "sizes": "192x192",
+      "type": "image/png"
+    },
+    {
+      "src": "/mujtamaai-icon-512.png",
+      "sizes": "512x512",
+      "type": "image/png"
+    }
+  ]
+}
