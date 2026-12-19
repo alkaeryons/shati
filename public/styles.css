@@ -252,7 +252,7 @@ body:not(.loggedIn) .floatBtn{display:none!important}
 .floatBtn{display:none!important}
 #installFloatBtn{display:block!important}
 body{padding-top:42px!important}
-#installFloatBtn{top:46px!important;left:8px!important;min-height:34px!important;font-size:.85rem!important;padding:6px 10px!important;opacity:.92}
+#installFloatBtn{top:150px!important;left:8px!important;z-index:999!important;min-height:34px!important;font-size:.85rem!important;padding:6px 10px!important;opacity:.92}
 
 .home-options{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin:12px 0}
 .home-options button{min-height:52px;border-radius:16px;background:#1b2447;color:#fff;font-size:1rem}
