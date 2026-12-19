@@ -6469,6 +6469,29 @@ const server = http.createServer(async (req, res) => {
     if (url.pathname.startsWith('/api/community')) {
       return await handleCommunityApi(req, res, url);
     }
+    if (url.pathname === '/api/yons-vip/config') {
+      return sendJson(res, 200, { paypalAuto: yonsPaypalConfigured() });
+    }
+    if (url.pathname === '/api/yons-vip/paypal/create' && req.method === 'POST') {
+      if (!yonsPaypalConfigured()) return sendJson(res, 503, { error: 'paypal-not-configured' });
+      const body = await readJsonBody(req);
+      const plan = YONS_VIP_PLANS[body.plan] ? body.plan : 'month';
+      const proto = isSecureRequest(req) ? 'https' : 'http';
+      try {
+        const created = await yonsPaypalCreateOrder(plan, proto + '://' + req.headers.host);
+        return sendJson(res, 200, created);
+      } catch { return sendJson(res, 502, { error: 'paypal-create-failed' }); }
+    }
+    if (url.pathname === '/api/yons-vip/paypal/capture' && req.method === 'POST') {
+      if (!yonsPaypalConfigured()) return sendJson(res, 503, { error: 'paypal-not-configured' });
+      const body = await readJsonBody(req);
+      const orderId = String(body.orderId || '').slice(0, 64);
+      try {
+        const made = orderId ? await yonsPaypalCaptureOrder(orderId) : null;
+        if (!made) return sendJson(res, 402, { error: 'paypal-not-completed' });
+        return sendJson(res, 200, { ok: true, code: made.code, plan: made.plan, until: made.until });
+      } catch { return sendJson(res, 502, { error: 'paypal-capture-failed' }); }
+    }
     if (url.pathname.startsWith('/api/')) return sendJson(res, 404, { error: 'غير موجود.' });
 
     let rel = decodeURIComponent(url.pathname);
@@ -6861,6 +6884,76 @@ function yonsVipVerify(code) {
   } catch { return null; }
 }
 function yonsIsVip(conn) { return Boolean(conn.yonsVipUntil && conn.yonsVipUntil > Date.now()); }
+const YONS_VIP_PRICES = { month: '4.99', quarter: '11.99' };
+const yonsPaypalPending = new Map(); // orderId -> {plan, amount, at}
+function yonsPaypalConfigured() {
+  return Boolean(process.env.PAYPAL_CLIENT_ID && process.env.PAYPAL_CLIENT_SECRET);
+}
+function yonsPaypalBase() {
+  return process.env.PAYPAL_ENV === 'sandbox' ? 'https://api-m.sandbox.paypal.com' : 'https://api-m.paypal.com';
+}
+async function yonsPaypalToken() {
+  const auth = Buffer.from(process.env.PAYPAL_CLIENT_ID + ':' + process.env.PAYPAL_CLIENT_SECRET).toString('base64');
+  const res = await fetch(yonsPaypalBase() + '/v1/oauth2/token', {
+    method: 'POST',
+    headers: { Authorization: 'Basic ' + auth, 'Content-Type': 'application/x-www-form-urlencoded' },
+    body: 'grant_type=client_credentials',
+  });
+  if (!res.ok) throw new Error('paypal-auth');
+  const data = await res.json();
+  return data.access_token;
+}
+async function yonsPaypalCreateOrder(plan, origin) {
+  const amount = YONS_VIP_PRICES[plan] || YONS_VIP_PRICES.month;
+  const token = await yonsPaypalToken();
+  const res = await fetch(yonsPaypalBase() + '/v2/checkout/orders', {
+    method: 'POST',
+    headers: { Authorization: 'Bearer ' + token, 'Content-Type': 'application/json' },
+    body: JSON.stringify({
+      intent: 'CAPTURE',
+      purchase_units: [{
+        amount: { currency_code: 'EUR', value: amount },
+        custom_id: 'yons-vip-' + plan,
+        description: 'Yons Chat VIP ' + plan,
+      }],
+      application_context: {
+        brand_name: 'Yons Chat', user_action: 'PAY_NOW',
+        return_url: origin + '/yons-chat.html?v=6&paypal=return',
+        cancel_url: origin + '/yons-chat.html?v=6&paypal=cancel',
+      },
+    }),
+  });
+  if (!res.ok) throw new Error('paypal-create');
+  const order = await res.json();
+  const approve = (order.links || []).find((l) => l.rel === 'approve' || l.rel === 'payer-action');
+  if (!order.id || !approve) throw new Error('paypal-create');
+  yonsPaypalPending.set(order.id, { plan, amount, at: Date.now() });
+  if (yonsPaypalPending.size > 1000) {
+    for (const [id, v] of yonsPaypalPending) if (Date.now() - v.at > 86400000) yonsPaypalPending.delete(id);
+  }
+  return { orderId: order.id, approveUrl: approve.href };
+}
+async function yonsPaypalCaptureOrder(orderId) {
+  const pending = yonsPaypalPending.get(orderId);
+  if (!pending) return null;
+  const token = await yonsPaypalToken();
+  const res = await fetch(yonsPaypalBase() + '/v2/checkout/orders/' + encodeURIComponent(orderId) + '/capture', {
+    method: 'POST',
+    headers: { Authorization: 'Bearer ' + token, 'Content-Type': 'application/json' },
+    body: '{}',
+  });
+  if (!res.ok) return null;
+  const order = await res.json();
+  const unit = (order.purchase_units || [])[0] || {};
+  const capture = (((unit.payments || {}).captures) || [])[0] || {};
+  const paidAmount = capture.amount && capture.amount.value;
+  const paidCurrency = capture.amount && capture.amount.currency_code;
+  if (order.status !== 'COMPLETED' || capture.status !== 'COMPLETED' ||
+      paidAmount !== pending.amount || paidCurrency !== 'EUR' ||
+      unit.custom_id !== 'yons-vip-' + pending.plan) return null;
+  yonsPaypalPending.delete(orderId);
+  return yonsVipMakeCode(pending.plan);
+}
 function yonsBroadcastOnline() {
   for (const conn of yonsChatConns.values()) yonsSend(conn, 'online-count', yonsChatConns.size);
 }
