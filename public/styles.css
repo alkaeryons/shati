@@ -251,3 +251,5 @@ body:not(.loggedIn) .floatBtn{display:none!important}
 @media (max-height:560px){.floatBtn{transform:scale(.86);transform-origin:left top}}
 .floatBtn{display:none!important}
 #installFloatBtn{display:block!important}
+body{padding-top:42px!important}
+#installFloatBtn{top:46px!important;left:8px!important;min-height:34px!important;font-size:.85rem!important;padding:6px 10px!important;opacity:.92}
