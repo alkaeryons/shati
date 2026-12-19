@@ -928,10 +928,21 @@ function videoFeedHtml() {
   const vids = (data.posts || []).filter((p) => p.video);
   const help = '';
   if (!vids.length) return '<div class="videoFeedEmpty"><h2>🎬 فيديوهات</h2><p>لا يوجد فيديوهات بعد. انشر أول فيديو قصير.</p><button type="button" class="btn green" data-nav="publish">➕ أضف فيديو</button>' + help + '</div>';
-  return '<div class="videoFeed">' + vids.map((p) =>
-    '<div class="videoSlide"><video controls playsinline loop src="' + esc(p.video) + '"></video>' +
-    '<div class="videoMeta"><b>' + esc(p.author) + '</b> · ' + esc(p.title || '') + '</div></div>').join('') +
-    '</div>' + help;
+  return '<div class="videoFeed">' + vids.map((p) => {
+    const cm = openComments[p.id]
+      ? '<div class="videoComments">' +
+        ((p.comments||[]).length ? p.comments.map((c) => '<div class="comment"><b>' + esc(c.author) + '</b> ' + esc(c.text) + '</div>').join('') : '<p>لا يوجد تعليقات بعد، كن أول شخص 💬</p>') +
+        (data.me ? '<input id="comment-' + p.id + '" placeholder="اكتب تعليقك"><button class="btn small" data-act="comment" data-id="' + p.id + '">أرسل التعليق</button>' : '<p>سجّل دخولك حتى تعلّق.</p>') + '</div>'
+      : '';
+    return '<div class="videoSlide"><video controls playsinline loop preload="metadata" src="' + esc(p.video) + '"></video>' +
+    '<div class="videoMeta"><b>' + esc(p.author) + '</b> · ' + esc(p.title || 'منشور جديد') + '</div>' +
+    '<div class="videoActions">' +
+    '<button type="button" data-act="like" data-id="' + p.id + '"><span>' + (p.likedByMe ? '❤️' : '🤍') + '</span><small>' + (p.likes||0) + '</small></button>' +
+    '<button type="button" data-act="toggleComments" data-id="' + p.id + '"><span>💬</span><small>' + ((p.comments||[]).length) + '</small></button>' +
+    '<button type="button" data-act="shareVideo" data-id="' + p.id + '"><span>↗️</span><small>شارك</small></button>' +
+    '<button type="button" data-nav="publish"><span>➕</span><small>انشر</small></button>' +
+    '</div>' + cm + '</div>';
+  }).join('') + '</div>' + help;
 }
 
 function aiCardHtml() {
@@ -5692,6 +5703,11 @@ document.addEventListener('click', async (e) => {
       await publishPost(t.dataset.id);
     } else if (act === 'publishPick') {
       await publishPost(document.getElementById('pubComm').value);
+    } else if (act === 'shareVideo') {
+      const url = location.origin + '/videos.html?v=112';
+      const text = 'شاهد هذا الفيديو في مجتمعي 🌟';
+      try { if (navigator.share) await navigator.share({ title: 'مجتمعي 🌟', text, url });
+        else { await navigator.clipboard.writeText(url); toast('تم نسخ الرابط 📤'); } } catch (e) {}
     } else if (act === 'like') {
       if (!data.me) { toast('سجّل دخولك أو أنشئ حسابًا مجاني من الأعلى حتى تحط إعجاب.'); return; }
       const y = window.scrollY;
