@@ -249,3 +249,5 @@ body{padding-top:38px}
 /* أزرار عائمة: ما تغطي شاشة الدخول، وعلى الشاشات القصيرة تنكمش */
 body:not(.loggedIn) .floatBtn{display:none!important}
 @media (max-height:560px){.floatBtn{transform:scale(.86);transform-origin:left top}}
+.floatBtn{display:none!important}
+#installFloatBtn{display:block!important}
