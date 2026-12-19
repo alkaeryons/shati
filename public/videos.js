@@ -5764,12 +5764,13 @@ document.addEventListener('click', async (e) => {
         let panel = document.getElementById('livePanel');
         if (!panel) { panel = document.createElement('div'); panel.id = 'livePanel'; panel.className = 'livePanel';
           panel.innerHTML = '<video id="liveVideo" autoplay playsinline muted></video><div class="liveTop"><b>🔴 لايف مباشر</b><span id="liveCamStatus">📷</span><button type="button" class="closeX" data-act="endLive">✖</button></div>' +
-            '<div class="liveTools"><button type="button" data-act="liveFlip">🔄<small>قلب</small></button><button type="button" data-act="liveGift">🎁<small>هدايا</small></button><button type="button" data-act="liveHeart">❤️<small>قلب</small></button><button type="button" data-act="liveGuest">👥<small>ضيف</small></button><button type="button" data-act="guestCam">📹<small>كاميرتي</small></button></div>' +
-            '<input id="liveTitle" placeholder="إضافة عنوان للبث">' +
+            '<div class="liveTools"><button type="button" data-act="liveFlip">🔄<small>قلب</small></button><button type="button" data-act="liveBeauty">🪄<small>التحسين</small></button><button type="button" data-act="liveEffects">✨<small>المؤثرات</small></button><button type="button" data-act="liveSettings">⚙️<small>الإعدادات</small></button><button type="button" data-act="liveBoards">🗂️<small>لوحات</small></button></div>' +
+            '<div class="liveTitleRow"><input id="liveTitle" placeholder="إضافة عنوان"><button type="button" data-act="liveGoal">🎯 هدف البث</button></div>' +
             '<div class="liveBtns"><button type="button" class="btn liveStart" data-act="startLive">بدء بث مباشر</button>' +
             '<button type="button" class="btn red" data-act="endLive">⏹️ إنهاء</button></div>' +
             '<div id="liveComments" class="liveComments"></div>' +
-            '<div class="row"><input id="liveText" class="growInput" placeholder="اكتب تعليق باللايف"><button class="sendBtn" data-act="liveComment">إرسال</button></div>';
+            '<div class="row"><input id="liveText" class="growInput" placeholder="اكتب تعليق باللايف"><button class="sendBtn" data-act="liveComment">إرسال</button></div>' +
+            '<div class="liveBottom"><button type="button" data-act="liveGuest">👥</button><button type="button" data-act="guestCam">📹</button><button type="button" data-act="liveGift">🎁</button><button type="button" data-act="liveHeart">❤️</button><button type="button" data-act="shareVideo" data-comm="" data-user="">↗️</button></div>';
           const top = document.querySelector('.videoTop'); if (top) top.after(panel); }
         document.querySelectorAll('video').forEach((v) => { if (v.id !== 'liveVideo') { try { v.pause(); v.muted = true; } catch (e) {} } });
         panel.scrollIntoView({ behavior: 'smooth' });
@@ -5839,6 +5840,19 @@ document.addEventListener('click', async (e) => {
     } else if (act === 'closeLiveGifts') {
       const gp = document.getElementById('liveGiftPanel'); if (gp) gp.remove();
       document.querySelectorAll('.videoGiftPanel').forEach((x) => x.remove());
+    } else if (act === 'liveBeauty') {
+      const v = document.getElementById('liveVideo'); const on = v && v.dataset.beauty !== '1';
+      if (v) { v.dataset.beauty = on ? '1' : '0'; v.style.filter = on ? 'brightness(1.15) contrast(1.05) saturate(1.2)' : ''; }
+      toast(on ? '🪄 التحسين اشتغل' : 'التحسين طفى');
+    } else if (act === 'liveEffects') {
+      let fx = document.getElementById('liveFx');
+      if (fx) { fx.remove(); toast('المؤثرات طفت'); return; }
+      fx = document.createElement('div'); fx.id = 'liveFx'; fx.className = 'liveFx'; fx.textContent = '✨ 💫 ⭐ ✨ 💫 ⭐ ✨';
+      const panel = document.getElementById('livePanel'); if (panel) panel.appendChild(fx); toast('✨ المؤثرات اشتغلت');
+    } else if (act === 'liveSettings' || act === 'liveBoards' || act === 'liveGoal') {
+      const c = document.getElementById('liveComments');
+      const txt = act === 'liveSettings' ? '⚙️ الإعدادات: قلب للكاميرا، التحسين للصورة، المؤثرات للزينة' : act === 'liveBoards' ? '🗂️ لوحة البث: اكتب عنوانك فوق وابدأ البث' : '🎯 هدف البث: اجمع قلوب وهدايا من المشاهدين';
+      if (c) c.innerHTML += '<p>' + txt + '</p>'; toast(txt);
     } else if (act === 'liveGift') {
       let gp = document.getElementById('liveGiftPanel');
       if (gp) { gp.remove(); return; }
