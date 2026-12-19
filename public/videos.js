@@ -961,6 +961,7 @@ function videoFeedHtml() {
     '<button type="button" data-act="videoSave" data-id="' + p.id + '"><span>🔖</span><small>حفظ</small></button>' +
     '<button type="button" data-act="videoSound"><span>🔊</span><small>الصوت</small></button>' +
     '<button type="button" data-act="videoGift" data-id="' + p.id + '" data-comm="' + p.commId + '" data-user="' + esc(p.author) + '"><span>🎁</span><small>هدية</small></button>' +
+    '<button type="button" data-act="useSound"><span>🎵</span><small>الصوت</small></button>' +
     '</div>' + cm + '</div>';
   }).join('') + '</div>' + help;
 }
@@ -5804,6 +5805,31 @@ document.addEventListener('click', async (e) => {
     } else if (act === 'endLive') {
       if (window.__liveStream) window.__liveStream.getTracks().forEach((x) => x.stop());
       const panel = document.getElementById('livePanel'); if (panel) panel.remove(); toast('انتهى اللايف');
+    } else if (act === 'useSound') {
+      const slide = t.closest('.videoSlide'); const orig = slide && slide.querySelector('video');
+      let panel = document.getElementById('useSoundPanel');
+      if (!panel) { panel = document.createElement('div'); panel.id = 'useSoundPanel'; panel.className = 'livePanel';
+        panel.innerHTML = '<b>🎵 استخدم هذا الصوت</b><p>افتح الكاميرا وصوّر، والصوت يشتغل وينحط على فيديوك مثل التيك توك</p><video id="useSoundVideo" autoplay playsinline muted></video>' +
+          '<div class="liveBtns"><button type="button" class="btn green" data-act="useSoundStart">📹 افتح الكاميرا وسجّل</button>' +
+          '<button type="button" class="btn red" data-act="useSoundStop">⏹️ وقّف وانشر</button></div>';
+        if (slide) slide.after(panel); }
+      window.__useSoundOrig = orig; panel.scrollIntoView({ behavior: 'smooth' });
+    } else if (act === 'useSoundStart') {
+      try { const stream = await navigator.mediaDevices.getUserMedia({ video: true, audio: true });
+        window.__useSoundStream = stream; const v = document.getElementById('useSoundVideo'); if (v) v.srcObject = stream;
+        if (window.__useSoundOrig) { window.__useSoundOrig.currentTime = 0; window.__useSoundOrig.muted = false; window.__useSoundOrig.play().catch(() => {}); }
+        const rec = new MediaRecorder(stream); const chunks = []; window.__useSoundRec = rec;
+        rec.ondataavailable = (e) => chunks.push(e.data);
+        rec.onstop = () => { stream.getTracks().forEach((x) => x.stop());
+          const blob = new Blob(chunks, { type: rec.mimeType || 'video/webm' });
+          const reader = new FileReader();
+          reader.onload = () => { window.__pendingVideo = reader.result; toast('🎵 انحط الصوت على فيديوك، انشره هسا'); renderPublish(); };
+          reader.readAsDataURL(blob); };
+        rec.start(); toast('🔴 عم تسجّل بالكاميرا والصوت شغال');
+      } catch (e) { toast('اسمح بالكاميرا والمايك حتى تصوّر بالصوت'); }
+    } else if (act === 'useSoundStop') {
+      if (window.__useSoundRec && window.__useSoundRec.state === 'recording') window.__useSoundRec.stop();
+      if (window.__useSoundOrig) window.__useSoundOrig.pause();
     } else if (act === 'videoSave') {
       let saved = []; try { saved = JSON.parse(localStorage.getItem('mujtamaaiSaved') || '[]'); } catch (e) {}
       const i = saved.indexOf(t.dataset.id);
