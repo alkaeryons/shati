@@ -946,7 +946,7 @@ function videoFeedHtml() {
     const cm = openComments[p.id]
       ? '<div class="videoComments">' +
         ((p.comments||[]).length ? p.comments.map((c) => '<div class="comment"><b>' + esc(c.author) + '</b> ' + esc(c.text) + '</div>').join('') : '<p>لا يوجد تعليقات بعد، كن أول شخص 💬</p>') +
-        (data.me ? '<input id="comment-' + p.id + '" placeholder="اكتب تعليقك"><button class="btn small" data-act="comment" data-id="' + p.id + '">أرسل التعليق</button>' : '<p>سجّل دخولك حتى تعلّق.</p>') + '</div>'
+        (data.me ? '<input id="comment-' + p.id + '" placeholder="اكتب تعليقك"><button class="btn small" data-act="comment" data-id="' + p.id + '">أرسل التعليق</button><button class="btn small" data-act="videoGift" data-id="' + p.id + '" data-comm="' + p.commId + '" data-user="' + esc(p.author) + '">🎁 أرسل هدية</button>' : '<p>سجّل دخولك حتى تعلّق.</p>') + '</div>'
       : '';
     return  '<div class="videoSlide"><video playsinline loop autoplay preload="auto" ' + (idx === 0 ? 'src="' + esc(p.video) + '"' : 'data-src="' + esc(p.video) + '"') + '></video>' +
     '<div class="videoMeta"><b>' + esc(p.author) + '</b> · ' + esc(p.title || 'منشور جديد') + '</div>' +
@@ -957,6 +957,7 @@ function videoFeedHtml() {
     '<button type="button" data-nav="publish"><span>➕</span><small>انشر</small></button>' +
     '<button type="button" data-act="videoSave" data-id="' + p.id + '"><span>🔖</span><small>حفظ</small></button>' +
     '<button type="button" data-act="videoSound"><span>🔊</span><small>الصوت</small></button>' +
+    '<button type="button" data-act="videoGift" data-id="' + p.id + '" data-comm="' + p.commId + '" data-user="' + esc(p.author) + '"><span>🎁</span><small>هدية</small></button>' +
     '</div>' + cm + '</div>';
   }).join('') + '</div>' + help;
 }
@@ -5721,6 +5722,22 @@ document.addEventListener('click', async (e) => {
       await publishPost(t.dataset.id);
     } else if (act === 'publishPick') {
       await publishPost(document.getElementById('pubComm').value);
+    } else if (act === 'videoGift') {
+      if (!data.me) { toast('سجّل دخولك حتى ترسل هدية 🎁'); return; }
+      const slide = t.closest('.videoSlide') || document.querySelector('.videoSlide');
+      let panel = slide && slide.querySelector('.videoGiftPanel');
+      if (panel) { panel.remove(); return; }
+      panel = document.createElement('div'); panel.className = 'videoGiftPanel';
+      const ownerFree = data.me && data.me.isOwner;
+      panel.innerHTML = '<b>🎁 أرسل هدية إلى ' + esc(t.dataset.user) + (ownerFree ? ' مجانًا 👑' : ' · رصيدك ' + (data.balance || 0) + ' عملة') + '</b><div class="giftGrid">' +
+        (data.gifts || []).map((g) => '<button type="button" class="giftBtn" data-act="sendVideoGift" data-comm="' + t.dataset.comm + '" data-user="' + esc(t.dataset.user) + '" data-gift="' + g.id + '"><span class="giftIcon">' + (g.animated ? giftSvg(g.animated, 'vid-' + g.id) : g.icon) + '</span><span class="giftName">' + esc(g.name) + '</span><span class="giftCost">' + (ownerFree ? 'مجانًا' : g.cost + ' عملة') + '</span></button>').join('') + '</div>';
+      if (slide) slide.appendChild(panel);
+    } else if (act === 'sendVideoGift') {
+      try { giftAudio(); } catch (e) {}
+      const r = await api('/api/community/gift', { commId: t.dataset.comm, giftId: t.dataset.gift, toUsername: t.dataset.user });
+      data.balance = r.balance; toast(r.message || 'انبعتت الهدية 🎁');
+      if (r.gift && r.gift.animated) playGiftAnimation(r.gift, data.me ? data.me.username : '', r.toUsername || t.dataset.user);
+      const panel = t.closest('.videoGiftPanel'); if (panel) panel.remove();
     } else if (act === 'videoTab') {
       const tab = t.dataset.tab;
       document.querySelectorAll('.videoTop button').forEach((b) => b.classList.toggle('on', b === t));

@@ -993,3 +993,5 @@ label.btn.green{background:#16a34a}
 .videoSearchBox{background:#111827;padding:12px;border-radius:0 0 14px 14px}
 .videoSearchBox input{width:100%;padding:13px;border-radius:12px;font-size:17px;box-sizing:border-box}
 .videoSearchBox button{display:block;width:100%;text-align:right;background:#1f2937;color:#fff;border:0;padding:12px;margin-top:8px;border-radius:10px;font-size:16px;cursor:pointer}
+
+.videoGiftPanel{position:absolute;left:0;right:0;bottom:0;max-height:55%;overflow:auto;background:rgba(10,15,35,.96);color:#fff;padding:14px;z-index:7;border-radius:18px 18px 0 0}
