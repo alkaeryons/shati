@@ -6202,3 +6202,18 @@ if (dismissBtn) dismissBtn.addEventListener('click', () => {
     app.innerHTML = '<p class="empty">لم نستطع تحميل مجتمعي. حدّث الصفحة وحاول مرة أخرى.</p>';
   }
 })();
+
+(function serverFailover() {
+  if (location.hostname !== 'own-chat-server.onrender.com') return;
+  let fails = 0;
+  setInterval(async () => {
+    try {
+      const res = await fetch('/healthz', { cache: 'no-store' });
+      if (!res.ok) throw new Error('down');
+      fails = 0;
+    } catch {
+      fails += 1;
+      if (fails >= 3) location.href = 'https://yons-chat-server.onrender.com' + location.pathname + location.search;
+    }
+  }, 20000);
+})();
