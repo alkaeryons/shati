@@ -629,8 +629,7 @@ function meCardHtml() {
 }
 function renderAuth() {
   if (data.me) {
-    authBar.innerHTML = meCardHtml() +
-      '<div class="row smallRow meCardLinks"><button class="linkBtn" data-act="logout">تسجيل الخروج</button></div>';
+    authBar.innerHTML = ''; // بطاقة الملف وتسجيل الخروج بصفحة ملفي، مو فوق الفيديوهات
   } else {
     authBar.innerHTML = '<div class="auth"><p>🔐 الدخول بحساب مسجل فقط — أنشئ حسابًا مجاني أو سجّل دخولك، وملكيتك ومنصبك يضلون ثابتين بحسابك.</p>' +
       accountBoxHtml() + '</div>';
@@ -4000,6 +3999,8 @@ async function renderProfile(username) {
             '<p class="sub">اسم مستخدمك <b dir="ltr">@' + esc(p.handle || '') + '</b> ثابت وما يتغير بعد الدخول، وما يتكرر عند أحد آخر. أي أحد يستطيع يجدك من خانة بحث الأعضاء فقط يكتب اسم مستخدمك.</p></div>')
         : '') +
       referralHtml(p) + badgesHtml(p) +
+      (data.me && data.me.username.toLowerCase() === p.username.toLowerCase()
+        ? '<div class="row"><button class="btn red small" data-act="logout">تسجيل الخروج</button></div>' : '') +
       '<p>' + esc(p.bio || '') + '</p><p>⭐ المستوى ' + p.level +
       (p.xp ? ' · ' + p.xp.points + ' نقطة' + (p.xp.streak ? ' · 🔥 ' + p.xp.streak + ' يوم متتالي' : '') : '') + '</p>' +
       (data.me && !p.isGuest && data.me.username.toLowerCase() !== p.username.toLowerCase()
