@@ -5,7 +5,10 @@ body{font-family:system-ui,-apple-system,"Segoe UI",Roboto,"Noto Sans Arabic",sa
 .screen.active{display:flex}
 button{font:inherit;color:inherit;background:none;border:0;cursor:pointer}
 .icon-btn{width:42px;height:42px;border-radius:50%;background:#ffffff14;border:1px solid #ffffff22;font-size:18px;display:grid;place-items:center;flex:none}
-.home-top{display:flex;justify-content:space-between;align-items:center}
+.home-top{display:flex;justify-content:space-between;align-items:center;gap:8px}
+.home-actions{display:flex;align-items:center;gap:8px}
+.install-btn{background:#ffffff14;border:1px solid #ffffff2a;border-radius:999px;padding:7px 11px;font-size:12.5px;font-weight:800;white-space:nowrap}
+.install-btn[hidden]{display:none}
 .online-pill{background:#ffffff12;border:1px solid #ffffff22;border-radius:999px;padding:7px 13px;font-size:13px;display:flex;gap:7px;align-items:center}
 .online-pill i,.peer-online i{width:9px;height:9px;border-radius:50%;background:#22c55e;box-shadow:0 0 10px #22c55e;display:inline-block}
 .logo-wrap{text-align:center;margin-top:8px;position:relative}
