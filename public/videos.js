@@ -706,13 +706,20 @@ function renderMine() {
   app.innerHTML = '<h2 class="section">🏠 مجتمعاتي</h2>' +
     (data.me
       ? (mine.length
-        ? mine.map((c) => commRow(c, '👥 ' + c.memberCount + ' عضو · 📝 ' + c.postsCount +
-            ' منشور · 📊 ' + (c.pollsCount || 0) + ' استطلاع')).join('')
+        ? '<div class="commStrip" id="mineStrip">' + mine.map(commCard).join('') + '</div>'
         : '<p class="empty">لم تنضم بعد لأي مجتمع. اذهب إلى اكتشف وانضم 🌟</p>')
       : '<p class="empty">سجّل دخولك أو أنشئ حسابًا مجاني من الأعلى حتى ترى مجتمعاتك.</p>') +
     '<h2 class="section">➕ أنشئ مجتمعك مجانًا</h2>' + createCommHtml() +
     leaderboardHtml();
   bindCreateComm();
+  const strip = document.getElementById('mineStrip');
+  if (strip) { clearInterval(window.__mineTimer);
+    window.__mineTimer = setInterval(() => { if (!document.body.contains(strip)) { clearInterval(window.__mineTimer); return; }
+      const max = strip.scrollWidth - strip.clientWidth;
+      if (max <= 0) return;
+      strip.scrollBy({ left: -260, behavior: 'smooth' });
+      if (Math.abs(strip.scrollLeft) >= max - 10) setTimeout(() => strip.scrollTo({ left: 0, behavior: 'smooth' }), 600);
+    }, 3000); }
 }
 async function renderChats() {
   view = 'chats'; currentComm = null; currentDm = null; setNav();
