@@ -673,6 +673,7 @@ function postHtml(p) {
     '<h3>' + esc(p.title) + '</h3>' +
     (p.body ? '<p>' + esc(p.body) + '</p>' : '') +
     (p.image ? '<img class="postImg" alt="صورة المنشور" src="' + esc(p.image) + '">' : '') +
+    (p.video ? '<video class="postImg" controls playsinline src="' + esc(p.video) + '"></video>' : '') +
     '<div class="actions">' +
     '<button class="btn ghost small" data-act="like" data-id="' + p.id + '">' +
     (p.likedByMe ? '❤️' : '🤍') + ' ' + p.likes + '</button>' +
@@ -3459,7 +3460,8 @@ function renderCommPosts(c) {
       ? '<h2 class="section">➕ منشور جديد</h2>' +
         '<input id="postTitle" placeholder="عنوان المنشور">' +
         '<textarea id="postBody" placeholder="اكتب منشورك هنا"></textarea>' +
-        '<label>📷 صورة (اختياري)</label><input type="file" id="postImage" accept="image/*">' +
+         '<label>📷 صورة (اختياري)</label><input type="file" id="postImage" accept="image/*">' +
+    '<label>🎬 فيديو قصير (اختياري)</label><input type="file" id="postVideo" accept="video/*">' +
         '<button class="btn marginBtn" data-act="publishHere" data-id="' + c.id + '">انشر</button>'
       : '<p class="empty">' + (data.me ? 'انضم للمجتمع حتى تنشر فيه.' : 'سجّل دخولك وانضم حتى تنشر.') + '</p>') +
     (data.posts.length ? data.posts.map(postHtml).join('')
@@ -3812,7 +3814,8 @@ function renderPublish() {
     '</select>' +
     '<label>العنوان</label><input id="postTitle" placeholder="عنوان المنشور">' +
     '<label>النص</label><textarea id="postBody" placeholder="اكتب منشورك هنا"></textarea>' +
-    '<label>📷 صورة (اختياري)</label><input type="file" id="postImage" accept="image/*">' +
+     '<label>📷 صورة (اختياري)</label><input type="file" id="postImage" accept="image/*">' +
+    '<label>🎬 فيديو قصير (اختياري)</label><input type="file" id="postVideo" accept="video/*">' +
     '<button class="btn marginBtn" data-act="publishPick">انشر</button>';
   document.getElementById('postImage').addEventListener('change', (e) => compressImage(e.target.files[0]));
 }
@@ -4224,7 +4227,7 @@ async function publishPost(commId) {
   const title = document.getElementById('postTitle').value.trim();
   const body = document.getElementById('postBody').value.trim();
   if (!title && !body) { toast('اكتب عنوان أو نص المنشور.'); return; }
-  await api('/api/community/post', { commId, title, body, image: pendingImage });
+  await api('/api/community/post', { commId, title, body, image: pendingImage, video: window.__pendingVideo || '' }); window.__pendingVideo = '';
   pendingImage = '';
   toast('✅ اننشر منشورك');
   commTab = 'posts';
@@ -6200,3 +6203,13 @@ if (dismissBtn) dismissBtn.addEventListener('click', () => {
     }
   }, 20000);
 })();
+
+document.addEventListener('change', (e) => {
+  if (e.target && e.target.id === 'postVideo' && e.target.files[0]) {
+    const f = e.target.files[0];
+    if (f.size > 8000000) { toast('الفيديو كبير، اختر فيديو قصير أصغر من 8 ميغا.'); return; }
+    const r = new FileReader();
+    r.onload = () => { window.__pendingVideo = r.result; toast('🎬 الفيديو جاهز مع المنشور'); };
+    r.readAsDataURL(f);
+  }
+});

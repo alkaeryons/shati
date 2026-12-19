@@ -3913,7 +3913,7 @@ function commMemberPublic(c, memberLower) {
 function commPostPublic(p, meLower) {
   return {
     id: p.id, commId: p.commId, author: p.author, authorAvatar: avatarOf(p.authorKey || lower(p.author)), authorFrame: frameOf(p.authorKey || lower(p.author)), title: p.title, body: p.body,
-    image: p.image || '', at: p.at, pinned: Boolean(p.pinned),
+    image: p.image || '', video: p.video || '', at: p.at, pinned: Boolean(p.pinned),
     likes: p.likes.length, likedByMe: meLower ? p.likes.includes(meLower) : false,
     comments: p.comments.map((cm) => ({ id: cm.id, author: cm.author, authorHandle: handleOf(cm.authorKey || lower(cm.author)), authorAvatar: avatarOf(cm.authorKey || lower(cm.author)), authorFrame: frameOf(cm.authorKey || lower(cm.author)), text: cm.text, at: cm.at })),
   };
@@ -4490,9 +4490,17 @@ async function handleCommunityApi(req, res, url) {
     if (commRateLimited(meLower, 'post', 10, 10 * 60 * 1000)) {
       return sendJson(res, 429, { error: 'منشورات كثيرة بسرعة، انتظر قليلًا.' });
     }
+    let video = '';
+    if (body.video) {
+      if (typeof body.video !== 'string' || body.video.length > 12000000 ||
+          !/^data:video\/(mp4|webm|quicktime);base64,[a-zA-Z0-9+/=]+$/.test(body.video)) {
+        return sendJson(res, 400, { error: 'الفيديو كبير أو غير مدعوم، جرّب فيديو قصير أصغر.' });
+      }
+      video = body.video;
+    }
     const post = {
       id: newId(), commId: c.id, author: me.username, authorKey: meLower,
-      title: title || 'منشور جديد', body: text, image,
+      title: title || 'منشور جديد', body: text, image, video,
       likes: [], likeAwarded: [], comments: [], pinned: false, at: Date.now(),
     };
     comm.posts.push(post); commAward(meLower, me.username, 5); commChallengeBump(meLower, me.username, 'post');
