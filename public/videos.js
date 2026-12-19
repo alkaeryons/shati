@@ -5850,9 +5850,15 @@ document.addEventListener('click', async (e) => {
       fx = document.createElement('div'); fx.id = 'liveFx'; fx.className = 'liveFx'; fx.textContent = '✨ 💫 ⭐ ✨ 💫 ⭐ ✨';
       const panel = document.getElementById('livePanel'); if (panel) panel.appendChild(fx); toast('✨ المؤثرات اشتغلت');
     } else if (act === 'liveSettings' || act === 'liveBoards' || act === 'liveGoal') {
-      const c = document.getElementById('liveComments');
-      const txt = act === 'liveSettings' ? '⚙️ الإعدادات: قلب للكاميرا، التحسين للصورة، المؤثرات للزينة' : act === 'liveBoards' ? '🗂️ لوحة البث: اكتب عنوانك فوق وابدأ البث' : '🎯 هدف البث: اجمع قلوب وهدايا من المشاهدين';
-      if (c) c.innerHTML += '<p>' + txt + '</p>'; toast(txt);
+      let box = document.getElementById('liveOptPanel'); if (box) box.remove();
+      box = document.createElement('div'); box.id = 'liveOptPanel'; box.className = 'liveOptPanel';
+      if (act === 'liveSettings') box.innerHTML = '<b>⚙️ إعدادات اللايف</b><button type="button" data-act="liveBeauty">🪄 التحسين</button><button type="button" data-act="liveEffects">✨ المؤثرات</button><button type="button" data-act="liveFlip">🔄 قلب الكاميرا</button><button type="button" data-act="liveOptClose">✖ إغلاق</button>';
+      else if (act === 'liveBoards') box.innerHTML = '<b>🗂️ لوحات البث</b><button type="button" data-act="liveBoardPick" data-text="أهلًا بالجميع ❤️">أهلًا بالجميع ❤️</button><button type="button" data-act="liveBoardPick" data-text="ادعموني بالقلوب والهدايا 🎁">ادعموني بالقلوب والهدايا 🎁</button><button type="button" data-act="liveBoardPick" data-text="بث مباشر الآن 🔴">بث مباشر الآن 🔴</button><button type="button" data-act="liveOptClose">✖ إغلاق</button>';
+      else box.innerHTML = '<b>🎯 هدف البث</b><input id="liveGoalInput" type="number" min="10" value="100"><span>قلب</span><button type="button" data-act="liveGoalSave">حفظ الهدف</button><button type="button" data-act="liveOptClose">✖ إغلاق</button>';
+      const panel = document.getElementById('livePanel'); if (panel) panel.appendChild(box);
+    } else if (act === 'liveOptClose') { const b = document.getElementById('liveOptPanel'); if (b) b.remove();
+    } else if (act === 'liveBoardPick') { const t = document.getElementById('liveTitle'); if (t) t.value = el.dataset.text || ''; const b = document.getElementById('liveOptPanel'); if (b) b.remove(); toast('🗂️ انحطت اللوحة عنوان للبث');
+    } else if (act === 'liveGoalSave') { const i = document.getElementById('liveGoalInput'); toast('🎯 هدف البث: ' + ((i && i.value) || 100) + ' قلب'); const b = document.getElementById('liveOptPanel'); if (b) b.remove();
     } else if (act === 'liveGift') {
       let gp = document.getElementById('liveGiftPanel');
       if (gp) { gp.remove(); return; }
