@@ -1033,3 +1033,9 @@ label.btn.green{background:#16a34a}
 .composer .iconBtn{order:-1}
 .composer #chatText{flex:1 1 60%!important;min-height:58px!important;font-size:19px!important;padding:14px 16px!important}
 .composer .sendBtn{min-height:58px!important;font-size:18px!important}
+#livePanel{overflow:hidden!important}
+#liveVideo{flex:1 1 auto!important;min-height:0!important;max-height:52dvh!important;width:100%!important;object-fit:cover!important}
+#livePanel .liveBtns{flex:0 0 auto!important}
+#livePanel .liveComments{flex:0 1 auto!important;max-height:90px!important;overflow:auto!important}
+#livePanel .row{flex:0 0 auto!important;display:flex!important;gap:8px!important;padding:8px 0 calc(10px + env(safe-area-inset-bottom))!important}
+#liveText{flex:1!important;min-height:52px!important;font-size:18px!important}
