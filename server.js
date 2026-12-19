@@ -6941,8 +6941,8 @@ async function yonsPaypalCreateOrder(plan, origin, email) {
       }],
       application_context: {
         brand_name: 'Yons Chat', user_action: 'PAY_NOW',
-        return_url: origin + '/yons-chat.html?v=16&paypal=return',
-        cancel_url: origin + '/yons-chat.html?v=16&paypal=cancel',
+        return_url: origin + '/yons-chat.html?v=17&paypal=return',
+        cancel_url: origin + '/yons-chat.html?v=17&paypal=cancel',
       },
     }),
   });
@@ -7058,10 +7058,21 @@ function yonsFindPartner(conn) {
       return true;
     }
   }
+  for (const candidate of yonsChatConns.values()) {
+    if (candidate.id === conn.id || !candidate.yonsAiPartner || candidate.closed) continue;
+    if (!yonsCompatible(conn, candidate)) continue;
+    candidate.yonsAiPartner = false;
+    yonsSend(candidate, 'chat-message', { text: 'وصل شخص حقيقي 🌸 أترككم مع بعض، وأرجع إذا احتجتني.', nickname: 'ليان 🤖' });
+    yonsChatPartners.set(conn.id, candidate.id);
+    yonsChatPartners.set(candidate.id, conn.id);
+    yonsSend(conn, 'matched', { initiator: true, nickname: candidate.yonsNickname || 'ضيف', vip: yonsIsVip(candidate) });
+    yonsSend(candidate, 'matched', { initiator: false, nickname: conn.yonsNickname || 'ضيف', vip: yonsIsVip(conn) });
+    return true;
+  }
   yonsChatWaiting.set(conn.id, conn);
   yonsSend(conn, 'searching');
   clearTimeout(conn.yonsAiTimer);
-  conn.yonsAiTimer = setTimeout(() => yonsMatchAi(conn), 10000);
+  conn.yonsAiTimer = setTimeout(() => yonsMatchAi(conn), 5000);
   return false;
 }
 function yonsValidSignal(payload) {
