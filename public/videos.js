@@ -1747,6 +1747,8 @@ function paintComposer(c, prevText) {
       '" title="مشاهدة يوتيوب معًا" aria-label="مشاهدة يوتيوب معًا">🎬</button>' +
     '<button class="iconBtn' + (giftBoxOpen ? ' on' : '') + '" data-act="giftBox" data-id="' + rid +
       '" title="هدايا وملصقات متحركة" aria-label="هدايا وملصقات متحركة">🎁</button>' +
+    '<button type="button" class="iconBtn" data-act="useSound" title="استخدم صوت وصوّر بالكاميرا">🎵</button>' +
+    '<button type="button" class="iconBtn" data-act="videoTab" data-tab="live" title="لايف مباشر">🔴</button>' +
     '<input id="chatText" placeholder="اكتب رسالتك…" autocomplete="off" maxlength="1000">' +
     '<button class="sendBtn" data-act="sendChat" data-id="' + rid + '">إرسال</button>' +
     (mine ? '<button class="iconBtn danger" data-act="voiceLeave" ' +
@@ -5812,7 +5814,7 @@ document.addEventListener('click', async (e) => {
         panel.innerHTML = '<b>🎵 استخدم هذا الصوت</b><p>افتح الكاميرا وصوّر، والصوت يشتغل وينحط على فيديوك مثل التيك توك</p><video id="useSoundVideo" autoplay playsinline muted></video>' +
           '<div class="liveBtns"><button type="button" class="btn green" data-act="useSoundStart">📹 افتح الكاميرا وسجّل</button>' +
           '<button type="button" class="btn red" data-act="useSoundStop">⏹️ وقّف وانشر</button></div>';
-        if (slide) slide.after(panel); }
+        if (slide) slide.after(panel); else app.prepend(panel); }
       window.__useSoundOrig = orig; panel.scrollIntoView({ behavior: 'smooth' });
     } else if (act === 'useSoundStart') {
       try { const stream = await navigator.mediaDevices.getUserMedia({ video: true, audio: true });
