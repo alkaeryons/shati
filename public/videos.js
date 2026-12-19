@@ -945,7 +945,7 @@ function videoFeedHtml() {
   const vids = (data.posts || []).filter((p) => p.video);
   const help = '';
   if (!vids.length) return '<div class="videoFeedEmpty"><h2>🎬 فيديوهات</h2><p>لا يوجد فيديوهات بعد. انشر أول فيديو قصير.</p><button type="button" class="btn green" data-nav="publish">➕ أضف فيديو</button>' + help + '</div>';
-  return '<div class="videoTop"><span>🔴 LIVE</span><span>المجتمع</span><span>أتابعه</span><b>لك</b><span>🔍</span></div><div class="videoFeed">' + vids.map((p, idx) => {
+  return '<div class="videoTop"><button type="button" data-act="videoTab" data-tab="live">🔴 LIVE</button><button type="button" data-act="videoTab" data-tab="comm">المجتمع</button><button type="button" data-act="videoTab" data-tab="following">أتابعه</button><button type="button" class="on" data-act="videoTab" data-tab="foryou">لك</button><button type="button" data-act="videoTab" data-tab="search">🔍</button></div><div class="videoFeed">' + vids.map((p, idx) => {
     const cm = openComments[p.id]
       ? '<div class="videoComments">' +
         ((p.comments||[]).length ? p.comments.map((c) => '<div class="comment"><b>' + esc(c.author) + '</b> ' + esc(c.text) + '</div>').join('') : '<p>لا يوجد تعليقات بعد، كن أول شخص 💬</p>') +
@@ -5785,13 +5785,13 @@ document.addEventListener('click', async (e) => {
       if (v) { v.muted = !v.muted; v.dataset.sound = v.muted ? '0' : '1'; if (!v.muted) v.play().catch(() => {});
         t.querySelector('span').textContent = v.muted ? '🔇' : '🔊'; }
     } else if (act === 'shareVideo') {
-      const url = location.origin + '/videos.html?v=112';
+      const url = location.origin + '/videos.html?v=130';
       const text = 'شاهد هذا الفيديو في مجتمعي 🌟';
       toast('عم أجهّز المشاركة 📤');
       try { if (navigator.share) { await navigator.share({ title: 'مجتمعي 🌟', text, url }); toast('تمت المشاركة 📤'); }
         else { await navigator.clipboard.writeText(url); toast('تم نسخ الرابط 📤'); } }
-      catch (e) { try { await navigator.clipboard.writeText(url); toast('تم نسخ الرابط 📤'); }
-        catch (e2) { toast('رابط الفيديو: ' + url); } }
+      catch (e) { try { await navigator.clipboard.writeText(url); toast('تم نسخ الرابط 📤 ' + url); }
+        catch (e2) { window.prompt('انسخ رابط الفيديو', url); } }
     } else if (act === 'like') {
       if (!data.me) { toast('سجّل دخولك أو أنشئ حسابًا مجاني من الأعلى حتى تحط إعجاب.'); return; }
       const y = window.scrollY;
