@@ -113,15 +113,20 @@ async function main() {
     }
     assert.ok(health && health.ok, `healthz failed: ${log}`);
 
-    const page = await request('/yons-chat.html?v=1');
+    const page = await request('/yons-chat.html?v=2');
     assert.strictEqual(page.status, 200);
-    assert.ok(page.text.includes('Yons') && page.text.includes('yons-chat.js?v=1'));
+    assert.ok(page.text.includes('Yons') && page.text.includes('yons-chat.js?v=2'));
     assert.ok(!page.text.includes('socket.io'));
     assert.ok(String(page.headers['content-security-policy'] || '').includes("script-src 'self'"));
-    for (const asset of ['/yons-chat.css?v=1', '/yons-chat.js?v=1', '/yons-chat.webmanifest?v=1', '/videos.html?v=99', '/zain.html?v=3', '/']) {
+    for (const asset of ['/yons-chat.css?v=1', '/yons-chat.js?v=2', '/yons-chat.webmanifest?v=1', '/videos.html?v=99', '/zain.html?v=3', '/']) {
       const r = await request(asset);
       assert.strictEqual(r.status, 200, `${asset} -> ${r.status}`);
     }
+    const client = await request('/yons-chat.js?v=2');
+    assert.ok(client.text.includes('own-chat-server.onrender.com/yons-chat.html?v=2&fallback=1'), 'failover target missing');
+    assert.ok(client.text.includes('startFailover'), 'failover watchdog missing');
+    const sw = await request('/yons-chat-sw.js?v=2');
+    assert.ok(sw.text.includes('yons-chat-v2') && sw.text.includes('own-chat-server.onrender.com'), 'failover cache missing');
     const mujtamaai = await request('/videos.js?v=99');
     assert.ok(!mujtamaai.text.includes('/yons-chat.html'), 'Yons Chat must stay standalone, not inside Mujtamaai');
 
