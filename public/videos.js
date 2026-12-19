@@ -927,7 +927,7 @@ function videoFeedHtml() {
   const vids = (data.posts || []).filter((p) => p.video);
   const help = '';
   if (!vids.length) return '<div class="videoFeedEmpty"><h2>🎬 فيديوهات</h2><p>لا يوجد فيديوهات بعد. انشر أول فيديو قصير.</p><button type="button" class="btn green" data-nav="publish">➕ أضف فيديو</button>' + help + '</div>';
-  return '<div class="videoFeed">' + vids.map((p) => {
+  return '<div class="videoTop"><span>🔴 LIVE</span><span>المجتمع</span><span>أتابعه</span><b>لك</b><span>🔍</span></div><div class="videoFeed">' + vids.map((p) => {
     const cm = openComments[p.id]
       ? '<div class="videoComments">' +
         ((p.comments||[]).length ? p.comments.map((c) => '<div class="comment"><b>' + esc(c.author) + '</b> ' + esc(c.text) + '</div>').join('') : '<p>لا يوجد تعليقات بعد، كن أول شخص 💬</p>') +
@@ -935,11 +935,12 @@ function videoFeedHtml() {
       : '';
     return '<div class="videoSlide"><video controls playsinline loop preload="metadata" src="' + esc(p.video) + '"></video>' +
     '<div class="videoMeta"><b>' + esc(p.author) + '</b> · ' + esc(p.title || 'منشور جديد') + '</div>' +
-    '<div class="videoActions">' +
+    '<div class="videoActions"><div class="videoAva">👑<i data-act="profile" data-user="' + esc(p.author) + '">+</i></div>' +
     '<button type="button" data-act="like" data-id="' + p.id + '"><span>' + (p.likedByMe ? '❤️' : '🤍') + '</span><small>' + (p.likes||0) + '</small></button>' +
     '<button type="button" data-act="toggleComments" data-id="' + p.id + '"><span>💬</span><small>' + ((p.comments||[]).length) + '</small></button>' +
     '<button type="button" data-act="shareVideo" data-id="' + p.id + '"><span>↗️</span><small>شارك</small></button>' +
     '<button type="button" data-nav="publish"><span>➕</span><small>انشر</small></button>' +
+    '<button type="button" data-act="videoSave" data-id="' + p.id + '"><span>🔖</span><small>حفظ</small></button>' +
     '<button type="button" data-act="videoSound"><span>🔊</span><small>الصوت</small></button>' +
     '</div>' + cm + '</div>';
   }).join('') + '</div>' + help;
@@ -5705,6 +5706,11 @@ document.addEventListener('click', async (e) => {
       await publishPost(t.dataset.id);
     } else if (act === 'publishPick') {
       await publishPost(document.getElementById('pubComm').value);
+    } else if (act === 'videoSave') {
+      let saved = []; try { saved = JSON.parse(localStorage.getItem('mujtamaaiSaved') || '[]'); } catch (e) {}
+      const i = saved.indexOf(t.dataset.id);
+      if (i >= 0) { saved.splice(i, 1); toast('شلت الحفظ'); } else { saved.push(t.dataset.id); toast('انحفظ الفيديو 🔖'); }
+      try { localStorage.setItem('mujtamaaiSaved', JSON.stringify(saved)); } catch (e) {}
     } else if (act === 'videoSound') {
       const slide = t.closest('.videoSlide'); const v = slide && slide.querySelector('video');
       if (v) { v.muted = !v.muted; if (!v.muted) v.play().catch(() => {});
