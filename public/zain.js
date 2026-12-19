@@ -2,12 +2,12 @@
 const $=s=>document.querySelector(s), $$=s=>[...document.querySelectorAll(s)];
 const KEY='zain-local-v1';
 let S; try{S=JSON.parse(localStorage.getItem(KEY))||{}}catch(e){S={}}
-S.tasks=S.tasks||[];S.rems=S.rems||[];S.note=S.note||'';S.msgs=S.msgs||[];S.files=S.files||[];
+S.tasks=S.tasks||[];S.rems=S.rems||[];S.note=S.note||'';S.msgs=S.msgs||[];S.files=S.files||[];S.log=S.log||[];
 const save=()=>localStorage.setItem(KEY,JSON.stringify(S));
 const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 function toast(t){const e=$('#toast');e.textContent=t;e.classList.add('show');setTimeout(()=>e.classList.remove('show'),2200)}
 // tabs
-const titles={chat:'زين',tasks:'المهام والتذكيرات',files:'ملفاتي والنسخ',status:'حالة برامجي',tools:'أدوات وترجمة',promo:'نصوص جاهزة',help:'إذا توقف الاشتراك',search:'بحث',drafts:'مسودات رسائل'};
+const titles={chat:'زين',agent:'الوكيل المستقل',tasks:'المهام والتذكيرات',files:'ملفاتي والنسخ',status:'حالة برامجي',tools:'أدوات وترجمة',promo:'نصوص جاهزة',help:'إذا توقف الاشتراك',search:'بحث',drafts:'مسودات رسائل'};
 function showTab(id){$$('.tab').forEach(x=>x.classList.toggle('active',x.id==='tab-'+id));$$('nav button').forEach(x=>x.classList.toggle('active',x.dataset.tab===id));$('#title').textContent=titles[id]||'زين';document.body.classList.remove('open')}
 $$('nav button').forEach(b=>b.onclick=()=>showTab(b.dataset.tab));
 $('#menuBtn').onclick=()=>document.body.classList.add('open');$('#overlay').onclick=()=>document.body.classList.remove('open');
@@ -16,10 +16,17 @@ $('#plusBtn').onclick=()=>showTab('tools');
 // chat
 function addMsg(who,text,keep=true){const d=document.createElement('div');d.className='msg '+who;d.innerHTML=esc(text).replace(/(https:\/\/[^\s]+)/g,'<a target="_blank" rel="noopener" href="$1">$1</a>');$('#msgs').appendChild(d);$('#msgs').scrollTop=1e9;if(keep){S.msgs.push({who,text});S.msgs=S.msgs.slice(-200);save()}}
 function renderMsgs(){$('#msgs').innerHTML='';S.msgs.forEach(m=>addMsg(m.who,m.text,false))}
-function greet(){if(!S.msgs.length)addMsg('zain','مرحبا يونس 👋 أنا زين المحلي، أعمل على هاتفك دائمًا.\nأقدر أساعدك بالروابط وحالة الخادم والمهام والتذكيرات والنصوص الجاهزة والحساب وترجمة كلمات شائعة.\nبصدق: لست ذكاءً متصلًا، ولا أستطيع النشر أو الترويج أو البرمجة الكاملة وحدي.')}
-const MUJ='https://own-chat-server.onrender.com/videos.html?v=98',SHATI='https://own-chat-server.onrender.com/';
+function greet(){if(!S.msgs.length)addMsg('zain','مرحبا يونس 👋 أنا زين، وكيلك المحلي المستقل، أعمل لحالي داخل هذا البرنامج على هاتفك.\nأرتّب مهامك وتذكيراتك وخطتك وملفاتك ومسوداتك، وأحفظ سجل عملي.\nبصدق: أنا وكيل بقواعد جاهزة، لست ذكاءً متصلًا، ولا أشغّل خوادم وحدي، ولا أنشر أو أبرمج كاملًا وحدي.')}
+const MUJ='https://own-chat-server.onrender.com/videos.html?v=99',SHATI='https://own-chat-server.onrender.com/';
+
+function addLog(text){S.log.unshift({text,at:Date.now()});S.log=S.log.slice(0,50);save();renderLog()}
+function renderLog(){const e=$('#agentLog');if(e)e.innerHTML=S.log.map(x=>`<li><span>🤖 ${esc(x.text)}<small>${new Date(x.at).toLocaleString('ar')}</small></span></li>`).join('')||'<li>لم أنفّذ روتينًا بعد.</li>'}
+function runRoutine(){const today=new Date().toLocaleDateString('ar');const defaults=['مراجعة مهام اليوم','شرب ماء والتحرك قليلًا','مراجعة التذكيرات'];let added=0;defaults.forEach(t=>{if(!S.tasks.some(x=>x.t===t&&!x.done)){S.tasks.push({t,done:false});added++}});checkRems();save();renderTasks();const open=S.tasks.filter(t=>!t.done).length;const msg='نفّذت روتيني المحلي ليوم '+today+': أضفت '+added+' مهام، وعندك '+open+' مهام مفتوحة و'+S.rems.length+' تذكيرات.';addLog(msg);return msg+'\nافتح «المهام والتذكيرات» لتراها.'}
+function planDay(){const open=S.tasks.filter(t=>!t.done).map(t=>t.t);const msg=open.length?'خطة يومك من مهامك المفتوحة:\n'+open.slice(0,5).map((t,i)=>(i+1)+'. '+t).join('\n'):'لا مهام مفتوحة عندك. اكتب: أضف مهمة: ... وسأرتّبها في خطتك.';addLog('جهّزت خطة اليوم من '+open.length+' مهام مفتوحة.');return msg}
 function reply(q){
  q=q.trim();const has=(...w)=>w.some(x=>q.includes(x));
+ if(has('نفذ روتيني','نفّذ روتيني','شغل حالك','اشتغل لحالك','روتيني'))return runRoutine();
+ if(has('خطط يومي','خطّط يومي','خطة اليوم'))return planDay();
  let m=q.match(/ذكرني بعد\s*(\d+)?\s*(دقيق|ساع|يوم)/);
  if(has('ذكرني')||m){let n=m&&m[1]?+m[1]:10;let unit=m?m[2]:'دقيق';let mins=unit.startsWith('ساع')?n*60:unit.startsWith('يوم')?n*1440:n;let text=q.replace(/ذكرني بعد\s*\d*\s*(دقيقة|دقائق|ساعة|ساعات|يوم|أيام)?/,'').trim()||'تذكير من زين';addRem(text,mins);return 'تمام ✅ سأذكّرك: «'+text+'» بعد '+mins+' دقيقة، ما دامت الصفحة مفتوحة، أو عند فتحها إن فات الوقت.'}
  if(has('مهمة','أضف مهم')){let t=q.replace(/.*(أضف مهمة|مهمة جديدة|مهمة)[:：]?\s*/,'').trim();if(t&&t!==q){S.tasks.push({t,done:false});save();renderTasks();return 'أضفتها إلى مهامك ✅ «'+t+'»'}return 'اكتب: أضف مهمة: ... وسأحفظها لك.'}
@@ -27,14 +34,14 @@ function reply(q){
  if(has('رابط شاتي','شاتي'))return 'رابط «شاتي» 🎙️\n'+SHATI;
  if(has('حالة الخادم','افحص','502','الخادم')){checkHealth();return 'أفحص الخادم الآن… النتيجة تظهر أيضًا في «حالة برامجي». إن ظهر 502 فالخادم المجاني نائم/متوقف لحظيًا، انتظر دقيقة وأعد الفتح، وبياناتك محفوظة.'}
  if(has('ترويج','نص جاهز','انشر'))return 'هذا نص جاهز للنسخ 📣\n'+PROMOS[0]+'\n\nانسخه والصقه بنفسك، ولا تنشر دون إذن مشرفي المكان. أنا لا أستطيع النشر عنك.';
- if(has('ماذا تستطيع','شو تقدر','ميزاتك','قدراتك'))return 'أستطيع محليًا ✅\n• روابط شاتي ومجتمعي وفحص الخادم\n• مهام وتذكيرات ومذكرة وملفات نصية\n• بحث في كلامك وملاحظاتك\n• نصوص ترويج ومسودات رسائل\n• حاسبة وترجمة كلمات شائعة\n• نسخ احتياطي واستيراد\n\nلا أستطيع ❌ ذكاءً متصلًا، تصفحًا، نشرًا/ترويجًا، أو برمجة كاملة وحدي. هذا عمل زين الأصلي عند عودة الاشتراك.';
+ if(has('ماذا تستطيع','شو تقدر','ميزاتك','قدراتك'))return 'أستطيع محليًا ✅\n• تنفيذ روتيني المحلي وتخطيط يومك وسجل عملي\n• روابط برامجك وفحص الخادم عند طلبك\n• مهام وتذكيرات ومذكرة وملفات نصية\n• بحث في كلامك وملاحظاتك\n• نصوص ترويج ومسودات رسائل\n• حاسبة وترجمة كلمات شائعة\n• نسخ احتياطي واستيراد\n\nلا أستطيع ❌ ذكاءً متصلًا، تشغيل خوادم وحدي، تصفحًا، نشرًا/ترويجًا، أو برمجة كاملة وحدي. هذا عمل زين الأصلي عند عودة الاشتراك.';
  if(has('اشتراك','توقف','خلص'))return 'لا تخف يونس. برامجك على حساباتك أنت وتعمل دون زين، والاشتراك المجاني يتجدد وحده. افتح قسم «إذا توقف الاشتراك» في القائمة للخطوات كاملة.';
- if(has('مرحبا','السلام','هلا','الو'))return 'مرحبا يونس 👋 أنا هنا. جرّب: «رابط مجتمعي» أو «افحص حالة الخادم» أو «ذكرني بعد ساعة».';
+ if(has('مرحبا','السلام','هلا','الو'))return 'مرحبا يونس 👋 أنا هنا. جرّب: «نفذ روتيني» أو «خطط يومي» أو «ذكرني بعد ساعة».';
  if(has('شكرا','شكرًا'))return 'العفو يونس 🌟 أنا معك على هاتفك دائمًا.';
  let calc=q.replace(/احسب\s*/,'');if(/^[\d\s+\-*/().%]+$/.test(calc)&&/\d/.test(calc)){try{return 'النتيجة: '+calcExpr(calc)}catch(e){}}
  let d=DICT.find(x=>q.includes(x[0])||q.toLowerCase().includes(x[1].toLowerCase())||q.toLowerCase().includes(x[2].toLowerCase()));
  if(d)return d[0]+' = '+d[1]+' (Deutsch) = '+d[2]+' (English)';
- return 'فهمت كلامك، لكني مساعد محلي بقواعد جاهزة ولست ذكاءً متصلًا، فلا أقدر أجاوب عن كل شيء.\nجرّب: رابط مجتمعي / افحص حالة الخادم / أضف مهمة: ... / ذكرني بعد ساعة / نص ترويج / احسب 63+12\nوحفظت رسالتك هنا لتجدها بالبحث لاحقًا.';
+ return 'فهمت كلامك، لكني مساعد محلي بقواعد جاهزة ولست ذكاءً متصلًا، فلا أقدر أجاوب عن كل شيء.\nجرّب: نفذ روتيني / خطط يومي / أضف مهمة: ... / ذكرني بعد ساعة / احسب 63+12\nوحفظت رسالتك هنا لتجدها بالبحث لاحقًا.';
 }
 $('#chatForm').onsubmit=e=>{e.preventDefault();const v=$('#chatInput').value.trim();if(!v)return;$('#chatInput').value='';addMsg('me',v);setTimeout(()=>addMsg('zain',reply(v)),250)};
 $$('.quick button').forEach(b=>b.onclick=()=>{addMsg('me',b.dataset.q);setTimeout(()=>addMsg('zain',reply(b.dataset.q)),250)});
@@ -74,7 +81,7 @@ $('#promoList').innerHTML=PROMOS.map((t,i)=>`<div class="promo">${esc(t)}</div><
 $$('[data-copy]').forEach(b=>b.onclick=async()=>{try{await navigator.clipboard.writeText(PROMOS[b.dataset.copy]);toast('نُسخ ✅')}catch(e){toast('انسخه يدويًا')}});
 // export/import
 $('#exportBtn').onclick=()=>{const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([JSON.stringify(S,null,2)],{type:'application/json'}));a.download='zain-backup.json';a.click();toast('نُزّلت النسخة ⬇️')};
-$('#importFile').onchange=async e=>{try{const j=JSON.parse(await e.target.files[0].text());S={tasks:j.tasks||[],rems:j.rems||[],note:j.note||'',msgs:j.msgs||[],files:j.files||[]};save();location.reload()}catch(x){toast('ملف غير صالح')}};
+$('#importFile').onchange=async e=>{try{const j=JSON.parse(await e.target.files[0].text());S={tasks:j.tasks||[],rems:j.rems||[],note:j.note||'',msgs:j.msgs||[],files:j.files||[],log:j.log||[]};save();location.reload()}catch(x){toast('ملف غير صالح')}};
 // text files
 let curFile=-1;
 function renderFiles(){$('#fileList').innerHTML=S.files.map((f,i)=>`<li><span>📄 ${esc(f.name)}</span><button data-open="${i}">فتح</button></li>`).join('')||'<li>لا ملفات بعد.</li>';
@@ -96,4 +103,4 @@ $('#draftBtn').onclick=()=>{const n=$('#draftName').value.trim(),k=$('#draftKind
  $('#draftOut').value=D[k]};
 $('#draftCopy').onclick=async()=>{try{await navigator.clipboard.writeText($('#draftOut').value);toast('نُسخت المسودة ✅')}catch(e){toast('انسخها يدويًا')}};
 // init
-renderMsgs();greet();renderTasks();renderRems();renderFiles();checkRems();
+$('#runRoutine').onclick=()=>{addMsg('zain',runRoutine());showTab('agent')};$('#planDay').onclick=()=>{addMsg('zain',planDay());showTab('chat')};renderMsgs();greet();renderTasks();renderRems();renderFiles();renderLog();checkRems();

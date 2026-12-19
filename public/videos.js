@@ -1232,9 +1232,6 @@ function renderDiscoverHome() {
     .sort((a, b) => (b.activityScore || 0) - (a.activityScore || 0)).slice(0, 4);
   const xp = data.me && data.me.xp;
   app.innerHTML = aiCardHtml() +
-    '<a class="aiCard zainCard" href="/zain.html?v=1"><span class="aiCardIcon">🤖</span>' +
-    '<span class="aiCardText"><b>زين — مساعدك</b><span>مهامك وتذكيراتك وملفاتك ونصوصك الجاهزة وحالة برامجك، في مكان واحد</span></span>' +
-    '<span class="aiCardGo">افتح ⬅️</span></a>' +
     '<h2 class="section">🧭 اكتشف المجتمعات</h2>' + hotGroupsHtml() +
     (data.communities.length > DISC_PAGE_SIZE
       ? '<p class="discHint">🔄 أربعة أربعة يتبدلوا لحالهم حسب تفاعل المجتمع 🔥' +

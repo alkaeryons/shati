@@ -1,26 +1,27 @@
-<!doctype html><html lang="ar" dir="rtl"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no"><title>زين — مساعدك</title><meta name="theme-color" content="#17102e"><link rel="manifest" href="zain.webmanifest?v=1"><link rel="stylesheet" href="zain.css?v=1"></head>
+<!doctype html><html lang="ar" dir="rtl"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no"><title>زين — وكيلك المحلي المستقل</title><meta name="theme-color" content="#17102e"><link rel="manifest" href="zain.webmanifest?v=2"><link rel="stylesheet" href="zain.css?v=2"></head>
 <body>
-<aside id="side"><div class="brand"><div class="logo">ز</div><div><b>زين</b><small>مساعدك المحلي</small></div></div>
+<aside id="side"><div class="brand"><div class="logo">ز</div><div><b>زين</b><small>وكيلك المحلي المستقل</small></div></div>
 <button class="newChat" id="newChat">＋ محادثة جديدة</button>
-<nav><button data-tab="chat" class="active">💬 المحادثة</button><button data-tab="tasks">✅ المهام والتذكيرات</button><button data-tab="files">🗂️ ملفاتي والنسخ</button><button data-tab="status">🩺 حالة برامجي</button><button data-tab="tools">🧰 أدوات وترجمة</button><button data-tab="search">🔍 بحث</button><button data-tab="drafts">✉️ مسودات رسائل</button><button data-tab="promo">📣 نصوص جاهزة</button><button data-tab="help">🛟 إذا توقف الاشتراك</button></nav>
-<p class="honest">أنا نسخة محلية بسيطة بقواعد جاهزة، لست Muse نفسه ولا أملك ذكاءه أو اتصالاته. لا أستطيع النشر أو الترويج أو البرمجة الكاملة وحدي، لكني أعمل على هاتفك دائمًا.</p></aside>
+<nav><button data-tab="chat" class="active">💬 المحادثة</button><button data-tab="agent">🤖 الوكيل</button><button data-tab="tasks">✅ المهام والتذكيرات</button><button data-tab="files">🗂️ ملفاتي والنسخ</button><button data-tab="status">🩺 حالة برامجي</button><button data-tab="tools">🧰 أدوات وترجمة</button><button data-tab="search">🔍 بحث</button><button data-tab="drafts">✉️ مسودات رسائل</button><button data-tab="promo">📣 نصوص جاهزة</button><button data-tab="help">🛟 إذا توقف الاشتراك</button></nav>
+<p class="honest">أنا وكيل محلي مستقل بقواعد جاهزة، لست Muse نفسه ولا أملك ذكاءه أو اتصالاته. لا أشغّل خوادم وحدي، ولا أستطيع النشر أو الترويج أو البرمجة الكاملة وحدي، لكني أنفّذ مهامي المحلية على هاتفك.</p></aside>
 <div id="overlay"></div>
 <main>
-<header><button id="menuBtn">☰</button><div><h1 id="title">زين</h1><small id="subtitle">متصل محليًا على هاتفك</small></div><span class="dot"></span></header>
+<header><button id="menuBtn">☰</button><div><h1 id="title">زين</h1><small id="subtitle">وكيل مستقل يعمل محليًا على هاتفك</small></div><span class="dot"></span></header>
 <section id="tab-chat" class="tab active"><div id="msgs"></div>
-<div class="quick"><button data-q="ما رابط مجتمعي؟">رابط مجتمعي</button><button data-q="افحص حالة الخادم">حالة الخادم</button><button data-q="ماذا تستطيع أن تفعل؟">ماذا تستطيع؟</button><button data-q="ذكرني بعد 10 دقائق أشرب ماء">ذكّرني</button><button data-q="أعطني نص ترويج">نص ترويج</button></div>
+<div class="quick"><button data-q="نفذ روتيني الآن">🤖 نفّذ روتيني</button><button data-q="خطط يومي">خطّط يومي</button><button data-q="ماذا تستطيع أن تفعل؟">ماذا تستطيع؟</button><button data-q="ذكرني بعد 10 دقائق أشرب ماء">ذكّرني</button><button data-q="أضف مهمة: مراجعة مهامي">أضف مهمة</button></div>
 <form id="chatForm"><button type="button" id="plusBtn" title="خيارات">＋</button><input id="chatInput" placeholder="اكتب لزين…" autocomplete="off"><button class="send">⬆</button></form></section>
+<section id="tab-agent" class="tab"><h2>🤖 زين الوكيل المستقل</h2><p class="card">أعمل لحالي داخل هذا البرنامج: أرتّب مهامك، أضبط تذكيراتك، أجهّز خطتك ومسوداتك، وأحفظ سجل عملي على هاتفك.</p><p class="honest">بصدق: أنا وكيل محلي بقواعد جاهزة، لست ذكاءً متصلًا، ولا أشغّل خوادم وحدي، ولا أنشر أو أروّج أو أبرمج كاملًا وحدي.</p><button id="runRoutine" class="wide">▶️ نفّذ روتيني الآن</button><button id="planDay" class="wide">🗓️ خطّط يومي</button><h3>سجل عمل الوكيل</h3><ul id="agentLog"></ul></section>
 <section id="tab-tasks" class="tab"><h2>مهامي وتذكيراتي</h2><form id="taskForm"><input id="taskInput" placeholder="مهمة جديدة…"><button>أضف</button></form><ul id="taskList"></ul>
 <h3>تذكير سريع</h3><div class="row"><button data-rem="10">بعد 10 دقائق</button><button data-rem="60">بعد ساعة</button><button data-rem="1440">غدًا</button></div><p class="small">التذكير يعمل أثناء فتح الصفحة، ويظهر عند فتحها إن فات وقته.</p><ul id="remList"></ul>
 <h3>مذكرة</h3><textarea id="note" rows="6" placeholder="ملاحظاتك تُحفظ على هاتفك…"></textarea></section>
 <section id="tab-files" class="tab"><h2>ملفاتي والنسخ الاحتياطية</h2><p>بيانات هذا التطبيق (مهام، مذكرة، تذكيرات، محادثة) محفوظة في متصفح هاتفك فقط.</p>
 <div class="row"><button id="exportBtn">⬇️ تصدير نسخة</button><label class="fileBtn">⬆️ استيراد نسخة<input id="importFile" type="file" accept="application/json" hidden></label></div>
 <h3>ملفاتي النصية</h3><form id="fileForm"><input id="fileName" placeholder="اسم ملف جديد…"><button>إنشاء</button></form><ul id="fileList"></ul><textarea id="fileEditor" rows="8" placeholder="اختر ملفًا أو أنشئ واحدًا، واكتب هنا…"></textarea><div class="row"><button id="fileSave">حفظ الملف</button><button id="fileDownload">تنزيل .txt</button><button id="fileDelete">حذف</button></div><h3>روابط برامجي ونسخي</h3><div class="cards">
-<a target="_blank" rel="noopener" href="https://own-chat-server.onrender.com/videos.html?v=98">🌟 مجتمعي<small>افتح البرنامج</small></a>
+<a target="_blank" rel="noopener" href="https://own-chat-server.onrender.com/videos.html?v=99">🌟 مجتمعي<small>افتح البرنامج</small></a>
 <a target="_blank" rel="noopener" href="https://own-chat-server.onrender.com/">🎙️ شاتي<small>افتح البرنامج</small></a>
 <a target="_blank" rel="noopener" href="https://github.com/alkaeryons/shati">💾 كودي في GitHub<small>نسخة الكود عندك</small></a></div></section>
 <section id="tab-status" class="tab"><h2>حالة برامجي</h2><button id="healthBtn" class="wide">🩺 افحص الخادم الآن</button><p id="healthOut" class="card">لم أفحص بعد.</p>
-<div class="row"><a class="bigBtn" target="_blank" rel="noopener" href="https://own-chat-server.onrender.com/healthz">فتح صفحة الفحص</a><a class="bigBtn" target="_blank" rel="noopener" href="https://own-chat-server.onrender.com/videos.html?v=98">فتح مجتمعي</a></div>
+<div class="row"><a class="bigBtn" target="_blank" rel="noopener" href="https://own-chat-server.onrender.com/healthz">فتح صفحة الفحص</a><a class="bigBtn" target="_blank" rel="noopener" href="https://own-chat-server.onrender.com/videos.html?v=99">فتح مجتمعي</a></div>
 <p class="small">الخادم المجاني ينام عند عدم الاستعمال؛ أول فتح قد ينتظر نحو دقيقة، و502 لحظيًا لا يعني ضياع البيانات.</p></section>
 <section id="tab-tools" class="tab"><h2>آلة حاسبة</h2><div class="calc"><input id="calcInput" placeholder="مثال: 63 + 12.5"><button id="calcBtn">احسب</button><output id="calcOut"></output></div>
 <h2>ترجمة كلمات شائعة</h2><p class="small">قاموس صغير عربي / Deutsch / English، ليس مترجمًا كاملًا.</p><input id="dictSearch" placeholder="ابحث: شكرًا، موعد، Arbeit…"><ul id="dictList"></ul></section>
@@ -39,4 +40,4 @@
 <div class="cards"><a target="_blank" rel="noopener" href="https://github.com/alkaeryons/shati">💾 كودي في GitHub<small>منه يُنقل البرنامج</small></a></div></section>
 <section id="tab-search" class="tab"><h2>بحث في محادثتي وملاحظاتي ومهامي</h2><input id="searchInput" placeholder="اكتب كلمة للبحث…"><ul id="searchList"></ul></section>
 <section id="tab-drafts" class="tab"><h2>مسودة رسالة</h2><select id="draftKind"><option value="mod">طلب إذن مشرف للنشر</option><option value="thanks">شكر</option><option value="invite">دعوة صديق</option><option value="support">طلب مساعدة</option></select><input id="draftName" placeholder="اسم الشخص/المكان (اختياري)"><button id="draftBtn" class="wide">جهّز المسودة</button><textarea id="draftOut" rows="7"></textarea><button id="draftCopy" class="wide">نسخ المسودة</button></section>
-</main><div id="toast"></div><script src="zain.js?v=1"></script></body></html>
+</main><div id="toast"></div><script src="zain.js?v=2"></script></body></html>
