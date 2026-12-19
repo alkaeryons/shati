@@ -150,7 +150,7 @@ $("installBtn").onclick = async () => {
 };
 $("settingsBtn").onclick = () => showSheet(t("settings"),
   `<p id="settingsSecret">${t("settingsBody")}</p>
-   <div id="ownerSection" hidden>
+   <div id="ownerSection">
    <h3>👑 المالك</h3>
    <input class="text-input" id="ownerPw" type="password" placeholder="كلمة سر المالك" autocomplete="current-password">
    <button class="primary-btn" id="ownerLoginBtn">دخول المالك</button>
@@ -164,9 +164,6 @@ $("settingsBtn").onclick = () => showSheet(t("settings"),
    </div>
    </div>`,
   () => {
-    let taps = 0;
-    $("settingsSecret").onclick = () => { taps += 1; if (taps >= 5) $("ownerSection").hidden = false; };
-    if (isOwner) $("ownerSection").hidden = false;
     $("ownerLoginBtn").onclick = () => socket.emit("owner-login", { password: $("ownerPw").value });
     $("makeModBtn").onclick = () => socket.emit("owner-action", { action: "make-mod", nickname: $("modName").value.trim() });
     $("removeModBtn").onclick = () => socket.emit("owner-action", { action: "remove-mod", nickname: $("modName").value.trim() });
@@ -212,7 +209,7 @@ async function handlePaypalReturn() {
   if (params.get("paypal") === "cancel") { toast(t("paypalCancelled")); return; }
   if (params.get("paypal") !== "return") return;
   const orderId = params.get("token") || "";
-  history.replaceState(null, "", location.pathname + "?v=15");
+  history.replaceState(null, "", location.pathname + "?v=16");
   if (!orderId) return;
   toast(t("paypalWorking"));
   try {
@@ -453,11 +450,11 @@ $("blockBtn").onclick = doBlock;
 
 /* Failover: if the Yons Chat server stops, move to the Mujtamaai server copy. */
 const PRIMARY_HOST = "yons-chat-server.onrender.com";
-const FALLBACK_URL = "https://own-chat-server.onrender.com/yons-chat.html?v=15&fallback=1";
+const FALLBACK_URL = "https://own-chat-server.onrender.com/yons-chat.html?v=16&fallback=1";
 let failoverStarted = false;
 function registerFailoverCache() {
   if (location.hostname === PRIMARY_HOST && "serviceWorker" in navigator) {
-    navigator.serviceWorker.register("/yons-chat-sw.js?v=15", { scope: "/yons-chat.html" }).catch(() => {});
+    navigator.serviceWorker.register("/yons-chat-sw.js?v=16", { scope: "/yons-chat.html" }).catch(() => {});
   }
 }
 async function primaryAlive(timeoutMs) {
