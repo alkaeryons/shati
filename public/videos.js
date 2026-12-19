@@ -931,19 +931,21 @@ function armVideoFeed() {
     else if (!v.paused) v.pause();
   }), { root: feed, threshold: 0.6 });
   feed.querySelectorAll('.videoSlide').forEach((sl) => io.observe(sl));
+  const first = feed.querySelector('.videoSlide video');
+  if (first) { first.muted = true; first.play().catch(() => {}); }
 }
 function videoFeedHtml() {
   setTimeout(armVideoFeed, 50);
   const vids = (data.posts || []).filter((p) => p.video);
   const help = '';
   if (!vids.length) return '<div class="videoFeedEmpty"><h2>🎬 فيديوهات</h2><p>لا يوجد فيديوهات بعد. انشر أول فيديو قصير.</p><button type="button" class="btn green" data-nav="publish">➕ أضف فيديو</button>' + help + '</div>';
-  return '<div class="videoTop"><span>🔴 LIVE</span><span>المجتمع</span><span>أتابعه</span><b>لك</b><span>🔍</span></div><div class="videoFeed">' + vids.map((p) => {
+  return '<div class="videoTop"><span>🔴 LIVE</span><span>المجتمع</span><span>أتابعه</span><b>لك</b><span>🔍</span></div><div class="videoFeed">' + vids.map((p, idx) => {
     const cm = openComments[p.id]
       ? '<div class="videoComments">' +
         ((p.comments||[]).length ? p.comments.map((c) => '<div class="comment"><b>' + esc(c.author) + '</b> ' + esc(c.text) + '</div>').join('') : '<p>لا يوجد تعليقات بعد، كن أول شخص 💬</p>') +
         (data.me ? '<input id="comment-' + p.id + '" placeholder="اكتب تعليقك"><button class="btn small" data-act="comment" data-id="' + p.id + '">أرسل التعليق</button>' : '<p>سجّل دخولك حتى تعلّق.</p>') + '</div>'
       : '';
-    return  '<div class="videoSlide"><video controls playsinline loop preload="none" data-src="' + esc(p.video) + '"></video>' +
+    return  '<div class="videoSlide"><video controls playsinline loop muted autoplay preload="auto" ' + (idx === 0 ? 'src="' + esc(p.video) + '"' : 'data-src="' + esc(p.video) + '"') + '></video>' +
     '<div class="videoMeta"><b>' + esc(p.author) + '</b> · ' + esc(p.title || 'منشور جديد') + '</div>' +
     '<div class="videoActions"><div class="videoAva">👑<i data-act="profile" data-user="' + esc(p.author) + '">+</i></div>' +
     '<button type="button" data-act="like" data-id="' + p.id + '"><span>' + (p.likedByMe ? '❤️' : '🤍') + '</span><small>' + (p.likes||0) + '</small></button>' +
@@ -5728,6 +5730,7 @@ document.addEventListener('click', async (e) => {
     } else if (act === 'shareVideo') {
       const url = location.origin + '/videos.html?v=112';
       const text = 'شاهد هذا الفيديو في مجتمعي 🌟';
+      toast('عم أجهّز المشاركة 📤');
       try { if (navigator.share) { await navigator.share({ title: 'مجتمعي 🌟', text, url }); toast('تمت المشاركة 📤'); }
         else { await navigator.clipboard.writeText(url); toast('تم نسخ الرابط 📤'); } }
       catch (e) { try { await navigator.clipboard.writeText(url); toast('تم نسخ الرابط 📤'); }
