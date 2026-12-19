@@ -1017,3 +1017,7 @@ label.btn.green{background:#16a34a}
 .heartBurst{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;font-size:110px;pointer-events:none;animation:heartPop .9s ease both}
 @keyframes heartPop{0%{transform:scale(.4);opacity:0}40%{transform:scale(1.2);opacity:1}100%{transform:scale(1.5);opacity:0}}
 .videoSlide{position:relative}
+
+#livePanel{position:fixed;inset:0;z-index:9999;margin:0;border-radius:0;display:flex;flex-direction:column}
+#livePanel video{flex:1;width:100%;height:100%;max-height:none;object-fit:cover;margin:0;border-radius:0}
+#livePanel .liveBtns,#livePanel .liveComments,#livePanel .row{padding:8px}
