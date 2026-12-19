@@ -143,3 +143,9 @@ button{font:inherit;color:inherit;background:none;border:0;cursor:pointer}
 
 .paypal-qr{width:min(240px,80%);display:block;margin:10px auto;border-radius:16px}
 .paypal-btn{text-decoration:none;background:linear-gradient(90deg,#0070e0,#003087)}
+
+.ai-avatar{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:14px;background:radial-gradient(circle at 50% 35%,#7b2ff7,#1a0533 70%);z-index:2}
+.ai-avatar[hidden]{display:none}
+.ai-face{width:150px;height:150px;border-radius:50%;background:linear-gradient(145deg,#ff9de2,#7b2ff7);display:flex;align-items:center;justify-content:center;font-size:74px;animation:aiPulse 2.2s ease-in-out infinite;box-shadow:0 0 60px #b537f2}
+.ai-avatar p{color:#fff;font-weight:700}
+@keyframes aiPulse{0%,100%{transform:scale(1)}50%{transform:scale(1.06)}}

@@ -209,7 +209,7 @@ async function handlePaypalReturn() {
   if (params.get("paypal") === "cancel") { toast(t("paypalCancelled")); return; }
   if (params.get("paypal") !== "return") return;
   const orderId = params.get("token") || "";
-  history.replaceState(null, "", location.pathname + "?v=18");
+  history.replaceState(null, "", location.pathname + "?v=19");
   if (!orderId) return;
   toast(t("paypalWorking"));
   try {
@@ -450,11 +450,11 @@ $("blockBtn").onclick = doBlock;
 
 /* Failover: if the Yons Chat server stops, move to the Mujtamaai server copy. */
 const PRIMARY_HOST = "yons-chat-server.onrender.com";
-const FALLBACK_URL = "https://own-chat-server.onrender.com/yons-chat.html?v=18&fallback=1";
+const FALLBACK_URL = "https://own-chat-server.onrender.com/yons-chat.html?v=19&fallback=1";
 let failoverStarted = false;
 function registerFailoverCache() {
   if (location.hostname === PRIMARY_HOST && "serviceWorker" in navigator) {
-    navigator.serviceWorker.register("/yons-chat-sw.js?v=18", { scope: "/yons-chat.html" }).catch(() => {});
+    navigator.serviceWorker.register("/yons-chat-sw.js?v=19", { scope: "/yons-chat.html" }).catch(() => {});
   }
 }
 async function primaryAlive(timeoutMs) {
@@ -496,7 +496,7 @@ socket.on("matched", async ({ initiator, nickname: name, vip, ai }) => {
   $("peerAvatar").textContent = [...peerName][0]?.toUpperCase() || "?";
   const empty = document.querySelector(".empty-message"); if (empty) empty.remove();
   toast(t("connected"));
-  if (ai) go("textChat");
+  $("aiAvatar").hidden = !ai;
   if (initiator && !ai && mode !== "text") {
     try {
       const offer = await peer.createOffer();
@@ -521,9 +521,14 @@ socket.on("signal", async (data) => {
     }
   } catch (_e) { toast(t("callFail")); }
 });
-socket.on("chat-message", ({ text }) => {
+socket.on("chat-message", ({ text, nickname }) => {
   const isSticker = STICKERS.includes(text.trim());
   addMessage(text, false, isSticker);
+  if (nickname && nickname.includes("ليان") && "speechSynthesis" in window) {
+    const utter = new SpeechSynthesisUtterance(text.replace(/[🌸😊🤖👋💪☕⚽🎵🇩🇪🇮🇶🇪🇬🇸🇦]/g, ""));
+    utter.lang = "ar-SA"; utter.rate = 1;
+    speechSynthesis.cancel(); speechSynthesis.speak(utter);
+  }
 });
 socket.on("voice-message", ({ data, seconds }) => addVoiceMessage(data, false, seconds));
 socket.on("gift", ({ id }) => {

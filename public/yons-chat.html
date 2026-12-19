@@ -10,8 +10,8 @@
 <meta name="apple-mobile-web-app-title" content="Yons Chat">
 <link rel="apple-touch-icon" href="mujtamaai-icon-192.png">
 <title>Yons Chat</title>
-<link rel="manifest" href="yons-chat.webmanifest?v=18">
-<link rel="stylesheet" href="yons-chat.css?v=18">
+<link rel="manifest" href="yons-chat.webmanifest?v=19">
+<link rel="stylesheet" href="yons-chat.css?v=19">
 </head>
 <body>
 <div class="phone">
@@ -44,6 +44,7 @@
   <section class="screen call-screen" id="screen-call">
     <div class="video-stage">
       <video id="remoteVideo" autoplay playsinline></video>
+      <div class="ai-avatar" id="aiAvatar" hidden><div class="ai-face">🌸</div><p>ليان 🤖 مساعدة ذكية</p></div>
       <div class="video-placeholder" id="remotePlaceholder"><div class="pulse-ring">👤</div><b id="callStatus">بانتظار شخص جديد</b><span data-i18n="pressStart">اضغط «شخص جديد» للتواصل</span></div>
       <video id="localVideo" autoplay muted playsinline></video>
       <div class="live-badge"><span class="live-dot"></span><span data-i18n="live">مباشر</span><b id="callTimer">00:00:00</b></div>
@@ -157,6 +158,6 @@
 </div>
 <div class="gift-burst" id="giftBurst" hidden></div>
 <div class="toast" id="toast" role="status"></div>
-<script src="yons-chat.js?v=18"></script>
+<script src="yons-chat.js?v=19"></script>
 </body>
 </html>
