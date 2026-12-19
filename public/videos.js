@@ -5814,12 +5814,18 @@ document.addEventListener('click', async (e) => {
       if (st) st.textContent = '✅ الكاميرا شغالة';
       toast('🔴 اللايف بدأ');
     } else if (act === 'liveFlip') {
-      window.__liveFacing = window.__liveFacing === 'environment' ? 'user' : 'environment';
-      try { if (window.__liveStream) window.__liveStream.getTracks().forEach((x) => x.stop());
-        const stream = await navigator.mediaDevices.getUserMedia({ video: { facingMode: window.__liveFacing }, audio: true });
-        window.__liveStream = stream; const v = document.getElementById('liveVideo'); if (v) v.srcObject = stream;
-        toast(window.__liveFacing === 'environment' ? '📷 الكاميرا الخلفية' : '🤳 الكاميرا الأمامية');
-      } catch (e) { toast('ما قدرت أبدّل الكاميرا'); }
+      const want = window.__liveFacing === 'environment' ? 'user' : 'environment';
+      const st = document.getElementById('liveCamStatus'); if (st) st.textContent = '📷 عم أبدّل الكاميرا...';
+      let stream = null;
+      for (const cons of [{ video: { facingMode: { exact: want } }, audio: true }, { video: { facingMode: want }, audio: true }, { video: { facingMode: want }, audio: false }]) {
+        try { stream = await navigator.mediaDevices.getUserMedia(cons); break; } catch (e) {}
+      }
+      if (!stream) { if (st) st.textContent = '⚠️ ما قدرت أبدّل، الكاميرا الحالية بعدها شغالة'; toast('ما قدرت أبدّل الكاميرا'); return; }
+      if (window.__liveStream) window.__liveStream.getTracks().forEach((x) => x.stop());
+      window.__liveFacing = want; window.__liveStream = stream;
+      const v = document.getElementById('liveVideo'); if (v) { v.srcObject = stream; v.muted = true; try { await v.play(); } catch (e) {} }
+      if (st) st.textContent = want === 'environment' ? '✅ الكاميرا الخلفية شغالة' : '✅ الكاميرا الأمامية شغالة';
+      toast(want === 'environment' ? '📷 الكاميرا الخلفية' : '🤳 الكاميرا الأمامية');
     } else if (act === 'guestCam') {
       try { const stream = await navigator.mediaDevices.getUserMedia({ video: { facingMode: 'user' }, audio: true });
         let gv = document.getElementById('guestVideo');
