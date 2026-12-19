@@ -5849,11 +5849,18 @@ document.addEventListener('click', async (e) => {
     } else if (act === 'shareVideo') {
       const url = location.origin + '/videos.html?v=130';
       const text = 'شاهد هذا الفيديو في مجتمعي 🌟';
-      toast('عم أجهّز المشاركة 📤');
+      let sp = document.getElementById('sharePanel');
+      if (!sp) { sp = document.createElement('div'); sp.id = 'sharePanel'; sp.className = 'livePanel';
+        sp.innerHTML = '<b>📤 شارك الفيديو</b><input id="shareUrl" readonly value="' + url + '"><button type="button" class="btn green" data-act="copyShare">انسخ الرابط</button>';
+        const slide2 = t.closest('.videoSlide'); if (slide2) slide2.after(sp); else app.prepend(sp); }
+      sp.scrollIntoView({ behavior: 'smooth' });
       try { if (navigator.share) { await navigator.share({ title: 'مجتمعي 🌟', text, url }); toast('تمت المشاركة 📤'); }
         else { await navigator.clipboard.writeText(url); toast('تم نسخ الرابط 📤'); } }
       catch (e) { try { await navigator.clipboard.writeText(url); toast('تم نسخ الرابط 📤 ' + url); }
         catch (e2) { window.prompt('انسخ رابط الفيديو', url); } }
+    } else if (act === 'copyShare') {
+      const inp = document.getElementById('shareUrl');
+      if (inp) { inp.select(); try { await navigator.clipboard.writeText(inp.value); toast('تم نسخ الرابط 📤'); } catch (e) { document.execCommand('copy'); toast('تم نسخ الرابط 📤'); } }
     } else if (act === 'like') {
       if (!data.me) { toast('سجّل دخولك أو أنشئ حسابًا مجاني من الأعلى حتى تحط إعجاب.'); return; }
       const y = window.scrollY;
