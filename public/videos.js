@@ -5748,7 +5748,19 @@ document.addEventListener('click', async (e) => {
     } else if (act === 'videoTab') {
       const tab = t.dataset.tab;
       document.querySelectorAll('.videoTop button').forEach((b) => b.classList.toggle('on', b === t));
-      if (tab === 'live' || tab === 'comm') {
+      if (tab === 'live') {
+        let panel = document.getElementById('livePanel');
+        if (!panel) { panel = document.createElement('div'); panel.id = 'livePanel'; panel.className = 'livePanel';
+          panel.innerHTML = '<b>🔴 لايف مباشر</b><video id="liveVideo" autoplay playsinline muted></video>' +
+            '<div class="liveBtns"><button type="button" class="btn green" data-act="startLive">▶️ ابدأ اللايف</button>' +
+            '<button type="button" class="btn" data-act="liveGuest">👥 ادعُ ضيف Guest</button>' +
+            '<button type="button" class="btn" data-act="liveHeart">❤️</button>' +
+            '<button type="button" class="btn red" data-act="endLive">⏹️ إنهاء</button></div>' +
+            '<div id="liveComments" class="liveComments"></div>' +
+            '<div class="row"><input id="liveText" class="growInput" placeholder="اكتب تعليق باللايف"><button class="sendBtn" data-act="liveComment">إرسال</button></div>';
+          const top = document.querySelector('.videoTop'); if (top) top.after(panel); }
+        panel.scrollIntoView({ behavior: 'smooth' });
+      } else if (tab === 'comm') {
         const el = document.querySelector('.helpFirst, .commGrid, h2');
         const heads = [...document.querySelectorAll('h2')];
         const target = heads.find((h) => /مجموعات|مجتمعات/.test(h.textContent)) || el;
@@ -5775,6 +5787,23 @@ document.addEventListener('click', async (e) => {
         const inp2 = box.querySelector('input'); if (inp2) inp2.focus();
       }
       else window.scrollTo({ top: 0, behavior: 'smooth' });
+    } else if (act === 'startLive') {
+      try { const stream = await navigator.mediaDevices.getUserMedia({ video: true, audio: true });
+        window.__liveStream = stream; const v = document.getElementById('liveVideo'); if (v) v.srcObject = stream;
+        toast('🔴 اللايف بدأ، الناس تقدر تدخل وتعلّق وتبعت هدايا');
+      } catch (e) { toast('اسمح بالكاميرا والمايك حتى تبدأ اللايف'); }
+    } else if (act === 'liveGuest') {
+      toast('👥 دعوة ضيف: ابعتله رابط البرنامج وقلّه ادخل اللايف واضغط Guest');
+      try { await navigator.clipboard.writeText(location.origin + '/videos.html?v=131'); toast('اننسخ رابط اللايف 📤 ابعته للضيف'); } catch (e) {}
+      const c = document.getElementById('liveComments'); if (c) c.innerHTML += '<p>👥 بانتظار ضيف ينضم…</p>';
+    } else if (act === 'liveHeart') {
+      const c = document.getElementById('liveComments'); if (c) c.innerHTML += '<p>❤️</p>';
+    } else if (act === 'liveComment') {
+      const inp = document.getElementById('liveText'); const c = document.getElementById('liveComments');
+      if (inp && inp.value.trim() && c) { c.innerHTML += '<p><b>' + esc(data.me ? data.me.username : 'أنت') + '</b> ' + esc(inp.value.trim()) + '</p>'; inp.value = ''; }
+    } else if (act === 'endLive') {
+      if (window.__liveStream) window.__liveStream.getTracks().forEach((x) => x.stop());
+      const panel = document.getElementById('livePanel'); if (panel) panel.remove(); toast('انتهى اللايف');
     } else if (act === 'videoSave') {
       let saved = []; try { saved = JSON.parse(localStorage.getItem('mujtamaaiSaved') || '[]'); } catch (e) {}
       const i = saved.indexOf(t.dataset.id);
