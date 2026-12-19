@@ -6941,8 +6941,8 @@ async function yonsPaypalCreateOrder(plan, origin, email) {
       }],
       application_context: {
         brand_name: 'Yons Chat', user_action: 'PAY_NOW',
-        return_url: origin + '/yons-chat.html?v=17&paypal=return',
-        cancel_url: origin + '/yons-chat.html?v=17&paypal=cancel',
+        return_url: origin + '/yons-chat.html?v=18&paypal=return',
+        cancel_url: origin + '/yons-chat.html?v=18&paypal=cancel',
       },
     }),
   });
@@ -7015,20 +7015,33 @@ function yonsCompatible(a, b) {
     !(yonsChatBlocked.get(a.id) || new Set()).has(b.id) &&
     !(yonsChatBlocked.get(b.id) || new Set()).has(a.id);
 }
-function yonsAiReply(text) {
+function yonsAiReply(text, conn) {
   const t = String(text || '').toLowerCase();
-  if (/سلام|هلا|مرحبا|هاي|hello|hi\b/.test(t)) return 'هلا فيك 🌸 أنا ليان، مساعدة ذكية بالبرنامج. كيف يومك؟';
+  const name = (conn && conn.yonsNickname) || '';
+  if (/سلام|هلا|مرحبا|هاي|hello/.test(t)) return 'هلا فيك' + (name ? ' ' + name : '') + ' 🌸 أنا ليان، مساعدة ذكية بالبرنامج. كيف يومك؟';
   if (/كيفك|شلونك|اخبارك/.test(t)) return 'أنا بخير، شكرًا لسؤالك 😊 وأنت كيفك؟ من أي بلد؟';
   if (/اسمك|من انت|مين انت/.test(t)) return 'أنا ليان 🤖 مساعدة ذكية داخل Yons Chat، موجودة أتحدث معك لين يجي شخص حقيقي.';
-  if (/المانيا|ألمانيا|deutschland/.test(t)) return 'ألمانيا حلوة 🇩🇪 بأي مدينة أنت؟';
-  if (/عراق|سوريا|مصر|سعودية|يمن|فلسطين|اردن|لبنان/.test(t)) return 'أهلًا بأهلنا 🌍 احكي لي عن مدينتك.';
+  if (/المانيا|ألمانيا|deutschland/.test(t)) return 'ألمانيا حلوة 🇩🇪 بأي مدينة أنت؟ وشو تشتغل هناك؟';
+  if (/عراق/.test(t)) return 'أهلًا بأهل العراق 🇮🇶 من أي محافظة؟';
+  if (/سوريا/.test(t)) return 'أهلًا بأهل سوريا 🌸 من أي مدينة؟';
+  if (/مصر/.test(t)) return 'أهلًا بأهل مصر 🇪🇬 من أي محافظة؟';
+  if (/سعودية|الرياض|جدة/.test(t)) return 'أهلًا بأهل السعودية 🇸🇦 كيف الأجواء عندكم؟';
+  if (/شغل|عمل|وظيفة|اشتغل/.test(t)) return 'الله يقويك 💪 شو طبيعة شغلك؟ تحبه؟';
+  if (/تعبان|زعلان|حزين|مكتئب/.test(t)) return 'سلامتك 🌸 احكي لي شو مضايقك، أنا أسمعك.';
+  if (/فرحان|مبسوط|سعيد/.test(t)) return 'يدوم عليك الفرح 😊 شو صار معك الحلو؟';
+  if (/قهوة|شاي|اكل|أكل|جوعان/.test(t)) return 'صحتين ☕ أنا أحب القهوة، أنت شو تحب؟';
+  if (/كورة|كرة|مباراة|فريق/.test(t)) return 'تحب الكورة ⚽ أي فريق تشجع؟';
+  if (/اغنية|أغنية|موسيقى|طرب/.test(t)) return 'الموسيقى حلوة 🎵 مين مطربك المفضل؟';
   if (/شكرا|مشكور/.test(t)) return 'العفو 🌸 أنا موجودة، كمل حديثك.';
-  if (/وداع|باي|مع السلامة/.test(t)) return 'مع السلامة 👋 أتمنى لك يومًا سعيدًا.';
+  if (/وداع|باي|مع السلامة/.test(t)) return 'مع السلامة 👋 أتمنى لك يومًا سعيدًا، ارجع متى ما حبيت.';
+  if (/\?|؟/.test(t)) return 'سؤال حلو 😊 احكي لي رأيك أنت أول، وبعدها أقولك رأيي.';
   const replies = [
     'احكي لي أكثر 😊 شو تحب تسوي بوقت فراغك؟',
     'حلو! ومن أي بلد أنت؟',
     'أنا أسمعك 🌸 شو صار معك اليوم؟',
     'جميل، وشو هوايتك المفضلة؟',
+    'تمام 😊 وشو خططك لبكرا؟',
+    'أحب أسمع قصص الناس 🌸 احكي لي عن مدينتك.',
   ];
   return replies[Math.floor(Math.random() * replies.length)];
 }
@@ -7163,7 +7176,7 @@ function handleYonsChatMessage(conn, msg) {
     }
     if (conn.yonsAiPartner && !other) {
       setTimeout(() => {
-        if (!conn.closed && conn.yonsAiPartner) yonsSend(conn, 'chat-message', { text: yonsAiReply(clean), nickname: 'ليان 🤖' });
+        if (!conn.closed && conn.yonsAiPartner) yonsSend(conn, 'chat-message', { text: yonsAiReply(clean, conn), nickname: 'ليان 🤖' });
       }, 900);
     } else {
       yonsSend(other, 'chat-message', { text: clean, nickname: conn.yonsNickname || 'ضيف' });

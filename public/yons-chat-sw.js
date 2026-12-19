@@ -1,13 +1,13 @@
 'use strict';
 /* Yons Chat failover cache: keeps the app shell so a stopped primary
    server can hand the user over to the Mujtamaai server copy. */
-const CACHE = 'yons-chat-v17';
-const FALLBACK_URL = 'https://own-chat-server.onrender.com/yons-chat.html?v=17&fallback=1';
+const CACHE = 'yons-chat-v18';
+const FALLBACK_URL = 'https://own-chat-server.onrender.com/yons-chat.html?v=18&fallback=1';
 const SHELL = [
-  '/yons-chat.html?v=17',
-  '/yons-chat.css?v=17',
-  '/yons-chat.js?v=17',
-  '/yons-chat.webmanifest?v=17',
+  '/yons-chat.html?v=18',
+  '/yons-chat.css?v=18',
+  '/yons-chat.js?v=18',
+  '/yons-chat.webmanifest?v=18',
   '/mujtamaai-icon-192.png',
   '/mujtamaai-icon-512.png'
 ];
