@@ -2587,3 +2587,20 @@ document.getElementById('recordBtn').addEventListener('click', async (e) => {
   style.textContent = '.floatBtn{display:none!important}#installFloatBtn{display:block!important}';
   document.head.appendChild(style);
 })();
+
+(function homeOptions() {
+  const box = document.getElementById('homeOptions');
+  if (!box) return;
+  const fill = () => {
+    const items = [...document.querySelectorAll('.floatBtn')].filter((b) => b.id !== 'installFloatBtn');
+    if (!items.length || box.childElementCount === items.length) return;
+    box.innerHTML = '';
+    for (const b of items) {
+      const item = document.createElement('button');
+      item.type = 'button'; item.textContent = b.textContent;
+      item.addEventListener('click', () => b.click());
+      box.appendChild(item);
+    }
+  };
+  fill(); setInterval(fill, 2000);
+})();
