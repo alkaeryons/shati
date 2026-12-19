@@ -158,7 +158,6 @@ $("chatMenuBtn").onclick = () => showSheet(peerName || "Yons Chat",
           $("menuBlock").onclick = () => { $("sheetBackdrop").hidden = true; doBlock(); }; });
 let selectedPlan = "month";
 $$(".plan").forEach(p => p.onclick = () => { selectedPlan = p.dataset.plan; $$(".plan").forEach(x => x.classList.toggle("selected", x === p)); });
-const PAYPAL_PAY_URL = "https://www.paypal.com/qrcodes/p2pqrc/2G65R2WHAGYDG";
 let paypalAuto = false;
 fetch("/api/yons-vip/config").then((r) => r.json()).then((c) => { paypalAuto = Boolean(c.paypalAuto); }).catch(() => {});
 $("subscribeBtn").onclick = () => {
@@ -180,15 +179,14 @@ $("subscribeBtn").onclick = () => {
       }; });
     return;
   }
-  showSheet(t("vipMembership"),
-    `<p><b>${price}</b></p><p>${t("vipNoPay")}</p><a class="primary-btn paypal-btn" href="${PAYPAL_PAY_URL}" target="_blank" rel="noopener">💙 ${t("payPaypal")} ${price}</a>`);
+  showSheet(t("vipMembership"), `<p><b>${price}</b></p><p>${t("vipNoPay")}</p>`);
 };
 async function handlePaypalReturn() {
   const params = new URLSearchParams(location.search);
   if (params.get("paypal") === "cancel") { toast(t("paypalCancelled")); return; }
   if (params.get("paypal") !== "return") return;
   const orderId = params.get("token") || "";
-  history.replaceState(null, "", location.pathname + "?v=11");
+  history.replaceState(null, "", location.pathname + "?v=12");
   if (!orderId) return;
   toast(t("paypalWorking"));
   try {
@@ -429,11 +427,11 @@ $("blockBtn").onclick = doBlock;
 
 /* Failover: if the Yons Chat server stops, move to the Mujtamaai server copy. */
 const PRIMARY_HOST = "yons-chat-server.onrender.com";
-const FALLBACK_URL = "https://own-chat-server.onrender.com/yons-chat.html?v=11&fallback=1";
+const FALLBACK_URL = "https://own-chat-server.onrender.com/yons-chat.html?v=12&fallback=1";
 let failoverStarted = false;
 function registerFailoverCache() {
   if (location.hostname === PRIMARY_HOST && "serviceWorker" in navigator) {
-    navigator.serviceWorker.register("/yons-chat-sw.js?v=11", { scope: "/yons-chat.html" }).catch(() => {});
+    navigator.serviceWorker.register("/yons-chat-sw.js?v=12", { scope: "/yons-chat.html" }).catch(() => {});
   }
 }
 async function primaryAlive(timeoutMs) {
