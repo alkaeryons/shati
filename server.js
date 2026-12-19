@@ -4581,7 +4581,9 @@ async function handleCommunityApi(req, res, url) {
       if (!resolved.ok) return sendJson(res, resolved.status || 403, { error: resolved.error });
       sticker = resolved.sticker;
     }
-    const text = sticker ? '🎨 ملصق: ' + sticker.name : cleanText(body.text, 500);
+    const audio = (typeof body.audio === 'string' && body.audio.length < 900000 &&
+      /^data:audio\/[a-z0-9.+-]+;base64,[a-zA-Z0-9+/=]+$/.test(body.audio)) ? body.audio : '';
+    const text = sticker ? '🎨 ملصق: ' + sticker.name : (audio ? '🎙️ رسالة صوتية' : cleanText(body.text, 500));
     if (!text) return sendJson(res, 400, { error: 'اكتب رسالتك.' });
     if (commRateLimited(meLower, 'chat', 40, 60 * 1000)) {
       return sendJson(res, 429, { error: 'رسائل كثيرة بسرعة، انتظر قليلًا.' });
@@ -5743,7 +5745,9 @@ async function handleCommunityApi(req, res, url) {
       if (!resolved.ok) return sendJson(res, resolved.status || 403, { error: resolved.error });
       sticker = resolved.sticker;
     }
-    const text = sticker ? '🎨 ملصق: ' + sticker.name : cleanText(body.text, 500);
+    const audio = (typeof body.audio === 'string' && body.audio.length < 900000 &&
+      /^data:audio\/[a-z0-9.+-]+;base64,[a-zA-Z0-9+/=]+$/.test(body.audio)) ? body.audio : '';
+    const text = sticker ? '🎨 ملصق: ' + sticker.name : (audio ? '🎙️ رسالة صوتية' : cleanText(body.text, 500));
     if (!text) return sendJson(res, 400, { error: 'اكتب رسالتك.' });
     let thread = null; let targetKey = '';
     if (body.liyan === true || String(body.threadId || '') === commDmThreadId(meLower, LIYAN_KEY)) {
@@ -5771,7 +5775,7 @@ async function handleCommunityApi(req, res, url) {
     }
     if (!thread) thread = commDmGet(meLower, targetKey, true);
     const msg = { id: crypto.randomBytes(8).toString('hex'), fromKey: meLower,
-      author: me.username, text, at: Date.now(), sticker };
+      author: me.username, text, at: Date.now(), sticker, audio: audio || undefined };
     thread.messages.push(msg);
     thread.messages = thread.messages.slice(-200);
     if (!toLiyan) commNotify(targetKey, '💬', me.username + (sticker ? ' أرسل لك ملصقًا 🎨' : ' أرسل لك رسالة خاصة'));

@@ -765,11 +765,7 @@ async function renderChats() {
     }
   }
   rows.sort((a, b) => b.at - a.at);
-  app.innerHTML = dmRows + '<h2 class="section">💬 دردشاتي</h2>' +
-    (data.me
-      ? (rows.length ? rows.map((r) => r.html).join('')
-        : '<p class="empty">انضم لمجتمع أولًا حتى تدردش فيه.</p>')
-      : '<p class="empty">سجّل دخولك أو أنشئ حسابًا مجاني من الأعلى حتى ترى دردشاتك.</p>');
+  app.innerHTML = dmRows || '<p class="empty">سجّل دخولك حتى ترى دردشاتك الخاصة.</p>';
 }
 function createCommHtml() {
   if (!data.me) return '<p class="empty">سجّل دخولك أو أنشئ حسابًا مجاني من الأعلى أولًا 🌟</p>';
@@ -986,7 +982,7 @@ function aiBubble(m) {
     '<div class="msgAva ' + (mine ? 'ava1' : 'ava4') + '">' + (mine ? '👤' : AI_ICON) + '</div>' +
     '<div class="msgCol"><div class="msgName">' + (mine ? 'أنت' : 'ليان') + '</div>' +
     '<div class="bubble ' + (mine ? 'bub1' : 'bub4') + '">' +
-    esc(m.text).replace(/\n/g, '<br>') + '</div>' +
+    esc(m.text).replace(/\n/g, '<br>') + (m.audio ? '<br><audio controls src="' + esc(m.audio) + '"></audio>' : '') + '</div>' +
     '<div class="msgMeta"><span class="time">' + hh + '</span></div></div></div>';
 }
 function renderAiRoom() {
@@ -3562,7 +3558,7 @@ function chatMsgHtml(m, id) {
           return '<div class="msgRow"><div class="msgAva ava4">' + AI_ICON + '</div>' +
             '<div class="msgCol"><div class="msgName">ليان' +
             (m.authorOnline ? ' <span class="onlineDot inlineDot" title="متصل الآن"></span>' : '') + '</div>' +
-            '<div class="bubble bub4">' + esc(m.text).replace(/\n/g, '<br>') + '</div>' +
+             '<div class="bubble bub4">' + esc(m.text).replace(/\n/g, '<br>') + (m.audio ? '<br><audio controls src="' + esc(m.audio) + '"></audio>' : '') + '</div>' +
             '<div class="msgMeta"><span class="time">' + hh0 + ' · ' + timeAgo(m.at) + '</span></div></div></div>';
         }
         const ci = authorColor(m.author);
@@ -3733,7 +3729,7 @@ function dmBubble(m) {
     const hh0 = String(d0.getHours()).padStart(2, '0') + ':' + String(d0.getMinutes()).padStart(2, '0');
     return '<div class="msgRow"><div class="msgAva ava4">' + AI_ICON + '</div>' +
       '<div class="msgCol"><div class="msgName">ليان</div>' +
-      '<div class="bubble bub4">' + esc(m.text).replace(/\n/g, '<br>') + '</div>' +
+       '<div class="bubble bub4">' + esc(m.text).replace(/\n/g, '<br>') + (m.audio ? '<br><audio controls src="' + esc(m.audio) + '"></audio>' : '') + '</div>' +
       '<div class="msgMeta"><span class="time">' + hh0 + ' · ' + timeAgo(m.at) + '</span></div></div></div>';
   }
   const ci = authorColor(m.author);
@@ -3801,6 +3797,8 @@ async function renderDm(ref, username, threadId, liyan) {
       '<div class="sub">' + (o.isLiyan
         ? esc(liyanStatusText()) + ' · خاص مفتوح دائمًا بلا صداقة · تحت صاحب المنصة مباشرة'
         : 'مراسلة خاصة بين الأصدقاء 🤝 · اكبس اسمه لملفه') + '</div></span>' +
+      '<button type="button" class="iconBtn" data-act="dmCall" data-kind="voice" data-thread="' + r.thread.id + '" title="مكالمة صوتية">📞</button>' +
+      '<button type="button" class="iconBtn" data-act="dmCall" data-kind="video" data-thread="' + r.thread.id + '" title="مكالمة فيديو">📹</button>' +
       '<button class="btn ghost small" data-act="backChats">رجوع</button>' +
       (o.isLiyan ? '' :
       '<button class="btn red small" data-act="dmBlock" data-thread="' + r.thread.id +
@@ -3817,6 +3815,7 @@ async function renderDm(ref, username, threadId, liyan) {
       '<div class="row dmComposer">' +
       '<button type="button" class="iconBtn' + (dmGiftBoxOpen ? ' on' : '') +
       '" data-act="dmGiftBox" title="هدايا وملصقات متحركة" aria-label="هدايا وملصقات متحركة">🎁</button>' +
+      '<button type="button" class="iconBtn" data-act="dmRecord" data-thread="' + r.thread.id + '" title="تسجيل صوت">🎙️</button>' +
       '<input id="dmText" class="growInput" placeholder="اكتب رسالتك الخاصة" maxlength="1000">' +
       '<button class="sendBtn" data-act="dmSend" data-thread="' + r.thread.id + '">إرسال</button></div>';
     paintDmGiftBox();
@@ -6217,6 +6216,34 @@ document.addEventListener('click', async (e) => {
         localStorage.removeItem('majtamaiAiSugg');
       } catch (e) {}
       renderAiRoom();
+    } else if (act === 'dmCall') {
+      const kind = t.dataset.kind === 'video' ? '📹 مكالمة فيديو' : '📞 مكالمة صوتية';
+      try { const stream = await navigator.mediaDevices.getUserMedia(t.dataset.kind === 'video' ? { video: true, audio: true } : { audio: true });
+        window.__dmCallStream = stream;
+        let panel = document.getElementById('dmCallPanel');
+        if (!panel) { panel = document.createElement('div'); panel.id = 'dmCallPanel'; panel.className = 'dmCallPanel';
+          panel.innerHTML = '<b>' + kind + ' — بانتظار الطرف الثاني</b><video id="dmCallVideo" autoplay playsinline muted></video><button type="button" class="btn red" data-act="dmCallEnd">إنهاء المكالمة</button>';
+          const box = document.getElementById('dmBox'); if (box) box.before(panel); }
+        const vid = document.getElementById('dmCallVideo'); if (vid) vid.srcObject = stream;
+      } catch (e) { toast('اسمح بالمايك والكاميرا حتى تبدأ المكالمة'); return; }
+      await api('/api/community/dm', { threadId: t.dataset.thread, text: kind + ' — ادخل الخاص واضغط ' + (t.dataset.kind === 'video' ? '📹' : '📞') + ' حتى نتحادث' });
+      await refreshDm();
+    } else if (act === 'dmCallEnd') {
+      if (window.__dmCallStream) window.__dmCallStream.getTracks().forEach((x) => x.stop());
+      const panel = document.getElementById('dmCallPanel'); if (panel) panel.remove();
+      toast('انتهت المكالمة');
+    } else if (act === 'dmRecord') {
+      if (window.__dmRec && window.__dmRec.state === 'recording') { window.__dmRec.stop(); t.textContent = '🎙️'; return; }
+      try { const stream = await navigator.mediaDevices.getUserMedia({ audio: true });
+        const rec = new MediaRecorder(stream); const chunks = []; window.__dmRec = rec;
+        rec.ondataavailable = (e) => chunks.push(e.data);
+        rec.onstop = async () => { stream.getTracks().forEach((x) => x.stop());
+          const blob = new Blob(chunks, { type: rec.mimeType || 'audio/webm' });
+          const reader = new FileReader();
+          reader.onload = async () => { await api('/api/community/dm', { threadId: t.dataset.thread, audio: reader.result }); await refreshDm(); };
+          reader.readAsDataURL(blob); };
+        rec.start(); t.textContent = '⏹️'; toast('عم تسجّل… اضغط ⏹️ للإرسال');
+      } catch (e) { toast('اسمح بالمايك حتى تسجّل صوتك'); }
     } else if (act === 'dmSend') {
       const input = document.getElementById('dmText');
       const text = input ? input.value.trim() : '';
