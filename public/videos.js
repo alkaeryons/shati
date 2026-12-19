@@ -940,6 +940,7 @@ function videoFeedHtml() {
     '<button type="button" data-act="toggleComments" data-id="' + p.id + '"><span>💬</span><small>' + ((p.comments||[]).length) + '</small></button>' +
     '<button type="button" data-act="shareVideo" data-id="' + p.id + '"><span>↗️</span><small>شارك</small></button>' +
     '<button type="button" data-nav="publish"><span>➕</span><small>انشر</small></button>' +
+    '<button type="button" data-act="videoSound"><span>🔊</span><small>الصوت</small></button>' +
     '</div>' + cm + '</div>';
   }).join('') + '</div>' + help;
 }
@@ -5704,6 +5705,10 @@ document.addEventListener('click', async (e) => {
       await publishPost(t.dataset.id);
     } else if (act === 'publishPick') {
       await publishPost(document.getElementById('pubComm').value);
+    } else if (act === 'videoSound') {
+      const slide = t.closest('.videoSlide'); const v = slide && slide.querySelector('video');
+      if (v) { v.muted = !v.muted; if (!v.muted) v.play().catch(() => {});
+        t.querySelector('span').textContent = v.muted ? '🔇' : '🔊'; }
     } else if (act === 'shareVideo') {
       const url = location.origin + '/videos.html?v=112';
       const text = 'شاهد هذا الفيديو في مجتمعي 🌟';
