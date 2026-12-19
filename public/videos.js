@@ -5763,13 +5763,10 @@ document.addEventListener('click', async (e) => {
       if (tab === 'live') {
         let panel = document.getElementById('livePanel');
         if (!panel) { panel = document.createElement('div'); panel.id = 'livePanel'; panel.className = 'livePanel';
-          panel.innerHTML = '<b>🔴 لايف مباشر</b><p id="liveCamStatus">📷 اضغط ابدأ اللايف تفتح الكاميرا</p><video id="liveVideo" autoplay playsinline muted></video>' +
-            '<div class="liveBtns"><button type="button" class="btn green" data-act="startLive">▶️ ابدأ اللايف</button>' +
-            '<button type="button" class="btn" data-act="liveGuest">👥 ادعُ ضيف Guest</button>' +
-            '<button type="button" class="btn" data-act="guestCam">📹 أنا ضيف، افتح كاميرتي</button>' +
-            '<button type="button" class="btn" data-act="liveFlip">🔄 أمامية/خلفية</button>' +
-            '<button type="button" class="btn" data-act="liveGift">🎁 هدايا</button>' +
-            '<button type="button" class="btn" data-act="liveHeart">❤️</button>' +
+          panel.innerHTML = '<video id="liveVideo" autoplay playsinline muted></video><div class="liveTop"><b>🔴 لايف مباشر</b><span id="liveCamStatus">📷</span><button type="button" class="closeX" data-act="endLive">✖</button></div>' +
+            '<div class="liveTools"><button type="button" data-act="liveFlip">🔄<small>قلب</small></button><button type="button" data-act="liveGift">🎁<small>هدايا</small></button><button type="button" data-act="liveHeart">❤️<small>قلب</small></button><button type="button" data-act="liveGuest">👥<small>ضيف</small></button><button type="button" data-act="guestCam">📹<small>كاميرتي</small></button></div>' +
+            '<input id="liveTitle" placeholder="إضافة عنوان للبث">' +
+            '<div class="liveBtns"><button type="button" class="btn liveStart" data-act="startLive">بدء بث مباشر</button>' +
             '<button type="button" class="btn red" data-act="endLive">⏹️ إنهاء</button></div>' +
             '<div id="liveComments" class="liveComments"></div>' +
             '<div class="row"><input id="liveText" class="growInput" placeholder="اكتب تعليق باللايف"><button class="sendBtn" data-act="liveComment">إرسال</button></div>';

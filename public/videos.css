@@ -1039,3 +1039,16 @@ label.btn.green{background:#16a34a}
 #livePanel .liveComments{flex:0 1 auto!important;max-height:90px!important;overflow:auto!important}
 #livePanel .row{flex:0 0 auto!important;display:flex!important;gap:8px!important;padding:8px 0 calc(10px + env(safe-area-inset-bottom))!important}
 #liveText{flex:1!important;min-height:52px!important;font-size:18px!important}
+
+#livePanel{padding:0!important;background:#000!important}
+#liveVideo{position:absolute!important;inset:0!important;width:100%!important;height:100%!important;max-height:none!important;object-fit:cover!important}
+.liveTop{position:relative;z-index:3;display:flex;align-items:center;gap:10px;padding:calc(12px + env(safe-area-inset-top)) 14px 8px;color:#fff;text-shadow:0 1px 4px #000}
+.liveTop .closeX{margin-inline-start:auto}
+#livePanel .liveTools{position:relative;z-index:3;margin-top:auto;display:flex;justify-content:space-around;padding:8px 6px}
+#livePanel .liveTools button{background:rgba(0,0,0,.35);color:#fff;border:0;border-radius:14px;padding:8px 10px;font-size:22px;display:flex;flex-direction:column;align-items:center;gap:2px}
+#livePanel .liveTools small{font-size:12px}
+#liveTitle{position:relative;z-index:3;margin:4px 14px;padding:14px;border-radius:14px;border:0;background:rgba(20,20,20,.75);color:#fff;font-size:17px}
+#livePanel .liveBtns{position:relative;z-index:3;display:flex;gap:8px;padding:8px 14px}
+.liveStart{flex:1;background:#fe2c55!important;color:#fff!important;border-radius:999px!important;padding:16px!important;font-size:20px!important;font-weight:900!important;border:0!important}
+#livePanel .liveComments{position:relative;z-index:3;color:#fff;text-shadow:0 1px 4px #000;padding:0 14px}
+#livePanel .row{position:relative;z-index:3;padding:8px 14px calc(12px + env(safe-area-inset-bottom))!important}
