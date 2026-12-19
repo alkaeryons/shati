@@ -4986,9 +4986,13 @@ async function joinVoice(commId, withCam) {
       });
     } catch (mediaErr) {
       if (!withCam) throw mediaErr;
-      // رفض/غياب الكاميرا ما يطيّح الدخول كله: نرجع صوت فقط
-      media = await navigator.mediaDevices.getUserMedia({ audio: audioConstraints, video: false });
-      toast('📷 الكاميرا ما اشتغلت، دخلت صوت فقط');
+      try {
+        media = await navigator.mediaDevices.getUserMedia({ audio: audioConstraints, video: false });
+        toast('📷 الكاميرا ما اشتغلت، دخلت صوت فقط');
+      } catch (e2) {
+        media = await navigator.mediaDevices.getUserMedia({ audio: false, video: { facingMode: 'user' } });
+        toast('📷 الكاميرا اشتغلت، المايك مقفل');
+      }
     }
     if (cancelled()) { // تنقّل/طلع أثناء إذن الميكروفون: ما ندخل شبح
       for (const track of media.getTracks()) track.stop();
