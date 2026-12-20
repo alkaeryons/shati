@@ -3,15 +3,15 @@ services:
     build: .
     restart: unless-stopped
     environment:
-      OWNER_USERNAME: ${OWNER_USERNAME:-Yons}
-      OWNER_PASSWORD: ${OWNER_PASSWORD:-}
-      DATABASE_URL: ${DATABASE_URL:-}
-      ALLOW_REGISTRATION: ${ALLOW_REGISTRATION:-1}
-      ALLOW_GUESTS: ${ALLOW_GUESTS:-1}
-      PUBLIC_BASE_URL: ${PUBLIC_BASE_URL:-}
-      TRUST_PROXY: "1"
-      PORT: "3000"
-      HOST: "0.0.0.0"
+      - OWNER_USERNAME=${OWNER_USERNAME:-Yons}
+      - OWNER_PASSWORD
+      - DATABASE_URL
+      - ALLOW_REGISTRATION=${ALLOW_REGISTRATION:-1}
+      - ALLOW_GUESTS=${ALLOW_GUESTS:-1}
+      - PUBLIC_BASE_URL=${PUBLIC_BASE_URL:-}
+      - TRUST_PROXY=1
+      - PORT=3000
+      - HOST=0.0.0.0
     ports:
       - "3000:3000"
     deploy:

@@ -538,6 +538,9 @@ async function neonQuery(query, params = []) {
     });
     if (!res.ok) throw new Error(`Neon ${res.status}: ${(await res.text()).slice(0, 200)}`);
     return await res.json();
+  } catch (err) {
+    if (err && err.cause) err.message += ' (' + (err.cause.code || err.cause.message || 'cause') + ')';
+    throw err;
   } finally { clearTimeout(timer); }
 }
 let remoteSaveTimer = null;
@@ -9266,7 +9269,7 @@ function handleMessage(conn, msg) {
   }
 }
 
-loadRemoteState().catch((err) => { dbStatus = 'load-error: ' + err.message; console.error('تعذّر تحميل قاعدة البيانات:', err.message); }).finally(() => {
+loadRemoteState().catch(async (err) => { await new Promise(r=>setTimeout(r,5000)); dbLoadFailed=false; return loadRemoteState(); }).catch((err) => { dbStatus = 'load-error: ' + err.message; console.error('تعذّر تحميل قاعدة البيانات:', err.message); }).finally(() => {
 server.listen(PORT, HOST, () => {
   const addr = server.address();
   console.log(`شاتي يعمل على http://${HOST}:${addr.port}`);
