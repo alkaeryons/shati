@@ -4020,6 +4020,7 @@ async function renderProfile(username) {
       (p.isGlobalMod ? ' <span class="badge mod">🌐 مشرف عام</span>' : '') +
       (p.isGuest ? ' <span class="badge mod">حساب زائر قديم</span>' : '') + '</h2>' +
       (p.handle ? '<p class="handleBig" dir="ltr">@' + esc(p.handle) + '</p>' : '') +
+      (p.online ? '<p class="sub"><span class="onlineDot inlineDot"></span> متصل الآن</p>' : '') +
       (data.me && data.me.username.toLowerCase() === p.username.toLowerCase() && !p.isGuest
         ? (data.me.isOwner
           ? '<div class="reports"><h3>🏷️ اسم المستخدم الخاص بك</h3>' +
@@ -4033,7 +4034,9 @@ async function renderProfile(username) {
       referralHtml(p) + badgesHtml(p) +
       (data.me && data.me.username.toLowerCase() === p.username.toLowerCase()
         ? '<div class="reports"><h3>⚙️ حسابي</h3><p class="sub">كل شي يتعلق بحسابك هون: رصيدك ' + (data.balance || 0) + ' عملة 🪙 · اسمك @' + esc(p.handle || '') + '</p>' +
-          '<div class="row"><button class="btn red small" data-act="logout">تسجيل الخروج</button></div></div>' : '') +
+          '<p class="sub">🙈 وضع المخفي: ' + (data.me.hideOnline ? 'مفعّل — لا يظهر للآخرين أنك متصل الآن ولا آخر ظهورك.' : 'غير مفعّل — يظهر للآخرين أنك متصل الآن.') + '</p>' +
+          '<div class="row"><button class="btn small" data-act="toggleHideOnline">' + (data.me.hideOnline ? '🟢 إظهار حالة الاتصال' : '🙈 تفعيل وضع المخفي') + '</button>' +
+          '<button class="btn red small" data-act="logout">تسجيل الخروج</button></div></div>' : '') +
       '<p>' + esc(p.bio || '') + '</p><p>⭐ المستوى ' + p.level +
       (p.xp ? ' · ' + p.xp.points + ' نقطة' + (p.xp.streak ? ' · 🔥 ' + p.xp.streak + ' يوم متتالي' : '') : '') + '</p>' +
       (data.me && !p.isGuest && data.me.username.toLowerCase() !== p.username.toLowerCase()
@@ -5433,6 +5436,12 @@ document.addEventListener('click', async (e) => {
       aiMsgs = []; aiSave(); currentProfileUser = null;
       try { localStorage.removeItem('majtamaiSeen'); } catch (e) {}
       await load(); renderLoginGate();
+    } else if (act === 'toggleHideOnline') {
+      const r = await api('/api/community/presence', { hideOnline: !(data.me && data.me.hideOnline) });
+      if (data.me) data.me.hideOnline = Boolean(r.hideOnline);
+      if (Array.isArray(r.onlineMembers)) data.onlineMembers = r.onlineMembers;
+      toast(r.message || 'حُفظ وضع المخفي');
+      await renderProfile();
     } else if (act === 'discPage') {
       discPage = Number(t.dataset.page) || 0;
       discPointerDown = false;

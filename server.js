@@ -395,6 +395,7 @@ function defaultState() {
     ownerBubble: 'diamond', // فقاعة المالك الملبوسة (يجرّب الكل مجانًا)
     ownerFrame: 'diamond', // إطار المالك الملبوس (يجرّب الكل مجانًا ويقدر يشيله)
     ownerHandle: '', // نك نيم المالك @... (فريد، مثل التيك توك)
+    ownerHideOnline: false, // وضع المخفي للمالك: لا يظهر متصلًا الآن للآخرين
     ownerStickers: [], // ملصقات المالك الخاصة المصنوعة
     avatars: {}, // key (usernameLower | guest:<id> | guest-xxxx) -> data URL صورة بروفايل مضغوطة
     community: defaultCommunity(),
@@ -491,6 +492,7 @@ try {
         ownerBubble: BUBBLE_IDS.has(parsed.ownerBubble) || parsed.ownerBubble === 'none' ? parsed.ownerBubble : 'diamond',
         ownerFrame: FRAME_IDS.has(parsed.ownerFrame) || parsed.ownerFrame === 'none' ? parsed.ownerFrame : 'diamond',
         ownerHandle: typeof parsed.ownerHandle === 'string' ? parsed.ownerHandle : '',
+        ownerHideOnline: Boolean(parsed.ownerHideOnline),
         ownerStickers: Array.isArray(parsed.ownerStickers) ? parsed.ownerStickers.map(cleanCustomSticker).filter(Boolean).slice(0, 20) : [],
         deletedSeedRooms: cleanDeletedSeeds(parsed.deletedSeedRooms),
       };
@@ -598,6 +600,7 @@ async function loadRemoteState() {
   state.ownerBubble = BUBBLE_IDS.has(parsed.ownerBubble) || parsed.ownerBubble === 'none' ? parsed.ownerBubble : 'diamond';
   state.ownerFrame = FRAME_IDS.has(parsed.ownerFrame) || parsed.ownerFrame === 'none' ? parsed.ownerFrame : 'diamond';
   state.ownerHandle = typeof parsed.ownerHandle === 'string' ? parsed.ownerHandle : '';
+  state.ownerHideOnline = Boolean(parsed.ownerHideOnline);
   state.ownerStickers = Array.isArray(parsed.ownerStickers) ? parsed.ownerStickers.map(cleanCustomSticker).filter(Boolean).slice(0, 20) : [];
   state.reports = Array.isArray(parsed.reports) ? parsed.reports.slice(-500) : [];
   state.moderationLog = Array.isArray(parsed.moderationLog) ? parsed.moderationLog : [];
@@ -901,6 +904,7 @@ function ensureUserFields(user) {
   user.coins = Math.max(0, Math.floor(user.coins || 0));
   user.vipUntil = user.vipUntil || 0;
   user.bio = user.bio || '';
+  user.hideOnline = Boolean(user.hideOnline); // وضع المخفي: إخفاء متصل الآن/آخر ظهور عن الآخرين
   if (user.username && lower(user.username) !== lower(OWNER_USERNAME)) handleOf(lower(user.username));
   user.frame = FRAME_IDS.has(user.frame) ? user.frame : 'none';
   if (!Array.isArray(user.ownedFrames)) user.ownedFrames = [];
@@ -960,7 +964,7 @@ function publicProfile(username) {
         bubble: bubbleOf(lower(OWNER_USERNAME)), ownedBubbles: BUBBLE_CATALOG.map((b) => b.id),
         ownedStickers: STICKER_CATALOG.map((x) => x.id), stickerMaker: true, vip: true, vipUntil: 0, level: 50, points: 9999,
         followers: 0, following: 0, friends: 0, followerNames: [], followingNames: [],
-        achievements: ['👑 مالك المنصة'], stats: { messages: 0, giftsSent: 0, giftsReceived: 0, quizCorrect: 0, tipsReceived: 0 } };
+        achievements: ['👑 مالك المنصة'], hideOnline: presenceHidden(lower(OWNER_USERNAME)), online: !presenceHidden(lower(OWNER_USERNAME)) && commIsOnlineKey(lower(OWNER_USERNAME)), stats: { messages: 0, giftsSent: 0, giftsReceived: 0, quizCorrect: 0, tipsReceived: 0 } };
     }
     return null;
   }
@@ -970,7 +974,7 @@ function publicProfile(username) {
     ownedStickers: ownedStickersOf(lower(user.username)), stickerMaker: stickerMakerOf(lower(user.username)), vip: user.vipUntil > Date.now(),
     vipUntil: user.vipUntil, level: levelOf(user), points: user.points,
     followers: user.followers.length, following: user.following.length, friends: user.friends.length, followerNames: user.followers.slice(-30), followingNames: user.following.slice(-30),
-    achievements: achievementsOf(user), stats: user.stats,
+    achievements: achievementsOf(user), hideOnline: presenceHidden(lower(user.username)), online: !presenceHidden(lower(user.username)) && commIsOnlineKey(lower(user.username)), stats: user.stats,
   };
 }
 function moderationLog(actor, action, details) {
@@ -1000,6 +1004,31 @@ const RESERVED_USER_KEYS = new Set(['__proto__', 'constructor', 'prototype']);
 function userRecord(username) {
   const k = lower(username);
   return Object.prototype.hasOwnProperty.call(state.users, k) ? state.users[k] : null;
+}
+/* وضع المخفي: إعداد محفوظ بالحساب (وللمالك بـstate.ownerHideOnline).
+ * من فعّله لا يظهر «متصل الآن» ولا آخر ظهور للآخرين، ولا يدخل قوائم
+ * المتصلين، مع بقاء وجوده الفعلي داخل غرفة/صوت كما هو (مو اختفاء كامل). */
+function presenceHidden(key) {
+  const k = lower(key);
+  if (!k || k === LIYAN_KEY || k.startsWith('guest:')) return false;
+  if (k === lower(OWNER_USERNAME)) return Boolean(state.ownerHideOnline);
+  const u = userRecord(k);
+  return Boolean(u && u.hideOnline);
+}
+function setPresenceHidden(key, hide) {
+  const k = lower(key);
+  if (k === lower(OWNER_USERNAME)) state.ownerHideOnline = Boolean(hide);
+  else {
+    const u = ensureUserFields(userRecord(k));
+    if (!u) return false;
+    u.hideOnline = Boolean(hide);
+  }
+  if (hide) { // امسح أي أثر حضور سابق فورًا
+    commPresence.delete(k);
+    for (const map of commRoomPresence.values()) map.delete(k);
+  }
+  saveState();
+  return true;
 }
 function refreshExpiries() {
   const now = Date.now();
@@ -3543,7 +3572,7 @@ function commDmPublic(t, meLower) {
   return { id: t.id, updatedAt: t.updatedAt || (last ? last.at : 0),
     other: { username: commNameOf(otherKey), avatar: avatarOf(otherKey), frame: frameOf(otherKey),
       isOwner: otherKey === lower(OWNER_USERNAME), isGuest: String(otherKey).startsWith('guest:'),
-      isLiyan: otherKey === LIYAN_KEY, online: otherKey === LIYAN_KEY,
+      isLiyan: otherKey === LIYAN_KEY, online: commIsOnlineKey(otherKey),
       dmRef: otherKey === LIYAN_KEY ? '' : commMemberRef(otherKey) },
     last: last ? { author: last.author, text: last.text, at: last.at, mine: last.fromKey === meLower } : null,
     unread: t.messages.filter((m) => m.fromKey !== meLower && m.at > since).length,
@@ -3599,7 +3628,7 @@ function commVoiceBroadcast(commId) {
 const commPresence = new Map(); // key -> lastSeen
 const COMM_ONLINE_WINDOW = 3 * 60 * 1000;
 function commTouchPresence(key) {
-  if (!key || key === LIYAN_KEY || String(key).startsWith('guest:')) return;
+  if (!key || key === LIYAN_KEY || String(key).startsWith('guest:') || presenceHidden(key)) return;
   commPresence.set(key, Date.now());
   if (commPresence.size > 5000) {
     const cutoff = Date.now() - COMM_ONLINE_WINDOW;
@@ -3621,7 +3650,7 @@ function commOnlineMembers() {
     }
   }
   return [...seen.entries()]
-    .filter(([key]) => key === lower(OWNER_USERNAME) || userRecord(key))
+    .filter(([key]) => !presenceHidden(key) && (key === lower(OWNER_USERNAME) || userRecord(key)))
     .sort((a, b) => (b[0] === lower(OWNER_USERNAME)) - (a[0] === lower(OWNER_USERNAME)) || b[1] - a[1])
     .slice(0, 50)
     .map(([key]) => ({ username: commNameOf(key), handle: handleOf(key),
@@ -3633,7 +3662,7 @@ function commOnlineMembers() {
 const commRoomPresence = new Map(); // roomId -> Map(key -> lastSeen)
 const COMM_ROOM_WINDOW = 60 * 1000;
 function commTouchRoom(roomId, key) {
-  if (!roomId || !key || key === LIYAN_KEY || String(key).startsWith('guest:')) return;
+  if (!roomId || !key || key === LIYAN_KEY || String(key).startsWith('guest:') || presenceHidden(key)) return;
   if (!commRoomPresence.has(roomId)) commRoomPresence.set(roomId, new Map());
   commRoomPresence.get(roomId).set(key, Date.now());
 }
@@ -3649,7 +3678,7 @@ function commRoomOnline(room) {
     if (peer.key && peer.key !== LIYAN_KEY && !String(peer.key).startsWith('guest:')) seen.set(peer.key, now);
   }
   const list = [...seen.entries()]
-    .filter(([key]) => key === lower(OWNER_USERNAME) || userRecord(key))
+    .filter(([key]) => !presenceHidden(key) && (key === lower(OWNER_USERNAME) || userRecord(key)))
     .sort((a, b) => (b[0] === lower(OWNER_USERNAME)) - (a[0] === lower(OWNER_USERNAME)) || b[1] - a[1])
     .slice(0, 50)
     .map(([key]) => ({ username: commNameOf(key), handle: handleOf(key),
@@ -3664,6 +3693,7 @@ function commRoomOnline(room) {
 }
 function commIsOnlineKey(key) {
   if (key === LIYAN_KEY) return true;
+  if (presenceHidden(key)) return false;
   const at = commPresence.get(key);
   return Boolean(at && Date.now() - at <= COMM_ONLINE_WINDOW);
 }
@@ -3978,7 +4008,7 @@ function commProfile(username, meLower) {
     isFriend: commAreFriends(meLower, key),
     iFollow: meLower ? (comm.follows[key] || []).includes(meLower) : false,
     followsMe: meLower ? (comm.follows[meLower] || []).includes(key) : false,
-    xp: commXpPublic(key, name),
+    xp: commXpPublic(key, name), online: commIsOnlineKey(key), hideOnline: presenceHidden(key),
     invitedCount: commReferralCount(key),
     badges: commBadges(key, name),
   };
@@ -4055,7 +4085,7 @@ async function handleCommunityApi(req, res, url) {
         xp: commXpPublic(meLower, me.username),
         followers: (comm.follows[meLower] || []).length,
         following: Object.entries(comm.follows).filter(([, v]) => v.includes(meLower)).length,
-        nearbyEnabled: Boolean(comm.nearby[meLower]),
+        nearbyEnabled: Boolean(comm.nearby[meLower]), hideOnline: presenceHidden(meLower),
         invitedCount: commReferralCount(meLower) } : null,
       leaderboard: Object.entries(comm.xp)
         .filter(([k]) => !k.startsWith('guest:'))
@@ -5218,6 +5248,14 @@ async function handleCommunityApi(req, res, url) {
     if (comm.closed.length === before) return sendJson(res, 404, { error: 'هذا المغلق غير موجود.' });
     saveState();
     return sendJson(res, 200, { ok: true, deleted: true });
+  }
+  if (url.pathname === '/api/community/presence') {
+    // وضع المخفي: حفظ إخفاء حالة الاتصال عن الآخرين
+    const hide = Boolean(body.hideOnline);
+    if (!setPresenceHidden(meLower, hide)) return needLogin();
+    return sendJson(res, 200, { ok: true, hideOnline: hide,
+      onlineMembers: commOnlineMembers(),
+      message: hide ? 'فعّلت وضع المخفي: لا يظهر أنك متصل الآن للآخرين 🙈' : 'أوقفت وضع المخفي: تظهر متصلًا الآن كالمعتاد 🟢' });
   }
   if (url.pathname === '/api/community/handle') {
     // 🔒 النك نيم ثابت بعد الدخول: العضو ما يقدر يغيّره أبدًا (مالك المنصة بس يقدر يغيّر نك نيمه)
@@ -8413,10 +8451,13 @@ function handleMessage(conn, msg) {
       if (conn.account.role === 'guest') return fail(conn, 'الملف الشخصي يحتاج حسابًا مسجلًا.');
       const user = ensureUserFields(userRecord(conn.account.username));
       if (!user) { // المالك: ملفه بلا سجل مستخدم، الصورة عبر /api/avatar
+        if (msg.hideOnline !== undefined) setPresenceHidden(lower(conn.account.username), Boolean(msg.hideOnline));
         conn.send({ type: 'profile', profile: publicProfile(conn.account.username) });
+        broadcastPresence();
         return;
       }
       if (msg.bio !== undefined) user.bio = cleanText(msg.bio, 240);
+      if (msg.hideOnline !== undefined) setPresenceHidden(lower(conn.account.username), Boolean(msg.hideOnline));
       if (msg.frame !== undefined) {
         const equipped = equipFrameFor(conn.account.username, msg.frame, isPlatformOwner(conn));
         if (!equipped.ok) return fail(conn, equipped.error);
